@@ -25,7 +25,21 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.PathPackResources;
+import net.minecraft.server.packs.repository.PackSource;
+import net.minecraft.server.packs.resources.MultiPackResourceManager;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 
 /**
@@ -129,7 +143,8 @@ public final class DefinitionReloadTests {
             reload(helper, player, shipped(helper));
             helper.assertTrue(skill(helper, FLAME_BOLT).conditions().isEmpty(), "the condition is gone");
             SkillService.Result result = SkillService.use(player, 0);
-            helper.assertTrue(result != SkillService.Result.CONDITION_UNMET, "an ordinary cast is no longer refused, got " + result);
+            helper.assertTrue(result == SkillService.Result.SUCCESS, "an ordinary cast succeeds again, got " + result);
+            helper.assertTrue(player.getData(ModAttachments.SKILL_MASTERY).uses(FLAME_BOLT) == 1, "and counts its use");
             helper.succeed();
         } finally {
             DefinitionOverlay.clearServer();
@@ -181,6 +196,82 @@ public final class DefinitionReloadTests {
         } finally {
             DefinitionOverlay.clearServer();
             DefinitionOverlay.clearClient();
+        }
+    }
+
+    /** Reads skill files from a throwaway datapack, the same way a reload reads them from the resource manager. */
+    private static Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> readFromPack(Map<String, String> skillFiles) throws IOException {
+        Path root = Files.createTempDirectory("mitofus-reload-test");
+        Path dir = Files.createDirectories(root.resolve("data/mitofus/mitofus/skill"));
+        for (Map.Entry<String, String> file : skillFiles.entrySet()) {
+            Files.writeString(dir.resolve(file.getKey() + ".json"), file.getValue());
+        }
+        PackLocationInfo info = new PackLocationInfo("mitofus_reload_test", Component.literal("test"), PackSource.BUILT_IN, Optional.empty());
+        try (PathPackResources pack = new PathPackResources(info, root);
+             MultiPackResourceManager manager = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(pack))) {
+            return ReloadableDefinitions.read(manager);
+        }
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aFileWithBrokenSyntaxIsNotTakenForADeletion(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        try {
+            reload(helper, player, shipped(helper));
+            String shippedName = skill(helper, WAR_CRY).name().getString();
+
+            Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files = readFromPack(Map.of(
+                    "war_cry", "{ this is not json",
+                    "flame_bolt", skillJson("Edited", "")));
+            helper.assertTrue(skills(files).containsKey(WAR_CRY), "the unreadable file is still present in what was read");
+            reload(helper, player, files);
+            helper.assertTrue(skill(helper, WAR_CRY) != null && shippedName.equals(skill(helper, WAR_CRY).name().getString()),
+                    "the unreadable file leaves the last good definition");
+            helper.assertTrue("Edited".equals(skill(helper, FLAME_BOLT).name().getString()), "a valid file beside it loads");
+            helper.assertTrue(skill(helper, IRON_GUARD) == null, "an id with no file at all is removed");
+            helper.succeed();
+        } catch (IOException e) {
+            throw new AssertionError(e);
+        } finally {
+            DefinitionOverlay.clearServer();
+        }
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aFileWhoseConditionsAreNotMetIsLeftOut(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        try {
+            String off = skillJson("Off", ",\"neoforge:conditions\":[{\"type\":\"neoforge:false\"}]");
+            String on = skillJson("On", ",\"neoforge:conditions\":[{\"type\":\"neoforge:true\"}]");
+            reload(helper, player, readFromPack(Map.of("war_cry", off, "flame_bolt", on, "reload_added", off)));
+            helper.assertTrue(skill(helper, WAR_CRY) == null, "a file disabled by a condition is absent, as at world load");
+            helper.assertTrue(skill(helper, ADDED) == null, "also when it is new");
+            helper.assertTrue(skill(helper, FLAME_BOLT) != null && "On".equals(skill(helper, FLAME_BOLT).name().getString()),
+                    "a file whose condition holds loads");
+            helper.succeed();
+        } catch (IOException e) {
+            throw new AssertionError(e);
+        } finally {
+            DefinitionOverlay.clearServer();
+        }
+    }
+
+    /** A reload whose later listeners fail never announces itself, so what it read must not be in force. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void readDefinitionsOnlyCountOnceTheReloadHasSucceeded(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        try {
+            Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files = shipped(helper);
+            skills(files).put(WAR_CRY, JsonParser.parseString(skillJson("Staged only", "")));
+            ReloadableDefinitions.stage(files, helper.getLevel().registryAccess());
+            helper.assertTrue(DefinitionOverlay.of(false, ModDatapackRegistries.SKILL).isEmpty()
+                    && !"Staged only".equals(skill(helper, WAR_CRY).name().getString()), "staged definitions are not in force yet");
+
+            NeoForge.EVENT_BUS.post(new OnDatapackSyncEvent(helper.getLevel().getServer().getPlayerList(), null));
+            helper.assertTrue("Staged only".equals(skill(helper, WAR_CRY).name().getString()), "the announced reload puts them in force");
+            helper.succeed();
+        } finally {
+            DefinitionOverlay.clearServer();
         }
     }
 }

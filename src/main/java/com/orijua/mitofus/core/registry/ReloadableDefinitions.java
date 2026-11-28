@@ -1,6 +1,7 @@
 package com.orijua.mitofus.core.registry;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -28,6 +29,8 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.conditions.ConditionalOps;
+import net.neoforged.neoforge.common.conditions.ICondition;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -37,6 +40,7 @@ import java.io.Reader;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Makes {@code /reload} work for the skill and passive definitions. Minecraft loads datapack registries once per world
@@ -72,7 +76,7 @@ public final class ReloadableDefinitions {
 
             @Override
             protected void apply(Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files, ResourceManager manager, ProfilerFiller profiler) {
-                ReloadableDefinitions.apply(files, access);
+                stage(files, access);
             }
         });
     }
@@ -88,7 +92,10 @@ public final class ReloadableDefinitions {
                 try (Reader reader = entry.getValue().openAsReader()) {
                     files.put(id, JsonParser.parseReader(reader));
                 } catch (Exception e) {
+                    // The file is there but unusable. JSON null keeps its id in the set, so decoding rejects it and the last good definition
+                    // stays, instead of the id looking deleted.
                     Mitofus.LOGGER.error("Could not read {} from {}: {}", id, entry.getKey(), e.getMessage());
+                    files.put(id, JsonNull.INSTANCE);
                 }
             }
             result.put(kind.key(), files);
@@ -96,9 +103,32 @@ public final class ReloadableDefinitions {
         return result;
     }
 
-    /** Makes {@code files} the definitions the server uses from now on. */
+    /** The definitions of a reload that has been read but is not in force yet (see {@link #onDatapackSync}). */
+    private static volatile Map<ResourceKey<?>, Map<ResourceLocation, Object>> staged;
+
+    /**
+     * Decodes the files of a reload and holds the result. It only takes effect once the whole reload has succeeded, so a failing
+     * listener elsewhere cannot leave the server on new definitions that the clients never received.
+     */
+    public static void stage(Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files, RegistryAccess access) {
+        staged = decode(files, new ConditionalOps<>(RegistryOps.create(JsonOps.INSTANCE, access), ICondition.IContext.TAGS_INVALID), access);
+    }
+
+    /** Puts the staged definitions in force. Returns whether there were any. */
+    private static boolean publishStaged() {
+        Map<ResourceKey<?>, Map<ResourceLocation, Object>> ready = staged;
+        staged = null;
+        if (ready == null) {
+            return false;
+        }
+        DefinitionOverlay.setServer(ready);
+        return true;
+    }
+
+    /** Stages and publishes at once, for tests that stand in for a whole successful reload. */
     public static void apply(Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files, RegistryAccess access) {
-        DefinitionOverlay.setServer(decode(files, RegistryOps.create(JsonOps.INSTANCE, access), access));
+        stage(files, access);
+        publishStaged();
     }
 
     /**
@@ -118,21 +148,30 @@ public final class ReloadableDefinitions {
                                                                 DynamicOps<JsonElement> ops, RegistryAccess access) {
         Map<ResourceLocation, Object> definitions = new HashMap<>();
         Map<ResourceLocation, T> before = DefinitionOverlay.currentOnServer(access, kind.key());
+        // The same reading as at world load: a file whose neoforge:conditions are not met is simply not there.
+        Codec<Optional<T>> codec = ConditionalOps.createConditionalCodec(kind.codec());
         files.forEach((id, json) -> {
-            DataResult<T> parsed = kind.codec().parse(ops, json);
-            parsed.resultOrPartial(error -> Mitofus.LOGGER.error("Invalid {} definition {}: {}", kind.key().location().getPath(), id, error))
-                    .ifPresentOrElse(value -> definitions.put(id, value), () -> {
-                        T previous = before.get(id);
-                        if (previous != null) {
-                            definitions.put(id, previous);
-                        }
-                    });
+            DataResult<Optional<T>> parsed = codec.parse(ops, json);
+            if (parsed.error().isPresent()) {
+                // Nothing a half-read definition gave is accepted.
+                Mitofus.LOGGER.error("Invalid {} definition {}: {}", kind.key().location().getPath(), id, parsed.error().get().message());
+                T previous = before.get(id);
+                if (previous != null) {
+                    definitions.put(id, previous);
+                }
+            } else {
+                parsed.result().flatMap(value -> value).ifPresent(value -> definitions.put(id, value));
+            }
         });
         return definitions;
     }
 
     /** Sends the reloaded definitions to the players who need them, and on a reload brings what is derived from them up to date. */
     private static void onDatapackSync(OnDatapackSyncEvent event) {
+        // A reload for everyone (player == null) is only announced once it has succeeded as a whole: that is when the staged set counts.
+        if (event.getPlayer() == null) {
+            publishStaged();
+        }
         if (DefinitionOverlay.hasServer()) {
             event.getRelevantPlayers().forEach(player -> PacketDistributor.sendToPlayer(player, payload(player)));
         }
@@ -194,9 +233,11 @@ public final class ReloadableDefinitions {
         for (String key : registry.getAllKeys()) {
             ResourceLocation id = ResourceLocation.tryParse(key);
             if (id != null) {
-                kind.codec().parse(ops, registry.get(key))
-                        .resultOrPartial(error -> Mitofus.LOGGER.error("Invalid synced {} {}: {}", kind.key().location().getPath(), key, error))
-                        .ifPresent(value -> definitions.put(id, value));
+                DataResult<T> parsed = kind.codec().parse(ops, registry.get(key));
+                parsed.error().ifPresent(error -> Mitofus.LOGGER.error("Invalid synced {} {}: {}", kind.key().location().getPath(), key, error.message()));
+                if (parsed.error().isEmpty()) {
+                    parsed.result().ifPresent(value -> definitions.put(id, value));
+                }
             }
         }
         return definitions;
