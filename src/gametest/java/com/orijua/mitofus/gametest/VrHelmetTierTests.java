@@ -206,6 +206,7 @@ public final class VrHelmetTierTests {
         });
         try {
             inRealWorld(helper, () -> {
+                com.orijua.mitofus.feature.character.Characters.settle(player);
                 for (int i = 0; i < 4 * 60; i++) {
                     FatigueService.tickSecond(player);
                 }

@@ -12,6 +12,7 @@ import com.orijua.mitofus.feature.smelting.SmelterMenu;
 import com.orijua.mitofus.feature.smithing.SmithingAnvilMenu;
 import com.orijua.mitofus.feature.vrhelmet.LogoutService;
 import com.orijua.mitofus.feature.character.WorldSide;
+import com.orijua.mitofus.feature.character.Characters;
 import com.orijua.mitofus.feature.fatigue.FatigueRules.Activity;
 import com.orijua.mitofus.feature.fatigue.FatigueRules.SessionModifiers;
 import com.orijua.mitofus.feature.notification.NotificationEvents;
@@ -340,7 +341,9 @@ public final class FatigueService {
 
     /** The player leaves the server: remembers when, so the real world can refill the energy meanwhile. */
     public static void onLogout(ServerPlayer player) {
-        player.setData(ModAttachments.FATIGUE_AWAY_SINCE.get(), clock.getAsLong());
+        if (!Characters.unsettled(player) || player.getData(ModAttachments.FATIGUE_AWAY_SINCE.get()) <= 0) {
+            player.setData(ModAttachments.FATIGUE_AWAY_SINCE.get(), clock.getAsLong());
+        }
         LAST_POSITION.remove(player.getUUID());
         LAST_BREAK.remove(player.getUUID());
         PROTECTED_UNTIL.remove(player.getUUID());
@@ -352,13 +355,18 @@ public final class FatigueService {
      * up to full); if they left inside Mitofus the energy is as they left it. Either way the clock starts again.
      */
     public static void onLogin(ServerPlayer player) {
+        applyOfflineRest(player, WorldSide.of(player.level()));
+    }
+
+    /** A recovery teleport on admission does not change the side on which the player spent their offline time. */
+    public static void applyOfflineRest(ServerPlayer player, WorldSide savedSide) {
         long since = player.getData(ModAttachments.FATIGUE_AWAY_SINCE.get());
         if (since <= 0) {
             return;
         }
         player.setData(ModAttachments.FATIGUE_AWAY_SINCE.get(), 0L);
         FatigueBalance balance = FatigueBalance.current();
-        if (!balance.enabled() || WorldSide.of(player.level()) != WorldSide.REAL) {
+        if (!balance.enabled() || savedSide != WorldSide.REAL) {
             return;
         }
         double seconds = Math.max(0.0, (clock.getAsLong() - since) / 1000.0);
@@ -373,6 +381,9 @@ public final class FatigueService {
      * disconnection.
      */
     public static void tickSecond(ServerPlayer player) {
+        if (Characters.unsettled(player)) {
+            return;
+        }
         tickRested(player);
         update(player);
         if (DEBUG_VIEWERS.contains(player.getUUID())) {
@@ -467,11 +478,7 @@ public final class FatigueService {
     private static void forceDisconnect(ServerPlayer player) {
         endGrace(player);
         LogoutService.cancel(player, false);
-        player.setData(ModAttachments.FATIGUE_FORCED_OUT.get(), true);
         Mitofus.LOGGER.info("{} ran out of energy: the vrhelmet disconnects them", player.getGameProfile().getName());
-        if (!VrHelmetService.disconnect(player, VrHelmetService.Reason.FATIGUE)) {
-            player.setData(ModAttachments.FATIGUE_FORCED_OUT.get(), false);
-            Mitofus.LOGGER.warn("The forced disconnection of {} did not happen: the grace period starts again", player.getGameProfile().getName());
-        }
+        VrHelmetService.disconnect(player, VrHelmetService.Reason.FATIGUE);
     }
 }

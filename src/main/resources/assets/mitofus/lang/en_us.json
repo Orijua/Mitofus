@@ -62,6 +62,7 @@
   "message.mitofus.vrhelmet.bed_ignored": "Beds in Mitofus do not set your respawn",
   "message.mitofus.vrhelmet.logout_countdown": "Disconnecting in %s…",
   "message.mitofus.character.cursor_dropped": "The item on your cursor did not fit in your inventory and fell to the ground",
+  "message.mitofus.character.recovery_blocked": "Character recovery is blocked. Your saved items are protected. Ask a server operator to check the recovery log before reconnecting.",
   "message.mitofus.vrhelmet.logout_in_danger": "You cannot disconnect while in danger",
   "message.mitofus.vrhelmet.logout_quest_deadline": "You can't disconnect: «%s» has a deadline running.",
   "screen.mitofus.logout_forced_title": "Leave now?",

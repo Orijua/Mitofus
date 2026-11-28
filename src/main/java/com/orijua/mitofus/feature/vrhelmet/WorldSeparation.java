@@ -1,12 +1,17 @@
 package com.orijua.mitofus.feature.vrhelmet;
 
 import com.orijua.mitofus.feature.character.Characters;
+import com.orijua.mitofus.feature.character.WorldSide;
+import com.orijua.mitofus.feature.economy.TerminalService;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent;
 
@@ -26,16 +31,30 @@ public final class WorldSeparation {
         gameBus.addListener(WorldSeparation::onSetSpawn);
     }
 
-    /**
-     * The way a player changes world: closes their menu in the world they leave, teleports with crossing allowed, and
-     * then makes them carry the character of the world they are in ({@link Characters#settle}). If the trip did not
-     * happen (another mod cancelled it) the world is the same and nothing is swapped. Returns what the swap did: on
-     * {@code FAILED} the player is in the new world still carrying the other one's things, and the caller decides.
-     */
-    public static Characters.Result cross(ServerPlayer player, Runnable teleport) {
-        Characters.prepareCrossing(player);
-        crossing(teleport);
-        return Characters.settle(player);
+    /** Only the validated crossing and its return trip can bypass the world boundary. */
+    public static Characters.Result cross(ServerPlayer player, ServerLevel target, Vec3 landing, float yaw, float pitch) {
+        ServerLevel origin = player.serverLevel();
+        Vec3 position = player.position();
+        float originYaw = player.getYRot();
+        float originPitch = player.getXRot();
+        if (origin != target && !Characters.unsettled(player) && Characters.canCross(player, WorldSide.of(target))) {
+            // Return any helmet from an unrelated pending connection before staging the outgoing character.
+            VrHelmetService.cancel(player, true);
+        }
+        Characters.Result result = Characters.cross(player, target,
+                () -> travel(player, target, landing, yaw, pitch),
+                () -> travel(player, origin, position, originYaw, originPitch));
+        if (!Characters.unsettled(player)) {
+            if (result != Characters.Result.FAILED && origin != target && !(player instanceof FakePlayer)) {
+                TerminalService.giveIfMissing(player);
+            }
+            Characters.syncInventory(player);
+        }
+        return result;
+    }
+
+    public static void travel(ServerPlayer player, ServerLevel target, Vec3 position, float yaw, float pitch) {
+        crossing(() -> player.teleportTo(target, position.x, position.y, position.z, yaw, pitch));
     }
 
     /** Runs {@code teleport} with crossing between the two worlds allowed; always restored afterwards. */

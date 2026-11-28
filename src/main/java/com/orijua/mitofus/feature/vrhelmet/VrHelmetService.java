@@ -61,7 +61,7 @@ public final class VrHelmetService {
      * The helmet that was put on: it is held until the connection is done, then the body is placed (after the player has
      * arrived in Mitofus, never at the same time: a block appearing where the player stands moves them and the trip fails).
      */
-    private record HelmetOn(VrHelmetTier tier, Optional<UUID> owner, net.minecraft.core.Direction facing) {
+    private record HelmetOn(VrHelmetTier tier, Optional<UUID> owner, net.minecraft.core.Direction facing, ItemStack reserved) {
     }
 
     /** {@code helmet}: set when the connection was started by putting a helmet on; the body does not exist yet. */
@@ -126,7 +126,7 @@ public final class VrHelmetService {
             // Nothing is placed yet: the body appears once the player has connected.
             result = begin(player, pos);
             if (result == Begin.STARTED) {
-                HelmetOn on = new HelmetOn(tier, owner, player.getDirection().getOpposite());
+                HelmetOn on = new HelmetOn(tier, owner, player.getDirection().getOpposite(), helmet.copyWithCount(1));
                 PENDING.computeIfPresent(player.getUUID(), (id, pending) -> new Pending(pending.vrhelmet(), pending.ticksLeft(), pending.anchor(), on));
                 helmet.shrink(1);
             }
@@ -319,7 +319,10 @@ public final class VrHelmetService {
                 // Connected: now the body lies down where the player was, in the real world.
                 placeBody(player, real, pos, on);
             } else {
-                giveBackHelmet(player, on);
+                if (!Characters.deferRefund(player, on.reserved()) && !player.getInventory().add(on.reserved())) {
+                    player.drop(on.reserved(), false);
+                }
+                Characters.disconnectIfUnsettled(player);
             }
         }
     }
@@ -467,7 +470,9 @@ public final class VrHelmetService {
 
     /** The body stays in {@code vrhelmet}; the player appears in Mitofus. Returns false if already connected or there is nowhere to appear. */
     public static boolean connect(ServerPlayer player, GlobalPos vrhelmet) {
-        return connect(player, vrhelmet, tierAt(player.server, vrhelmet));
+        boolean connected = connect(player, vrhelmet, tierAt(player.server, vrhelmet));
+        Characters.disconnectIfUnsettled(player);
+        return connected;
     }
 
     /** As {@link #connect(ServerPlayer, GlobalPos)}, with the tier given (a helmet's body does not exist yet). */
@@ -507,27 +512,11 @@ public final class VrHelmetService {
         BlockPos at = spawn.get().pos();
         Mitofus.LOGGER.info("{} connects to Mitofus at {} ({})", player.getGameProfile().getName(), at, spawn.get().source());
         BlockPos free = freeSpot(mitofus.get(), at, "connection", player);
-        ServerLevel from = player.serverLevel();
-        Vec3 fromPos = player.position();
-        float fromYaw = player.getYRot();
-        Characters.Result swap = WorldSeparation.cross(player, () ->
-                player.teleportTo(mitofus.get(), free.getX() + 0.5, free.getY(), free.getZ() + 0.5, player.getYRot(), 0.0f));
-        if (MitofusWorld.is(player.level()) && swap == Characters.Result.FAILED) {
-            // Arrived, but still carrying the real world's things: back where they were; nothing moved in the vault.
-            goBack(player, from, fromPos, fromYaw);
+        Vec3 landing = Vec3.atBottomCenterOf(free);
+        if (WorldSeparation.cross(player, mitofus.get(), landing, player.getYRot(), 0.0f) == Characters.Result.FAILED) {
             player.setData(ModAttachments.VR_HELMET.get(), before);
             PacketDistributor.sendToPlayer(player, new VrHelmetConnectingPayload(0));
             player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.character_unreadable"), true);
-            Mitofus.LOGGER.error("{} could not swap characters on arriving in Mitofus: the connection is undone",
-                    player.getGameProfile().getName());
-            return false;
-        }
-        if (!MitofusWorld.is(player.level())) {
-            // Something (another mod) cancelled the trip: the player is still in the real world.
-            player.setData(ModAttachments.VR_HELMET.get(), before);
-            PacketDistributor.sendToPlayer(player, new VrHelmetConnectingPayload(0));
-            player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.nowhere"), true);
-            Mitofus.LOGGER.warn("{} did not arrive in Mitofus: the connection is undone", player.getGameProfile().getName());
             return false;
         }
         player.resetFallDistance();
@@ -542,14 +531,28 @@ public final class VrHelmetService {
      * Where they were becomes where the next connection starts. Returns false if they were not in Mitofus, or if the trip did not happen (the state is then put back).
      */
     public static boolean disconnect(ServerPlayer player, Reason reason) {
+        return disconnect(player, reason, true);
+    }
+
+    public static boolean retryForcedExit(ServerPlayer player) {
+        return disconnect(player, Reason.FATIGUE, false);
+    }
+
+    private static boolean disconnect(ServerPlayer player, Reason reason, boolean closeSession) {
         if (!MitofusWorld.is(player.level())) {
             return false;
         }
-        // Fatigue forces the disconnection; every other reason is the player's own choice and can be refused.
         boolean forced = reason == Reason.FATIGUE;
-        if (!forced && !Characters.canCross(player, WorldSide.REAL)) {
+        if (!Characters.canCross(player, WorldSide.REAL)) {
             player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.character_unreadable"), true);
-            Mitofus.LOGGER.error("{} cannot disconnect: the stored real character cannot be read", player.getGameProfile().getName());
+            Mitofus.LOGGER.warn("Exit preflight failed for {}; inspect the stored real character and any pending recovery",
+                    player.getUUID());
+            if (forced) {
+                Characters.rememberForcedExit(player);
+            }
+            if (closeSession) {
+                Characters.disconnectIfUnsettled(player);
+            }
             return false;
         }
         VrHelmetState before = state(player);
@@ -559,31 +562,18 @@ public final class VrHelmetService {
         Destination destination = destination(player.server, before.exit(), player.getRespawnDimension(), player.getRespawnPosition());
         ServerLevel target = destination.level();
         BlockPos free = freeSpot(target, destination.pos(), "disconnection", player);
-        ServerLevel from = player.serverLevel();
-        Vec3 fromPos = player.position();
-        float fromYaw = player.getYRot();
-        Characters.Result swap = WorldSeparation.cross(player, () ->
-                player.teleportTo(target, free.getX() + 0.5, free.getY(), free.getZ() + 0.5, player.getYRot(), 0.0f));
-        if (player.level() == target && swap == Characters.Result.FAILED) {
-            if (!forced) {
-                // A voluntary disconnection is undone: the player stays in Mitofus with their Mitofus things.
-                goBack(player, from, fromPos, fromYaw);
-                player.setData(ModAttachments.VR_HELMET.get(), before);
-                player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.character_unreadable"), true);
-                Mitofus.LOGGER.error("{} could not swap characters on leaving Mitofus: the disconnection is undone",
-                        player.getGameProfile().getName());
-                return false;
-            }
-            // A forced one (fatigue) goes through anyway; the swap is tried again at the next dimension change, respawn or login.
-            player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.character_unreadable"), true);
-            Mitofus.LOGGER.error("{} left Mitofus still carrying its things (forced by {}): the swap is retried later",
-                    player.getGameProfile().getName(), reason);
-        }
-        if (player.level() != target) {
-            // Something (another mod) cancelled the trip: the player is still in Mitofus, so the body stays where it was.
+        if (WorldSeparation.cross(player, target, Vec3.atBottomCenterOf(free), player.getYRot(), 0.0f) == Characters.Result.FAILED) {
             player.setData(ModAttachments.VR_HELMET.get(), before);
-            Mitofus.LOGGER.warn("{} did not leave Mitofus: the disconnection is undone", player.getGameProfile().getName());
+            if (forced) {
+                Characters.rememberForcedExit(player);
+            }
+            if (closeSession) {
+                Characters.disconnectIfUnsettled(player);
+            }
             return false;
+        }
+        if (forced) {
+            player.setData(ModAttachments.FATIGUE_FORCED_OUT.get(), true);
         }
         player.resetFallDistance();
         before.vrhelmet().ifPresent(body -> takeBodyAway(player, body));
@@ -597,11 +587,6 @@ public final class VrHelmetService {
         };
         player.displayClientMessage(Component.translatable(message), true);
         return true;
-    }
-
-    /** Takes the player back to where a crossing started (the swap of characters failed, so they are undoing the trip). */
-    private static void goBack(ServerPlayer player, ServerLevel level, Vec3 pos, float yaw) {
-        WorldSeparation.cross(player, () -> player.teleportTo(level, pos.x, pos.y, pos.z, yaw, 0.0f));
     }
 
     /** Where a disconnection leads: a level and the spot wanted in it (before looking for a free one nearby). */

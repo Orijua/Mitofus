@@ -100,7 +100,8 @@ public final class TerminalService {
      * settle they can be in the real world still carrying Mitofus's inventory: there the terminal must not touch it.
      */
     static boolean carriesRealWorld(ServerPlayer player) {
-        return !MitofusWorld.is(player.level()) && vault(player).live().equals(Optional.of(WorldSide.REAL));
+        return !MitofusWorld.is(player.level()) && !vault(player).recovering()
+                && vault(player).live().equals(Optional.of(WorldSide.REAL));
     }
 
     /** The stored Mitofus character, only while the player carries the real world's things and the snapshot can be read. */
