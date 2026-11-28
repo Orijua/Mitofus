@@ -2,10 +2,13 @@ package com.orijua.mitofus.feature.character;
 
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModAttachments;
+import com.orijua.mitofus.feature.fatigue.FatigueService;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
 import com.orijua.mitofus.feature.vrhelmet.WorldSeparation;
+import io.netty.util.AttributeKey;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,6 +26,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.common.util.TriState;
 
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 
@@ -34,6 +38,7 @@ public final class Characters {
     /** Test override for applying the incoming snapshot. */
     private static volatile BiConsumer<ServerPlayer, CompoundTag> testApplier;
     private static final ThreadLocal<ServerPlayer> CROSSING = new ThreadLocal<>();
+    private static final AttributeKey<Boolean> RECOVERY_DISCONNECT = AttributeKey.valueOf("mitofus:recovery_disconnect");
 
     private Characters() {
     }
@@ -174,17 +179,38 @@ public final class Characters {
             if (!swap) {
                 prepareCrossing(player);
             }
-            boolean arrived = attemptTrip(player, teleport, "destination")
-                    && player.level() == destination && WorldSide.of(player.level()) == target;
+            boolean completed = attemptTrip(player, teleport, "destination");
+            boolean arrived = completed && player.level() == destination && WorldSide.of(player.level()) == target;
             if (arrived && !swap) {
                 return settle(player);
             }
-            if (arrived && applyIncoming(player, destination, prepared) == Result.SWAPPED) {
-                return Result.SWAPPED;
+            if (swap) {
+                // Until the incoming apply starts, travel callbacks still operate on the outgoing character.
+                boolean knownSide = player.level() == source || player.level() == destination;
+                prepared = refreshOutgoing(player, prepared, completed && knownSide);
+                if (prepared == null) {
+                    return Result.FAILED;
+                }
+                if (arrived && applyIncoming(player, destination, prepared) == Result.SWAPPED) {
+                    return Result.SWAPPED;
+                }
             }
 
             if (!atOrigin(player, source, origin.position())) {
-                attemptTrip(player, returnTrip, "return");
+                if (arrived) {
+                    if (!returnWithProvisionalState(player, returnTrip)) {
+                        return Result.FAILED;
+                    }
+                } else {
+                    boolean returned = attemptTrip(player, returnTrip, "return");
+                    if (swap) {
+                        boolean knownSide = player.level() == source || player.level() == destination;
+                        prepared = refreshOutgoing(player, prepared, returned && knownSide);
+                        if (prepared == null) {
+                            return Result.FAILED;
+                        }
+                    }
+                }
             }
             if (atOrigin(player, source, origin.position())
                     && original.live().filter(side -> side != WorldSide.of(source)).isEmpty()
@@ -213,6 +239,46 @@ public final class Characters {
             Mitofus.LOGGER.error("Character travel {} failed for {}", stage, player.getUUID(), e);
             return false;
         }
+    }
+
+    private static Prepared refreshOutgoing(ServerPlayer player, Prepared prepared, boolean trustedTravel) {
+        try {
+            CompoundTag observed = CharacterSnapshot.capture(player);
+            if (observed.equals(prepared.outgoing())) {
+                return prepared;
+            }
+            if (trustedTravel && CharacterSnapshot.isReadable(observed, player.registryAccess())) {
+                CharacterVault vault = vault(player);
+                CharacterRecovery record = vault.readRecovery().orElseThrow();
+                saveVault(player, vault.withRecovery(record.withOutgoing(observed)));
+                return new Prepared(prepared.incoming(), prepared.decoded(), observed);
+            }
+        } catch (RuntimeException e) {
+            Mitofus.LOGGER.error("Could not capture the outgoing character after travel for {}", player.getUUID(), e);
+        }
+        requireReview(player);
+        return null;
+    }
+
+    /** Changes to a partially applied character cannot safely be assigned to either inventory. */
+    private static boolean returnWithProvisionalState(ServerPlayer player, Runnable returnTrip) {
+        try {
+            CompoundTag before = CharacterSnapshot.capture(player);
+            attemptTrip(player, returnTrip, "return");
+            if (before.equals(CharacterSnapshot.capture(player))) {
+                return true;
+            }
+        } catch (RuntimeException e) {
+            Mitofus.LOGGER.error("Could not compare the provisional character around return travel for {}", player.getUUID(), e);
+        }
+        requireReview(player);
+        return false;
+    }
+
+    private static void requireReview(ServerPlayer player) {
+        CharacterVault vault = vault(player);
+        vault.readRecovery().ifPresent(record -> saveVault(player, vault.withRecovery(record.forOperatorReview())));
+        Mitofus.LOGGER.warn("Travel changed a character without a safe attribution for {}; operator review is required", player.getUUID());
     }
 
     private record Prepared(CompoundTag incoming, CharacterSnapshot.Contents decoded, CompoundTag outgoing) {
@@ -244,12 +310,15 @@ public final class Characters {
         WorldSide target = WorldSide.of(destination);
         try {
             BiConsumer<ServerPlayer, CompoundTag> override = testApplier;
+            Set<Tag> effects;
             if (override == null) {
-                CharacterSnapshot.apply(player, prepared.incoming(), prepared.decoded());
+                effects = CharacterSnapshot.apply(player, prepared.incoming(), prepared.decoded());
             } else {
                 override.accept(player, prepared.incoming());
+                effects = CharacterSnapshot.effectTags(prepared.decoded().effects());
             }
-            refreshVitals(player, prepared.incoming());
+            float health = refreshVitals(player, prepared.incoming());
+            CharacterSnapshot.verify(player, prepared.incoming(), prepared.decoded(), effects, health, false);
             if (player.level() != destination || WorldSide.of(player.level()) != target) {
                 return Result.FAILED;
             }
@@ -263,9 +332,12 @@ public final class Characters {
 
     private static boolean restoreOutgoing(ServerPlayer player, CompoundTag outgoing) {
         try {
-            CharacterSnapshot.apply(player, outgoing);
-            refreshVitals(player, outgoing);
+            CharacterSnapshot.Contents decoded = CharacterSnapshot.decode(outgoing, player.registryAccess())
+                    .orElseThrow(() -> new IllegalStateException("Unreadable outgoing recovery snapshot"));
+            Set<Tag> effects = CharacterSnapshot.apply(player, outgoing, decoded);
+            float health = refreshVitals(player, outgoing);
             CharacterSnapshot.restoreFire(player, outgoing);
+            CharacterSnapshot.verify(player, outgoing, decoded, effects, health, true);
             return true;
         } catch (RuntimeException e) {
             Mitofus.LOGGER.error("Could not restore the outgoing character of {}; retaining the recovery copy", player.getUUID(), e);
@@ -273,9 +345,9 @@ public final class Characters {
         }
     }
 
-    private static void refreshVitals(ServerPlayer player, CompoundTag snapshot) {
+    private static float refreshVitals(ServerPlayer player, CompoundTag snapshot) {
         ProgressionService.refreshEffects(player);
-        CharacterSnapshot.applyHealth(player, snapshot);
+        return CharacterSnapshot.applyHealth(player, snapshot);
     }
 
     public static void rememberForcedExit(ServerPlayer player) {
@@ -283,7 +355,7 @@ public final class Characters {
         Optional<CharacterRecovery> recovery = vault.readRecovery();
         if (!vault.recovering() || recovery.isPresent()) {
             CharacterRecovery record = recovery.orElseGet(() -> new CharacterRecovery(Optional.empty(), Optional.empty(), true));
-            saveVault(player, vault.withRecovery(new CharacterRecovery(record.outgoing(), record.origin(), true, record.refund())));
+            saveVault(player, vault.withRecovery(record.withForcedExit()));
         }
     }
 
@@ -296,22 +368,35 @@ public final class Characters {
         }
         CharacterRecovery record = recovery.get();
         CompoundTag refund = (CompoundTag) stack.save(player.registryAccess());
-        saveVault(player, vault.withRecovery(new CharacterRecovery(record.outgoing(), record.origin(),
-                record.forcedExit(), Optional.of(refund))));
+        saveVault(player, vault.withRecovery(record.withRefund(refund)));
         return true;
     }
 
     /** Called once during admission, before vanilla publishes the inventory. */
     public static boolean recoverOnLogin(ServerPlayer player) {
+        WorldSide savedSide = WorldSide.of(player.level());
+        if (!recoverOnLoginAttempt(player)) {
+            return false;
+        }
+        FatigueService.applyOfflineRest(player, savedSide);
+        return true;
+    }
+
+    private static boolean recoverOnLoginAttempt(ServerPlayer player) {
         CharacterVault vault = vault(player);
         if (!vault.recovering()) {
             return settle(player) != Result.FAILED;
         }
         Optional<CharacterRecovery> saved = vault.readRecovery();
         if (saved.isEmpty() || vault.live().isEmpty()) {
+            Mitofus.LOGGER.warn("Cannot decode the recovery record or identify its original side for {}", player.getUUID());
             return false;
         }
         CharacterRecovery record = saved.get();
+        if (record.requiresReview()) {
+            Mitofus.LOGGER.warn("Character recovery requires operator review for {}", player.getUUID());
+            return false;
+        }
         try {
             if (!recoverSaved(player, vault, record)) {
                 return false;
@@ -319,8 +404,6 @@ public final class Characters {
             if (!record.forcedExit()) {
                 return !unsettled(player);
             }
-            // Time spent disconnected in Mitofus cannot count as rest in the real world.
-            player.setData(ModAttachments.FATIGUE_AWAY_SINCE.get(), 0L);
             if (VrHelmetService.retryForcedExit(player)) {
                 return !unsettled(player);
             }
@@ -344,17 +427,22 @@ public final class Characters {
             if (level == null || WorldSide.of(level) != original || outgoing.isEmpty()
                     || !Double.isFinite(origin.position().x) || !Double.isFinite(origin.position().y)
                     || !Double.isFinite(origin.position().z) || !Float.isFinite(origin.yaw()) || !Float.isFinite(origin.pitch())) {
+                Mitofus.LOGGER.warn("Cannot resolve the saved character origin for {}", player.getUUID());
                 return false;
             }
             if (!atOrigin(player, level, origin.position())) {
                 CROSSING.set(player);
                 try {
-                    WorldSeparation.travel(player, level, origin.position(), origin.yaw(), origin.pitch());
+                    if (!returnWithProvisionalState(player,
+                            () -> WorldSeparation.travel(player, level, origin.position(), origin.yaw(), origin.pitch()))) {
+                        return false;
+                    }
                 } finally {
                     CROSSING.remove();
                 }
             }
             if (!atOrigin(player, level, origin.position())) {
+                Mitofus.LOGGER.warn("Could not return to the saved character origin for {}", player.getUUID());
                 return false;
             }
         }
@@ -365,7 +453,12 @@ public final class Characters {
             return !recovery.forcedExit() && outgoing.isPresent() && decoded.isPresent()
                     && applyIncoming(player, player.serverLevel(), new Prepared(incoming, decoded.get(), outgoing.get())) == Result.SWAPPED;
         }
+        ServerLevel source = player.serverLevel();
         if (outgoing.isPresent() && !restoreOutgoing(player, outgoing.get())) {
+            return false;
+        }
+        if (!stillAtRecoverySource(player, source, recovery.origin())) {
+            Mitofus.LOGGER.warn("Character restoration changed the saved recovery location for {}", player.getUUID());
             return false;
         }
         if (recovery.refund().isPresent()) {
@@ -373,12 +466,31 @@ public final class Characters {
             if (refund.isEmpty()) {
                 return false;
             }
-            if (!player.getInventory().add(refund.get())) {
-                player.drop(refund.get(), false);
+            ItemStack stack = refund.get();
+            try {
+                if (!player.getInventory().add(stack)) {
+                    var drop = player.drop(stack, false);
+                    if (drop == null || !drop.isAddedToLevel()) {
+                        requireReview(player);
+                        return false;
+                    }
+                }
+            } catch (RuntimeException e) {
+                requireReview(player);
+                throw e;
+            }
+            if (!stillAtRecoverySource(player, source, recovery.origin())) {
+                requireReview(player);
+                return false;
             }
         }
         saveVault(player, vault.withoutRecovery());
         return true;
+    }
+
+    private static boolean stillAtRecoverySource(ServerPlayer player, ServerLevel source,
+                                                  Optional<CharacterRecovery.Origin> origin) {
+        return player.level() == source && origin.map(saved -> atOrigin(player, source, saved.position())).orElse(true);
     }
 
     public static void syncInventory(ServerPlayer player) {
@@ -399,6 +511,9 @@ public final class Characters {
         if (!(player instanceof FakePlayer) && player.connection != null && player.connection.isAcceptingMessages()) {
             Component reason = Component.translatable("message.mitofus.character.recovery_blocked");
             var connection = player.connection.getConnection();
+            if (!connection.channel().attr(RECOVERY_DISCONNECT).compareAndSet(null, true)) {
+                return;
+            }
             if (connection.isMemoryConnection()) {
                 // Closing a local channel as soon as the write completes can close its peer before it reads the reason.
                 // Stop all incoming traffic and let the client process the disconnect before forcing the close.

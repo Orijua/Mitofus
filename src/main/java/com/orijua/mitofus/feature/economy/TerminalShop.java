@@ -194,7 +194,6 @@ public final class TerminalShop {
 
     private static void writeStored(ServerPlayer player, CompoundTag snapshot, ListTag inventory) {
         CharacterVault vault = player.getData(ModAttachments.CHARACTER_VAULT.get());
-        player.setData(ModAttachments.CHARACTER_VAULT.get(), new CharacterVault(vault.live(),
-                Optional.of(CharacterSnapshot.withInventory(snapshot, inventory))));
+        player.setData(ModAttachments.CHARACTER_VAULT.get(), vault.withStored(CharacterSnapshot.withInventory(snapshot, inventory)));
     }
 }

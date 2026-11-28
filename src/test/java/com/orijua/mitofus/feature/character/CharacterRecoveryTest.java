@@ -32,7 +32,10 @@ class CharacterRecoveryTest {
         CompoundTag outgoing = new CompoundTag();
         outgoing.putFloat("health", 9.0f);
         var origin = new CharacterRecovery.Origin(Level.NETHER, new Vec3(1.25, 73.0, -2.75), 120.0f, 40.0f);
-        var recovery = new CharacterRecovery(Optional.of(outgoing), Optional.of(origin), true);
+        CompoundTag refund = new CompoundTag();
+        refund.putString("id", "mitofus:helmet");
+        var recovery = new CharacterRecovery(Optional.of(outgoing), Optional.of(origin), true)
+                .withRefund(refund).forOperatorReview();
         CharacterVault original = CharacterVault.of(WorldSide.REAL, inactive);
         CharacterVault pending = original.withRecovery(recovery);
         outgoing.putFloat("health", 4.0f);
@@ -45,9 +48,12 @@ class CharacterRecoveryTest {
 
         assertEquals(Optional.of(origin), record.origin());
         assertTrue(record.forcedExit());
+        assertTrue(record.requiresReview());
+        assertEquals(refund, record.refund().orElseThrow());
         assertEquals(9.0f, record.outgoing().orElseThrow().getFloat("health"));
         assertEquals(unreadableCharacter(), reloaded.stored().orElseThrow());
         assertEquals(original, reloaded.withoutRecovery());
+        assertEquals(reloaded.recovery(), reloaded.withStored(new CompoundTag()).recovery());
     }
 
     @Test
@@ -62,6 +68,21 @@ class CharacterRecoveryTest {
         assertTrue(vault.recovering());
         assertTrue(vault.readRecovery().isEmpty());
         assertEquals(tag, CharacterVault.CODEC.encodeStart(NbtOps.INSTANCE, vault).getOrThrow());
+    }
+
+    @Test
+    void recoveryFromBeforeTheReviewFlagCanStillRetry() {
+        CompoundTag raw = new CompoundTag();
+        CompoundTag recovery = new CompoundTag();
+        recovery.putBoolean("forced_exit", true);
+        raw.putString("live", "mitofus");
+        raw.put("recovery", recovery);
+
+        CharacterVault vault = CharacterVault.CODEC.parse(NbtOps.INSTANCE, raw).getOrThrow();
+
+        assertTrue(vault.readRecovery().orElseThrow().forcedExit());
+        assertFalse(vault.readRecovery().orElseThrow().requiresReview());
+        assertEquals(raw, CharacterVault.CODEC.encodeStart(NbtOps.INSTANCE, vault).getOrThrow());
     }
 
     private static CompoundTag unreadableCharacter() {

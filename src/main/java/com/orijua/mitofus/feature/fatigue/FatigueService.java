@@ -341,7 +341,9 @@ public final class FatigueService {
 
     /** The player leaves the server: remembers when, so the real world can refill the energy meanwhile. */
     public static void onLogout(ServerPlayer player) {
-        player.setData(ModAttachments.FATIGUE_AWAY_SINCE.get(), clock.getAsLong());
+        if (!Characters.unsettled(player) || player.getData(ModAttachments.FATIGUE_AWAY_SINCE.get()) <= 0) {
+            player.setData(ModAttachments.FATIGUE_AWAY_SINCE.get(), clock.getAsLong());
+        }
         LAST_POSITION.remove(player.getUUID());
         LAST_BREAK.remove(player.getUUID());
         PROTECTED_UNTIL.remove(player.getUUID());
@@ -353,13 +355,18 @@ public final class FatigueService {
      * up to full); if they left inside Mitofus the energy is as they left it. Either way the clock starts again.
      */
     public static void onLogin(ServerPlayer player) {
+        applyOfflineRest(player, WorldSide.of(player.level()));
+    }
+
+    /** A recovery teleport on admission does not change the side on which the player spent their offline time. */
+    public static void applyOfflineRest(ServerPlayer player, WorldSide savedSide) {
         long since = player.getData(ModAttachments.FATIGUE_AWAY_SINCE.get());
         if (since <= 0) {
             return;
         }
         player.setData(ModAttachments.FATIGUE_AWAY_SINCE.get(), 0L);
         FatigueBalance balance = FatigueBalance.current();
-        if (!balance.enabled() || WorldSide.of(player.level()) != WorldSide.REAL) {
+        if (!balance.enabled() || savedSide != WorldSide.REAL) {
             return;
         }
         double seconds = Math.max(0.0, (clock.getAsLong() - since) / 1000.0);

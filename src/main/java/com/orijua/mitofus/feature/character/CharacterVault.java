@@ -54,6 +54,10 @@ public record CharacterVault(Optional<WorldSide> live, Optional<CompoundTag> sto
         return recovery.isPresent();
     }
 
+    public CharacterVault withStored(CompoundTag snapshot) {
+        return new CharacterVault(live, Optional.of(snapshot), recovery);
+    }
+
     Optional<CharacterRecovery> readRecovery() {
         return recovery.flatMap(tag -> CharacterRecovery.CODEC.parse(NbtOps.INSTANCE, tag).result());
     }

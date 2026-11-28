@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.character;
 
+import com.orijua.mitofus.Mitofus;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -87,7 +88,7 @@ public final class CharacterSnapshot {
         return tag;
     }
 
-    /** Checks both stored inventories before a crossing or a terminal operation. */
+    /** Checks the inventories and essential vitals before a crossing or a terminal operation. */
     public static boolean isReadable(CompoundTag tag, HolderLookup.Provider provider) {
         return decode(tag, provider).isPresent();
     }
@@ -107,20 +108,30 @@ public final class CharacterSnapshot {
     }
 
     private static boolean readableVitals(CompoundTag tag) {
-        for (String key : List.of(XP_LEVEL, XP_PROGRESS, XP_TOTAL, HEALTH, ABSORPTION, FIRE)) {
+        for (String key : List.of(XP_LEVEL, XP_TOTAL, FIRE)) {
+            if (!optionalInteger(tag, key)) {
+                return false;
+            }
+        }
+        for (String key : List.of(XP_PROGRESS, HEALTH, ABSORPTION)) {
             if (!optionalFiniteNumber(tag, key)) {
                 return false;
             }
         }
         Tag raw = tag.get(FOOD);
         return raw == null || (raw instanceof CompoundTag food
-                && optionalFiniteNumber(food, "foodLevel") && optionalFiniteNumber(food, "foodTickTimer")
+                && optionalInteger(food, "foodLevel") && optionalInteger(food, "foodTickTimer")
                 && optionalFiniteNumber(food, "foodSaturationLevel") && optionalFiniteNumber(food, "foodExhaustionLevel"));
     }
 
     private static boolean optionalFiniteNumber(CompoundTag tag, String key) {
         Tag value = tag.get(key);
         return value == null || (value instanceof NumericTag number && Float.isFinite(number.getAsFloat()));
+    }
+
+    private static boolean optionalInteger(CompoundTag tag, String key) {
+        Tag value = tag.get(key);
+        return value == null || isWholeNumberInRange(value, Integer.MIN_VALUE, Integer.MAX_VALUE);
     }
 
     private static Optional<List<MobEffectInstance>> decodeEffects(Tag raw) {
@@ -137,7 +148,10 @@ public final class CharacterSnapshot {
                 return Optional.empty();
             }
             MobEffectInstance effect = MobEffectInstance.load(saved);
-            if (effect == null || !seen.add(effect.getEffect())) {
+            if (effect == null) {
+                continue;
+            }
+            if (!seen.add(effect.getEffect())) {
                 return Optional.empty();
             }
             effects.add(effect);
@@ -256,12 +270,12 @@ public final class CharacterSnapshot {
         apply(player, tag, decoded);
     }
 
-    static void apply(ServerPlayer player, CompoundTag tag, Contents decoded) {
+    static Set<Tag> apply(ServerPlayer player, CompoundTag tag, Contents decoded) {
         for (int slot = 0; slot < decoded.inventory().size(); slot++) {
-            player.getInventory().setItem(slot, decoded.inventory().get(slot));
+            player.getInventory().setItem(slot, decoded.inventory().get(slot).copy());
         }
         for (int slot = 0; slot < decoded.enderChest().size(); slot++) {
-            player.getEnderChestInventory().setItem(slot, decoded.enderChest().get(slot));
+            player.getEnderChestInventory().setItem(slot, decoded.enderChest().get(slot).copy());
         }
 
         player.experienceLevel = tag.getInt(XP_LEVEL);
@@ -270,25 +284,83 @@ public final class CharacterSnapshot {
         // Makes the server send the bar again at its next tick (the value it last sent may be the same).
         player.giveExperienceLevels(0);
 
-        player.removeAllEffects();
-        if (!player.getActiveEffects().isEmpty()) {
-            throw new IllegalStateException("Could not clear previous character effects");
-        }
-        for (MobEffectInstance effect : decoded.effects()) {
-            if (!player.addEffect(effect)) {
-                throw new IllegalStateException("Could not restore a character effect");
-            }
-        }
+        Set<Tag> acceptedEffects = applyEffects(player, tag, decoded.effects());
         player.setAbsorptionAmount(tag.getFloat(ABSORPTION));
         player.setRemainingFireTicks(0);
+        player.getFoodData().readAdditionalSaveData(expectedFood(tag));
+        return acceptedEffects;
+    }
 
+    private static CompoundTag expectedFood(CompoundTag tag) {
         FoodData fresh = new FoodData();
         if (tag.contains(FOOD, Tag.TAG_COMPOUND)) {
             fresh.readAdditionalSaveData(tag.getCompound(FOOD));
         }
         CompoundTag food = new CompoundTag();
         fresh.addAdditionalSaveData(food);
-        player.getFoodData().readAdditionalSaveData(food);
+        return food;
+    }
+
+    private static Set<Tag> applyEffects(ServerPlayer player, CompoundTag tag, List<MobEffectInstance> incoming) {
+        int missing = tag.getList(EFFECTS, Tag.TAG_COMPOUND).size() - incoming.size();
+        if (missing > 0) {
+            Mitofus.LOGGER.warn("Skipping {} unavailable character effect(s) for {}", missing, player.getUUID());
+        }
+        Set<Tag> expected = effectTags(incoming);
+        Set<Tag> accepted = new HashSet<>();
+        for (MobEffectInstance existing : List.copyOf(player.getActiveEffects())) {
+            Tag value = existing.save();
+            if (expected.contains(value)) {
+                accepted.add(value);
+            } else {
+                player.removeEffect(existing.getEffect());
+                if (player.hasEffect(existing.getEffect())) {
+                    throw new IllegalStateException("An outgoing character effect could not be removed");
+                }
+            }
+        }
+        for (MobEffectInstance effect : incoming) {
+            Tag value = effect.save();
+            if (accepted.contains(value)) {
+                continue;
+            }
+            if (player.addEffect(new MobEffectInstance(effect))) {
+                accepted.add(value);
+            } else {
+                Mitofus.LOGGER.warn("A character effect was refused for {}", player.getUUID());
+            }
+        }
+        return accepted;
+    }
+
+    static Set<Tag> effectTags(List<MobEffectInstance> effects) {
+        Set<Tag> tags = new HashSet<>();
+        for (MobEffectInstance effect : effects) {
+            tags.add(effect.save());
+        }
+        return tags;
+    }
+
+    /** Compares a fresh capture with the decoded and normalized snapshot, before the vault commits. */
+    static void verify(ServerPlayer player, CompoundTag expected, Contents decoded, Set<Tag> effects,
+                       float health, boolean restoreFire) {
+        CompoundTag actual = capture(player);
+        Contents actualContents = decode(actual, player.registryAccess())
+                .orElseThrow(() -> new IllegalStateException("The applied character cannot be read back"));
+        if (!ItemStack.listMatches(actualContents.inventory(), decoded.inventory())
+                || !ItemStack.listMatches(actualContents.enderChest(), decoded.enderChest())) {
+            throw new IllegalStateException("Applied character inventory does not match its snapshot");
+        }
+        if (!effectTags(actualContents.effects()).equals(effects)
+                || actual.getFloat(HEALTH) != health
+                || actual.getFloat(ABSORPTION) != expected.getFloat(ABSORPTION)
+                || actual.getInt(XP_LEVEL) != expected.getInt(XP_LEVEL)
+                || actual.getFloat(XP_PROGRESS) != expected.getFloat(XP_PROGRESS)
+                || actual.getInt(XP_TOTAL) != expected.getInt(XP_TOTAL)
+                || actual.getInt(FIRE) != (restoreFire ? expected.getInt(FIRE) : 0)
+                || !actual.getCompound(FOOD).equals(expectedFood(expected))) {
+            throw new IllegalStateException("Applied character vitals do not match their snapshot");
+        }
     }
 
     static void restoreFire(ServerPlayer player, CompoundTag snapshot) {
@@ -296,13 +368,14 @@ public final class CharacterSnapshot {
     }
 
     /** The saved health, capped at the maximum of the world the player is in now; a fresh character starts at full. */
-    public static void applyHealth(ServerPlayer player, CompoundTag tag) {
+    public static float applyHealth(ServerPlayer player, CompoundTag tag) {
         float max = player.getMaxHealth();
         float health = tag.contains(HEALTH, Tag.TAG_ANY_NUMERIC) ? Math.min(max, Math.max(1.0f, tag.getFloat(HEALTH))) : max;
         player.setHealth(health);
         if (Float.compare(player.getHealth(), health) != 0) {
             throw new IllegalStateException("Could not restore character health");
         }
+        return health;
     }
 
     /** A snapshot of a character with nothing: what the other world is before the player has ever been there. */
