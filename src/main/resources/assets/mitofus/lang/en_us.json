@@ -939,6 +939,7 @@
   "message.mitofus.vrhelmet.disconnected_death": "Disconnected for safety after dying twice in a row",
   "notification.mitofus.mitofus_death": "Death in Mitofus",
   "notification.mitofus.mitofus_death.first": "You died. You respawn at your last save point and lose nothing.",
+  "notification.mitofus.mitofus_death.first_xp_lost": "You died. You respawn at your last save point, keep your items and lose %s XP from your current level.",
   "notification.mitofus.mitofus_death.second": "You died twice within %s min. For your safety, the helmet disconnects you and you cannot connect again for %s min.",
   "notification.mitofus.mitofus_death.second_unlocked": "You died twice within %s min. For your safety, the helmet disconnects you.",
   "notification.mitofus.trade": "Trade",

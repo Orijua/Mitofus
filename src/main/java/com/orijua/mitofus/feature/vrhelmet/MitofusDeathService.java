@@ -31,8 +31,8 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.ToLongFunction;
@@ -67,10 +67,29 @@ public final class MitofusDeathService {
     private static final String INVENTORY = "inventory";
     private static final String DEATHS_BEFORE = "deaths_before";
 
-    /** Players whose items went through the clone event of a death in Mitofus and who have not been told yet. */
-    private static final Set<UUID> JUST_DIED = ConcurrentHashMap.newKeySet();
+    /**
+     * Players whose items went through the clone event of a death in Mitofus and who have not been told yet, with the
+     * Mitofus XP that death cost them (0 for none).
+     */
+    private static final Map<UUID, Integer> JUST_DIED = new ConcurrentHashMap<>();
+
+    /** Mitofus XP the progression system took at a death, until the clone event hands it to the respawned player. */
+    private static final Map<UUID, Integer> XP_LOST = new ConcurrentHashMap<>();
 
     private MitofusDeathService() {
+    }
+
+    /**
+     * The death penalty took {@code lost} Mitofus XP from this player (0 for none), so the respawn notice can say so
+     * instead of claiming they lost nothing. Always called for a death in Mitofus, so a stale value is overwritten.
+     * The clone event takes it over; a death that never reaches a clone leaves nothing behind but this one entry.
+     */
+    public static void recordXpLost(ServerPlayer player, int lost) {
+        if (lost > 0) {
+            XP_LOST.put(player.getUUID(), lost);
+        } else {
+            XP_LOST.remove(player.getUUID());
+        }
     }
 
     public static void register(IEventBus gameBus) {
@@ -302,7 +321,7 @@ public final class MitofusDeathService {
         fresh.totalExperience = original.totalExperience;
         fresh.experienceProgress = original.experienceProgress;
         fresh.setScore(original.getScore());
-        JUST_DIED.add(fresh.getUUID());
+        JUST_DIED.put(fresh.getUUID(), Optional.ofNullable(XP_LOST.remove(original.getUUID())).orElse(0));
     }
 
     /**
@@ -311,15 +330,18 @@ public final class MitofusDeathService {
      * there is neither disconnection nor lock, and the warning is not fulfilled.
      */
     private static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !JUST_DIED.remove(player.getUUID())) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        if (!MitofusWorld.is(player.level())) {
+        Integer xpLost = JUST_DIED.remove(player.getUUID());
+        if (xpLost == null || !MitofusWorld.is(player.level())) {
             return;
         }
         DeathBalance balance = DeathBalance.current();
         Component line = !deaths(player).pendingDisconnect()
-                ? Component.translatable("notification.mitofus.mitofus_death.first")
+                ? (xpLost > 0
+                        ? Component.translatable("notification.mitofus.mitofus_death.first_xp_lost", xpLost)
+                        : Component.translatable("notification.mitofus.mitofus_death.first"))
                 : balance.reconnectLockMinutes() > 0
                 ? Component.translatable("notification.mitofus.mitofus_death.second",
                         balance.doubleDeathWindowMinutes(), balance.reconnectLockMinutes())

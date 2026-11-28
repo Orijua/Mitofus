@@ -939,6 +939,7 @@
   "message.mitofus.vrhelmet.disconnected_death": "Desconectado por seguridad tras morir dos veces seguidas",
   "notification.mitofus.mitofus_death": "Muerte en Mitofus",
   "notification.mitofus.mitofus_death.first": "Has muerto. Reapareces en tu último punto de guardado sin perder nada.",
+  "notification.mitofus.mitofus_death.first_xp_lost": "Has muerto. Reapareces en tu último punto de guardado, conservas tus objetos y pierdes %s XP de tu nivel actual.",
   "notification.mitofus.mitofus_death.second": "Has muerto dos veces en menos de %s min. Por seguridad, el casco te desconecta y no podrás volver a conectar durante %s min.",
   "notification.mitofus.mitofus_death.second_unlocked": "Has muerto dos veces en menos de %s min. Por seguridad, el casco te desconecta.",
   "notification.mitofus.trade": "Comercio",
