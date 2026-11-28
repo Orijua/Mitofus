@@ -165,7 +165,7 @@ public final class ContentScanner {
     }
 
     private static <T> Set<ResourceLocation> ids(RegistryAccess access, ResourceKey<Registry<T>> key) {
-        return access.registry(key).map(registry -> Set.copyOf(registry.keySet())).orElse(Set.of());
+        return Set.copyOf(com.orijua.mitofus.core.registry.Definitions.entries(access, key).keySet());
     }
 
     private static <T> List<Map.Entry<ResourceLocation, T>> entries(RegistryAccess access, ResourceKey<Registry<T>> key) {

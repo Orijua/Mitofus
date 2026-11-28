@@ -114,6 +114,8 @@ public class MitofusClient {
         NeoForge.EVENT_BUS.addListener(MitofusTooltips::onTooltipColor);
         NeoForge.EVENT_BUS.addListener(MitofusShop::onScreenOpening);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientNotifications.QUEUE.clear());
+        // Definitions a /reload sent belong to that world only.
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.core.registry.DefinitionOverlay.clearClient());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.feature.economy.ClientTerminal.clear());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientFatigue.debug(com.orijua.mitofus.feature.fatigue.FatigueDebugPayload.HIDDEN));
         // A "Connecting…" wait must not outlive the world it started in.
