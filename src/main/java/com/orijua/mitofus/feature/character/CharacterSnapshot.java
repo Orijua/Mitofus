@@ -1,6 +1,7 @@
 package com.orijua.mitofus.feature.character;
 
 import net.minecraft.SharedConstants;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -9,6 +10,7 @@ import net.minecraft.nbt.NumericTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.food.FoodData;
@@ -44,6 +46,7 @@ public final class CharacterSnapshot {
     private static final String ABSORPTION = "absorption";
     private static final String EFFECTS = "effects";
     private static final String FOOD = "food";
+    private static final String FIRE = "fire_ticks";
 
     private CharacterSnapshot() {
     }
@@ -72,6 +75,7 @@ public final class CharacterSnapshot {
         tag.putInt(XP_TOTAL, player.totalExperience);
         tag.putFloat(HEALTH, player.getHealth());
         tag.putFloat(ABSORPTION, player.getAbsorptionAmount());
+        tag.putInt(FIRE, player.getRemainingFireTicks());
         ListTag effects = new ListTag();
         for (MobEffectInstance effect : player.getActiveEffects()) {
             effects.add(effect.save());
@@ -85,17 +89,60 @@ public final class CharacterSnapshot {
 
     /** Checks both stored inventories before a crossing or a terminal operation. */
     public static boolean isReadable(CompoundTag tag, HolderLookup.Provider provider) {
-        return decodeInventories(tag, provider).isPresent();
+        return decode(tag, provider).isPresent();
     }
 
-    record Inventories(List<ItemStack> inventory, List<ItemStack> enderChest) {
+    record Contents(List<ItemStack> inventory, List<ItemStack> enderChest, List<MobEffectInstance> effects) {
     }
 
-    static Optional<Inventories> decodeInventories(CompoundTag tag, HolderLookup.Provider provider) {
+    static Optional<Contents> decode(CompoundTag tag, HolderLookup.Provider provider) {
+        if (!readableVitals(tag)) {
+            return Optional.empty();
+        }
         var ops = provider.createSerializationContext(NbtOps.INSTANCE);
         return decodeInventory(tag.get(INVENTORY), ops, Inventory.SLOT_OFFHAND + 1, CharacterSnapshot::playerSlot)
                 .flatMap(inventory -> decodeInventory(tag.get(ENDER_CHEST), ops, 27, slot -> slot)
-                        .map(enderChest -> new Inventories(inventory, enderChest)));
+                        .flatMap(enderChest -> decodeEffects(tag.get(EFFECTS))
+                                .map(effects -> new Contents(inventory, enderChest, effects))));
+    }
+
+    private static boolean readableVitals(CompoundTag tag) {
+        for (String key : List.of(XP_LEVEL, XP_PROGRESS, XP_TOTAL, HEALTH, ABSORPTION, FIRE)) {
+            if (!optionalFiniteNumber(tag, key)) {
+                return false;
+            }
+        }
+        Tag raw = tag.get(FOOD);
+        return raw == null || (raw instanceof CompoundTag food
+                && optionalFiniteNumber(food, "foodLevel") && optionalFiniteNumber(food, "foodTickTimer")
+                && optionalFiniteNumber(food, "foodSaturationLevel") && optionalFiniteNumber(food, "foodExhaustionLevel"));
+    }
+
+    private static boolean optionalFiniteNumber(CompoundTag tag, String key) {
+        Tag value = tag.get(key);
+        return value == null || (value instanceof NumericTag number && Float.isFinite(number.getAsFloat()));
+    }
+
+    private static Optional<List<MobEffectInstance>> decodeEffects(Tag raw) {
+        if (raw == null) {
+            return Optional.of(List.of());
+        }
+        if (!(raw instanceof ListTag list)) {
+            return Optional.empty();
+        }
+        List<MobEffectInstance> effects = new ArrayList<>(list.size());
+        Set<Holder<MobEffect>> seen = new HashSet<>();
+        for (Tag element : list) {
+            if (!(element instanceof CompoundTag saved)) {
+                return Optional.empty();
+            }
+            MobEffectInstance effect = MobEffectInstance.load(saved);
+            if (effect == null || !seen.add(effect.getEffect())) {
+                return Optional.empty();
+            }
+            effects.add(effect);
+        }
+        return Optional.of(effects);
     }
 
     private static Optional<List<ItemStack>> decodeInventory(Tag raw, RegistryOps<Tag> ops, int size,
@@ -204,12 +251,12 @@ public final class CharacterSnapshot {
      * <p>Effects are frozen while stored: their remaining time does not run in the other world.
      */
     public static void apply(ServerPlayer player, CompoundTag tag) {
-        Inventories decoded = decodeInventories(tag, player.registryAccess())
-                .orElseThrow(() -> new IllegalArgumentException("Unreadable character inventories"));
+        Contents decoded = decode(tag, player.registryAccess())
+                .orElseThrow(() -> new IllegalArgumentException("Unreadable character snapshot"));
         apply(player, tag, decoded);
     }
 
-    static void apply(ServerPlayer player, CompoundTag tag, Inventories decoded) {
+    static void apply(ServerPlayer player, CompoundTag tag, Contents decoded) {
         for (int slot = 0; slot < decoded.inventory().size(); slot++) {
             player.getInventory().setItem(slot, decoded.inventory().get(slot));
         }
@@ -224,10 +271,12 @@ public final class CharacterSnapshot {
         player.giveExperienceLevels(0);
 
         player.removeAllEffects();
-        for (Tag saved : tag.getList(EFFECTS, Tag.TAG_COMPOUND)) {
-            MobEffectInstance effect = MobEffectInstance.load((CompoundTag) saved);
-            if (effect != null) {
-                player.addEffect(effect);
+        if (!player.getActiveEffects().isEmpty()) {
+            throw new IllegalStateException("Could not clear previous character effects");
+        }
+        for (MobEffectInstance effect : decoded.effects()) {
+            if (!player.addEffect(effect)) {
+                throw new IllegalStateException("Could not restore a character effect");
             }
         }
         player.setAbsorptionAmount(tag.getFloat(ABSORPTION));
@@ -237,15 +286,23 @@ public final class CharacterSnapshot {
         if (tag.contains(FOOD, Tag.TAG_COMPOUND)) {
             fresh.readAdditionalSaveData(tag.getCompound(FOOD));
         }
-        player.getFoodData().setFoodLevel(fresh.getFoodLevel());
-        player.getFoodData().setSaturation(fresh.getSaturationLevel());
-        player.getFoodData().setExhaustion(fresh.getExhaustionLevel());
+        CompoundTag food = new CompoundTag();
+        fresh.addAdditionalSaveData(food);
+        player.getFoodData().readAdditionalSaveData(food);
+    }
+
+    static void restoreFire(ServerPlayer player, CompoundTag snapshot) {
+        player.setRemainingFireTicks(snapshot.getInt(FIRE));
     }
 
     /** The saved health, capped at the maximum of the world the player is in now; a fresh character starts at full. */
     public static void applyHealth(ServerPlayer player, CompoundTag tag) {
         float max = player.getMaxHealth();
-        player.setHealth(tag.contains(HEALTH, Tag.TAG_ANY_NUMERIC) ? Math.max(1.0f, Math.min(tag.getFloat(HEALTH), max)) : max);
+        float health = tag.contains(HEALTH, Tag.TAG_ANY_NUMERIC) ? Math.min(max, Math.max(1.0f, tag.getFloat(HEALTH))) : max;
+        player.setHealth(health);
+        if (Float.compare(player.getHealth(), health) != 0) {
+            throw new IllegalStateException("Could not restore character health");
+        }
     }
 
     /** A snapshot of a character with nothing: what the other world is before the player has ever been there. */

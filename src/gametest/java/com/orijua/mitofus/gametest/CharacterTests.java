@@ -8,7 +8,6 @@ import com.orijua.mitofus.feature.character.CharacterSnapshot;
 import com.orijua.mitofus.feature.character.CharacterVault;
 import com.orijua.mitofus.feature.character.WorldSide;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
-import com.orijua.mitofus.feature.vrhelmet.WorldSeparation;
 import com.orijua.mitofus.feature.character.Characters;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.core.component.DataComponents;
@@ -295,24 +294,24 @@ public final class CharacterTests {
 
     // ---- Step 2: settle and the hooks ----
 
-    /** What {@code WorldSeparation.cross} gives back is what the swap did, so the callers can react to a failure. */
+    /** Settlement reports a failed swap and preserves both characters for a deliberate retry. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void crossReturnsTheSettleResult(GameTestHelper helper) {
+    public static void settleReportsItsOutcome(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 5));
-        in(helper, WorldSide.REAL, () -> helper.assertTrue(WorldSeparation.cross(player, () -> { }) == Characters.Result.ADOPTED, "adopted at first"));
+        in(helper, WorldSide.REAL, () -> helper.assertTrue(Characters.settle(player) == Characters.Result.ADOPTED, "adopted at first"));
         in(helper, WorldSide.MITOFUS, () -> {
             Characters.applierForTests((p, tag) -> {
                 throw new IllegalStateException("test: the character cannot be applied");
             });
             try {
-                helper.assertTrue(WorldSeparation.cross(player, () -> { }) == Characters.Result.FAILED, "a swap that throws is reported");
+                helper.assertTrue(Characters.settle(player) == Characters.Result.FAILED, "a swap that throws is reported");
             } finally {
                 Characters.applierForTests(null);
             }
             helper.assertTrue(count(player, Items.DIAMOND) == 5, "and they keep what they had");
             helper.assertTrue(Characters.vault(player).live().equals(Optional.of(WorldSide.REAL)), "the vault is as it was");
-            helper.assertTrue(WorldSeparation.cross(player, () -> { }) == Characters.Result.SWAPPED, "the next one works");
+            helper.assertTrue(Characters.recoverOnLogin(player), "deliberate recovery works");
         });
         helper.succeed();
     }

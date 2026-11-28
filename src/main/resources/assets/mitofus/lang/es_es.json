@@ -62,6 +62,7 @@
   "message.mitofus.vrhelmet.bed_ignored": "Las camas de Mitofus no fijan tu reaparición",
   "message.mitofus.vrhelmet.logout_countdown": "Desconectando en %s…",
   "message.mitofus.character.cursor_dropped": "El objeto del cursor no cabía en tu inventario y ha caído al suelo",
+  "message.mitofus.character.recovery_blocked": "La recuperación del personaje está bloqueada. Tus objetos guardados están protegidos. Pide a un administrador que revise el registro antes de volver a entrar.",
   "message.mitofus.vrhelmet.logout_in_danger": "No puedes desconectar en peligro",
   "message.mitofus.vrhelmet.logout_quest_deadline": "No puedes desconectar: «%s» tiene un plazo en marcha.",
   "screen.mitofus.logout_forced_title": "¿Desconectar ahora?",

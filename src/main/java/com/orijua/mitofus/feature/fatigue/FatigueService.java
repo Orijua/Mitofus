@@ -12,6 +12,7 @@ import com.orijua.mitofus.feature.smelting.SmelterMenu;
 import com.orijua.mitofus.feature.smithing.SmithingAnvilMenu;
 import com.orijua.mitofus.feature.vrhelmet.LogoutService;
 import com.orijua.mitofus.feature.character.WorldSide;
+import com.orijua.mitofus.feature.character.Characters;
 import com.orijua.mitofus.feature.fatigue.FatigueRules.Activity;
 import com.orijua.mitofus.feature.fatigue.FatigueRules.SessionModifiers;
 import com.orijua.mitofus.feature.notification.NotificationEvents;
@@ -373,6 +374,9 @@ public final class FatigueService {
      * disconnection.
      */
     public static void tickSecond(ServerPlayer player) {
+        if (Characters.unsettled(player)) {
+            return;
+        }
         tickRested(player);
         update(player);
         if (DEBUG_VIEWERS.contains(player.getUUID())) {
@@ -467,11 +471,7 @@ public final class FatigueService {
     private static void forceDisconnect(ServerPlayer player) {
         endGrace(player);
         LogoutService.cancel(player, false);
-        player.setData(ModAttachments.FATIGUE_FORCED_OUT.get(), true);
         Mitofus.LOGGER.info("{} ran out of energy: the vrhelmet disconnects them", player.getGameProfile().getName());
-        if (!VrHelmetService.disconnect(player, VrHelmetService.Reason.FATIGUE)) {
-            player.setData(ModAttachments.FATIGUE_FORCED_OUT.get(), false);
-            Mitofus.LOGGER.warn("The forced disconnection of {} did not happen: the grace period starts again", player.getGameProfile().getName());
-        }
+        VrHelmetService.disconnect(player, VrHelmetService.Reason.FATIGUE);
     }
 }

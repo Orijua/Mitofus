@@ -3,32 +3,37 @@ package com.orijua.mitofus.feature.character;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.progression.ProgressionService;
+import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
+import com.orijua.mitofus.feature.vrhelmet.WorldSeparation;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.common.util.TriState;
 
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 
 /**
- * The player has two characters, one per world (see {@link WorldSide}), and carries the one of the world they are in.
- * {@link #settle} is the ONLY place that moves their things: it compares which world's things they carry
- * ({@link CharacterVault#live()}) with the world they stand in, and swaps if they differ. Because it works from that
- * state and not from "a crossing happened", it is idempotent (a second call does nothing), and every way of changing
- * world (VR helmet, logout, debug goto, and the ones that skip any event, like respawning in the real world in the
- * reserve case of dying in Mitofus with nowhere to reappear) only has to call it. Rule: nothing else may move items between the characters; the only documented exception is the
- * purchases of {@code TerminalShop}, which only add entries to the stored inventory.
- *
- * <p>The swap happens on the server thread in one call, so the autosave (which runs between ticks) never sees half of it.
+ * The player carries the character of their physical side. A pending recovery record makes the live inventory
+ * provisional. The inactive tag and the complete outgoing copy remain authoritative until the swap commits.
  */
 public final class Characters {
     /** Test override for applying the incoming snapshot. */
     private static volatile BiConsumer<ServerPlayer, CompoundTag> testApplier;
+    private static final ThreadLocal<ServerPlayer> CROSSING = new ThreadLocal<>();
 
     private Characters() {
     }
@@ -45,7 +50,7 @@ public final class Characters {
         /** They already carried this world's things. */
         UNCHANGED,
         SWAPPED,
-        /** The stored character could not be read: nothing moved and nothing was lost; it is tried again next time. */
+        /** The crossing failed. Inspect the recovery state before exposing the inventory. */
         FAILED
     }
 
@@ -54,26 +59,34 @@ public final class Characters {
         // After ProgressionEvents.onRespawn (normal priority), which sets the health. Dying in Mitofus normally respawns in
         // Mitofus (nothing to swap); this only swaps in the reserve case, when the player reappears in the real world.
         gameBus.addListener(EventPriority.LOWEST, Characters::onRespawn);
-        gameBus.addListener(Characters::onLoggedIn);
+        gameBus.addListener(EventPriority.HIGHEST, Characters::onItemUse);
+        gameBus.addListener(EventPriority.LOWEST, Characters::onPickup);
+        gameBus.addListener(EventPriority.HIGHEST, Characters::onDamage);
+        gameBus.addListener(EventPriority.HIGHEST, Characters::onDeath);
     }
 
     public static CharacterVault vault(ServerPlayer player) {
         return player.getData(ModAttachments.CHARACTER_VAULT.get());
     }
 
-    /**
-     * Before leaving a world: closes the open menu, which gives the cursor and the 2x2 crafting grid back to the
-     * inventory (or drops them) while the player is still in the world they belong to.
-     */
-    public static void prepareCrossing(ServerPlayer player) {
-        closeMenu(player);
+    private static void saveVault(ServerPlayer player, CharacterVault vault) {
+        player.setData(ModAttachments.CHARACTER_VAULT.get(), vault);
+    }
+
+    public static boolean unsettled(ServerPlayer player) {
+        CharacterVault vault = vault(player);
+        return vault.recovering() || vault.live().filter(side -> side != WorldSide.of(player.level())).isPresent();
+    }
+
+    public static boolean crossing(ServerPlayer player) {
+        return CROSSING.get() == player;
     }
 
     /**
      * Closes the open menu. The cursor goes back to the inventory first, and if it does not fit the player is told it
      * fell to the ground: vanilla drops it silently, in the world they are about to leave.
      */
-    private static void closeMenu(ServerPlayer player) {
+    public static void prepareCrossing(ServerPlayer player) {
         ItemStack carried = player.containerMenu.getCarried();
         if (carried.isEmpty()) {
             player.closeContainer();
@@ -81,10 +94,13 @@ public final class Characters {
         }
         ItemStack cursor = carried.copy();
         player.containerMenu.setCarried(ItemStack.EMPTY);
-        player.closeContainer();
-        if (!player.getInventory().add(cursor)) {
-            player.drop(cursor, false);
-            player.displayClientMessage(Component.translatable("message.mitofus.character.cursor_dropped"), true);
+        try {
+            player.closeContainer();
+        } finally {
+            if (!player.getInventory().add(cursor)) {
+                player.drop(cursor, false);
+                player.displayClientMessage(Component.translatable("message.mitofus.character.cursor_dropped"), true);
+            }
         }
     }
 
@@ -95,80 +111,352 @@ public final class Characters {
      */
     public static boolean canCross(ServerPlayer player, WorldSide target) {
         CharacterVault vault = vault(player);
+        if (vault.recovering()) {
+            return false;
+        }
         if (vault.live().isEmpty() || vault.live().get() == target) {
             return true;
         }
-        return vault.stored().map(tag -> CharacterSnapshot.isReadable(tag, player.registryAccess())).orElse(true);
+        try {
+            return vault.stored().map(tag -> CharacterSnapshot.isReadable(tag, player.registryAccess())).orElse(true);
+        } catch (RuntimeException e) {
+            Mitofus.LOGGER.error("Could not validate the inactive character of {}", player.getUUID(), e);
+            return false;
+        }
     }
 
     /** Makes the player carry the character of the world they stand in. Safe to call any time, any number of times. */
     public static Result settle(ServerPlayer player) {
         WorldSide want = WorldSide.of(player.level());
         CharacterVault vault = vault(player);
+        if (vault.recovering()) {
+            return Result.FAILED;
+        }
         if (vault.live().isEmpty()) {
             // Adoption: there is no vault yet (a new player). What they carry is taken as this world's character,
             // wherever they happen to be, and nothing is moved or lost.
-            player.setData(ModAttachments.CHARACTER_VAULT.get(), vault.adopted(want));
+            saveVault(player, vault.adopted(want));
             Mitofus.LOGGER.info("{} is taken as carrying the {} character", player.getGameProfile().getName(), want);
             return Result.ADOPTED;
         }
         if (vault.live().get() == want) {
             return Result.UNCHANGED;
         }
-        // Everything that can fail is checked before anything is touched.
-        CompoundTag incoming = vault.stored().orElseGet(CharacterSnapshot::empty);
-        Optional<CharacterSnapshot.Inventories> decoded = CharacterSnapshot.decodeInventories(incoming, player.registryAccess());
-        if (decoded.isEmpty()) {
-            Mitofus.LOGGER.error("The stored character of {} cannot be read: not swapping", player.getGameProfile().getName());
+        Prepared prepared = prepare(player, vault, Optional.empty());
+        if (prepared == null) {
             return Result.FAILED;
         }
-        // The menu closes first so the cursor and the crafting grid are part of the character that leaves.
-        closeMenu(player);
-        CompoundTag outgoing = CharacterSnapshot.capture(player);
+        Result result = applyIncoming(player, player.serverLevel(), prepared);
+        if (result == Result.FAILED) {
+            // Keep the authoritative copy even if the best-effort undo succeeds on the wrong side.
+            restoreOutgoing(player, prepared.outgoing());
+        }
+        return result;
+    }
+
+    /** Runs a controlled crossing and, if needed, exactly one return to the original location. */
+    public static Result cross(ServerPlayer player, ServerLevel destination, Runnable teleport, Runnable returnTrip) {
+        if (CROSSING.get() != null || vault(player).recovering()) {
+            return Result.FAILED;
+        }
+        ServerLevel source = player.serverLevel();
+        WorldSide target = WorldSide.of(destination);
+        CharacterVault original = vault(player);
+        CharacterRecovery.Origin origin = new CharacterRecovery.Origin(
+                source.dimension(), player.position(), player.getYRot(), player.getXRot());
+        CROSSING.set(player);
+        try {
+            boolean swap = original.live().filter(side -> side != target).isPresent();
+            Prepared prepared = swap ? prepare(player, original, Optional.of(origin)) : null;
+            if (swap && prepared == null) {
+                return Result.FAILED;
+            }
+            if (!swap) {
+                prepareCrossing(player);
+            }
+            boolean arrived = attemptTrip(player, teleport, "destination")
+                    && player.level() == destination && WorldSide.of(player.level()) == target;
+            if (arrived && !swap) {
+                return settle(player);
+            }
+            if (arrived && applyIncoming(player, destination, prepared) == Result.SWAPPED) {
+                return Result.SWAPPED;
+            }
+
+            if (!atOrigin(player, source, origin.position())) {
+                attemptTrip(player, returnTrip, "return");
+            }
+            if (atOrigin(player, source, origin.position())
+                    && original.live().filter(side -> side != WorldSide.of(source)).isEmpty()
+                    && (!arrived || (restoreOutgoing(player, prepared.outgoing())
+                    && atOrigin(player, source, origin.position())))) {
+                saveVault(player, original);
+            }
+            return Result.FAILED;
+        } catch (RuntimeException e) {
+            Mitofus.LOGGER.error("Could not finish character travel for {}", player.getUUID(), e);
+            return Result.FAILED;
+        } finally {
+            CROSSING.remove();
+        }
+    }
+
+    private static boolean atOrigin(ServerPlayer player, ServerLevel level, Vec3 position) {
+        return player.level() == level && player.position().distanceToSqr(position) < 1.0e-6;
+    }
+
+    private static boolean attemptTrip(ServerPlayer player, Runnable teleport, String stage) {
+        try {
+            teleport.run();
+            return true;
+        } catch (RuntimeException e) {
+            Mitofus.LOGGER.error("Character travel {} failed for {}", stage, player.getUUID(), e);
+            return false;
+        }
+    }
+
+    private record Prepared(CompoundTag incoming, CharacterSnapshot.Contents decoded, CompoundTag outgoing) {
+    }
+
+    private static Prepared prepare(ServerPlayer player, CharacterVault vault, Optional<CharacterRecovery.Origin> origin) {
+        try {
+            CompoundTag incoming = vault.stored().orElseGet(CharacterSnapshot::empty);
+            Optional<CharacterSnapshot.Contents> decoded = CharacterSnapshot.decode(incoming, player.registryAccess());
+            if (decoded.isEmpty()) {
+                Mitofus.LOGGER.error("Cannot read the inactive character of {}; check the saved character vault", player.getUUID());
+                return null;
+            }
+            prepareCrossing(player);
+            CompoundTag outgoing = CharacterSnapshot.capture(player);
+            if (!CharacterSnapshot.isReadable(outgoing, player.registryAccess())) {
+                Mitofus.LOGGER.error("Cannot validate the outgoing character of {}; check the live inventory", player.getUUID());
+                return null;
+            }
+            saveVault(player, vault.withRecovery(new CharacterRecovery(Optional.of(outgoing), origin, false)));
+            return new Prepared(incoming, decoded.get(), outgoing);
+        } catch (RuntimeException e) {
+            Mitofus.LOGGER.error("Could not prepare character recovery for {}", player.getUUID(), e);
+            return null;
+        }
+    }
+
+    private static Result applyIncoming(ServerPlayer player, ServerLevel destination, Prepared prepared) {
+        WorldSide target = WorldSide.of(destination);
         try {
             BiConsumer<ServerPlayer, CompoundTag> override = testApplier;
             if (override == null) {
-                CharacterSnapshot.apply(player, incoming, decoded.get());
+                CharacterSnapshot.apply(player, prepared.incoming(), prepared.decoded());
             } else {
-                override.accept(player, incoming);
+                override.accept(player, prepared.incoming());
             }
+            refreshVitals(player, prepared.incoming());
+            if (player.level() != destination || WorldSide.of(player.level()) != target) {
+                return Result.FAILED;
+            }
+            saveVault(player, CharacterVault.of(target, prepared.outgoing()));
+            return Result.SWAPPED;
         } catch (RuntimeException e) {
-            // Half applied: put back what was there so nothing is duplicated or lost, and keep the vault as it was.
-            Mitofus.LOGGER.error("Could not restore the {} character of {}: undoing", want, player.getGameProfile().getName(), e);
-            try {
-                CharacterSnapshot.apply(player, outgoing);
-            } catch (RuntimeException undo) {
-                // Nothing more can be done here; the vault is untouched, so the next settle tries again.
-                Mitofus.LOGGER.error("The undo failed too for {}", player.getGameProfile().getName(), undo);
-            }
+            Mitofus.LOGGER.error("Could not apply the {} character of {}; attempting recovery", target, player.getUUID(), e);
             return Result.FAILED;
         }
-        player.setData(ModAttachments.CHARACTER_VAULT.get(), CharacterVault.of(want, outgoing));
-        // Equipment changed, so the bonuses of what they wear are recomputed; only then is the health capped at the
-        // maximum of this world.
+    }
+
+    private static boolean restoreOutgoing(ServerPlayer player, CompoundTag outgoing) {
+        try {
+            CharacterSnapshot.apply(player, outgoing);
+            refreshVitals(player, outgoing);
+            CharacterSnapshot.restoreFire(player, outgoing);
+            return true;
+        } catch (RuntimeException e) {
+            Mitofus.LOGGER.error("Could not restore the outgoing character of {}; retaining the recovery copy", player.getUUID(), e);
+            return false;
+        }
+    }
+
+    private static void refreshVitals(ServerPlayer player, CompoundTag snapshot) {
         ProgressionService.refreshEffects(player);
-        CharacterSnapshot.applyHealth(player, incoming);
-        Mitofus.LOGGER.info("{} now carries the {} character", player.getGameProfile().getName(), want);
-        return Result.SWAPPED;
+        CharacterSnapshot.applyHealth(player, snapshot);
+    }
+
+    public static void rememberForcedExit(ServerPlayer player) {
+        CharacterVault vault = vault(player);
+        Optional<CharacterRecovery> recovery = vault.readRecovery();
+        if (!vault.recovering() || recovery.isPresent()) {
+            CharacterRecovery record = recovery.orElseGet(() -> new CharacterRecovery(Optional.empty(), Optional.empty(), true));
+            saveVault(player, vault.withRecovery(new CharacterRecovery(record.outgoing(), record.origin(), true, record.refund())));
+        }
+    }
+
+    /** Hold the refund with its original character if the connection cannot return there safely. */
+    public static boolean deferRefund(ServerPlayer player, ItemStack stack) {
+        CharacterVault vault = vault(player);
+        Optional<CharacterRecovery> recovery = vault.readRecovery();
+        if (recovery.isEmpty() || recovery.get().outgoing().isEmpty()) {
+            return false;
+        }
+        CharacterRecovery record = recovery.get();
+        CompoundTag refund = (CompoundTag) stack.save(player.registryAccess());
+        saveVault(player, vault.withRecovery(new CharacterRecovery(record.outgoing(), record.origin(),
+                record.forcedExit(), Optional.of(refund))));
+        return true;
+    }
+
+    /** Called once during admission, before vanilla publishes the inventory. */
+    public static boolean recoverOnLogin(ServerPlayer player) {
+        CharacterVault vault = vault(player);
+        if (!vault.recovering()) {
+            return settle(player) != Result.FAILED;
+        }
+        Optional<CharacterRecovery> saved = vault.readRecovery();
+        if (saved.isEmpty() || vault.live().isEmpty()) {
+            return false;
+        }
+        CharacterRecovery record = saved.get();
+        try {
+            if (!recoverSaved(player, vault, record)) {
+                return false;
+            }
+            if (!record.forcedExit()) {
+                return !unsettled(player);
+            }
+            // Time spent disconnected in Mitofus cannot count as rest in the real world.
+            player.setData(ModAttachments.FATIGUE_AWAY_SINCE.get(), 0L);
+            if (VrHelmetService.retryForcedExit(player)) {
+                return !unsettled(player);
+            }
+            rememberForcedExit(player);
+            return false;
+        } catch (RuntimeException e) {
+            if (record.forcedExit()) {
+                rememberForcedExit(player);
+            }
+            Mitofus.LOGGER.error("Could not retry character recovery for {}", player.getUUID(), e);
+            return false;
+        }
+    }
+
+    private static boolean recoverSaved(ServerPlayer player, CharacterVault vault, CharacterRecovery recovery) {
+        WorldSide original = vault.live().orElseThrow();
+        Optional<CompoundTag> outgoing = recovery.outgoing();
+        if (recovery.origin().isPresent()) {
+            CharacterRecovery.Origin origin = recovery.origin().get();
+            ServerLevel level = player.server.getLevel(origin.dimension());
+            if (level == null || WorldSide.of(level) != original || outgoing.isEmpty()
+                    || !Double.isFinite(origin.position().x) || !Double.isFinite(origin.position().y)
+                    || !Double.isFinite(origin.position().z) || !Float.isFinite(origin.yaw()) || !Float.isFinite(origin.pitch())) {
+                return false;
+            }
+            if (!atOrigin(player, level, origin.position())) {
+                CROSSING.set(player);
+                try {
+                    WorldSeparation.travel(player, level, origin.position(), origin.yaw(), origin.pitch());
+                } finally {
+                    CROSSING.remove();
+                }
+            }
+            if (!atOrigin(player, level, origin.position())) {
+                return false;
+            }
+        }
+        if (WorldSide.of(player.level()) != original) {
+            // An earlier login or respawn had no known safe origin. Retry from the authoritative outgoing copy.
+            CompoundTag incoming = vault.stored().orElseGet(CharacterSnapshot::empty);
+            var decoded = CharacterSnapshot.decode(incoming, player.registryAccess());
+            return !recovery.forcedExit() && outgoing.isPresent() && decoded.isPresent()
+                    && applyIncoming(player, player.serverLevel(), new Prepared(incoming, decoded.get(), outgoing.get())) == Result.SWAPPED;
+        }
+        if (outgoing.isPresent() && !restoreOutgoing(player, outgoing.get())) {
+            return false;
+        }
+        if (recovery.refund().isPresent()) {
+            var refund = ItemStack.parse(player.registryAccess(), recovery.refund().get());
+            if (refund.isEmpty()) {
+                return false;
+            }
+            if (!player.getInventory().add(refund.get())) {
+                player.drop(refund.get(), false);
+            }
+        }
+        saveVault(player, vault.withoutRecovery());
+        return true;
+    }
+
+    public static void syncInventory(ServerPlayer player) {
+        player.server.getPlayerList().sendAllPlayerInfo(player);
+        player.server.getPlayerList().sendActivePlayerEffects(player);
+    }
+
+    public static void disconnectIfUnsettled(ServerPlayer player) {
+        if (unsettled(player)) {
+            disconnectForRecovery(player);
+        }
+    }
+
+    public static void disconnectForRecovery(ServerPlayer player) {
+        Mitofus.LOGGER.warn("Character recovery is blocked for {} in {}. Back up the player save, inspect the raw character vault "
+                        + "and the preceding recovery error or travel denial, and repair the cause before reconnecting.",
+                player.getUUID(), player.level().dimension().location());
+        if (!(player instanceof FakePlayer) && player.connection != null && player.connection.isAcceptingMessages()) {
+            Component reason = Component.translatable("message.mitofus.character.recovery_blocked");
+            var connection = player.connection.getConnection();
+            if (connection.isMemoryConnection()) {
+                // Closing a local channel as soon as the write completes can close its peer before it reads the reason.
+                // Stop all incoming traffic and let the client process the disconnect before forcing the close.
+                connection.setReadOnly();
+                player.connection.send(new ClientboundDisconnectPacket(reason));
+                connection.channel().eventLoop().schedule(() -> connection.disconnect(reason), 1, TimeUnit.SECONDS);
+            } else {
+                player.connection.disconnect(reason);
+            }
+        }
+    }
+
+    private static void onItemUse(PlayerInteractEvent.RightClickItem event) {
+        if (event.getEntity() instanceof ServerPlayer player && unsettled(player)) {
+            event.setCanceled(true);
+        }
+    }
+
+    private static void onPickup(ItemEntityPickupEvent.Pre event) {
+        if (event.getPlayer() instanceof ServerPlayer player && unsettled(player)) {
+            event.setCanPickup(TriState.FALSE);
+        }
+    }
+
+    private static void onDamage(LivingIncomingDamageEvent event) {
+        if ((event.getEntity() instanceof ServerPlayer victim && unsettled(victim))
+                || (event.getSource().getEntity() instanceof ServerPlayer attacker && unsettled(attacker))) {
+            event.setCanceled(true);
+        }
+    }
+
+    private static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && unsettled(player)) {
+            event.setCanceled(true);
+        }
     }
 
     // Safety nets for the crossings that do not go through WorldSeparation.cross. Fake players (other mods') are left alone.
 
     private static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && !(player instanceof FakePlayer)) {
-            settle(player);
+        if (event.getEntity() instanceof ServerPlayer player && !(player instanceof FakePlayer) && !crossing(player)) {
+            boolean withheld = unsettled(player);
+            if (settle(player) == Result.FAILED) {
+                disconnectForRecovery(player);
+            } else if (withheld) {
+                syncInventory(player);
+            }
         }
     }
 
     private static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !(player instanceof FakePlayer)) {
-            settle(player);
-        }
-    }
-
-    private static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && !(player instanceof FakePlayer)) {
-            settle(player);
+            boolean withheld = unsettled(player);
+            if (settle(player) == Result.FAILED) {
+                disconnectForRecovery(player);
+            } else if (withheld) {
+                player.initInventoryMenu();
+            }
         }
     }
 }
