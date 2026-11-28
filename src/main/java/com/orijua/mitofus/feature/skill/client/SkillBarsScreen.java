@@ -31,22 +31,18 @@ import java.util.Optional;
  * Client only.
  */
 public final class SkillBarsScreen extends Screen implements MitofusStyledScreen {
-    private static final int WIDTH = 320;
-    private static final int HEIGHT = 196;
-    private static final int PADDING = 10;
-    private static final int LIST_WIDTH = 150;
-    private static final int ROW = 20;
-    private static final int VISIBLE_ROWS = 7;
-    private static final int CELL = 36;
-    private static final int CELL_GAP = 4;
-    private static final int GRID = 3;
+    private static final int PADDING = SkillBarsLayout.PADDING;
+    private static final int LIST_WIDTH = SkillBarsLayout.LIST_WIDTH;
+    private static final int ROW = SkillBarsLayout.ROW;
+    private static final int CELL_GAP = SkillBarsLayout.CELL_GAP;
+    private static final int GRID = SkillBarsLayout.GRID;
     private static final int CLOSED = 0xA0101018;
     private static final int OPEN = 0xA0303848;
     private static final int OPEN_HOVER = 0xC04A5878;
     private static final int PICKED = 0xA05A4A18;
 
     private final Screen parent;
-    private final ScrollList scroll = new ScrollList(VISIBLE_ROWS);
+    private final ScrollList scroll = new ScrollList(SkillBarsLayout.MAX_ROWS);
     private ResourceLocation picked;
     private int page;
     private int left;
@@ -54,6 +50,8 @@ public final class SkillBarsScreen extends Screen implements MitofusStyledScreen
     private Button previousPage;
     private Button nextPage;
     private List<FormattedCharSequence> hint = List.of();
+    private boolean hintHidden;
+    private SkillBarsLayout layout = SkillBarsLayout.compute(SkillBarsLayout.WIDTH, 0, 0);
 
     public SkillBarsScreen(Screen parent) {
         super(Component.translatable("screen.mitofus.skill_bars_title"));
@@ -81,30 +79,36 @@ public final class SkillBarsScreen extends Screen implements MitofusStyledScreen
     }
 
     private int listTop() {
-        return top + PADDING + UiStyle.LINE + 8;
+        return top + layout.listTop();
     }
 
     private int gridLeft() {
-        return left + WIDTH - PADDING - (GRID * CELL + (GRID - 1) * CELL_GAP);
+        return left + layout.width() - PADDING - layout.gridWidth();
     }
 
     private int gridTop() {
-        return listTop() + 18;
+        return top + layout.gridTop();
     }
 
     @Override
     protected void init() {
-        left = (width - WIDTH) / 2;
-        top = (height - HEIGHT) / 2;
+        int panelWidth = SkillBarsLayout.panelWidth(width);
+        List<FormattedCharSequence> wrapped = font.split(Component.translatable("screen.mitofus.skill_bars_hint"), panelWidth - 2 * PADDING);
+        layout = SkillBarsLayout.compute(width, height, wrapped.size());
+        hint = layout.hintLines() == 0 ? List.of() : wrapped;
+        hintHidden = layout.hintLines() == 0 && !wrapped.isEmpty();
+        scroll.setVisibleRows(layout.rows());
+        scroll.clamp(skills().learned().size());
+        left = (width - layout.width()) / 2;
+        top = (height - layout.height()) / 2;
         page = Math.clamp(page, 0, pages() - 1);
-        hint = font.split(Component.translatable("screen.mitofus.skill_bars_hint"), WIDTH - 2 * PADDING);
-        int gridWidth = GRID * CELL + (GRID - 1) * CELL_GAP;
+        int gridWidth = layout.gridWidth();
         previousPage = addRenderableWidget(Button.builder(Component.literal("<"), b -> page = Math.max(0, page - 1))
                 .bounds(gridLeft(), listTop() - 2, 18, 16).build(MitofusButton::new));
         nextPage = addRenderableWidget(Button.builder(Component.literal(">"), b -> page = Math.min(pages() - 1, page + 1))
                 .bounds(gridLeft() + gridWidth - 18, listTop() - 2, 18, 16).build(MitofusButton::new));
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
-                .bounds(left + WIDTH / 2 - 40, top + HEIGHT - PADDING - 18, 80, 18).build(MitofusButton::new));
+                .bounds(left + layout.width() / 2 - 40, top + layout.doneY(), 80, SkillBarsLayout.DONE_HEIGHT).build(MitofusButton::new));
     }
 
     @Override
@@ -122,14 +126,14 @@ public final class SkillBarsScreen extends Screen implements MitofusStyledScreen
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
-        UiStyle.panel(graphics, left, top, WIDTH, HEIGHT);
+        UiStyle.panel(graphics, left, top, layout.width(), layout.height());
     }
 
     private int slotAt(double mouseX, double mouseY) {
         for (int cell = 0; cell < GRID * GRID; cell++) {
-            int x = gridLeft() + (cell % GRID) * (CELL + CELL_GAP);
-            int y = gridTop() + (cell / GRID) * (CELL + CELL_GAP);
-            if (mouseX >= x && mouseX < x + CELL && mouseY >= y && mouseY < y + CELL) {
+            int x = gridLeft() + (cell % GRID) * (layout.cell() + CELL_GAP);
+            int y = gridTop() + (cell / GRID) * (layout.cell() + CELL_GAP);
+            if (mouseX >= x && mouseX < x + layout.cell() && mouseY >= y && mouseY < y + layout.cell()) {
                 return page * SlotRules.PAGE_SIZE + cell;
             }
         }
@@ -139,8 +143,8 @@ public final class SkillBarsScreen extends Screen implements MitofusStyledScreen
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(font, title, left + WIDTH / 2, top + PADDING, UiStyle.HEADING);
-        graphics.fill(left + PADDING, top + PADDING + UiStyle.LINE, left + WIDTH - PADDING, top + PADDING + UiStyle.LINE + 1, UiStyle.LINE_SOFT);
+        graphics.drawCenteredString(font, title, left + layout.width() / 2, top + PADDING, UiStyle.HEADING);
+        graphics.fill(left + PADDING, top + PADDING + UiStyle.LINE, left + layout.width() - PADDING, top + PADDING + UiStyle.LINE + 1, UiStyle.LINE_SOFT);
 
         PlayerSkills skills = skills();
         List<ResourceLocation> learned = skills.learned();
@@ -168,22 +172,23 @@ public final class SkillBarsScreen extends Screen implements MitofusStyledScreen
         if (learned.isEmpty()) {
             UiStyle.text(graphics, font, Component.translatable("screen.mitofus.no_skills"), listLeft(), listTop(), UiStyle.MUTED);
         }
-        scroll.renderBar(graphics, listLeft() + LIST_WIDTH + 3, listTop(), VISIBLE_ROWS * ROW - 2, learned.size());
+        scroll.renderBar(graphics, listLeft() + LIST_WIDTH + 3, listTop(), layout.rows() * ROW - 2, learned.size());
 
         if (pages() > 1) {
             Component pageLabel = Component.translatable("screen.mitofus.skill_bars_page", page + 1, pages());
-            graphics.drawCenteredString(font, pageLabel, gridLeft() + (GRID * CELL + (GRID - 1) * CELL_GAP) / 2, listTop() + 2, UiStyle.MUTED);
+            graphics.drawCenteredString(font, pageLabel, gridLeft() + layout.gridWidth() / 2, listTop() + 2, UiStyle.MUTED);
         }
         int hoveredSlot = slotAt(mouseX, mouseY);
         for (int cell = 0; cell < GRID * GRID; cell++) {
             int slot = page * SlotRules.PAGE_SIZE + cell;
-            int x = gridLeft() + (cell % GRID) * (CELL + CELL_GAP);
-            int y = gridTop() + (cell / GRID) * (CELL + CELL_GAP);
+            int x = gridLeft() + (cell % GRID) * (layout.cell() + CELL_GAP);
+            int y = gridTop() + (cell / GRID) * (layout.cell() + CELL_GAP);
+            int size = layout.cell();
             boolean open = SlotRules.isOpen(level(), slot);
-            graphics.fill(x, y, x + CELL, y + CELL, !open ? CLOSED : slot == hoveredSlot && picked != null ? OPEN_HOVER : OPEN);
+            graphics.fill(x, y, x + size, y + size, !open ? CLOSED : slot == hoveredSlot && picked != null ? OPEN_HOVER : OPEN);
             Optional<ResourceLocation> inSlot = open ? skills.slot(slot) : Optional.empty();
             if (inSlot.isPresent()) {
-                definition(inSlot.get()).ifPresent(skill -> graphics.renderItem(skill.iconStack(), x + (CELL - 16) / 2, y + (CELL - 16) / 2));
+                definition(inSlot.get()).ifPresent(skill -> graphics.renderItem(skill.iconStack(), x + (size - 16) / 2, y + (size - 16) / 2));
             }
             UiStyle.text(graphics, font, Component.literal(open ? String.valueOf(cell + 1) : "×"), x + 3, y + 3, open ? UiStyle.MUTED : UiStyle.BAD);
             if (slot == hoveredSlot) {
@@ -194,10 +199,14 @@ public final class SkillBarsScreen extends Screen implements MitofusStyledScreen
                 }
             }
         }
-        int hintY = gridTop() + GRID * (CELL + CELL_GAP) + 2;
+        int hintY = top + layout.hintY();
         for (FormattedCharSequence line : hint) {
             graphics.drawString(font, line, left + PADDING, hintY, UiStyle.MUTED);
             hintY += 10;
+        }
+        if (tooltip == null && hintHidden && mouseY >= top && mouseY < top + layout.listTop()
+                && mouseX >= left && mouseX < left + layout.width()) {
+            tooltip = Component.translatable("screen.mitofus.skill_bars_hint");
         }
         if (tooltip != null) {
             graphics.renderTooltip(font, font.split(tooltip, 180), mouseX, mouseY);
