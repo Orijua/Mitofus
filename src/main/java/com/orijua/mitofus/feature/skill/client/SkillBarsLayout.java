@@ -75,6 +75,11 @@ record SkillBarsLayout(int width, int height, int rows, int cell, int hintLines,
         return GRID * cell + (GRID - 1) * CELL_GAP;
     }
 
+    /** Lines of the empty-list prompt that fit in the list area; the prompt wraps to {@link #LIST_WIDTH} and is cut with "…". */
+    int emptyLines() {
+        return Math.max(1, (rows * ROW - 2) / HINT_LINE);
+    }
+
     int hintBottom() {
         return hintLines == 0 ? hintY : hintY + hintLines * HINT_LINE;
     }

@@ -112,4 +112,38 @@ class SkillBarsLayoutTest {
         assertTrue(l.height() <= 162 - 8, l.toString());
         assertEquals(0, l.hintLines());
     }
+
+    @Test
+    void emptyPromptLinesStayInsideTheListArea() {
+        for (int[] screen : SCREENS) {
+            SkillBarsLayout l = SkillBarsLayout.compute(screen[0], screen[1], 3);
+            assertTrue(l.emptyLines() >= 1);
+            int promptBottom = l.listTop() + l.emptyLines() * SkillBarsLayout.HINT_LINE;
+            assertTrue(promptBottom <= l.listTop() + l.rows() * SkillBarsLayout.ROW, "prompt inside list: " + l);
+            assertTrue(promptBottom <= l.hintY() || l.hintLines() == 0 || promptBottom <= l.doneY(), "prompt above hint: " + l);
+        }
+    }
+
+    @Test
+    void spanishEmptyPromptWrapsAtTheMinimumWindow() {
+        // 5 px per character stands in for the font; the Spanish prompt is 60 characters, wider than the 150 px column.
+        String prompt = "Aún no conoces ninguna habilidad. Lee un libro de habilidad.";
+        SkillBarsLayout l = SkillBarsLayout.compute(250, 162, 4);
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : prompt.split(" ")) {
+            if (line.length() > 0 && (line.length() + 1 + word.length()) * 5 > SkillBarsLayout.LIST_WIDTH) {
+                lines.add(line.toString());
+                line.setLength(0);
+            }
+            line.append(line.length() > 0 ? " " : "").append(word);
+        }
+        lines.add(line.toString());
+        java.util.List<String> shown = com.orijua.mitofus.core.client.TextFit.clampLines(lines, l.emptyLines(), SkillBarsLayout.LIST_WIDTH, str -> str.length() * 5);
+        assertEquals(lines, shown, "the whole prompt is kept, not cut");
+        assertTrue(lines.size() > 1);
+        for (String s : shown) {
+            assertTrue(s.length() * 5 <= SkillBarsLayout.LIST_WIDTH);
+        }
+    }
 }
