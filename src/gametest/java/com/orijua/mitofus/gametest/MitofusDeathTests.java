@@ -1,10 +1,13 @@
 package com.orijua.mitofus.gametest;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.config.DeathBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModItems;
+import com.orijua.mitofus.feature.progression.PlayerStats;
+import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetRules;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetState;
@@ -222,6 +225,77 @@ public final class MitofusDeathTests {
             MitofusDeathService.tick(fresh);
             helper.assertTrue(VrHelmetService.state(fresh).equals(vrHelmetBefore), "and nothing disconnects them");
         });
+        helper.succeed();
+    }
+
+    // ---- The respawn notice reports the real XP penalty ----
+
+    /** Dies in Mitofus with the stats set and returns the notices the respawned player gets. */
+    private static List<SystemNotification> dieWithStats(GameTestHelper helper, ServerPlayer old, PlayerStats stats) {
+        ProgressionService.set(old, stats);
+        ServerPlayer fresh = dieAndClone(helper, old);
+        List<SystemNotification> sent = recordNotifications(fresh);
+        respawn(fresh);
+        return sent;
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theFirstDeathNoticeReportsTheXpActuallyLost(GameTestHelper helper) {
+        long[] now = {START};
+        inMitofusAt(helper, now, () -> Balance.withOverride(Balance.DEFAULT.withDeathXpLoss(0.3), () -> {
+            List<SystemNotification> sent = dieWithStats(helper, connectedPlayer(helper), PlayerStats.DEFAULT.withProgress(10, 200, 0));
+            helper.assertTrue(sent.size() == 1 && firstLine(sent.get(0)).getKey().equals("notification.mitofus.mitofus_death.first_xp_lost")
+                    && firstLine(sent.get(0)).getArgs()[0].equals(60), "the notice names the 60 XP lost: " + sent);
+        }));
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theFirstDeathNoticeSaysNothingLostWhenNoXpIsLost(GameTestHelper helper) {
+        long[] now = {START};
+        inMitofusAt(helper, now, () -> Balance.withOverride(Balance.DEFAULT.withDeathXpLoss(0.3), () -> {
+            // Below the exemption level, with no XP to lose, and with the penalty switched off: nothing is taken.
+            List<SystemNotification> below = dieWithStats(helper, connectedPlayer(helper), PlayerStats.DEFAULT.withProgress(9, 200, 0));
+            helper.assertTrue(below.size() == 1 && firstLine(below.get(0)).getKey().equals("notification.mitofus.mitofus_death.first"), "below level 10: " + below);
+            now[0] = START + 10 * WINDOW;
+            List<SystemNotification> empty = dieWithStats(helper, connectedPlayer(helper), PlayerStats.DEFAULT.withProgress(10, 0, 0));
+            helper.assertTrue(empty.size() == 1 && firstLine(empty.get(0)).getKey().equals("notification.mitofus.mitofus_death.first"), "no XP to lose: " + empty);
+            now[0] = START + 20 * WINDOW;
+            Balance.withOverride(Balance.DEFAULT.withDeathXpLoss(0.0), () -> {
+                List<SystemNotification> off = dieWithStats(helper, connectedPlayer(helper), PlayerStats.DEFAULT.withProgress(10, 200, 0));
+                helper.assertTrue(off.size() == 1 && firstLine(off.get(0)).getKey().equals("notification.mitofus.mitofus_death.first"), "penalty off: " + off);
+            });
+        }));
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aDeathThatNeverRespawnedDoesNotLeakItsXpFigure(GameTestHelper helper) {
+        long[] now = {START};
+        inMitofusAt(helper, now, () -> Balance.withOverride(Balance.DEFAULT.withDeathXpLoss(0.3), () -> {
+            ServerPlayer old = connectedPlayer(helper);
+            ProgressionService.set(old, PlayerStats.DEFAULT.withProgress(10, 200, 0));
+            kill(old);
+            helper.assertTrue(ProgressionService.get(old).xp() == 140, "the first event took 60 XP");
+            // A repeated death event with nothing left to lose: the earlier 60 must not reach the notice.
+            ProgressionService.set(old, PlayerStats.DEFAULT.withProgress(10, 0, 0));
+            List<SystemNotification> sent = dieWithStats(helper, old, PlayerStats.DEFAULT.withProgress(10, 0, 0));
+            helper.assertTrue(sent.size() == 1 && firstLine(sent.get(0)).getKey().equals("notification.mitofus.mitofus_death.first"), "no stale figure: " + sent);
+        }));
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theSecondDeathNoticeKeepsItsOwnWordingWhenXpIsLost(GameTestHelper helper) {
+        long[] now = {START};
+        inMitofusAt(helper, now, () -> Balance.withOverride(Balance.DEFAULT.withDeathXpLoss(0.3), () -> {
+            ServerPlayer first = connectedPlayer(helper);
+            ServerPlayer second = die(helper, first);
+            now[0] = START + WINDOW - 1;
+            List<SystemNotification> sent = dieWithStats(helper, second, PlayerStats.DEFAULT.withProgress(10, 200, 0));
+            helper.assertTrue(sent.size() == 1 && firstLine(sent.get(0)).getKey().equals("notification.mitofus.mitofus_death.second"), "the lock warning, not a first-death line: " + sent);
+            helper.assertTrue(ProgressionService.get(second).xp() == 140, "the penalty itself is unchanged");
+        }));
         helper.succeed();
     }
 
