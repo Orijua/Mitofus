@@ -32,7 +32,7 @@ import java.util.Optional;
  */
 public final class SkillBarsScreen extends Screen implements MitofusStyledScreen {
     private static final int PADDING = SkillBarsLayout.PADDING;
-    private static final int LIST_WIDTH = 150;
+    private static final int LIST_WIDTH = SkillBarsLayout.LIST_WIDTH;
     private static final int ROW = SkillBarsLayout.ROW;
     private static final int CELL_GAP = SkillBarsLayout.CELL_GAP;
     private static final int GRID = SkillBarsLayout.GRID;
@@ -50,6 +50,7 @@ public final class SkillBarsScreen extends Screen implements MitofusStyledScreen
     private Button previousPage;
     private Button nextPage;
     private List<FormattedCharSequence> hint = List.of();
+    private boolean hintHidden;
     private SkillBarsLayout layout = SkillBarsLayout.compute(SkillBarsLayout.WIDTH, 0, 0);
 
     public SkillBarsScreen(Screen parent) {
@@ -94,7 +95,8 @@ public final class SkillBarsScreen extends Screen implements MitofusStyledScreen
         int panelWidth = SkillBarsLayout.panelWidth(width);
         List<FormattedCharSequence> wrapped = font.split(Component.translatable("screen.mitofus.skill_bars_hint"), panelWidth - 2 * PADDING);
         layout = SkillBarsLayout.compute(width, height, wrapped.size());
-        hint = wrapped.subList(0, layout.hintLines());
+        hint = layout.hintLines() == 0 ? List.of() : wrapped;
+        hintHidden = layout.hintLines() == 0 && !wrapped.isEmpty();
         scroll.setVisibleRows(layout.rows());
         scroll.clamp(skills().learned().size());
         left = (width - layout.width()) / 2;
@@ -201,6 +203,10 @@ public final class SkillBarsScreen extends Screen implements MitofusStyledScreen
         for (FormattedCharSequence line : hint) {
             graphics.drawString(font, line, left + PADDING, hintY, UiStyle.MUTED);
             hintY += 10;
+        }
+        if (tooltip == null && hintHidden && mouseY >= top && mouseY < top + layout.listTop()
+                && mouseX >= left && mouseX < left + layout.width()) {
+            tooltip = Component.translatable("screen.mitofus.skill_bars_hint");
         }
         if (tooltip != null) {
             graphics.renderTooltip(font, font.split(tooltip, 180), mouseX, mouseY);
