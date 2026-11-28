@@ -36,6 +36,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -61,7 +62,7 @@ public final class VrHelmetService {
      * The helmet that was put on: it is held until the connection is done, then the body is placed (after the player has
      * arrived in Mitofus, never at the same time: a block appearing where the player stands moves them and the trip fails).
      */
-    private record HelmetOn(VrHelmetTier tier, Optional<UUID> owner, net.minecraft.core.Direction facing, ItemStack reserved) {
+    record HelmetOn(VrHelmetTier tier, Optional<UUID> owner, net.minecraft.core.Direction facing, ItemStack reserved) {
     }
 
     /** {@code helmet}: set when the connection was started by putting a helmet on; the body does not exist yet. */
@@ -149,9 +150,12 @@ public final class VrHelmetService {
         }
     }
 
-    /** The wait ended without a connection: the helmet that was held comes back to the player. */
-    private static void giveBackHelmet(ServerPlayer player, HelmetOn on) {
-        ItemStack helmet = HelmetItem.stackFor(on.tier(), on.owner());
+    /**
+     * The wait ended without a connection: the exact stack that was reserved (every component kept) comes back to the
+     * player. Callers remove the pending entry first, so it can only be returned once.
+     */
+    static void giveBackHelmet(ServerPlayer player, HelmetOn on) {
+        ItemStack helmet = on.reserved().copy();
         if (!player.getInventory().add(helmet)) {
             player.drop(helmet, false);
         }
@@ -376,12 +380,24 @@ public final class VrHelmetService {
     }
 
     private static void onServerStopping(ServerStoppingEvent event) {
+        // Runs before the final player saves: a helmet still held goes back to its player so the save contains it.
+        refundPendingHelmets(event.getServer().getPlayerList().getPlayers());
         forgetAllConnections();
     }
 
     /** In case the previous server went down without stopping cleanly. */
     private static void onServerStarting(ServerStartingEvent event) {
         forgetAllConnections();
+    }
+
+    /** Returns the held helmet of every listed player whose wait has not finished, and ends those waits. */
+    public static void refundPendingHelmets(java.util.List<ServerPlayer> players) {
+        for (ServerPlayer player : List.copyOf(players)) {
+            Pending pending = PENDING.remove(player.getUUID());
+            if (pending != null && pending.helmet() != null) {
+                giveBackHelmet(player, pending.helmet());
+            }
+        }
     }
 
     /** No connection in progress survives the server stopping. */
