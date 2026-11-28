@@ -99,6 +99,9 @@ public final class ModNetwork {
         // The handler only touches ClientTerminal (no client classes), so this is safe on a dedicated server.
         registrar.playToClient(TerminalStatePayload.TYPE, TerminalStatePayload.STREAM_CODEC,
                 (payload, context) -> ClientTerminal.update(payload.containerId(), payload.state()));
+        // The handler only touches the definition overlay and codecs (no client classes), so this is safe on a dedicated server.
+        registrar.playToClient(DefinitionsReloadPayload.TYPE, DefinitionsReloadPayload.STREAM_CODEC,
+                (payload, context) -> com.orijua.mitofus.core.registry.ReloadableDefinitions.receive(payload.definitions(), context.player().registryAccess()));
         // The handler only touches ClientNotifications (no client classes), so this is safe on a dedicated server.
         registrar.playToClient(SystemNotificationPayload.TYPE, SystemNotificationPayload.STREAM_CODEC,
                 (payload, context) -> ClientNotifications.QUEUE.push(payload.notification()));
