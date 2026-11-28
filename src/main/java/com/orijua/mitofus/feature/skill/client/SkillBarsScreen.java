@@ -3,6 +3,7 @@ package com.orijua.mitofus.feature.skill.client;
 import com.orijua.mitofus.core.client.MitofusButton;
 import com.orijua.mitofus.core.client.MitofusStyledScreen;
 import com.orijua.mitofus.core.client.ScrollList;
+import com.orijua.mitofus.core.client.TextFit;
 import com.orijua.mitofus.core.client.UiStyle;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModAttachments;
@@ -18,6 +19,8 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -170,7 +173,14 @@ public final class SkillBarsScreen extends Screen implements MitofusStyledScreen
             }
         }
         if (learned.isEmpty()) {
-            UiStyle.text(graphics, font, Component.translatable("screen.mitofus.no_skills"), listLeft(), listTop(), UiStyle.MUTED);
+            // Wrapped to the list column so the whole prompt shows; cut with "…" only if the list is too short for it.
+            List<String> prompt = font.getSplitter().splitLines(Component.translatable("screen.mitofus.no_skills"), LIST_WIDTH, Style.EMPTY)
+                    .stream().map(FormattedText::getString).toList();
+            int promptY = listTop();
+            for (String line : TextFit.clampLines(prompt, layout.emptyLines(), LIST_WIDTH, font::width)) {
+                UiStyle.text(graphics, font, Component.literal(line), listLeft(), promptY, UiStyle.MUTED);
+                promptY += SkillBarsLayout.HINT_LINE;
+            }
         }
         scroll.renderBar(graphics, listLeft() + LIST_WIDTH + 3, listTop(), layout.rows() * ROW - 2, learned.size());
 
