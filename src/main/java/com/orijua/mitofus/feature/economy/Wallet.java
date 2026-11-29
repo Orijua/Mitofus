@@ -3,6 +3,7 @@ package com.orijua.mitofus.feature.economy;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.save.PreservedAttachments;
 import com.orijua.mitofus.core.registry.ModItems;
+import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -22,6 +23,10 @@ import net.minecraft.world.item.ItemStack;
 public final class Wallet {
     private Wallet() {
     }
+
+    /** Test seam: runs between handing out the coins and writing the purse, where a failure must undo the coins. */
+    public static Runnable BETWEEN_WRITES = () -> {
+    };
 
     public static Purse purse(Player player) {
         return player.getData(ModAttachments.PURSE.get());
@@ -43,6 +48,11 @@ public final class Wallet {
             return Long.MAX_VALUE;
         }
         return WalletMath.saturatedSum(purse, carried);
+    }
+
+    /** Everything the player has in copper with no range limit (purse beyond the copper range, any number of coins). */
+    public static java.math.BigInteger exactCopper(Player player) {
+        return WalletMath.exactCopper(purse(player), carriedCoins(player.getInventory()));
     }
 
     /** Everything the player has, in whole iron (the copper left over, less than an iron, is not counted). */
@@ -105,17 +115,30 @@ public final class Wallet {
             return false;
         }
         if (apply) {
-            // The surplus goes out first and the purse is written last: whatever fails in between never leaves the purse
-            // credited without its coins, and the final write is the single point that completes the credit.
-            giveCoins(player, coins);
-            if (toPurse > 0L) {
-                player.setData(ModAttachments.PURSE.get(), WalletMath.purseOf(Math.addExact(WalletMath.copperOf(purse), toPurse)));
+            // The surplus goes out first and the purse is written last. If anything fails in between the coins are taken
+            // back and the purse restored, so a credit is either whole or not there at all.
+            NonNullList<ItemStack> snapshot = NonNullList.withSize(player.getInventory().items.size(), ItemStack.EMPTY);
+            for (int i = 0; i < snapshot.size(); i++) {
+                snapshot.set(i, player.getInventory().items.get(i).copy());
+            }
+            try {
+                giveCoins(player, coins, false);
+                BETWEEN_WRITES.run();
+                if (toPurse > 0L) {
+                    player.setData(ModAttachments.PURSE.get(), WalletMath.purseOf(Math.addExact(WalletMath.copperOf(purse), toPurse)));
+                }
+            } catch (RuntimeException e) {
+                for (int i = 0; i < snapshot.size(); i++) {
+                    player.getInventory().items.set(i, snapshot.get(i));
+                }
+                player.setData(ModAttachments.PURSE.get(), purse);
+                return false;
             }
         }
         return true;
     }
 
-    private static void giveCoins(ServerPlayer player, long[] coins) {
+    private static void giveCoins(ServerPlayer player, long[] coins, boolean dropWhatDoesNotFit) {
         Item[] items = {ModItems.DIAMOND_COIN.get(), ModItems.GOLD_COIN.get(), ModItems.IRON_COIN.get(), ModItems.COPPER_COIN.get()};
         for (int i = 0; i < items.length; i++) {
             long left = coins[i];
@@ -124,6 +147,10 @@ public final class Wallet {
                 left -= stack.getCount();
                 player.getInventory().add(stack);
                 if (!stack.isEmpty()) {
+                    if (!dropWhatDoesNotFit) {
+                        // The caller undoes what it did: a credit never drops its money on the ground.
+                        throw new IllegalStateException("the coins do not fit");
+                    }
                     // The check said it fits; if the inventory changed meanwhile the money still must not vanish.
                     player.drop(stack, false);
                 }
@@ -132,8 +159,8 @@ public final class Wallet {
     }
 
     /**
-     * Takes {@code iron} from the purse (after absorbing the coins that fit in it); a price the purse alone cannot cover is
-     * paid with the coins still carried, and the change goes back to the purse or the inventory. Returns false and touches
+     * Takes {@code iron} from the purse; a price the purse alone cannot cover is paid with the coins carried (nothing is
+     * absorbed first, so a refused payment moves nothing), and the change goes back to the purse or the inventory. Returns false and touches
      * nothing if the balance is short or the change has nowhere to go.
      */
     public static boolean pay(ServerPlayer player, long iron) {
@@ -144,7 +171,6 @@ public final class Wallet {
         if (need < 0L || totalCopper(player) < need) {
             return false;
         }
-        absorb(player);
         Purse purse = purse(player);
         if (purse.iron() >= iron) {
             // Whole irons: no copper arithmetic, so even an imported purse beyond the copper range pays exactly.
@@ -172,7 +198,7 @@ public final class Wallet {
         takeAll(player.getInventory(), ModItems.IRON_COIN.get(), coins[2]);
         takeAll(player.getInventory(), ModItems.COPPER_COIN.get(), coins[3]);
         player.setData(ModAttachments.PURSE.get(), WalletMath.purseOf(toPurse));
-        giveCoins(player, surplus);
+        giveCoins(player, surplus, true);
         player.inventoryMenu.sendAllDataToRemote();
         return true;
     }
