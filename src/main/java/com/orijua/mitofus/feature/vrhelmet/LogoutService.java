@@ -5,6 +5,8 @@ import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.quest.QuestDeadlines;
 import com.orijua.mitofus.feature.quest.QuestService;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -21,6 +23,8 @@ import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
@@ -135,16 +139,38 @@ public final class LogoutService {
             // Remove first: disconnect changes dimension, and that would otherwise cancel us half way.
             COUNTDOWN.remove(player.getUUID());
             if (countdown.force()) {
-                // The player chose to leave in the middle of a timed quest: it fails, with its penalty.
-                for (var id : QuestService.get(player).deadlines().keySet().stream().sorted().toList()) {
-                    QuestDeadlines.fail(player, id);
-                }
+                leaveFailingQuests(player);
+            } else {
+                VrHelmetService.disconnect(player, VrHelmetService.Reason.LOGOUT);
             }
-            VrHelmetService.disconnect(player, VrHelmetService.Reason.LOGOUT);
             return;
         }
         COUNTDOWN.put(player.getUUID(), new Countdown(next, countdown.anchor(), countdown.force()));
         announce(player, next);
+    }
+
+    /**
+     * The player chose to leave in the middle of a timed quest: it fails, with its penalty, but only if the exit really
+     * happens. The loans are taken from the character leaving before the trip; a refused exit hands them back once and
+     * touches nothing else, so retrying gains nothing.
+     */
+    private static void leaveFailingQuests(ServerPlayer player) {
+        var ids = QuestService.get(player).deadlines().keySet().stream().sorted().toList();
+        Map<ResourceLocation, List<ItemStack>> lent = new LinkedHashMap<>();
+        for (var id : ids) {
+            lent.put(id, QuestService.takeLoans(player, id));
+        }
+        if (VrHelmetService.disconnect(player, VrHelmetService.Reason.LOGOUT)) {
+            ids.forEach(id -> QuestDeadlines.failAfterExit(player, id));
+            return;
+        }
+        for (var loans : lent.values()) {
+            for (ItemStack loan : loans) {
+                if (!player.getInventory().add(loan)) {
+                    player.drop(loan, false);
+                }
+            }
+        }
     }
 
     private static void announce(ServerPlayer player, int ticksLeft) {

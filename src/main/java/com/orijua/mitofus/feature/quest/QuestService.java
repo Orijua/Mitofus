@@ -205,6 +205,22 @@ public final class QuestService {
         return sweep(player, stack -> id.equals(stack.get(ModDataComponents.LOANED_FOR)));
     }
 
+    /**
+     * Like {@link #reclaimLoans} but returns the stacks it took, so they can be handed back if what justified taking them
+     * does not happen (a refused exit). Loans inside shulker boxes or bundles come back as plain stacks.
+     */
+    public static List<ItemStack> takeLoans(ServerPlayer player, ResourceLocation id) {
+        List<ItemStack> taken = new ArrayList<>();
+        sweep(player, stack -> {
+            boolean lent = id.equals(stack.get(ModDataComponents.LOANED_FOR));
+            if (lent) {
+                taken.add(stack.copy());
+            }
+            return lent;
+        });
+        return taken;
+    }
+
     /** Removes from everywhere a player keeps things on them the stacks that match {@code remove}. Returns how many. */
     static int sweep(ServerPlayer player, Predicate<ItemStack> remove) {
         int taken = clear(player.getInventory(), remove) + clear(player.getEnderChestInventory(), remove)

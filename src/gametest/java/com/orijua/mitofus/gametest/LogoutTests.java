@@ -603,4 +603,81 @@ public final class LogoutTests {
         });
         helper.succeed();
     }
+
+    private static final net.minecraft.resources.ResourceLocation PENALIZED = Mitofus.id("nuno_anger");
+
+    private static net.minecraft.world.item.ItemStack penalizedLoan() {
+        var loan = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK);
+        loan.set(com.orijua.mitofus.core.registry.ModDataComponents.LOANED_FOR, PENALIZED);
+        return loan;
+    }
+
+    /** A timed quest with a level penalty, a loan in the inventory and level 6, in a confirmed forced exit. */
+    private static void forcedExitWithPenalty(GameTestHelper helper, boolean refuseExit, Consumer<ServerPlayer> checks) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        VrHelmetTests.inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
+            try {
+                helper.assertTrue(VrHelmetService.connect(player, vrhelmet(helper)), "connects");
+                player.setData(com.orijua.mitofus.core.registry.ModAttachments.PLAYER_QUESTS,
+                        com.orijua.mitofus.feature.quest.PlayerQuests.EMPTY.accept(PENALIZED, 0).withDeadline(PENALIZED, 10_000_000L));
+                com.orijua.mitofus.feature.progression.ProgressionService.set(player,
+                        com.orijua.mitofus.feature.progression.PlayerStats.DEFAULT.withProgress(6, 0, 0));
+                player.getInventory().setItem(0, penalizedLoan());
+                helper.assertTrue(LogoutService.request(player, true) == LogoutService.Start.STARTED, "forced: the countdown starts");
+                if (refuseExit) {
+                    // The audit's case: the stored real character cannot be read, so the exit is refused before the trip.
+                    var unreadable = new net.minecraft.nbt.CompoundTag();
+                    unreadable.putString("inventory", "unreadable");
+                    player.setData(com.orijua.mitofus.core.registry.ModAttachments.CHARACTER_VAULT.get(),
+                            com.orijua.mitofus.feature.character.CharacterVault.of(
+                                    com.orijua.mitofus.feature.character.WorldSide.MITOFUS, unreadable));
+                }
+                tickMany(player, LogoutRules.COUNTDOWN_TICKS + 5);
+                checks.accept(player);
+            } finally {
+                LogoutService.forget(player);
+                VrHelmetService.cancel(player, false);
+            }
+        });
+        helper.succeed();
+    }
+
+    private static int loans(ServerPlayer player) {
+        int count = 0;
+        for (var stack : player.getInventory().items) {
+            if (PENALIZED.equals(stack.get(com.orijua.mitofus.core.registry.ModDataComponents.LOANED_FOR))) {
+                count += stack.getCount();
+            }
+        }
+        return count;
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aRefusedConfirmedExitKeepsTheQuestLoanAndLevels(GameTestHelper helper) {
+        forcedExitWithPenalty(helper, true, player -> {
+            var quests = com.orijua.mitofus.feature.quest.QuestService.get(player);
+            helper.assertTrue(quests.isActive(PENALIZED) && !quests.isFailed(PENALIZED), "the quest is still active");
+            helper.assertTrue(quests.deadlines().containsKey(PENALIZED), "with its deadline");
+            helper.assertTrue(com.orijua.mitofus.feature.progression.ProgressionService.get(player).level() == 6, "no level lost");
+            helper.assertTrue(loans(player) == 1, "the loan is back exactly once, not duplicated");
+            helper.assertTrue(player.level() == helper.getLevel(), "and the player stays in Mitofus");
+            tickMany(player, LogoutRules.COUNTDOWN_TICKS + 5);
+            helper.assertTrue(loans(player) == 1 && com.orijua.mitofus.feature.quest.QuestService.get(player).isActive(PENALIZED),
+                    "ticking again does not repeat the failed exit");
+        });
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aSettledConfirmedExitFailsTheQuestOnceWithItsPenalty(GameTestHelper helper) {
+        forcedExitWithPenalty(helper, false, player -> {
+            var quests = com.orijua.mitofus.feature.quest.QuestService.get(player);
+            helper.assertTrue(quests.isFailed(PENALIZED), "the quest failed");
+            helper.assertTrue(com.orijua.mitofus.feature.progression.ProgressionService.get(player).level() == 4,
+                    "the penalty of two levels was applied once");
+            helper.assertTrue(loans(player) == 0, "the loan was reclaimed");
+            helper.assertTrue(VrHelmetService.state(player).vrhelmet().isEmpty(), "and the player is disconnected");
+            tickMany(player, LogoutRules.COUNTDOWN_TICKS + 5);
+            helper.assertTrue(com.orijua.mitofus.feature.progression.ProgressionService.get(player).level() == 4, "no second penalty");
+        });
+    }
 }
