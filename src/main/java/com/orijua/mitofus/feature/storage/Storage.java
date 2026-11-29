@@ -21,6 +21,11 @@ public record Storage(int rows, int number, CompoundTag items) {
         return rows > 0;
     }
 
+    /** Whether the saved row count makes sense; a corrupt one is never used nor overwritten. */
+    public boolean valid() {
+        return rows >= 0 && rows <= StorageRules.MAX_ROWS && (rows > 0 || items.isEmpty()); // no rows but items: damaged, not new
+    }
+
     public int slots() {
         return rows * StorageRules.SLOTS_PER_ROW;
     }

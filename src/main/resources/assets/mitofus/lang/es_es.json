@@ -1382,6 +1382,8 @@
   "message.mitofus.storage.no_money": "Cuesta %s y no llevas suficiente.",
   "message.mitofus.storage.opened": "Abres el almacén n.º %s por %s.",
   "message.mitofus.storage.not_opened": "Aún no tienes almacén: ábrelo primero.",
+  "message.mitofus.storage.stale": "Tu almacén ha cambiado: míralo de nuevo antes de comprar.",
+  "message.mitofus.storage.corrupt": "Los datos de tu almacén parecen dañados. No se ha cambiado nada; avisa al dueño del servidor.",
   "message.mitofus.storage.full": "Tu almacén ya tiene todas las filas.",
   "message.mitofus.storage.expanded": "Tu almacén ya tiene %s filas (%s).",
   "message.mitofus.purse": "Monedero: %s",

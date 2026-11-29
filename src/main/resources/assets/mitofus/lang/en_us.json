@@ -1382,6 +1382,8 @@
   "message.mitofus.storage.no_money": "That costs %s and you do not carry enough.",
   "message.mitofus.storage.opened": "You open storage No. %s for %s.",
   "message.mitofus.storage.not_opened": "You have no storage yet: open it first.",
+  "message.mitofus.storage.stale": "This storage changed: look again before buying.",
+  "message.mitofus.storage.corrupt": "Your storage data looks damaged. Nothing was changed; ask the server owner.",
   "message.mitofus.storage.full": "Your storage already has all its rows.",
   "message.mitofus.storage.expanded": "Your storage now has %s rows (%s).",
   "message.mitofus.purse": "Purse: %s",
