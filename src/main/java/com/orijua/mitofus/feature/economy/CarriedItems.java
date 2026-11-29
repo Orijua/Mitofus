@@ -86,7 +86,8 @@ public final class CarriedItems {
             }
             if (stack.isEmpty() || afterRemovingCoins && isCoin) {
                 freeSlots++;
-            } else if (isCoin && left[which] > 0L) {
+            } else if (isCoin && left[which] > 0L && ItemStack.isSameItemSameComponents(stack, new ItemStack(items[which]))) {
+                // Only a stack the new coins can really merge into: a coin with other components stays apart.
                 left[which] -= Math.max(0, stack.getMaxStackSize() - stack.getCount());
             }
         }

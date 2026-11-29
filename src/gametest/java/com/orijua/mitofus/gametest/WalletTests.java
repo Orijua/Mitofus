@@ -150,4 +150,81 @@ public final class WalletTests {
         helper.assertValueEqual(Wallet.purse(player).copper(), 50, "with the copper left over");
         helper.succeed();
     }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aRefusedPaymentMovesNothingNotEvenAbsorption(GameTestHelper helper) {
+        WalletLimits.withOverride(ONE_GOLD, () -> {
+            ServerPlayer player = player(helper, Purse.EMPTY);
+            fillInventory(player);
+            player.getInventory().setItem(0, new ItemStack(ModItems.GOLD_COIN.get(), 5));
+            long before = Wallet.totalCopper(player);
+            // 5 gold carried, a price of 50 iron: the change (450 iron) cannot go anywhere (limit 100 iron, one free slot).
+            helper.assertTrue(!Wallet.pay(player, 50L), "refused: the change has no room");
+            helper.assertValueEqual(coins(player, ModItems.GOLD_COIN.get()), 5, "the coins are still carried");
+            helper.assertValueEqual(Wallet.purse(player), Purse.EMPTY, "nothing was absorbed into the purse");
+            helper.assertValueEqual(Wallet.totalCopper(player), before, "the balance is as it was");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aCoinStackWithOtherComponentsIsNotRoomForTheSurplus(GameTestHelper helper) {
+        WalletLimits.withOverride(ONE_GOLD, () -> {
+            ServerPlayer player = player(helper, new Purse(100L));
+            fillInventory(player);
+            ItemStack named = new ItemStack(ModItems.GOLD_COIN.get(), 1);
+            named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("keepsake"));
+            player.getInventory().setItem(0, named);
+            helper.assertTrue(!Wallet.canAdd(player, 100L), "one gold of surplus cannot merge into the renamed coin and there is no free slot");
+            helper.assertTrue(!Wallet.add(player, 100L), "so the credit is refused");
+            helper.assertValueEqual(coins(player, ModItems.GOLD_COIN.get()), 1, "nothing was added");
+            helper.assertTrue(player.getInventory().getItem(0).getCount() == 1, "the stack is untouched");
+            helper.assertTrue(goldDrops(helper, player) == 0, "and nothing dropped");
+            helper.assertValueEqual(Wallet.purse(player), new Purse(100L), "the purse is as it was");
+            // A plain partial stack does take it.
+            player.getInventory().setItem(0, new ItemStack(ModItems.GOLD_COIN.get(), 1));
+            helper.assertTrue(Wallet.add(player, 100L) && coins(player, ModItems.GOLD_COIN.get()) == 2, "a plain stack merges");
+        });
+        helper.succeed();
+    }
+
+    private static int goldDrops(GameTestHelper helper, ServerPlayer player) {
+        return player.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                player.getBoundingBox().inflate(8.0)).size();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aFailureBetweenTheCoinsAndThePurseUndoesTheWholeCredit(GameTestHelper helper) {
+        WalletLimits.withOverride(ONE_GOLD, () -> {
+            ServerPlayer player = player(helper, new Purse(50L));
+            player.getInventory().setItem(0, new ItemStack(Items.DIRT, 3));
+            Runnable original = Wallet.BETWEEN_WRITES;
+            Wallet.BETWEEN_WRITES = () -> {
+                throw new IllegalStateException("broke between the coins and the purse");
+            };
+            try {
+                // 80 iron: 50 fill the purse, 30 iron go out as coins (mixed credit).
+                helper.assertTrue(!Wallet.add(player, 80L), "the credit reports failure");
+            } finally {
+                Wallet.BETWEEN_WRITES = original;
+            }
+            helper.assertValueEqual(Wallet.purse(player), new Purse(50L), "the purse is as it was");
+            helper.assertValueEqual(coins(player, ModItems.IRON_COIN.get()), 0, "the coins were taken back");
+            helper.assertTrue(player.getInventory().getItem(0).is(Items.DIRT) && player.getInventory().getItem(0).getCount() == 3, "the rest of the inventory is untouched");
+            helper.assertTrue(Wallet.add(player, 80L), "and the same credit works once the failure is gone");
+            helper.assertValueEqual(Wallet.balance(player), 130L, "exactly once");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aPurseBeyondTheCopperRangeStillCreditsItsSurplusAsCoins(GameTestHelper helper) {
+        ServerPlayer player = player(helper, new Purse(Long.MAX_VALUE / 2L));
+        java.math.BigInteger before = Wallet.exactCopper(player);
+        helper.assertTrue(Wallet.add(player, 1960L), "the credit goes out as coins");
+        helper.assertValueEqual(Wallet.purse(player), new Purse(Long.MAX_VALUE / 2L), "the legacy purse is untouched");
+        java.math.BigInteger gained = Wallet.exactCopper(player).subtract(before);
+        helper.assertTrue(gained.equals(java.math.BigInteger.valueOf(196_000L)), "exactly 1960 iron landed, not a saturated figure: " + gained);
+        helper.succeed();
+    }
 }

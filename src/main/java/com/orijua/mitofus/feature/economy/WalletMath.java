@@ -40,6 +40,20 @@ public final class WalletMath {
     }
 
     /** The value of the coins carried, in copper: [diamond, gold, iron, copper] counts. */
+    /**
+     * Everything in copper without any range limit: used to decide whether a credit really landed, where a saturated
+     * figure could not tell a balance from the same balance plus the credit.
+     */
+    public static java.math.BigInteger exactCopper(Purse purse, long[] coins) {
+        java.math.BigInteger total = java.math.BigInteger.valueOf(purse.iron()).multiply(java.math.BigInteger.valueOf(COPPER_PER_IRON))
+                .add(java.math.BigInteger.valueOf(purse.copper()));
+        long[] values = {COPPER_PER_DIAMOND, COPPER_PER_GOLD, COPPER_PER_IRON, 1L};
+        for (int i = 0; i < 4; i++) {
+            total = total.add(java.math.BigInteger.valueOf(coins[i]).multiply(java.math.BigInteger.valueOf(values[i])));
+        }
+        return total;
+    }
+
     public static long coinsCopper(long[] coins) {
         return Math.addExact(Math.addExact(Math.multiplyExact(coins[0], COPPER_PER_DIAMOND), Math.multiplyExact(coins[1], COPPER_PER_GOLD)),
                 Math.addExact(Math.multiplyExact(coins[2], COPPER_PER_IRON), coins[3]));
