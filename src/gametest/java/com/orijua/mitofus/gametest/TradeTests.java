@@ -621,6 +621,11 @@ public final class TradeTests {
                     "however many orders came since, every old id stays refused");
             ServerPlayer other = TestSupport.fakePlayer(helper);
             helper.assertTrue(SaleRequests.accept(other, 5L) && !SaleRequests.accept(other, 5L), "each connection has its own mark, which starts at zero");
+            // A respawn after death makes a new player object that takes over the same network handler: the mark must follow it.
+            ServerPlayer respawned = TestSupport.fakePlayer(helper);
+            respawned.connection = player.connection;
+            helper.assertTrue(!SaleRequests.accept(respawned, 5L) && !SaleRequests.accept(respawned, 1400L) && SaleRequests.accept(respawned, 1500L),
+                    "after a respawn the old numbers stay refused and the next one goes through");
             long a1 = SaleRequests.nextClientId();
             long a2 = SaleRequests.nextClientId();
             helper.assertTrue(a1 > 0L && a2 > a1, "the client counter only goes up");
@@ -644,6 +649,27 @@ public final class TradeTests {
             TradeService.Batch replay = TradeService.sell(player, old);
             helper.assertTrue(replay.sold() == 0 && replay.first() == Result.DUPLICATE && Wallet.purse(player).iron() == before
                     && ItemStack.matches(player.getInventory().getItem(3), sword), "the old order sells nothing: " + replay);
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aReplayAfterDeathAndRespawnSellsNothing(GameTestHelper helper) {
+        run(() -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            ItemStack sword = epic(Items.IRON_SWORD);
+            player.getInventory().setItem(3, sword.copy());
+            TradeSellPayload order = new TradeSellPayload(List.of(new TradeSellPayload.Entry(3, sword.copy(), 1960)));
+            helper.assertTrue(TradeService.sell(player, order).sold() == 1, "the order sells");
+            // Death and respawn: a new player object on the same connection, with an identical piece in the same slot.
+            ServerPlayer respawned = TestSupport.fakePlayer(helper);
+            respawned.connection = player.connection;
+            respawned.getInventory().setItem(3, sword.copy());
+            TradeService.Batch replay = TradeService.sell(respawned, order);
+            helper.assertTrue(replay.sold() == 0 && replay.first() == Result.DUPLICATE && ItemStack.matches(respawned.getInventory().getItem(3), sword),
+                    "the replay after the respawn sells nothing: " + replay);
+            helper.assertTrue(TradeService.sell(respawned, new TradeSellPayload(List.of(new TradeSellPayload.Entry(3, sword.copy(), 1960)))).first() != Result.DUPLICATE,
+                    "a fresh order on the same connection still goes through");
         });
         helper.succeed();
     }
