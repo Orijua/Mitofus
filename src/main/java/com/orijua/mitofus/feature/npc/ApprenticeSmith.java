@@ -58,6 +58,7 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
@@ -134,6 +135,8 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
     private int workTicks;
     /** The materials of the piece on the anvil, taken when he started it; empty between pieces. */
     private final List<ItemStack> onAnvil = new ArrayList<>();
+    /** The forging recipe the pieces on the anvil were reserved for; null with nothing reserved (or in an old save). */
+    private ResourceLocation reservedRecipe;
 
     public ApprenticeSmith(EntityType<? extends ApprenticeSmith> type, Level level) {
         super(type, level);
@@ -404,7 +407,7 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
 
     /** Orders {@code item}, if a forging recipe without a class makes it and he has mastered its material. */
     public boolean takeOrder(ServerPlayer master, Item item) {
-        Optional<ForgingRecipe> recipe = recipeFor(item);
+        Optional<ForgingRecipe> recipe = recipeFor(item).map(RecipeHolder::value);
         if (recipe.isEmpty()) {
             master.displayClientMessage(Component.translatable("message.mitofus.apprentice_cant_make", getDisplayName(),
                     item.getDescription()), true);
@@ -546,6 +549,7 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
             spawnAtLocation(stack);
         }
         onAnvil.clear();
+        reservedRecipe = null;
         workTicks = 0;
     }
 
@@ -629,11 +633,11 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
      * says what stops him (and, for materials, which item he lacks). Public for tests.
      */
     public Status startPiece() {
-        Optional<ForgingRecipe> found = order().flatMap(this::recipeFor);
+        Optional<RecipeHolder<ForgingRecipe>> found = order().flatMap(this::recipeFor);
         if (found.isEmpty() || anvil == null) {
             return Status.NO_ORDER;
         }
-        ForgingRecipe recipe = found.get();
+        ForgingRecipe recipe = found.get().value();
         Status room = outputStatus();
         if (room != Status.WORKING) {
             return room;
@@ -647,10 +651,15 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
         if (!missing.isEmpty()) {
             return Status.NO_MATERIALS;
         }
-        onAnvil.addAll(ContainerItems.take(sources, recipe.material(), recipe.materialCount()));
-        if (!recipe.handle().isEmpty()) {
-            onAnvil.addAll(ContainerItems.take(sources, recipe.handle(), 1));
+        // Material and handle may be satisfied by the same stack: reserve both together or leave the containers untouched.
+        List<ItemStack> reserved = ContainerItems.reserve(sources, recipe.material(), recipe.materialCount(), recipe.handle());
+        if (reserved.isEmpty()) {
+            ItemStack[] options = recipe.handle().getItems();
+            entityData.set(DATA_MISSING, options.length == 0 ? new ItemStack(Items.BARRIER) : options[0].copyWithCount(1));
+            return Status.NO_MATERIALS;
         }
+        onAnvil.addAll(reserved);
+        reservedRecipe = found.get().id();
         workTicks = 0;
         return Status.WORKING;
     }
@@ -661,17 +670,24 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
      * With the output full or gone, the piece waits on the anvil.
      */
     private Status finishPiece(double roll01) {
-        Optional<ForgingRecipe> found = order().flatMap(this::recipeFor);
+        Optional<RecipeHolder<ForgingRecipe>> found = order().flatMap(this::recipeFor);
         if (found.isEmpty() || anvil == null) {
             return Status.NO_ORDER;
         }
-        ForgingRecipe recipe = found.get();
+        ForgingRecipe recipe = found.get().value();
+        // The recipe changed (or this is an old save with no id) since the materials were reserved: give them back.
+        if (!found.get().id().equals(reservedRecipe)
+                || !ContainerItems.covers(onAnvil, recipe.material(), recipe.materialCount(), recipe.handle())) {
+            releaseReservation();
+            return Status.WORKING;
+        }
         Status room = outputStatus();
         if (room != Status.WORKING) {
             return room;
         }
         Container output = output().orElseThrow();
         onAnvil.clear();
+        reservedRecipe = null;
         workTicks = 0;
         ItemStack hammer = getMainHandItem();
         double hammerSkill = SmithingHammers.skillBonus(level().registryAccess(), hammer);
@@ -731,7 +747,24 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
             }
         }
         onAnvil.clear();
+        reservedRecipe = null;
         workTicks = 0;
+    }
+
+    /** Gives the reserved materials back to his master, or drops them where he stands if the master is offline. */
+    private void releaseReservation() {
+        ServerPlayer master = master();
+        if (master != null) {
+            returnMaterials(master);
+        } else {
+            for (ItemStack stack : onAnvil) {
+                spawnAtLocation(stack);
+            }
+            onAnvil.clear();
+            reservedRecipe = null;
+            workTicks = 0;
+        }
+        sync();
     }
 
     /**
@@ -766,10 +799,9 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
     }
 
     /** The forging recipe that makes {@code item}, if it has no job requirement (no blueprints for apprentices). */
-    private Optional<ForgingRecipe> recipeFor(Item item) {
+    private Optional<RecipeHolder<ForgingRecipe>> recipeFor(Item item) {
         return level().getRecipeManager().getAllRecipesFor(ModRecipes.FORGING.get()).stream()
-                .map(RecipeHolder::value)
-                .filter(recipe -> recipe.result().is(item) && recipe.extras().requiredJob().isEmpty())
+                .filter(holder -> holder.value().result().is(item) && holder.value().extras().requiredJob().isEmpty())
                 .findFirst();
     }
 
@@ -835,6 +867,9 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
         ListTag pieceMaterials = new ListTag();
         onAnvil.forEach(stack -> pieceMaterials.add(stack.save(registryAccess())));
         tag.put("OnAnvil", pieceMaterials);
+        if (reservedRecipe != null) {
+            tag.putString("OnAnvilRecipe", reservedRecipe.toString());
+        }
     }
 
     @Override
@@ -854,6 +889,7 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
         entityData.set(DATA_OUTPUT, NbtUtils.readBlockPos(tag, "Output"));
         paidUntil = tag.getLong("PaidUntil");
         workTicks = tag.getInt("WorkTicks");
+        reservedRecipe = tag.contains("OnAnvilRecipe") ? ResourceLocation.tryParse(tag.getString("OnAnvilRecipe")) : null;
         onAnvil.clear();
         tag.getList("OnAnvil", Tag.TAG_COMPOUND).forEach(saved -> ItemStack.parse(registryAccess(), saved).ifPresent(onAnvil::add));
         if (!level().isClientSide) {
