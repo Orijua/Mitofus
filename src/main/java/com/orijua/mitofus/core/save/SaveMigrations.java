@@ -63,6 +63,7 @@ public final class SaveMigrations {
 
     private static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            PreservedAttachments.recover(player);
             upgrade(player);
         }
     }
@@ -74,6 +75,11 @@ public final class SaveMigrations {
 
     /** As {@link #upgrade(ServerPlayer)}, with the steps and version given (for the tests). */
     public static int upgrade(ServerPlayer player, List<Step> steps, int current) {
+        if (PreservedAttachments.unresolved(player, "save_version")) {
+            // The stamp was unreadable: it is not version 1, so no step runs and nothing is stamped over the original.
+            LOGGER.warn("The save version of {} could not be read; no migration runs", player.getGameProfile().getName());
+            return 0;
+        }
         int saved = player.getData(ModAttachments.SAVE_VERSION.get());
         if (saved > current) {
             // Saved by a newer version of the mod: nothing here knows how to read it back, so it is left as it is.

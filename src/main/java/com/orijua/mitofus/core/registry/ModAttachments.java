@@ -2,6 +2,7 @@ package com.orijua.mitofus.core.registry;
 
 import com.mojang.serialization.Codec;
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.save.PreservedAttachments;
 import com.orijua.mitofus.core.save.SaveMigrations;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetState;
 import com.orijua.mitofus.feature.vrhelmet.Residence;
@@ -172,8 +173,23 @@ public final class ModAttachments {
      * NOT copied on death (the new player never inherits it; the original is read at respawn) and NOT cleared by
      * {@link #resetAll}: they are the player's belongings, like the vault.
      */
-    public static final Supplier<AttachmentType<CompoundTag>> MITOFUS_DEATH_KEPT = ATTACHMENT_TYPES.register("mitofus_death_kept",
-            () -> AttachmentType.builder(() -> new CompoundTag()).serialize(CompoundTag.CODEC).build());
+    public static final Supplier<AttachmentType<CompoundTag>> MITOFUS_DEATH_KEPT = deathKept();
+
+    private static Supplier<AttachmentType<CompoundTag>> deathKept() {
+        Supplier<AttachmentType<CompoundTag>> type = ATTACHMENT_TYPES.register("mitofus_death_kept",
+                () -> AttachmentType.builder(() -> new CompoundTag())
+                        .serialize(PreservedAttachments.serializer("mitofus_death_kept", CompoundTag.CODEC)).build());
+        PreservedAttachments.track("mitofus_death_kept", type, CompoundTag.CODEC, CompoundTag::new);
+        return type;
+    }
+
+    /**
+     * The original of every attachment this build could not read, or read only in part (see save.PreservedAttachments),
+     * keyed by attachment name. Saved with the player, kept on death, never synced and NOT cleared by {@link #resetAll}.
+     */
+    public static final Supplier<AttachmentType<CompoundTag>> UNREADABLE = ATTACHMENT_TYPES.register("unreadable_attachments",
+            () -> AttachmentType.builder(() -> new CompoundTag())
+                    .serialize(PreservedAttachments.recordSerializer()).copyOnDeath().build());
 
     /**
      * The tier of the VR helmet the player last connected with: it sets their session and recovery times (the recovery
@@ -254,28 +270,32 @@ public final class ModAttachments {
     public static void resetAll(Player player) {
         ATTACHMENT_TYPES.getEntries().stream()
                 .filter(type -> type.get() != CHARACTER_VAULT.get() && type.get() != SAVE_VERSION.get()
-                        && type.get() != MITOFUS_DEATH_KEPT.get())
+                        && type.get() != MITOFUS_DEATH_KEPT.get() && type.get() != UNREADABLE.get())
                 .forEach(type -> player.removeData(type.get()));
     }
 
     /** Saved with the player and kept on death, but never synced: state only the server needs. */
     private static <T> Supplier<AttachmentType<T>> serverData(String name, Supplier<T> defaultValue, Codec<T> codec) {
-        return ATTACHMENT_TYPES.register(name, () -> AttachmentType.builder(defaultValue)
-                .serialize(codec)
+        Supplier<AttachmentType<T>> type = ATTACHMENT_TYPES.register(name, () -> AttachmentType.builder(defaultValue)
+                .serialize(PreservedAttachments.serializer(name, codec))
                 .copyOnDeath()
                 .build());
+        PreservedAttachments.track(name, type, codec, defaultValue);
+        return type;
     }
 
     private static <T> Supplier<AttachmentType<T>> playerData(String name, Supplier<T> defaultValue, Codec<T> codec,
                                                              StreamCodec<ByteBuf, T> streamCodec, boolean keepOnDeath) {
-        return ATTACHMENT_TYPES.register(name, () -> {
+        Supplier<AttachmentType<T>> type = ATTACHMENT_TYPES.register(name, () -> {
             AttachmentType.Builder<T> builder = AttachmentType.builder(defaultValue)
-                    .serialize(codec)
+                    .serialize(PreservedAttachments.serializer(name, codec))
                     .sync((holder, to) -> holder == to, streamCodec);
             if (keepOnDeath) {
                 builder.copyOnDeath();
             }
             return builder.build();
         });
+        PreservedAttachments.track(name, type, codec, defaultValue);
+        return type;
     }
 }

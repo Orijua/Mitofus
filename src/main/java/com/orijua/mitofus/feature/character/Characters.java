@@ -2,6 +2,7 @@ package com.orijua.mitofus.feature.character;
 
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModAttachments;
+import com.orijua.mitofus.core.save.PreservedAttachments;
 import com.orijua.mitofus.feature.fatigue.FatigueService;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
@@ -80,7 +81,7 @@ public final class Characters {
 
     public static boolean unsettled(ServerPlayer player) {
         CharacterVault vault = vault(player);
-        return vault.recovering() || vault.live().filter(side -> side != WorldSide.of(player.level())).isPresent();
+        return vault.recovering() || PreservedAttachments.unresolved(player, "character_vault") || vault.live().filter(side -> side != WorldSide.of(player.level())).isPresent();
     }
 
     public static boolean crossing(ServerPlayer player) {
@@ -116,7 +117,7 @@ public final class Characters {
      */
     public static boolean canCross(ServerPlayer player, WorldSide target) {
         CharacterVault vault = vault(player);
-        if (vault.recovering()) {
+        if (vault.recovering() || PreservedAttachments.blocksCharacter(player)) {
             return false;
         }
         if (vault.live().isEmpty() || vault.live().get() == target) {
@@ -134,7 +135,7 @@ public final class Characters {
     public static Result settle(ServerPlayer player) {
         WorldSide want = WorldSide.of(player.level());
         CharacterVault vault = vault(player);
-        if (vault.recovering()) {
+        if (vault.recovering() || PreservedAttachments.blocksCharacter(player)) {
             return Result.FAILED;
         }
         if (vault.live().isEmpty()) {

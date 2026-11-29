@@ -304,6 +304,24 @@ public final class TradeValueTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
+    public static void aFrozenPurseRefusesATerminalPurchaseWithoutMarkingIt(GameTestHelper helper) {
+        TerminalBalance ironSwords = TerminalBalance.DEFAULT.withOffer(6, ItemRating.RARE, List.of(ResourceLocation.withDefaultNamespace("iron_sword")));
+        ServerPlayer player = playerWithStoredCharacter(helper, 10_000_000L);
+        PreservedAttachmentTests.freezePurse(player);
+        CharacterVault vaultBefore = player.getData(ModAttachments.CHARACTER_VAULT.get());
+        VrHelmetTests.outsideMitofus(helper, () -> {
+            List<OfferEntry> offer = TerminalShop.offer(helper.getLevel(), 7L, ironSwords, B);
+            int position = ironSwordPosition(helper, offer);
+            OfferEntry entry = offer.get(position);
+            TerminalShop.Outcome outcome = TerminalShop.buyOffer(player, position, entry.stack(), entry.price(), 7L, ironSwords, B);
+            helper.assertTrue(outcome.result() == TerminalShop.Result.NOT_ENOUGH, "refused: " + outcome);
+            helper.assertTrue(!player.getData(ModAttachments.OFFER_BOUGHT.get()).has(position, 7L), "the offer is not marked as bought");
+            helper.assertTrue(player.getData(ModAttachments.CHARACTER_VAULT.get()).equals(vaultBefore), "and the stored character is untouched");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
     public static void theDefaultOfferDoesNotChangeWithTheExceptions(GameTestHelper helper) {
         TradeBalance plain = TradeBalances.withItemMultipliers(Map.of());
         for (long day : new long[]{0L, 3L, 77L}) {

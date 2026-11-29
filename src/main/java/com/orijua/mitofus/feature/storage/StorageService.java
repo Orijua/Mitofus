@@ -1,6 +1,7 @@
 package com.orijua.mitofus.feature.storage;
 
 import com.orijua.mitofus.core.registry.ModAttachments;
+import com.orijua.mitofus.core.save.PreservedAttachments;
 import com.orijua.mitofus.feature.economy.CoinPurse;
 import com.orijua.mitofus.feature.economy.MoneyText;
 import com.orijua.mitofus.feature.quest.QuestService;
@@ -52,7 +53,7 @@ public final class StorageService {
 
     /** Opens the storage, buying it first if the player has none. Returns true if the window opened. */
     public static boolean open(ServerPlayer player, StorekeeperNpc keeper) {
-        if (!inReach(player, keeper)) {
+        if (!inReach(player, keeper) || PreservedAttachments.blocked(player, "storage")) {
             return false;
         }
         Storage storage = of(player);
@@ -73,7 +74,7 @@ public final class StorageService {
 
     /** Buys one more row. Returns true if it was bought. */
     public static boolean expand(ServerPlayer player, StorekeeperNpc keeper) {
-        if (!inReach(player, keeper)) {
+        if (!inReach(player, keeper) || PreservedAttachments.blocked(player, "storage")) {
             return false;
         }
         Storage storage = of(player);

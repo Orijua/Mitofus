@@ -194,6 +194,10 @@ public final class TradeService {
         if (expected != null && !ItemStack.matches(stack, expected.stack())) {
             return Outcome.of(Result.STALE);
         }
+        if (Wallet.frozen(player)) {
+            // Before anything moves: the piece is not taken for a payment that cannot be credited.
+            return Outcome.of(Result.FAILED);
+        }
         Optional<TradeRules.Refusal> refusal = TradeGoods.refusal(stack);
         if (refusal.isPresent()) {
             return new Outcome(Result.REFUSED, refusal, 0L);
@@ -248,6 +252,9 @@ public final class TradeService {
 
     /** One part, an amount in iron: goes into the player's purse (a balance; no coin items, nothing to drop). */
     public static void give(ServerPlayer player, long amount) {
-        Wallet.add(player, amount);
+        if (!Wallet.add(player, amount)) {
+            // The sale's failure path returns the piece (nothing was paid yet) or reports what was paid.
+            throw new IllegalStateException("The purse is frozen: the payment cannot be credited");
+        }
     }
 }

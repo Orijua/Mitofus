@@ -37,11 +37,13 @@ public final class VrHelmetUnbind {
             return Result.IN_MITOFUS;
         }
         long price = balance.unbindPrice(tierOf(stack));
-        if (!Wallet.canAfford(player, price)) {
+        if (Wallet.frozen(player) || !Wallet.canAfford(player, price)) {
             player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.unbind_no_money", MoneyText.iron(price)), true);
             return Result.NOT_ENOUGH;
         }
-        Wallet.pay(player, price);
+        if (!Wallet.pay(player, price)) {
+            return Result.NOT_ENOUGH;
+        }
         stack.remove(ModDataComponents.VR_HELMET_OWNER.get());
         player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.unbound", MoneyText.iron(price)), true);
         return Result.UNBOUND;

@@ -180,13 +180,15 @@ public final class TerminalShop {
         if (slot.isEmpty()) {
             return Outcome.of(Result.NO_ROOM);
         }
-        if (!Wallet.canAfford(player, entry.price())) {
+        if (Wallet.frozen(player) || !Wallet.canAfford(player, entry.price())) {
             return Outcome.of(Result.NOT_ENOUGH);
         }
         // What is pure is prepared before charging; then the coins, the mark and the vault, in that order.
         CompoundTag item = (CompoundTag) entry.stack().copy().save(player.registryAccess(), new CompoundTag());
         ListTag next = TerminalRules.withEntryAt(inventory, slot.getAsInt(), item);
-        Wallet.pay(player, entry.price());
+        if (!Wallet.pay(player, entry.price())) {
+            return Outcome.of(Result.NOT_ENOUGH);
+        }
         player.setData(ModAttachments.OFFER_BOUGHT.get(), player.getData(ModAttachments.OFFER_BOUGHT.get()).with(position, today));
         writeStored(player, stored.get(), next);
         return new Outcome(Result.OK, entry.price(), entry.stack().copy());
