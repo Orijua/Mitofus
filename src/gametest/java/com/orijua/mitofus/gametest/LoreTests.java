@@ -21,7 +21,9 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.NonNullList;
 import net.minecraft.world.Container;
+import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -240,7 +242,11 @@ public final class LoreTests {
         oldWindow.setItem(1, new ItemStack(Items.DIAMOND, 3)); // a late change through the old window
         Storage after = StorageService.of(player);
         helper.assertTrue(after.rows() == 3 && after.number() == 123456, "still 3 rows: " + after.rows());
-        helper.assertTrue(after.slots() == 27 && !after.items().isEmpty(), "27 slots and the saved iron kept");
+        helper.assertTrue(after.slots() == 27, "27 slots");
+        NonNullList<ItemStack> kept = NonNullList.withSize(27, ItemStack.EMPTY);
+        ContainerHelper.loadAllItems(after.items(), kept, player.registryAccess());
+        helper.assertTrue(kept.get(0).is(Items.IRON_INGOT) && kept.get(0).getCount() == 2, "the 2 iron are kept: " + kept.get(0));
+        helper.assertTrue(kept.get(1).isEmpty(), "the late diamonds were not written: " + kept.get(1));
         helper.succeed();
     }
 
@@ -252,7 +258,7 @@ public final class LoreTests {
         CompoundTag items = new CompoundTag();
         items.putString("keep", "me");
         Wallet.add(player, 1000);
-        for (int badRows : new int[]{-3, 99}) {
+        for (int badRows : new int[]{-3, 99, 0}) {
             Storage corrupt = new Storage(badRows, 123456, items);
             player.setData(ModAttachments.STORAGE.get(), corrupt);
             helper.assertFalse(StorageService.open(player, keeper), "no window for " + badRows + " rows");
