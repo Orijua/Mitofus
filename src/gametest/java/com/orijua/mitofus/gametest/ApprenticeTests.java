@@ -11,6 +11,7 @@ import com.orijua.mitofus.feature.npc.ApprenticeContractItem;
 import com.orijua.mitofus.feature.npc.ApprenticeMaterials;
 import com.orijua.mitofus.feature.npc.ApprenticeRoster;
 import com.orijua.mitofus.feature.npc.ApprenticeSmith;
+import com.orijua.mitofus.feature.npc.ContainerItems;
 import com.orijua.mitofus.feature.npc.Illumination;
 import com.orijua.mitofus.feature.npc.MasteryStage;
 import com.orijua.mitofus.feature.npc.NpcGrade;
@@ -34,7 +35,10 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -191,6 +195,83 @@ public final class ApprenticeTests {
             pieces += barrel.getItem(i).isEmpty() ? 0 : 1;
         }
         helper.assertTrue(pieces == 1, "and makes nothing: only the first sword is in the barrel, found " + pieces + " pieces");
+        apprentice.discard();
+        helper.succeed();
+    }
+
+    /** How many of {@code item} the master holds plus those lying on the ground (the test player is not online, so they are dropped). */
+    private static int returnedCount(GameTestHelper helper, ServerPlayer player, net.minecraft.world.item.Item item) {
+        int total = player.getInventory().countItem(item);
+        for (ItemEntity drop : helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(STAND)).inflate(6))) {
+            total += drop.getItem().is(item) ? drop.getItem().getCount() : 0;
+        }
+        return total;
+    }
+
+    /** A material and a handle that match the same stack: both are taken together, or nothing leaves the container. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void overlappingMaterialAndHandleAreReservedTogetherOrNotAtAll(GameTestHelper helper) {
+        Ingredient sticks = Ingredient.of(Items.STICK);
+        SimpleContainer chest = new SimpleContainer(3);
+        chest.setItem(0, new ItemStack(Items.STICK, 2));
+
+        helper.assertTrue(ContainerItems.reserve(List.of(chest), sticks, 2, sticks).isEmpty(), "two sticks cannot pay for two plus a handle");
+        helper.assertTrue(chest.getItem(0).getCount() == 2, "and none were taken");
+
+        chest.setItem(1, new ItemStack(Items.STICK));
+        int taken = ContainerItems.reserve(List.of(chest), sticks, 2, sticks).stream().mapToInt(ItemStack::getCount).sum();
+        helper.assertTrue(taken == 3 && chest.getItem(0).isEmpty() && chest.getItem(1).isEmpty(), "three sticks pay for both: " + taken);
+        helper.succeed();
+    }
+
+    /** What he holds is given back if the recipe is not the one it was reserved for, and stays if it is. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aReservationThatNoLongerMatchesItsRecipeIsGivenBack(GameTestHelper helper) {
+        helper.setBlock(ANVIL, ModBlocks.SMITHING_ANVIL.get());
+        helper.setBlock(CHEST, Blocks.CHEST);
+        helper.setBlock(BARREL, Blocks.BARREL);
+        ServerPlayer player = smithOfLevel(helper, 50);
+        ApprenticeSmith apprentice = ApprenticeContractItem.hire(player, helper.absolutePos(STAND)).orElseThrow();
+        apprentice.takeOrder(player, ModItems.WOLFRAM_SWORD.get());
+        Container chest = helper.getBlockEntity(CHEST);
+        Container barrel = helper.getBlockEntity(BARREL);
+
+        // Saved and reloaded unchanged: he finishes the piece.
+        chest.setItem(0, new ItemStack(ModItems.WOLFRAM_INGOT.get(), 2));
+        chest.setItem(1, new ItemStack(Items.STICK));
+        helper.assertTrue(apprentice.startPiece() == ApprenticeSmith.Status.WORKING, "he starts");
+        CompoundTag saved = new CompoundTag();
+        apprentice.addAdditionalSaveData(saved);
+        apprentice.readAdditionalSaveData(saved);
+        helper.assertTrue(apprentice.forgeOne(0.99) == ApprenticeSmith.Status.WORKING && barrel.getItem(0).is(ModItems.WOLFRAM_SWORD.get()),
+                "an unchanged reservation finishes");
+        barrel.setItem(0, ItemStack.EMPTY);
+
+        // An old save with no recipe id: the materials go back, nothing is forged.
+        chest.setItem(0, new ItemStack(ModItems.WOLFRAM_INGOT.get(), 2));
+        chest.setItem(1, new ItemStack(Items.STICK));
+        apprentice.startPiece();
+        saved = new CompoundTag();
+        apprentice.addAdditionalSaveData(saved);
+        saved.remove("OnAnvilRecipe");
+        apprentice.readAdditionalSaveData(saved);
+        apprentice.forgeOne(0.99);
+        helper.assertTrue(barrel.getItem(0).isEmpty(), "nothing forged from an unknown reservation");
+        helper.assertTrue(returnedCount(helper, player, ModItems.WOLFRAM_INGOT.get()) == 2
+                && returnedCount(helper, player, Items.STICK) == 1, "the materials were given back");
+
+        // Same id but the reserved ingredients no longer cover the recipe: back to the master again.
+        chest.setItem(0, new ItemStack(ModItems.WOLFRAM_INGOT.get(), 2));
+        chest.setItem(1, new ItemStack(Items.STICK));
+        apprentice.startPiece();
+        saved = new CompoundTag();
+        apprentice.addAdditionalSaveData(saved);
+        ListTag held = saved.getList("OnAnvil", 10);
+        held.remove(held.size() - 1);
+        apprentice.readAdditionalSaveData(saved);
+        apprentice.forgeOne(0.99);
+        helper.assertTrue(barrel.getItem(0).isEmpty(), "nothing forged from an incomplete reservation");
+        helper.assertTrue(returnedCount(helper, player, ModItems.WOLFRAM_INGOT.get()) == 4, "the rest of it was given back too");
         apprentice.discard();
         helper.succeed();
     }
