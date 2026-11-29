@@ -11,10 +11,11 @@ import java.util.List;
 
 /** Client → server, from the Trade tab: sell the pieces of several inventory slots. The server checks everything, including that
  * each piece and price are the ones the player saw ({@code expected}, {@code expectedPrice}); an empty piece is just stale.
- * {@code saleId} identifies the order (nonzero, random): the server sells an id only once. */
+ * {@code saleId} is the client's sale sequence number (positive, only ever increasing): the server accepts an order only
+ * if it is greater than the last one it accepted from this player. */
 public record TradeSellPayload(long saleId, List<Entry> entries) implements CustomPacketPayload {
     public TradeSellPayload(List<Entry> entries) {
-        this(SaleRequests.newId(), entries);
+        this(SaleRequests.nextClientId(), entries);
     }
 
     public static final Type<TradeSellPayload> TYPE = new Type<>(Mitofus.id("trade_sell"));

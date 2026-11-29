@@ -23,7 +23,7 @@ import javax.annotation.Nullable;
  * paid). The piece goes first and the payment is ONE credit, all or nothing: if it fails before crediting anything the
  * piece goes back without overwriting anything; if it fails after the money reached the player (the real balance says so)
  * the piece is NOT returned, giving it back would duplicate value, and the sale is counted. Each order carries an id the
- * server validates and remembers ({@link SaleRequests}), so a replayed packet sells nothing twice. Only {@link RuntimeException} is caught, as before: an {@link Error} brings the server thread
+ * server validates and remembers ({@link SaleRequests}), so a replayed packet, however old, sells nothing twice. Only {@link RuntimeException} is caught, as before: an {@link Error} brings the server thread
  * down anyway.
  */
 public final class TradeService {
@@ -223,14 +223,14 @@ public final class TradeService {
             // The purse is full and the surplus has nowhere to go: refused before the piece is taken.
             return Outcome.of(Result.FAILED);
         }
-        long before = Wallet.totalCopper(player);
+        java.math.BigInteger before = Wallet.exactCopper(player);
         ItemStack removed = stack.copy();
         inventory.setItem(slot, ItemStack.EMPTY);
         try {
             payout.give(player, price);
         } catch (RuntimeException e) {
             // What the player really has decides, not the exception: the credit may have landed before the failure.
-            long delivered = deliveredIron(before, Wallet.totalCopper(player));
+            long delivered = deliveredIron(before, Wallet.exactCopper(player));
             if (delivered <= 0L) {
                 giveBack(player, slot, removed);
                 Mitofus.LOGGER.error("The sale of {} failed before paying anything; the piece goes back", player.getGameProfile().getName(), e);
@@ -250,9 +250,14 @@ public final class TradeService {
         return new Outcome(Result.SOLD, Optional.empty(), price);
     }
 
-    /** Whole iron the player gained between two readings of their total copper (0 if it did not grow). */
-    private static long deliveredIron(long before, long after) {
-        return after > before ? WalletMath.ironOf(after - before) : 0L;
+    /** Whole iron the player gained between two exact readings of their copper (0 if it did not grow; no range limit). */
+    private static long deliveredIron(java.math.BigInteger before, java.math.BigInteger after) {
+        java.math.BigInteger gained = after.subtract(before);
+        if (gained.signum() <= 0) {
+            return 0L;
+        }
+        java.math.BigInteger iron = gained.divide(java.math.BigInteger.valueOf(WalletMath.COPPER_PER_IRON));
+        return iron.bitLength() < 64 ? iron.longValue() : Long.MAX_VALUE;
     }
 
     /** Puts the piece back in its slot only if empty; otherwise in the inventory, and what does not fit on the ground. Never overwrites. */
