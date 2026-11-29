@@ -123,6 +123,95 @@ public final class HelmetTests {
         helper.succeed();
     }
 
+    /** A bound, named helmet in hand, as a player would hold it. */
+    private static ItemStack boundNamedHelmet(ServerPlayer player) {
+        ItemStack helmet = new ItemStack(ModItems.HELMET.get());
+        helmet.set(DataComponents.CUSTOM_NAME, Component.literal("Personal helmet"));
+        helmet.set(ModDataComponents.VR_HELMET_OWNER.get(), player.getUUID());
+        player.getInventory().setItem(player.getInventory().selected, helmet);
+        return helmet;
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void cancellingReturnsTheExactHelmetOnlyOnce(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        onSolidGround(helper, player);
+        FatigueService.setEnergy(player, 1.0);
+        ItemStack helmet = boundNamedHelmet(player);
+        CompoundTag before = CharacterSnapshot.capture(player);
+        lying(helper, () -> {
+            helper.assertTrue(VrHelmetService.putOn(player, helmet, VrHelmetTier.BASIC) == Begin.STARTED, "the connection starts");
+            VrHelmetService.cancel(player, false);
+            VrHelmetService.cancel(player, false);
+            helper.assertTrue(CharacterSnapshot.capture(player).equals(before), "the same helmet, name and owner included, is back once");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void stoppingTheServerReturnsTheHeldHelmetBeforeTheSave(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        onSolidGround(helper, player);
+        FatigueService.setEnergy(player, 1.0);
+        ItemStack helmet = boundNamedHelmet(player);
+        CompoundTag before = CharacterSnapshot.capture(player);
+        lying(helper, () -> {
+            helper.assertTrue(VrHelmetService.putOn(player, helmet, VrHelmetTier.BASIC) == Begin.STARTED, "the connection starts");
+            helper.assertFalse(CharacterSnapshot.capture(player).equals(before), "the helmet is held during the wait");
+            VrHelmetService.refundPendingHelmets(java.util.List.of(player));
+            VrHelmetService.forgetAllConnections();
+            helper.assertFalse(VrHelmetService.isConnecting(player), "the wait is over");
+            helper.assertTrue(CharacterSnapshot.capture(player).equals(before), "what the final save would write holds the exact helmet");
+            VrHelmetService.refundPendingHelmets(java.util.List.of(player));
+            VrHelmetService.cancel(player, false);
+            helper.assertTrue(CharacterSnapshot.capture(player).equals(before), "nothing is returned twice");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void loggingOutReturnsTheHeldHelmetOnce(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        onSolidGround(helper, player);
+        FatigueService.setEnergy(player, 1.0);
+        ItemStack helmet = boundNamedHelmet(player);
+        CompoundTag before = CharacterSnapshot.capture(player);
+        lying(helper, () -> {
+            helper.assertTrue(VrHelmetService.putOn(player, helmet, VrHelmetTier.BASIC) == Begin.STARTED, "the connection starts");
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(player));
+            VrHelmetService.refundPendingHelmets(java.util.List.of(player));
+            helper.assertTrue(CharacterSnapshot.capture(player).equals(before), "the exact helmet is back once");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aFullInventoryDropsTheExactHelmetOnStop(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        onSolidGround(helper, player);
+        FatigueService.setEnergy(player, 1.0);
+        ItemStack helmet = boundNamedHelmet(player);
+        lying(helper, () -> {
+            helper.assertTrue(VrHelmetService.putOn(player, helmet, VrHelmetTier.BASIC) == Begin.STARTED, "the connection starts");
+            for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+                if (player.getInventory().items.get(slot).isEmpty()) {
+                    player.getInventory().items.set(slot, new ItemStack(Blocks.DIRT));
+                }
+            }
+            VrHelmetService.refundPendingHelmets(java.util.List.of(player));
+            helper.assertTrue(player.getInventory().countItem(ModItems.HELMET.get()) == 0, "no room in the inventory");
+            java.util.List<net.minecraft.world.entity.item.ItemEntity> dropped = helper.getLevel().getEntitiesOfClass(
+                    net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(player.blockPosition()).inflate(4),
+                    e -> e.getItem().is(ModItems.HELMET.get()));
+            helper.assertTrue(dropped.size() == 1, "exactly one helmet is dropped");
+            ItemStack item = dropped.get(0).getItem();
+            helper.assertTrue(item.getCount() == 1 && Component.literal("Personal helmet").equals(item.get(DataComponents.CUSTOM_NAME))
+                    && player.getUUID().equals(item.get(ModDataComponents.VR_HELMET_OWNER.get())), "with its name and owner");
+            dropped.get(0).discard();
+        });
+        helper.succeed();
+    }
+
     @GameTest(template = TestSupport.EMPTY)
     public static void anUnreadableCharacterLeavesTheExactHelmetInHand(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
