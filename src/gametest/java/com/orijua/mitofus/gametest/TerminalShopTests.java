@@ -451,6 +451,23 @@ public final class TerminalShopTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
+    public static void anUntrustedPurseRefusesThePurchaseAndChangesNothing(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        withStored(player, inv -> inv.setItem(0, new ItemStack(Items.DIRT)));
+        PreservedAttachmentTests.freezePurse(player);
+        CharacterVault before = vault(player);
+        OfferBought marks = bought(player);
+        real(helper, () -> {
+            OfferEntry entry = offer(helper, 7L).get(5);
+            helper.assertTrue(TerminalShop.buyOffer(player, 5, entry.stack(), entry.price(), 7L, D, TRADE).result() == TerminalShop.Result.NOT_ENOUGH,
+                    "a purse that cannot be trusted pays nothing");
+            helper.assertTrue(vault(player).equals(before), "no piece reaches the vault");
+            helper.assertTrue(bought(player).equals(marks), "and the offer is not marked");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
     public static void theBuyPayloadsRoundTrip(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         OfferEntry entry = offer(helper, 5L).get(7);

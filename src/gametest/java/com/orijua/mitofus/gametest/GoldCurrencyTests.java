@@ -205,6 +205,36 @@ public final class GoldCurrencyTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
+    public static void aGoldPayoutThatCannotBeReceivedKeepsTheMaterialsAndTheStock(GameTestHelper helper) {
+        com.orijua.mitofus.feature.economy.WalletLimits.withOverride(new com.orijua.mitofus.feature.economy.WalletLimit(1L), () -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            BlacksmithNpc smith = helper.spawn(ModEntities.BLACKSMITH.get(), 1, 1, 1);
+            smith.startTrading(player);
+            int sale = indexFor(smith, gold());
+            int ingots = smith.getOffers().get(sale).getItemCostA().count();
+            player.getInventory().clearContent();
+            player.setData(ModAttachments.PURSE.get(), new com.orijua.mitofus.feature.economy.Purse(100L));
+            for (int slot = 1; slot < 36; slot++) {
+                player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+            }
+            player.getInventory().setItem(0, new ItemStack(ModItems.MITHRIL_INGOT.get(), ingots));
+            int uses = smith.getOffers().get(sale).getUses();
+            helper.assertTrue(buy(player, smith, sale) == SmithShop.Result.NOT_ENOUGH, "the gold has nowhere to go");
+            helper.assertTrue(player.getInventory().countItem(ModItems.MITHRIL_INGOT.get()) == ingots
+                    && Wallet.purse(player).iron() == 100L && smith.getOffers().get(sale).getUses() == uses,
+                    "the ingots, the purse and the stock are untouched");
+            // Free slots for the coins: the same deal now goes through and uses one unit of stock.
+            for (int slot = 1; slot <= 4; slot++) {
+                player.getInventory().setItem(slot, ItemStack.EMPTY);
+            }
+            helper.assertTrue(buy(player, smith, sale) == SmithShop.Result.OK, "with room it is paid");
+            helper.assertTrue(player.getInventory().countItem(ModItems.MITHRIL_INGOT.get()) == 0
+                    && smith.getOffers().get(sale).getUses() == uses + 1, "the ingots are taken and the stock goes down once");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
     public static void aFrozenPurseStopsGoldDealsButNotDealsInItemsOnly(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         PreservedAttachmentTests.freezePurse(player);
