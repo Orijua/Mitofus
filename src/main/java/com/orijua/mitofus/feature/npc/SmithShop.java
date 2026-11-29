@@ -67,8 +67,8 @@ public final class SmithShop {
                 || costB.map(ItemCost::count).orElse(0) != seenCostB) {
             return Result.STALE;
         }
-        if (Wallet.frozen(player)) {
-            // Either side of a deal can be gold: nothing is taken or given while the purse cannot be trusted.
+        if (usesPurse(offer) && Wallet.frozen(player)) {
+            // A deal that pays or is paid in gold goes through the purse: nothing is taken or given while it cannot be trusted.
             return Result.NOT_ENOUGH;
         }
         Inventory inventory = player.getInventory();
@@ -113,6 +113,12 @@ public final class SmithShop {
             return Wallet.balance(inventory.player) / Money.IRON_PER_GOLD;
         }
         return CarriedItems.count(inventory, cost::test);
+    }
+
+    /** Whether the deal touches the purse: gold on either side. Deals in items only go ahead with the purse frozen. */
+    static boolean usesPurse(MerchantOffer offer) {
+        return isGold(offer.getItemCostA()) || offer.getItemCostB().map(SmithShop::isGold).orElse(false)
+                || offer.getResult().is(ModItems.GOLD_COIN.get());
     }
 
     private static boolean isGold(ItemCost cost) {

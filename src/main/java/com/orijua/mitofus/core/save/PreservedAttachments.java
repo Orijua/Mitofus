@@ -19,6 +19,7 @@ import org.slf4j.Logger;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -44,8 +45,11 @@ public final class PreservedAttachments {
     static final String INVALID_RECORD = "_invalid_record";
 
     private static final Map<String, Tracked<?>> TRACKED = new HashMap<>();
-    /** Restorations done since the server started: their saved copy is confirmed by the next login, not this one. */
-    private static final Set<String> RESTORED_THIS_SESSION = new HashSet<>();
+    /**
+     * Restorations done by this login of this player (a new object on every login, even with the same UUID): their saved
+     * copy is confirmed by a later login, never by the one that restored them.
+     */
+    private static final Map<ServerPlayer, Set<String>> RESTORED_THIS_LOGIN = new WeakHashMap<>();
 
     private record Tracked<T>(Supplier<AttachmentType<T>> type, Codec<T> codec, Supplier<T> defaultValue) {
         Tag encode(T value, HolderLookup.Provider provider) {
@@ -69,7 +73,10 @@ public final class PreservedAttachments {
                 }
                 T value = parsed.getOrThrow();
                 Tag back = codec.encodeStart(ops, value).result().orElse(null);
-                if (back != null && !NbtUtils.compareNbt(tag, back, false)) {
+                if (back == null) {
+                    // A value that decodes but cannot be encoded again would be lost on the next save: keep the original.
+                    capture(holder, name, tag, null);
+                } else if (!NbtUtils.compareNbt(tag, back, false)) {
                     // Something the codec does not hold: the original has more than the value re-encodes to.
                     capture(holder, name, tag, back);
                 }
@@ -202,11 +209,25 @@ public final class PreservedAttachments {
         var provider = player.registryAccess();
         for (String name : record.getAllKeys()) {
             if (record.get(name) instanceof CompoundTag entry) {
-                recoverOne(player, provider, next, name, entry);
+                try {
+                    recoverOne(player, provider, next, name, entry);
+                } catch (RuntimeException e) {
+                    // One attachment that fails to recover must not stop the others, nor the login: its copy stays as it is.
+                    LOGGER.error("Could not recover the attachment {} of {}; its copy is kept", name,
+                            player.getGameProfile().getName(), e);
+                    next.put(name, entry.copy());
+                }
             }
         }
         if (!next.equals(record)) {
             player.setData(ModAttachments.UNREADABLE.get(), next);
+        }
+    }
+
+    private static boolean restoredThisLogin(ServerPlayer player, String name) {
+        synchronized (RESTORED_THIS_LOGIN) {
+            Set<String> names = RESTORED_THIS_LOGIN.get(player);
+            return names != null && names.contains(name);
         }
     }
 
@@ -223,10 +244,9 @@ public final class PreservedAttachments {
         }
         AttachmentType<T> type = tracked.type().get();
         boolean has = player.hasData(type);
-        String restoredKey = player.getUUID() + "/" + name;
         if (entry.getBoolean(RESTORED)) {
             // Only a later login can confirm it: in the session that restored it, nothing has been saved and read back yet.
-            if (has && !RESTORED_THIS_SESSION.contains(restoredKey)) {
+            if (has && !restoredThisLogin(player, name)) {
                 // The restored value came back from the saved file: the copy has done its job.
                 next.remove(name);
                 LOGGER.info("The attachment {} of {} was restored and saved; its copy is dropped", name, player.getGameProfile().getName());
@@ -246,7 +266,9 @@ public final class PreservedAttachments {
         if (untouched) {
             player.setData(type, parsed.getOrThrow());
             updated.putBoolean(RESTORED, true);
-            RESTORED_THIS_SESSION.add(restoredKey);
+            synchronized (RESTORED_THIS_LOGIN) {
+                RESTORED_THIS_LOGIN.computeIfAbsent(player, ignored -> new HashSet<>()).add(name);
+            }
             updated.remove(CONFLICT);
             LOGGER.info("Restored the original {} of {}", name, player.getGameProfile().getName());
         } else {

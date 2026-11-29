@@ -237,4 +237,58 @@ public final class PreservedAttachmentTests {
         helper.assertTrue(record(save(odd)).contains("purse") && record(save(odd)).contains("stats"), "odd entries are kept");
         helper.succeed();
     }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aValueThatCannotBeEncodedAgainKeepsItsOriginal(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        // Decodes anything, but encoding it back fails: it would be lost at the next save.
+        com.mojang.serialization.Codec<Integer> oneWay = com.mojang.serialization.Codec.of(
+                new com.mojang.serialization.Encoder<Integer>() {
+                    @Override
+                    public <T> com.mojang.serialization.DataResult<T> encode(Integer input, com.mojang.serialization.DynamicOps<T> ops, T prefix) {
+                        return com.mojang.serialization.DataResult.error(() -> "cannot encode");
+                    }
+                }, com.mojang.serialization.Codec.INT);
+        var serializer = PreservedAttachments.serializer("one_way", oneWay);
+        serializer.read(player, net.minecraft.nbt.IntTag.valueOf(5), player.registryAccess());
+        helper.assertValueEqual(player.getExistingDataOrNull(ModAttachments.UNREADABLE.get()).getCompound("one_way").getInt("raw"), 5,
+                "the original is kept");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void anAttachmentThatFailsToRecoverDoesNotStopTheOthers(GameTestHelper helper) {
+        com.mojang.serialization.Codec<Float> boom = com.mojang.serialization.Codec.of(com.mojang.serialization.Codec.FLOAT,
+                new com.mojang.serialization.Decoder<Float>() {
+                    @Override
+                    public <T> com.mojang.serialization.DataResult<com.mojang.datafixers.util.Pair<Float, T>> decode(
+                            com.mojang.serialization.DynamicOps<T> ops, T input) {
+                        throw new IllegalStateException("boom");
+                    }
+                });
+        PreservedAttachments.track("boom", ModAttachments.MANA, boom, () -> 20.0f);
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        load(player, attachments("{\"mitofus:unreadable_attachments\": {boom: {raw: 1.0f}, purse: {raw: {iron: 90L}}}}"));
+        PreservedAttachments.recover(player);
+        helper.assertValueEqual(player.getData(ModAttachments.PURSE.get()).iron(), 90L, "the other attachment is restored");
+        helper.assertTrue(record(save(player)).contains("boom"), "and the failing one keeps its copy");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void reconnectingWithTheSameIdentityConfirmsTheRestoration(GameTestHelper helper) {
+        com.mojang.authlib.GameProfile profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "mitofus-test");
+        ServerPlayer first = new net.neoforged.neoforge.common.util.FakePlayer(helper.getLevel(), profile);
+        load(first, attachments("{\"mitofus:unreadable_attachments\": {purse: {raw: {iron: 90L}}}}"));
+        PreservedAttachments.recover(first);
+        CompoundTag saved = save(first);
+        helper.assertTrue(record(saved).contains("purse"), "the restoring login keeps the copy");
+        // The same player connects again in the same server process: a new object with the same UUID.
+        ServerPlayer second = new net.neoforged.neoforge.common.util.FakePlayer(helper.getLevel(), profile);
+        load(second, saved);
+        PreservedAttachments.recover(second);
+        helper.assertTrue(!save(second).contains("mitofus:unreadable_attachments"), "the next login confirms and drops it");
+        helper.assertValueEqual(second.getData(ModAttachments.PURSE.get()).iron(), 90L, "with the value intact");
+        helper.succeed();
+    }
 }

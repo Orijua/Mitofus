@@ -205,6 +205,24 @@ public final class GoldCurrencyTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
+    public static void aFrozenPurseStopsGoldDealsButNotDealsInItemsOnly(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        PreservedAttachmentTests.freezePurse(player);
+        BlacksmithNpc smith = helper.spawn(ModEntities.BLACKSMITH.get(), 1, 1, 1);
+        smith.startTrading(player);
+        smith.getOffers().add(new MerchantOffer(new ItemCost(Items.DIAMOND, 1), new ItemStack(Items.APPLE), 5, 0, 0.05f));
+        int swap = smith.getOffers().size() - 1;
+        int paid = addDeal(smith, 1, Items.APPLE, 5);
+        player.getInventory().clearContent();
+        player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 2));
+        helper.assertTrue(buy(player, smith, swap) == SmithShop.Result.OK, "a deal of items only goes ahead");
+        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 1 && player.getInventory().countItem(Items.APPLE) == 1, "and exchanges the items");
+        helper.assertTrue(buy(player, smith, paid) == SmithShop.Result.NOT_ENOUGH, "a deal paid in gold is refused");
+        helper.assertTrue(player.getInventory().countItem(Items.APPLE) == 1, "without giving anything");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
     public static void theEyeIsRefusedWhenTheSeenSecondCostDiffers(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         BlacksmithNpc smith = helper.spawn(ModEntities.BLACKSMITH.get(), 1, 1, 1);
