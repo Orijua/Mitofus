@@ -227,4 +227,55 @@ public final class WalletTests {
         helper.assertTrue(gained.equals(java.math.BigInteger.valueOf(196_000L)), "exactly 1960 iron landed, not a saturated figure: " + gained);
         helper.succeed();
     }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aPartialCoinStackInTheOffhandIsRoomForTheSurplus(GameTestHelper helper) {
+        WalletLimits.withOverride(ONE_GOLD, () -> {
+            ServerPlayer player = player(helper, new Purse(100L));
+            fillInventory(player);
+            player.getInventory().offhand.set(0, new ItemStack(ModItems.GOLD_COIN.get(), 3));
+            helper.assertTrue(Wallet.canAdd(player, 100L), "the check counts the offhand stack the coin will merge into");
+            helper.assertTrue(Wallet.add(player, 100L), "and the credit goes through");
+            helper.assertValueEqual(player.getInventory().offhand.get(0).getCount(), 4, "into the offhand stack");
+            helper.assertTrue(goldDrops(helper, player) == 0, "with nothing dropped");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void anOffhandStackWithOtherComponentsIsNotRoom(GameTestHelper helper) {
+        WalletLimits.withOverride(ONE_GOLD, () -> {
+            ServerPlayer player = player(helper, new Purse(100L));
+            fillInventory(player);
+            ItemStack named = new ItemStack(ModItems.GOLD_COIN.get(), 3);
+            named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("keepsake"));
+            player.getInventory().offhand.set(0, named);
+            helper.assertTrue(!Wallet.canAdd(player, 100L) && !Wallet.add(player, 100L), "no room: the renamed offhand stack does not take the coin");
+            helper.assertValueEqual(player.getInventory().offhand.get(0).getCount(), 3, "the offhand stack is untouched");
+            helper.assertTrue(goldDrops(helper, player) == 0, "nothing dropped");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aFailedCreditRestoresTheOffhandToo(GameTestHelper helper) {
+        WalletLimits.withOverride(ONE_GOLD, () -> {
+            ServerPlayer player = player(helper, new Purse(100L));
+            fillInventory(player);
+            player.getInventory().offhand.set(0, new ItemStack(ModItems.GOLD_COIN.get(), 3));
+            Runnable original = Wallet.BETWEEN_WRITES;
+            Wallet.BETWEEN_WRITES = () -> {
+                throw new IllegalStateException("broke between the coins and the purse");
+            };
+            try {
+                helper.assertTrue(!Wallet.add(player, 100L), "the credit fails");
+            } finally {
+                Wallet.BETWEEN_WRITES = original;
+            }
+            helper.assertValueEqual(player.getInventory().offhand.get(0).getCount(), 3, "the coin that merged into the offhand was taken back");
+            helper.assertValueEqual(Wallet.purse(player), new Purse(100L), "the purse is as it was");
+            helper.assertTrue(Wallet.add(player, 100L) && player.getInventory().offhand.get(0).getCount() == 4, "and the same credit works afterwards, once");
+        });
+        helper.succeed();
+    }
 }
