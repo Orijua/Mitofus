@@ -568,7 +568,7 @@ class TradeRulesTest {
         for (TradeService.Result result : TradeService.Result.values()) {
             Optional<net.minecraft.network.chat.Component> message = TradeService.message(new TradeService.Outcome(
                     result, result == TradeService.Result.REFUSED ? Optional.of(Refusal.LOANED) : Optional.empty(), 0L));
-            assertEquals(result == TradeService.Result.SOLD, message.isEmpty(), result.toString());
+            assertEquals(result == TradeService.Result.SOLD || result == TradeService.Result.DUPLICATE, message.isEmpty(), result.toString());
         }
         assertEquals("message.mitofus.trade_stale", key(TradeService.Result.STALE));
         assertEquals("message.mitofus.trade_stale", key(TradeService.Result.EMPTY));
@@ -640,18 +640,6 @@ class TradeRulesTest {
         assertEquals(280, TradeRules.sellPriceIron(7, 0, B), "7 x 0,4 = 2,8 gold = 280 iron");
         assertEquals(1, TradeRules.sellPriceIron(0, 0, B), "the minimum is 1 iron, not 1 gold");
         assertTrue(TradeRules.sellPriceIron(1, 36, B) >= 1);
-    }
-
-    @Test
-    void ironPaymentsGiveWholeGoldStacksThenTheIronLeft() {
-        assertArrayEquals(new long[]{1100}, TradeRules.ironPayments(1100, 64));
-        assertArrayEquals(new long[]{311 - 11, 11}, TradeRules.ironPayments(311, 64));
-        assertArrayEquals(new long[]{40}, TradeRules.ironPayments(40, 64));
-        long total = 0;
-        for (long part : TradeRules.ironPayments(64 * 100 * 2 + 5, 64)) {
-            total += part;
-        }
-        assertEquals(64 * 100 * 2 + 5, total);
     }
 
     @Test

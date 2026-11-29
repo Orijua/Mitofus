@@ -167,23 +167,6 @@ public final class TradeRules {
         return iron >= 1 && iron / Money.IRON_PER_GOLD <= balance.maxSellGold();
     }
 
-    /**
-     * The parts a price in iron is delivered in, each an amount in iron: stacks of whole gold ({@code maxStack} coins at
-     * most each), then the iron left. Only for payable prices.
-     */
-    public static long[] ironPayments(long iron, int maxStack) {
-        long[] gold = payments(Money.goldPart(iron), maxStack);
-        long rest = Money.ironPart(iron);
-        long[] parts = new long[gold.length + (rest > 0 ? 1 : 0)];
-        for (int i = 0; i < gold.length; i++) {
-            parts[i] = gold[i] * Money.IRON_PER_GOLD;
-        }
-        if (rest > 0) {
-            parts[gold.length] = rest;
-        }
-        return parts;
-    }
-
     /** Like {@link #sellPrices} but in iron. */
     public static long[] sellPricesIron(List<Piece> pieces, TradeSaturation saturation, long today, TradeBalance balance) {
         long[] prices = new long[pieces.size()];

@@ -5,6 +5,7 @@ import com.orijua.mitofus.core.config.TradeBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModItems;
+import com.orijua.mitofus.feature.economy.SaleRequests;
 import com.orijua.mitofus.feature.economy.TradeCategory;
 import com.orijua.mitofus.feature.economy.TradeGoods;
 import com.orijua.mitofus.feature.economy.TradeKey;
@@ -437,7 +438,11 @@ public final class TradeTests {
             helper.assertTrue(Wallet.purse(player).iron() == 1960 && player.getInventory().getItem(3).isEmpty(),
                     "the 19,60 go to the purse and the slot is free: " + Wallet.purse(player));
             TradeService.Batch second = TradeService.sell(player, payload);
-            helper.assertTrue(second.sold() == 0 && second.skipped() == 1 && second.first() == Result.EMPTY, "the same packet again finds the slot empty, got " + second);
+            helper.assertTrue(second.sold() == 0 && second.skipped() == 1 && second.first() == Result.DUPLICATE, "the same packet again is a replay, got " + second);
+            player.getInventory().setItem(3, sword.copy());
+            TradeService.Batch replay = TradeService.sell(player, payload);
+            helper.assertTrue(replay.sold() == 0 && ItemStack.matches(player.getInventory().getItem(3), sword) && Wallet.purse(player).iron() == 1960,
+                    "even with the piece back in the slot the replay sells nothing: " + replay);
             helper.assertTrue(gold(player) == 19 && pressure(player, SWORD_EPIC, TradeRules.day(player.serverLevel().getGameTime())) == 1, "paid and counted once");
         });
         helper.succeed();
@@ -471,8 +476,10 @@ public final class TradeTests {
                 entries.add(new TradeSellPayload.Entry(i == 0 ? Integer.MAX_VALUE : i - 1, i % 2 == 0 ? rich : ItemStack.EMPTY, 171000L + i));
             }
             RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
-            TradeSellPayload.STREAM_CODEC.encode(buffer, new TradeSellPayload(entries));
+            TradeSellPayload sent = new TradeSellPayload(entries);
+            TradeSellPayload.STREAM_CODEC.encode(buffer, sent);
             TradeSellPayload back = TradeSellPayload.STREAM_CODEC.decode(buffer);
+            helper.assertTrue(back.saleId() == sent.saleId() && back.saleId() != 0L, "the sale id travels");
             helper.assertTrue(back.entries().size() == count, count + " entries, got " + back.entries().size());
             for (int i = 0; i < count; i++) {
                 TradeSellPayload.Entry want = entries.get(i);
@@ -483,6 +490,7 @@ public final class TradeTests {
         }
         // 37 entries written by hand (the encoder refuses them): the decoder refuses them too.
         RegistryFriendlyByteBuf tooMany = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+        tooMany.writeVarLong(7L);
         tooMany.writeVarInt(37);
         for (int i = 0; i < 37; i++) {
             tooMany.writeVarInt(0);
@@ -527,12 +535,9 @@ public final class TradeTests {
             ItemStack legendary = rated(ModItems.DURANDARTE.get(), ItemRating.LEGENDARY);
             legendary.set(ModDataComponents.ENHANCEMENT, 5);
             player.getInventory().setItem(5, legendary);
-            int[] calls = {0};
             TradeService.Outcome outcome = TradeService.sell(player, 5, 0, (p, amount) -> {
-                if (calls[0]++ == 1) {
-                    throw new IllegalStateException("the second pile broke");
-                }
-                TradeService.give(p, amount);
+                TradeService.give(p, 6400L);
+                throw new IllegalStateException("broke after crediting only part");
             });
             helper.assertTrue(outcome.result() == Result.FAILED && outcome.paid() / 100 == 64, "FAILED having paid 64, got " + outcome);
             helper.assertTrue(player.getInventory().countItem(ModItems.DURANDARTE.get()) == 0, "the piece does NOT come back");
@@ -544,6 +549,193 @@ public final class TradeTests {
             }
             helper.assertTrue(total == 64, "64 gold in total, got " + total);
             helper.assertTrue(pressure(player, new TradeKey(TradeCategory.SWORD, ItemRating.LEGENDARY), 0) == 1, "the sale is counted");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aFailureAfterTheCreditKeepsTheSaleAndDoesNotReturnThePiece(GameTestHelper helper) {
+        run(() -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            ItemStack sword = epic(Items.IRON_SWORD);
+            player.getInventory().setItem(3, sword.copy());
+            TradeService.Outcome outcome = TradeService.sell(player, 3, 0, (p, amount) -> {
+                TradeService.give(p, amount);
+                throw new IllegalStateException("the sync broke after the credit");
+            });
+            helper.assertTrue(outcome.result() == Result.SOLD && outcome.paid() == 1960L, "the sale stands: " + outcome);
+            helper.assertTrue(player.getInventory().getItem(3).isEmpty() && player.getInventory().countItem(Items.IRON_SWORD) == 0, "the piece does not come back");
+            helper.assertTrue(Wallet.purse(player).iron() == 1960L, "paid exactly once: " + Wallet.purse(player));
+            helper.assertTrue(pressure(player, SWORD_EPIC, 0) == 1, "the sale is counted");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aFailureBeforeTheCreditReturnsThePieceAndNothingIsPaid(GameTestHelper helper) {
+        run(() -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            ItemStack sword = epic(Items.IRON_SWORD);
+            player.getInventory().setItem(3, sword.copy());
+            long before = Wallet.totalCopper(player);
+            TradeService.Outcome outcome = TradeService.sell(player, 3, 0, (p, amount) -> {
+                throw new IllegalStateException("broke before crediting");
+            });
+            helper.assertTrue(outcome.result() == Result.FAILED && outcome.paid() == 0L, "failed unpaid: " + outcome);
+            helper.assertTrue(ItemStack.matches(player.getInventory().getItem(3), sword), "the piece is back");
+            helper.assertTrue(Wallet.totalCopper(player) == before && pressure(player, SWORD_EPIC, 0) == 0, "no money, no saturation");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aBigSalePaysWithASingleCredit(GameTestHelper helper) {
+        run(() -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            ItemStack legendary = rated(ModItems.DURANDARTE.get(), ItemRating.LEGENDARY);
+            legendary.set(ModDataComponents.ENHANCEMENT, 5);
+            player.getInventory().setItem(5, legendary);
+            int[] calls = {0};
+            TradeService.Outcome outcome = TradeService.sell(player, 5, 0, (p, amount) -> {
+                calls[0]++;
+                TradeService.give(p, amount);
+            });
+            helper.assertTrue(outcome.result() == Result.SOLD && calls[0] == 1, "one credit for the whole price: " + calls[0] + " " + outcome);
+            helper.assertTrue(Wallet.purse(player).iron() == outcome.paid(), "the whole price in the purse");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void saleIdsOnlyGoUpAndOldOnesNeverComeBack(GameTestHelper helper) {
+        run(() -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            helper.assertTrue(!SaleRequests.accept(player, 0L) && !SaleRequests.accept(player, -4L), "zero and negative ids are never valid");
+            helper.assertTrue(SaleRequests.accept(player, 5L) && !SaleRequests.accept(player, 5L), "an id is accepted once");
+            helper.assertTrue(!SaleRequests.accept(player, 4L), "a lower one is an old order");
+            helper.assertTrue(SaleRequests.accept(player, 900L), "a gap is fine");
+            for (long id = 901; id < 1500; id++) {
+                helper.assertTrue(SaleRequests.accept(player, id), "next id " + id);
+            }
+            helper.assertTrue(!SaleRequests.accept(player, 5L) && !SaleRequests.accept(player, 900L) && !SaleRequests.accept(player, 1L),
+                    "however many orders came since, every old id stays refused");
+            ServerPlayer other = TestSupport.fakePlayer(helper);
+            helper.assertTrue(SaleRequests.accept(other, 5L) && !SaleRequests.accept(other, 5L), "each connection has its own mark, which starts at zero");
+            // A respawn after death makes a new player object that takes over the same network handler: the mark must follow it.
+            ServerPlayer respawned = TestSupport.fakePlayer(helper);
+            respawned.connection = player.connection;
+            helper.assertTrue(!SaleRequests.accept(respawned, 5L) && !SaleRequests.accept(respawned, 1400L) && SaleRequests.accept(respawned, 1500L),
+                    "after a respawn the old numbers stay refused and the next one goes through");
+            long a1 = SaleRequests.nextClientId();
+            long a2 = SaleRequests.nextClientId();
+            helper.assertTrue(a1 > 0L && a2 > a1, "the client counter only goes up");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void anOldOrderIsRefusedEvenWithAnIdenticalPieceAfterManyOrders(GameTestHelper helper) {
+        run(() -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            ItemStack sword = epic(Items.IRON_SWORD);
+            player.getInventory().setItem(3, sword.copy());
+            TradeSellPayload old = new TradeSellPayload(List.of(new TradeSellPayload.Entry(3, sword.copy(), 1960)));
+            helper.assertTrue(TradeService.sell(player, old).sold() == 1, "the first order sells");
+            for (int i = 0; i < 100; i++) {
+                helper.assertTrue(SaleRequests.accept(player, SaleRequests.nextClientId()), "later orders");
+            }
+            player.getInventory().setItem(3, sword.copy());
+            long before = Wallet.purse(player).iron();
+            TradeService.Batch replay = TradeService.sell(player, old);
+            helper.assertTrue(replay.sold() == 0 && replay.first() == Result.DUPLICATE && Wallet.purse(player).iron() == before
+                    && ItemStack.matches(player.getInventory().getItem(3), sword), "the old order sells nothing: " + replay);
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aReplayAfterDeathAndRespawnSellsNothing(GameTestHelper helper) {
+        run(() -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            ItemStack sword = epic(Items.IRON_SWORD);
+            player.getInventory().setItem(3, sword.copy());
+            TradeSellPayload order = new TradeSellPayload(List.of(new TradeSellPayload.Entry(3, sword.copy(), 1960)));
+            helper.assertTrue(TradeService.sell(player, order).sold() == 1, "the order sells");
+            // Death and respawn: a new player object on the same connection, with an identical piece in the same slot.
+            ServerPlayer respawned = TestSupport.fakePlayer(helper);
+            respawned.connection = player.connection;
+            respawned.getInventory().setItem(3, sword.copy());
+            TradeService.Batch replay = TradeService.sell(respawned, order);
+            helper.assertTrue(replay.sold() == 0 && replay.first() == Result.DUPLICATE && ItemStack.matches(respawned.getInventory().getItem(3), sword),
+                    "the replay after the respawn sells nothing: " + replay);
+            helper.assertTrue(TradeService.sell(respawned, new TradeSellPayload(List.of(new TradeSellPayload.Entry(3, sword.copy(), 1960)))).first() != Result.DUPLICATE,
+                    "a fresh order on the same connection still goes through");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aPostCreditFailureWithAnImportedPurseBeyondTheCopperRangeKeepsTheSale(GameTestHelper helper) {
+        run(() -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            player.getInventory().clearContent();
+            player.setData(ModAttachments.PURSE.get(), new com.orijua.mitofus.feature.economy.Purse(Long.MAX_VALUE / 2L));
+            ItemStack sword = epic(Items.IRON_SWORD);
+            player.getInventory().setItem(3, sword.copy());
+            TradeService.Outcome outcome = TradeService.sell(player, 3, 0, (p, amount) -> {
+                TradeService.give(p, amount);
+                throw new IllegalStateException("the sync broke after the credit");
+            });
+            helper.assertTrue(outcome.result() == Result.SOLD && outcome.paid() == 1960L, "the credit that landed as coins counts: " + outcome);
+            helper.assertTrue(player.getInventory().countItem(Items.IRON_SWORD) == 0, "the piece is not returned");
+            helper.assertTrue(pressure(player, SWORD_EPIC, 0) == 1, "the sale is counted");
+            // And a failure before any credit still returns the piece in the same state.
+            player.getInventory().setItem(3, sword.copy());
+            TradeService.Outcome before = TradeService.sell(player, 3, 0, (p, amount) -> {
+                throw new IllegalStateException("broke before crediting");
+            });
+            helper.assertTrue(before.result() == Result.FAILED && ItemStack.matches(player.getInventory().getItem(3), sword), "the piece goes back: " + before);
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aMixedCreditThatFailsInsideTheWalletReturnsThePiece(GameTestHelper helper) {
+        run(() -> com.orijua.mitofus.feature.economy.WalletLimits.withOverride(new com.orijua.mitofus.feature.economy.WalletLimit(10L), () -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            player.getInventory().clearContent();
+            player.setData(ModAttachments.PURSE.get(), new com.orijua.mitofus.feature.economy.Purse(900L));
+            ItemStack sword = epic(Items.IRON_SWORD);
+            player.getInventory().setItem(3, sword.copy());
+            Runnable original = Wallet.BETWEEN_WRITES;
+            Wallet.BETWEEN_WRITES = () -> {
+                throw new IllegalStateException("broke between the coins and the purse");
+            };
+            TradeService.Outcome outcome;
+            try {
+                outcome = TradeService.sell(player, 3, 0);
+            } finally {
+                Wallet.BETWEEN_WRITES = original;
+            }
+            helper.assertTrue(outcome.result() == Result.FAILED && outcome.paid() == 0L, "refused with nothing paid: " + outcome);
+            helper.assertTrue(ItemStack.matches(player.getInventory().getItem(3), sword), "the piece is back");
+            helper.assertTrue(Wallet.purse(player).iron() == 900L && player.getInventory().countItem(ModItems.GOLD_COIN.get()) == 0
+                    && player.getInventory().countItem(ModItems.IRON_COIN.get()) == 0, "no coin and no purse change: partial credit rolled back");
+            helper.assertTrue(pressure(player, SWORD_EPIC, 0) == 0, "no saturation");
+        }));
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aForgedSaleIdSellsNothing(GameTestHelper helper) {
+        run(() -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            ItemStack sword = epic(Items.IRON_SWORD);
+            player.getInventory().setItem(3, sword.copy());
+            TradeService.Batch batch = TradeService.sell(player, new TradeSellPayload(0L, List.of(new TradeSellPayload.Entry(3, sword.copy(), 1960))));
+            helper.assertTrue(batch.sold() == 0 && batch.first() == Result.DUPLICATE, "id 0 is refused: " + batch);
+            helper.assertTrue(ItemStack.matches(player.getInventory().getItem(3), sword) && Wallet.purse(player).iron() == 0L, "nothing moved");
+            helper.assertTrue(TradeService.message(batch).isEmpty(), "no message for a replay");
         });
         helper.succeed();
     }
@@ -946,8 +1138,9 @@ public final class TradeTests {
             List<TradeSellPayload.Entry> entries = entriesFor(player, 5, 6);
             int[] calls = {0};
             TradeService.Batch batch = TradeService.sellAll(player, entries, 0, (p, amount) -> {
-                if (calls[0]++ == 1) {
-                    throw new IllegalStateException("the second pile broke");
+                if (calls[0]++ == 0) {
+                    TradeService.give(p, 6400L);
+                    throw new IllegalStateException("broke after crediting only part");
                 }
                 pay(p, amount);
             });
@@ -970,8 +1163,9 @@ public final class TradeTests {
             player.getInventory().setItem(5, legendary);
             int[] calls = {0};
             TradeService.Batch batch = TradeService.sellAll(player, entriesFor(player, 5), 0, (p, amount) -> {
-                if (calls[0]++ == 1) {
-                    throw new IllegalStateException("the second pile broke");
+                if (calls[0]++ == 0) {
+                    TradeService.give(p, 6400L);
+                    throw new IllegalStateException("broke after crediting only part");
                 }
                 pay(p, amount);
             });
