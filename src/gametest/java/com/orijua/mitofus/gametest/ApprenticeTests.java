@@ -443,6 +443,23 @@ public final class ApprenticeTests {
         helper.succeed();
     }
 
+    /** A wage that was paid stays paid across a save and reload of the apprentice, and the master is charged only once. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aPaidWageSurvivesSavingAndReloading(GameTestHelper helper) {
+        ServerPlayer player = smithOfLevel(helper, 50);
+        ApprenticeSmith apprentice = ApprenticeContractItem.hire(player, helper.absolutePos(STAND)).orElseThrow();
+        player.getInventory().add(new ItemStack(ModItems.GOLD_COIN.get(), 5));
+        helper.assertTrue(apprentice.payDay(player), "a day is paid");
+        long balance = com.orijua.mitofus.feature.economy.Wallet.balance(player);
+        CompoundTag saved = new CompoundTag();
+        apprentice.addAdditionalSaveData(saved);
+        apprentice.readAdditionalSaveData(saved);
+        helper.assertTrue(apprentice.daysPaid() == 2, "the paid day is still there after a reload: " + apprentice.daysPaid());
+        helper.assertTrue(com.orijua.mitofus.feature.economy.Wallet.balance(player) == balance, "and nothing more was charged");
+        apprentice.discard();
+        helper.succeed();
+    }
+
     @GameTest(template = TestSupport.EMPTY)
     public static void hisWindowPaysADayFromTheInventory(GameTestHelper helper) {
         ServerPlayer player = smithOfLevel(helper, 50);
