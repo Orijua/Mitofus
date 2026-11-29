@@ -260,7 +260,7 @@ public final class ApprenticeTests {
         helper.assertTrue(returnedCount(helper, player, ModItems.WOLFRAM_INGOT.get()) == 2
                 && returnedCount(helper, player, Items.STICK) == 1, "the materials were given back");
 
-        // Same id but the reserved ingredients no longer satisfy the recipe: back to the master again.
+        // Same id but the reserved ingredients no longer cover the recipe: back to the master again.
         chest.setItem(0, new ItemStack(ModItems.WOLFRAM_INGOT.get(), 2));
         chest.setItem(1, new ItemStack(Items.STICK));
         apprentice.startPiece();
