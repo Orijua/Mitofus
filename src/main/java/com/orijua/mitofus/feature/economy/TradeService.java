@@ -3,7 +3,6 @@ package com.orijua.mitofus.feature.economy;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.TradeBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
-import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.notification.NotificationEvents;
 import com.orijua.mitofus.feature.notification.SystemNotification.Kind;
 import com.orijua.mitofus.feature.world.MitofusWorld;
@@ -21,17 +20,17 @@ import javax.annotation.Nullable;
  * Selling equipment for gold: the only place that writes the trade saturation and takes the pieces. Everything
  * is decided here, in the server: the client only says which slots, and which piece at which price it saw. Checks come
  * before anything moves (including that the piece and the price are the ones the player saw, and that the price can be
- * paid). The piece goes first and the payment is delivered in parts, each all or nothing: if the first part fails the
- * piece goes back without overwriting anything; if a later one fails the piece is NOT returned (part of the payment is
- * already delivered, giving it back would duplicate value), the sale is counted and the failure is logged with what was
- * paid and what is missing. Only {@link RuntimeException} is caught, as before: an {@link Error} brings the server thread
+ * paid). The piece goes first and the payment is ONE credit, all or nothing: if it fails before crediting anything the
+ * piece goes back without overwriting anything; if it fails after the money reached the player (the real balance says so)
+ * the piece is NOT returned, giving it back would duplicate value, and the sale is counted. Each order carries an id the
+ * server validates and remembers ({@link SaleRequests}), so a replayed packet sells nothing twice. Only {@link RuntimeException} is caught, as before: an {@link Error} brings the server thread
  * down anyway.
  */
 public final class TradeService {
     private TradeService() {
     }
 
-    public enum Result { SOLD, OUTSIDE_MITOFUS, INVALID_SLOT, EMPTY, REFUSED, STALE, FAILED }
+    public enum Result { SOLD, OUTSIDE_MITOFUS, INVALID_SLOT, EMPTY, REFUSED, STALE, FAILED, DUPLICATE }
 
     public record Outcome(Result result, Optional<TradeRules.Refusal> refusal, long paid) {
         static Outcome of(Result result) {
@@ -53,8 +52,8 @@ public final class TradeService {
     }
 
     /**
-     * How one part of the money reaches the player; a seam so a test can make it fail. Each call is all or nothing:
-     * it delivers its whole part or throws without delivering anything.
+     * How the payment of one piece reaches the player; a seam so a test can make it fail. It is called once per piece:
+     * it delivers the whole amount or throws (the caller checks what really arrived).
      */
     @FunctionalInterface
     public interface Payout {
@@ -68,7 +67,7 @@ public final class TradeService {
     /** The message for the player after a sale attempt; empty when the notification already says it. */
     public static Optional<Component> message(Outcome outcome) {
         return switch (outcome.result()) {
-            case SOLD -> Optional.empty();
+            case SOLD, DUPLICATE -> Optional.empty();
             case OUTSIDE_MITOFUS -> Optional.of(Component.translatable("message.mitofus.trade_outside"));
             case REFUSED -> outcome.refusal().map(refusal ->
                     (Component) Component.translatable("message.mitofus.trade_refused", refusal.message()));
@@ -79,6 +78,9 @@ public final class TradeService {
 
     /** The message for the player after a batch; empty when the notification already says it. */
     public static Optional<Component> message(Batch batch) {
+        if (batch.first() == Result.DUPLICATE) {
+            return Optional.empty();
+        }
         if (batch.first() == Result.OUTSIDE_MITOFUS) {
             return Optional.of(Component.translatable("message.mitofus.trade_outside"));
         }
@@ -96,6 +98,10 @@ public final class TradeService {
 
     /** The order of the Trade tab: one batch. Today is the server clock; each piece and price must be the ones the player saw. */
     public static Batch sell(ServerPlayer player, TradeSellPayload payload) {
+        if (!SaleRequests.accept(player, payload.saleId())) {
+            // A zero id or one already seen: a replayed or forged order. Nothing moves and nothing is said (the first one did).
+            return new Batch(0, 0L, payload.entries().size(), 0, Result.DUPLICATE);
+        }
         return sellAll(player, payload.entries(), TradeRules.day(player.serverLevel().getGameTime()), TradeService::give);
     }
 
@@ -217,28 +223,36 @@ public final class TradeService {
             // The purse is full and the surplus has nowhere to go: refused before the piece is taken.
             return Outcome.of(Result.FAILED);
         }
-        long[] parts = TradeRules.ironPayments(price, ModItems.GOLD_COIN.get().getDefaultMaxStackSize());
+        long before = Wallet.totalCopper(player);
         ItemStack removed = stack.copy();
         inventory.setItem(slot, ItemStack.EMPTY);
-        long delivered = 0L;
-        for (long part : parts) {
-            try {
-                payout.give(player, part);
-            } catch (RuntimeException e) {
-                if (delivered == 0L) {
-                    giveBack(player, slot, removed);
-                    Mitofus.LOGGER.error("The sale of {} failed before paying anything; the piece goes back", player.getGameProfile().getName(), e);
-                    return Outcome.of(Result.FAILED);
-                }
-                player.setData(ModAttachments.TRADE_SATURATION.get(), saturation.recordSale(key, today, balance));
-                Mitofus.LOGGER.error("The sale of {} failed halfway: {} of {} paid, {} missing; the piece is not returned",
-                        player.getGameProfile().getName(), delivered, price, price - delivered, e);
-                return new Outcome(Result.FAILED, Optional.empty(), delivered);
+        try {
+            payout.give(player, price);
+        } catch (RuntimeException e) {
+            // What the player really has decides, not the exception: the credit may have landed before the failure.
+            long delivered = deliveredIron(before, Wallet.totalCopper(player));
+            if (delivered <= 0L) {
+                giveBack(player, slot, removed);
+                Mitofus.LOGGER.error("The sale of {} failed before paying anything; the piece goes back", player.getGameProfile().getName(), e);
+                return Outcome.of(Result.FAILED);
             }
-            delivered += part;
+            player.setData(ModAttachments.TRADE_SATURATION.get(), saturation.recordSale(key, today, balance));
+            if (delivered >= price) {
+                Mitofus.LOGGER.error("The sale of {} failed after the credit ({} paid); the sale stands and the piece is not returned",
+                        player.getGameProfile().getName(), price, e);
+                return new Outcome(Result.SOLD, Optional.empty(), price);
+            }
+            Mitofus.LOGGER.error("The sale of {} failed halfway: {} of {} paid, {} missing; the piece is not returned",
+                    player.getGameProfile().getName(), delivered, price, price - delivered, e);
+            return new Outcome(Result.FAILED, Optional.empty(), delivered);
         }
         player.setData(ModAttachments.TRADE_SATURATION.get(), saturation.recordSale(key, today, balance));
         return new Outcome(Result.SOLD, Optional.empty(), price);
+    }
+
+    /** Whole iron the player gained between two readings of their total copper (0 if it did not grow). */
+    private static long deliveredIron(long before, long after) {
+        return after > before ? WalletMath.ironOf(after - before) : 0L;
     }
 
     /** Puts the piece back in its slot only if empty; otherwise in the inventory, and what does not fit on the ground. Never overwrites. */
@@ -254,7 +268,7 @@ public final class TradeService {
         }
     }
 
-    /** One part, an amount in iron: goes into the player's purse (a balance; no coin items, nothing to drop). */
+    /** The whole payment of a piece, an amount in iron: goes into the player's purse (a balance; no coin items, nothing to drop). */
     public static void give(ServerPlayer player, long amount) {
         if (!Wallet.add(player, amount)) {
             // The sale's failure path returns the piece (nothing was paid yet) or reports what was paid.

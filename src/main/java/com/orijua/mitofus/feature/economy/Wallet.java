@@ -105,10 +105,12 @@ public final class Wallet {
             return false;
         }
         if (apply) {
+            // The surplus goes out first and the purse is written last: whatever fails in between never leaves the purse
+            // credited without its coins, and the final write is the single point that completes the credit.
+            giveCoins(player, coins);
             if (toPurse > 0L) {
                 player.setData(ModAttachments.PURSE.get(), WalletMath.purseOf(Math.addExact(WalletMath.copperOf(purse), toPurse)));
             }
-            giveCoins(player, coins);
         }
         return true;
     }
