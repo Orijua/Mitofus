@@ -1,6 +1,7 @@
 package com.orijua.mitofus.feature.economy;
 
 import com.orijua.mitofus.core.registry.ModAttachments;
+import com.orijua.mitofus.core.save.PreservedAttachments;
 import com.orijua.mitofus.core.registry.ModItems;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,7 +40,7 @@ public final class Wallet {
 
     /** Puts {@code iron} in the purse. */
     public static void add(ServerPlayer player, long iron) {
-        if (iron > 0L) {
+        if (iron > 0L && !PreservedAttachments.blocked(player, "purse")) {
             player.setData(ModAttachments.PURSE.get(), purse(player).plus(iron));
         }
     }
@@ -49,6 +50,9 @@ public final class Wallet {
      * balance is short.
      */
     public static boolean pay(ServerPlayer player, long iron) {
+        if (PreservedAttachments.blocked(player, "purse")) {
+            return false;
+        }
         absorb(player);
         Purse purse = purse(player);
         if (purse.iron() < iron) {
@@ -65,6 +69,9 @@ public final class Wallet {
      * the purse as copper until it makes one. Returns the iron absorbed (0 if there was none).
      */
     public static long absorb(ServerPlayer player) {
+        if (PreservedAttachments.blocked(player, "purse")) {
+            return 0L;
+        }
         Inventory inventory = player.getInventory();
         long diamond = CarriedItems.diamond(inventory);
         long gold = CarriedItems.gold(inventory);

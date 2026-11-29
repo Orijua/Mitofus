@@ -90,6 +90,7 @@ class SavedDataCompatibilityTest {
             Map.entry("rarity_pity", RarityPity.CODEC),
             Map.entry("mitofus_deaths", MitofusDeaths.CODEC),
             Map.entry("mitofus_death_kept", CompoundTag.CODEC),
+            Map.entry("unreadable_attachments", CompoundTag.CODEC),
             Map.entry("vrhelmet_tier", VrHelmetTier.CODEC),
             Map.entry("rested_seconds", Codec.INT),
             Map.entry("rested_cooldown", Codec.INT),

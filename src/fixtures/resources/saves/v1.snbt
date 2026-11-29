@@ -55,6 +55,7 @@
     offer_bought: {day: 14L, positions: [I; 3]},
     phone_given: 1b,
     character_vault: {live: "mitofus", stored: {data_version: 3955, xp_level: 4, health: 18.0f}},
+    unreadable_attachments: {mana: {raw: "unreadable sample"}},
     save_version: 1,
     from_spawner: 1b,
     mob_level: {level: 25, elite: 1b},

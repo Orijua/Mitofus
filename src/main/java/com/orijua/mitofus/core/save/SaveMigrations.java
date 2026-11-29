@@ -63,6 +63,7 @@ public final class SaveMigrations {
 
     private static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            PreservedAttachments.recover(player);
             upgrade(player);
         }
     }
