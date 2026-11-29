@@ -117,9 +117,15 @@ public final class Wallet {
         if (apply) {
             // The surplus goes out first and the purse is written last. If anything fails in between the coins are taken
             // back and the purse restored, so a credit is either whole or not there at all.
-            NonNullList<ItemStack> snapshot = NonNullList.withSize(player.getInventory().items.size(), ItemStack.EMPTY);
+            // The same places the coins can land in: slots 0 to 35 and the offhand (Inventory#add merges into both).
+            Inventory inventory = player.getInventory();
+            NonNullList<ItemStack> snapshot = NonNullList.withSize(inventory.items.size(), ItemStack.EMPTY);
             for (int i = 0; i < snapshot.size(); i++) {
-                snapshot.set(i, player.getInventory().items.get(i).copy());
+                snapshot.set(i, inventory.items.get(i).copy());
+            }
+            NonNullList<ItemStack> offhandSnapshot = NonNullList.withSize(inventory.offhand.size(), ItemStack.EMPTY);
+            for (int i = 0; i < offhandSnapshot.size(); i++) {
+                offhandSnapshot.set(i, inventory.offhand.get(i).copy());
             }
             try {
                 giveCoins(player, coins, false);
@@ -129,7 +135,10 @@ public final class Wallet {
                 }
             } catch (RuntimeException e) {
                 for (int i = 0; i < snapshot.size(); i++) {
-                    player.getInventory().items.set(i, snapshot.get(i));
+                    inventory.items.set(i, snapshot.get(i));
+                }
+                for (int i = 0; i < offhandSnapshot.size(); i++) {
+                    inventory.offhand.set(i, offhandSnapshot.get(i));
                 }
                 player.setData(ModAttachments.PURSE.get(), purse);
                 return false;

@@ -91,6 +91,16 @@ public final class CarriedItems {
                 left[which] -= Math.max(0, stack.getMaxStackSize() - stack.getCount());
             }
         }
+        if (!afterRemovingCoins) {
+            // Inventory#add also merges into a partial stack in the offhand (never into an empty one), so the check counts it too.
+            for (ItemStack stack : inventory.offhand) {
+                for (int i = 0; i < items.length; i++) {
+                    if (left[i] > 0L && stack.is(items[i]) && ItemStack.isSameItemSameComponents(stack, new ItemStack(items[i]))) {
+                        left[i] -= Math.max(0, stack.getMaxStackSize() - stack.getCount());
+                    }
+                }
+            }
+        }
         for (int i = 0; i < items.length; i++) {
             if (left[i] > 0L) {
                 long perSlot = items[i].getDefaultMaxStackSize();
