@@ -21,6 +21,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -181,18 +182,18 @@ public final class LoreTests {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         StorekeeperNpc keeper = helper.spawn(ModEntities.STOREKEEPER.get(), 1, 1, 1);
         player.moveTo(keeper.getX(), keeper.getY(), keeper.getZ());
-        helper.assertFalse(StorageService.expand(player, keeper), "no storage, no rows");
+        helper.assertFalse(StorageService.expand(player, keeper, 0), "no storage, no rows");
         player.setData(ModAttachments.STORAGE.get(), new Storage(2, 123456, new CompoundTag()));
         long[] costs = {50, 100, 200, 400};
         for (int i = 0; i < costs.length; i++) {
             Wallet.add(player, costs[i] - 1);
-            helper.assertFalse(StorageService.expand(player, keeper), "one iron short for row " + (3 + i));
+            helper.assertFalse(StorageService.expand(player, keeper, 2 + i), "one iron short for row " + (3 + i));
             Wallet.add(player, 1);
-            helper.assertTrue(StorageService.expand(player, keeper) && StorageService.of(player).rows() == 3 + i, "row " + (3 + i) + " for " + costs[i]);
+            helper.assertTrue(StorageService.expand(player, keeper, 2 + i) && StorageService.of(player).rows() == 3 + i, "row " + (3 + i) + " for " + costs[i]);
             helper.assertTrue(Wallet.purse(player).iron() == 0, "paid exactly " + costs[i]);
         }
         Wallet.add(player, 10_000);
-        helper.assertFalse(StorageService.expand(player, keeper), "six rows is the most");
+        helper.assertFalse(StorageService.expand(player, keeper, 6), "six rows is the most");
         helper.assertTrue(StorageService.of(player).rows() == 6 && StorageService.of(player).number() == 123456, "six rows, same number");
         helper.succeed();
     }
@@ -210,6 +211,54 @@ public final class LoreTests {
         keeper.discard();
         player.moveTo(keeper.getX(), keeper.getY(), keeper.getZ());
         helper.assertFalse(StorageService.withinReach(keeper, player), "a gone storekeeper is out of reach too");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aStaleExpansionIsRefusedWithoutCharging(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        StorekeeperNpc keeper = helper.spawn(ModEntities.STOREKEEPER.get(), 1, 1, 1);
+        player.moveTo(keeper.getX(), keeper.getY(), keeper.getZ());
+        player.setData(ModAttachments.STORAGE.get(), new Storage(2, 123456, new CompoundTag()));
+        Wallet.add(player, 500);
+        helper.assertTrue(StorageService.expand(player, keeper, 2), "the first request buys row 3");
+        helper.assertFalse(StorageService.expand(player, keeper, 2), "a second request for the same displayed row is stale");
+        helper.assertTrue(StorageService.of(player).rows() == 3 && Wallet.purse(player).iron() == 450, "3 rows, only 50 charged: " + Wallet.purse(player));
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void expandingWithAnOldWindowOpenLosesNothing(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        StorekeeperNpc keeper = helper.spawn(ModEntities.STOREKEEPER.get(), 1, 1, 1);
+        player.moveTo(keeper.getX(), keeper.getY(), keeper.getZ());
+        player.setData(ModAttachments.STORAGE.get(), new Storage(2, 123456, new CompoundTag()));
+        Wallet.add(player, 500);
+        Container oldWindow = StorageService.savedContainer(player, StorageService.of(player)); // the 2-row window
+        oldWindow.setItem(0, new ItemStack(Items.IRON_INGOT, 2)); // saved while the size is current
+        helper.assertTrue(StorageService.expand(player, keeper, 2), "row 3 bought");
+        oldWindow.setItem(1, new ItemStack(Items.DIAMOND, 3)); // a late change through the old window
+        Storage after = StorageService.of(player);
+        helper.assertTrue(after.rows() == 3 && after.number() == 123456, "still 3 rows: " + after.rows());
+        helper.assertTrue(after.slots() == 27 && !after.items().isEmpty(), "27 slots and the saved iron kept");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aCorruptStorageIsNotOverwritten(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        StorekeeperNpc keeper = helper.spawn(ModEntities.STOREKEEPER.get(), 1, 1, 1);
+        player.moveTo(keeper.getX(), keeper.getY(), keeper.getZ());
+        CompoundTag items = new CompoundTag();
+        items.putString("keep", "me");
+        Wallet.add(player, 1000);
+        for (int badRows : new int[]{-3, 99}) {
+            Storage corrupt = new Storage(badRows, 123456, items);
+            player.setData(ModAttachments.STORAGE.get(), corrupt);
+            helper.assertFalse(StorageService.open(player, keeper), "no window for " + badRows + " rows");
+            helper.assertFalse(StorageService.expand(player, keeper, badRows), "no expansion for " + badRows + " rows");
+            helper.assertTrue(StorageService.of(player) == corrupt && Wallet.purse(player).iron() == 1000, "untouched and uncharged");
+        }
         helper.succeed();
     }
 }

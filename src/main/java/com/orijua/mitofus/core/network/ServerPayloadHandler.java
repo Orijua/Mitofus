@@ -162,7 +162,7 @@ final class ServerPayloadHandler {
     static void storage(StoragePayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player && player.level().getEntity(payload.npc()) instanceof StorekeeperNpc keeper) {
             if (payload.expand()) {
-                StorageService.expand(player, keeper);
+                StorageService.expand(player, keeper, payload.rows());
             } else {
                 StorageService.open(player, keeper);
             }

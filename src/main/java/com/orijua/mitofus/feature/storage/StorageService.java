@@ -33,7 +33,7 @@ public final class StorageService {
 
     /** Sends the player the state the storekeeper's window shows (rows, free slots and the real prices). */
     public static void sendInfo(ServerPlayer player, StorekeeperNpc keeper) {
-        if (!inReach(player, keeper)) {
+        if (!inReach(player, keeper) || !of(player).valid()) {
             return;
         }
         Storage storage = of(player);
@@ -57,6 +57,9 @@ public final class StorageService {
             return false;
         }
         Storage storage = of(player);
+        if (refuseCorrupt(player, storage)) {
+            return false;
+        }
         if (!storage.opened()) {
             if (!CoinPurse.pay(player, StorageRules.openCost())) {
                 player.displayClientMessage(Component.translatable("message.mitofus.storage.no_money",
@@ -72,14 +75,22 @@ public final class StorageService {
         return true;
     }
 
-    /** Buys one more row. Returns true if it was bought. */
-    public static boolean expand(ServerPlayer player, StorekeeperNpc keeper) {
+    /** Buys one more row, if the player still sees the current row count. Returns true if it was bought. */
+    public static boolean expand(ServerPlayer player, StorekeeperNpc keeper, int seenRows) {
         if (!inReach(player, keeper) || PreservedAttachments.blocked(player, "storage")) {
             return false;
         }
         Storage storage = of(player);
+        if (refuseCorrupt(player, storage)) {
+            return false;
+        }
         if (!storage.opened()) {
             player.displayClientMessage(Component.translatable("message.mitofus.storage.not_opened"), true);
+            return false;
+        }
+        if (seenRows != storage.rows()) {
+            player.displayClientMessage(Component.translatable("message.mitofus.storage.stale"), true);
+            sendInfo(player, keeper);
             return false;
         }
         long cost = StorageRules.nextRowCost(storage.rows());
@@ -91,10 +102,22 @@ public final class StorageService {
             player.displayClientMessage(Component.translatable("message.mitofus.storage.no_money", MoneyText.iron(cost)), true);
             return false;
         }
+        if (player.containerMenu instanceof KeeperChestMenu) {
+            player.closeContainer(); // its row count is obsolete now
+        }
         player.setData(ModAttachments.STORAGE.get(), storage.withRows(storage.rows() + 1));
         player.displayClientMessage(Component.translatable("message.mitofus.storage.expanded",
                 storage.rows() + 1, MoneyText.iron(cost)), false);
         sendInfo(player, keeper);
+        return true;
+    }
+
+    /** A corrupt storage is left as it is, so it can be repaired; nothing is bought or saved over it. */
+    private static boolean refuseCorrupt(ServerPlayer player, Storage storage) {
+        if (storage.valid()) {
+            return false;
+        }
+        player.displayClientMessage(Component.translatable("message.mitofus.storage.corrupt"), true);
         return true;
     }
 
@@ -124,6 +147,14 @@ public final class StorageService {
 
     /** The chest window over the saved items; every change is saved back at once. */
     private static void show(ServerPlayer player, Storage storage, StorekeeperNpc keeper) {
+        Container container = savedContainer(player, storage);
+        int rows = storage.rows();
+        player.openMenu(new SimpleMenuProvider((id, inventory, ignored) -> new KeeperChestMenu(menuType(rows), id, inventory, container, rows, keeper),
+                Component.translatable("container.mitofus.storage", storage.number())));
+    }
+
+    /** The items of {@code storage} in a container that saves every change back, unless the storage has changed size since. Public for the game tests. */
+    public static Container savedContainer(ServerPlayer player, Storage storage) {
         SimpleContainer container = new SimpleContainer(storage.slots());
         NonNullList<ItemStack> saved = NonNullList.withSize(container.getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(storage.items(), saved, player.registryAccess());
@@ -133,6 +164,10 @@ public final class StorageService {
         int rows = storage.rows();
         int number = storage.number();
         container.addListener(changed -> {
+            Storage current = of(player);
+            if (current.rows() != rows || current.number() != number) {
+                return; // the storage changed since this window opened: never write its obsolete size
+            }
             NonNullList<ItemStack> items = NonNullList.withSize(container.getContainerSize(), ItemStack.EMPTY);
             for (int slot = 0; slot < container.getContainerSize(); slot++) {
                 items.set(slot, container.getItem(slot).copy());
@@ -140,8 +175,7 @@ public final class StorageService {
             player.setData(ModAttachments.STORAGE.get(),
                     new Storage(rows, number, ContainerHelper.saveAllItems(new CompoundTag(), items, player.registryAccess())));
         });
-        player.openMenu(new SimpleMenuProvider((id, inventory, ignored) -> new KeeperChestMenu(menuType(rows), id, inventory, container, rows, keeper),
-                Component.translatable("container.mitofus.storage", number)));
+        return container;
     }
 
     static MenuType<ChestMenu> menuType(int rows) {
