@@ -354,6 +354,7 @@ public class SmithingAnvilMenu extends AbstractContainerMenu {
         if (!inputs.getItem(BOTTOM_SLOT).isEmpty()) {
             inputs.removeItem(BOTTOM_SLOT, 1);
         }
+        deliver(smith, forged);
         ProgressionService.addSmithingXp(smith, HammerRules.smithingXp(recipe.smithingXp() * xpMultiplier, hammerXp));
         hammerHand.ifPresent(hand -> SmithingHammers.wear(smith, hand));
         ItemRating rating = forged.get(ModDataComponents.ITEM_RATING);
@@ -365,10 +366,18 @@ public class SmithingAnvilMenu extends AbstractContainerMenu {
             smith.displayClientMessage(message, true);
         }
         access.execute((level, pos) -> level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 1.0f, 1.0f));
-        if (!smith.getInventory().add(forged)) {
-            smith.drop(forged, false);
-        }
         return rating;
+    }
+
+    /**
+     * Hands the forged item over as soon as the inputs are spent, before the XP, the hammer and the event, so a failure in any
+     * of those cannot lose it. A copy is given: the event still sees the full stack, and the item is never delivered twice.
+     */
+    private static void deliver(ServerPlayer smith, ItemStack forged) {
+        ItemStack gift = forged.copy();
+        if (!smith.getInventory().add(gift)) {
+            smith.drop(gift, false);
+        }
     }
 
     @Override

@@ -15,6 +15,7 @@ import com.orijua.mitofus.feature.quest.goal.GoalTracker;
 import com.orijua.mitofus.feature.smithing.ForgingRecipeInput;
 import com.orijua.mitofus.feature.smithing.ForgingRules;
 import com.orijua.mitofus.feature.smithing.SmithingAnvilMenu;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -23,6 +24,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import com.orijua.mitofus.feature.smithing.ItemForgedEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -181,6 +184,54 @@ public final class ForgingModeTests {
             helper.assertTrue(progress == 2, "quality test progress " + progress + " counts both forges");
             helper.succeed();
         });
+    }
+
+    /**
+     * The forged item is handed over as soon as the inputs are spent: a listener of the forged event that fails (here, after
+     * seeing the full stack) cannot lose it, and it is delivered once.
+     */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = ForgingRules.MIN_MANUAL_TICKS + 40)
+    public static void forgedItemSurvivesAFailingForgedListener(GameTestHelper helper) {
+        ServerPlayer smith = TestSupport.fakePlayer(helper);
+        SmithingAnvilMenu menu = anvilWithWolframInputs(helper, smith);
+        menu.clickMenuButton(smith, SmithingAnvilMenu.MANUAL_FORGE_BUTTON);
+        helper.runAtTickTime(ForgingRules.MIN_MANUAL_TICKS + 10, () -> {
+            boolean[] sawFullStack = {false};
+            Consumer<ItemForgedEvent> failing = event -> {
+                sawFullStack[0] = !event.forged().isEmpty();
+                throw new IllegalStateException("test listener failure");
+            };
+            NeoForge.EVENT_BUS.addListener(failing);
+            try {
+                menu.finishManual(smith, 1.0);
+                helper.fail("the failing listener should have propagated");
+            } catch (IllegalStateException expected) {
+                // the forge was interrupted after its inputs were spent
+            } finally {
+                NeoForge.EVENT_BUS.unregister(failing);
+            }
+            helper.assertTrue(sawFullStack[0], "the listener saw the whole forged stack");
+            helper.assertTrue(forgedWolframSwords(smith) == 1, "the sword was delivered exactly once: " + forgedWolframSwords(smith));
+            helper.assertTrue(menu.getSlot(SmithingAnvilMenu.TOP_SLOT).getItem().isEmpty(), "and the ingots were spent");
+            helper.succeed();
+        });
+    }
+
+    /** Closing the anvil gives the inputs back and nothing else. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void closingTheAnvilReturnsTheInputs(GameTestHelper helper) {
+        ServerPlayer smith = TestSupport.fakePlayer(helper);
+        SmithingAnvilMenu menu = anvilWithWolframInputs(helper, smith);
+        menu.removed(smith);
+        long ingots = smith.getInventory().items.stream().filter(s -> s.is(ModItems.WOLFRAM_INGOT.get())).mapToInt(ItemStack::getCount).sum();
+        long sticks = smith.getInventory().items.stream().filter(s -> s.is(Items.STICK)).mapToInt(ItemStack::getCount).sum();
+        helper.assertTrue(ingots == 2 && sticks == 1, "both ingots and the stick came back: " + ingots + "/" + sticks);
+        helper.assertTrue(inputsGone(menu) && !hasForgedWolframSword(smith), "the slots are empty and nothing was forged");
+        helper.succeed();
+    }
+
+    private static boolean inputsGone(SmithingAnvilMenu menu) {
+        return menu.getSlot(SmithingAnvilMenu.TOP_SLOT).getItem().isEmpty() && menu.getSlot(SmithingAnvilMenu.BOTTOM_SLOT).getItem().isEmpty();
     }
 
     private static long forgedWolframSwords(ServerPlayer smith) {
