@@ -1030,4 +1030,30 @@ public final class TradeTests {
         });
         helper.succeed();
     }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aFrozenPurseRefusesASaleBeforeTakingThePiece(GameTestHelper helper) {
+        run(() -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            PreservedAttachmentTests.freezePurse(player);
+            ItemStack sword = epic(Items.IRON_SWORD);
+            player.getInventory().setItem(3, sword.copy());
+            TradeService.Outcome outcome = TradeService.sell(player, 3, 0);
+            helper.assertTrue(outcome.result() == Result.FAILED && outcome.paid() == 0L, "the sale is refused: " + outcome);
+            helper.assertTrue(ItemStack.matches(player.getInventory().getItem(3), sword), "the piece is still there with its components");
+            helper.assertTrue(Wallet.purse(player).iron() == 0L, "nothing was credited");
+            helper.assertTrue(pressure(player, SWORD_EPIC, 0) == 0, "the saturation did not move");
+
+            long price = TradeGoods.price(sword, TradeService.saturation(player), 0, B);
+            TradeService.Batch batch = TradeService.sellAll(player,
+                    List.of(new TradeSellPayload.Entry(3, sword.copy(), price)), 0, TradeService::give);
+            helper.assertTrue(batch.sold() == 0 && batch.paid() == 0L, "the batch sells nothing: " + batch);
+            helper.assertTrue(ItemStack.matches(player.getInventory().getItem(3), sword), "and the piece is still there");
+            helper.assertTrue(pressure(player, SWORD_EPIC, 0) == 0, "with the saturation untouched");
+
+            // Even if the payment itself is what fails (the real payout), the piece goes back.
+            helper.assertTrue(!Wallet.add(player, 5L), "the purse refuses a payment");
+        });
+        helper.succeed();
+    }
 }

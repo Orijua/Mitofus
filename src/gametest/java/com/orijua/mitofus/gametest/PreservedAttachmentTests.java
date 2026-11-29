@@ -34,6 +34,11 @@ public final class PreservedAttachmentTests {
         player.load(file);
     }
 
+    /** The purse of the file cannot be read by this build: the engine skips it and the original is kept aside. */
+    static void freezePurse(ServerPlayer player) {
+        load(player, attachments("{\"mitofus:purse\": {iron: \"many\"}}"));
+    }
+
     private static CompoundTag save(ServerPlayer player) {
         return player.saveWithoutId(new CompoundTag()).getCompound(AttachmentHolder.ATTACHMENTS_NBT_KEY);
     }
@@ -180,6 +185,56 @@ public final class PreservedAttachmentTests {
         helper.assertValueEqual(player.getData(ModAttachments.PLAYER_STATS.get()).level(), 12, "the live progress is not overwritten");
         helper.assertTrue(record(save(player)).getCompound("player_stats").getBoolean("conflict"), "both versions are kept as a conflict");
         helper.assertTrue(!Characters.unsettled(player), "the player is not locked out for stats");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aSecondDowngradeReopensTheRestoredCopyAndKeepsBothOriginals(GameTestHelper helper) {
+        // Restored once: the copy is flagged and the purse carries the restored value.
+        ServerPlayer first = TestSupport.fakePlayer(helper);
+        load(first, attachments("{\"mitofus:unreadable_attachments\": {purse: {raw: {iron: 90L}}}}"));
+        PreservedAttachments.recover(first);
+        CompoundTag restored = save(first);
+        // A second downgrade: an older build reads the saved purse only in part (a field it does not know), which a
+        // real older build would do; here the unknown field is added to the saved file.
+        restored.getCompound("mitofus:purse").putInt("future_field", 7);
+        ServerPlayer again = TestSupport.fakePlayer(helper);
+        load(again, restored);
+        PreservedAttachments.recover(again);
+        CompoundTag entry = record(save(again)).getCompound("purse");
+        helper.assertTrue(!entry.getBoolean("restored"), "the copy is open again, not confirmed");
+        helper.assertTrue(entry.getCompound("raw").contains("future_field"), "the latest original is the one kept");
+        helper.assertTrue(entry.getCompound("previous_raw").getLong("iron") == 90L, "the earlier original stays beside it");
+        helper.assertTrue(PreservedAttachments.unresolved(again, "purse"), "so the purse stays protected");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void anUnreadableSaveVersionIsNotVersionOne(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        load(player, attachments("{\"mitofus:save_version\": \"two\"}"));
+        helper.assertTrue(PreservedAttachments.blocksCharacter(player), "the character is protected");
+        helper.assertValueEqual(com.orijua.mitofus.core.save.SaveMigrations.upgrade(player), 0, "no migration ran");
+        CompoundTag saved = save(player);
+        helper.assertTrue(record(saved).contains("save_version"), "the stamp is kept");
+        helper.assertTrue(!saved.contains("mitofus:save_version") || saved.getInt("mitofus:save_version") == 1,
+                "and nothing was stamped as current");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void anInvalidRecordIsKeptNotReplacedByAnEmptyOne(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        load(player, attachments("{\"mitofus:unreadable_attachments\": 5}"));
+        helper.assertTrue(PreservedAttachments.blocksCharacter(player), "the character is protected");
+        helper.assertValueEqual(record(save(player)).getInt("_invalid_record"), 5, "the invalid record is kept as it was");
+        PreservedAttachments.recover(player);
+        helper.assertValueEqual(record(save(player)).getInt("_invalid_record"), 5, "and recovery does not touch it");
+        // An entry without an original is skipped instead of failing the login.
+        ServerPlayer odd = TestSupport.fakePlayer(helper);
+        load(odd, attachments("{\"mitofus:unreadable_attachments\": {purse: {note: 1b}, stats: 3}}"));
+        PreservedAttachments.recover(odd);
+        helper.assertTrue(record(save(odd)).contains("purse") && record(save(odd)).contains("stats"), "odd entries are kept");
         helper.succeed();
     }
 }

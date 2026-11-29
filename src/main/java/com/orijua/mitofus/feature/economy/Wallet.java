@@ -39,10 +39,23 @@ public final class Wallet {
     }
 
     /** Puts {@code iron} in the purse. */
-    public static void add(ServerPlayer player, long iron) {
-        if (iron > 0L && !PreservedAttachments.blocked(player, "purse")) {
+    public static boolean add(ServerPlayer player, long iron) {
+        if (frozen(player)) {
+            return false;
+        }
+        if (iron > 0L) {
             player.setData(ModAttachments.PURSE.get(), purse(player).plus(iron));
         }
+        return true;
+    }
+
+    /**
+     * The purse could not be read when the player's data was loaded, so its real contents are kept aside (see
+     * save.PreservedAttachments). Whoever exchanges something for money asks this BEFORE taking anything: {@link #add}
+     * and {@link #pay} refuse while it is true, and an exchange that already took its goods would lose them.
+     */
+    public static boolean frozen(ServerPlayer player) {
+        return PreservedAttachments.blocked(player, "purse");
     }
 
     /**
@@ -50,7 +63,7 @@ public final class Wallet {
      * balance is short.
      */
     public static boolean pay(ServerPlayer player, long iron) {
-        if (PreservedAttachments.blocked(player, "purse")) {
+        if (frozen(player)) {
             return false;
         }
         absorb(player);
@@ -69,7 +82,8 @@ public final class Wallet {
      * the purse as copper until it makes one. Returns the iron absorbed (0 if there was none).
      */
     public static long absorb(ServerPlayer player) {
-        if (PreservedAttachments.blocked(player, "purse")) {
+        if (PreservedAttachments.unresolved(player, "purse")) {
+            // Silent: this runs every second in Mitofus. The exchanges that matter tell the player.
             return 0L;
         }
         Inventory inventory = player.getInventory();

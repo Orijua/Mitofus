@@ -67,6 +67,10 @@ public final class SmithShop {
                 || costB.map(ItemCost::count).orElse(0) != seenCostB) {
             return Result.STALE;
         }
+        if (Wallet.frozen(player)) {
+            // Either side of a deal can be gold: nothing is taken or given while the purse cannot be trusted.
+            return Result.NOT_ENOUGH;
+        }
         Inventory inventory = player.getInventory();
         SmithShopRules.Check check = SmithShopRules.check(offer.isOutOfStock(),
                 count(inventory, costA), costA.count(),

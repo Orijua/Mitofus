@@ -39,6 +39,9 @@ public final class PreservedAttachments {
     static final String BASELINE = "baseline";
     static final String RESTORED = "restored";
     static final String CONFLICT = "conflict";
+    static final String PREVIOUS_RAW = "previous_raw";
+    /** Holds the saved record itself when it is not a compound: kept as it was, and it blocks the character. */
+    static final String INVALID_RECORD = "_invalid_record";
 
     private static final Map<String, Tracked<?>> TRACKED = new HashMap<>();
     /** Restorations done since the server started: their saved copy is confirmed by the next login, not this one. */
@@ -85,12 +88,27 @@ public final class PreservedAttachments {
         return new IAttachmentSerializer<>() {
             @Override
             public CompoundTag read(IAttachmentHolder holder, Tag tag, HolderLookup.Provider provider) {
-                CompoundTag merged = tag instanceof CompoundTag file ? file.copy() : new CompoundTag();
+                CompoundTag merged = new CompoundTag();
+                if (tag instanceof CompoundTag file) {
+                    merged = file.copy();
+                } else {
+                    // Never replaced by an empty record: the unreadable one stays, and the character stays protected.
+                    merged.put(INVALID_RECORD, tag.copy());
+                    LOGGER.error("The record of unreadable attachments is not a compound; it is kept as it is");
+                }
                 CompoundTag captured = holder.getExistingDataOrNull(ModAttachments.UNREADABLE.get());
                 if (captured != null) {
                     for (String key : captured.getAllKeys()) {
                         if (!merged.contains(key)) {
                             merged.put(key, captured.get(key).copy());
+                        } else if (merged.get(key) instanceof CompoundTag filed && filed.getBoolean(RESTORED)
+                                && captured.get(key) instanceof CompoundTag fresh) {
+                            // The attachment was read before the record: its capture of a restored value reopens the copy.
+                            CompoundTag reopened = fresh.copy();
+                            if (filed.contains(RAW)) {
+                                reopened.put(PREVIOUS_RAW, filed.get(RAW).copy());
+                            }
+                            merged.put(key, reopened);
                         }
                     }
                 }
@@ -112,7 +130,23 @@ public final class PreservedAttachments {
         CompoundTag record = holder.getExistingDataOrNull(ModAttachments.UNREADABLE.get());
         record = record == null ? new CompoundTag() : record.copy();
         if (record.contains(name)) {
-            // The oldest original wins: a re-encoded copy of an earlier load is never the better one.
+            CompoundTag old = record.getCompound(name);
+            if (old.getBoolean(RESTORED)) {
+                // The value restored earlier is unreadable or only partly understood again (a second downgrade). The
+                // file now holds the latest data, so it becomes the original and the earlier original is kept beside it.
+                CompoundTag reopened = new CompoundTag();
+                reopened.put(RAW, raw.copy());
+                if (baseline != null) {
+                    reopened.put(BASELINE, baseline.copy());
+                }
+                if (old.contains(RAW)) {
+                    reopened.put(PREVIOUS_RAW, old.get(RAW).copy());
+                }
+                record.put(name, reopened);
+                holder.setData(ModAttachments.UNREADABLE.get(), record);
+                LOGGER.error("The restored attachment {} cannot be fully read again; its copy is reopened", name);
+            }
+            // Otherwise the oldest original wins: a re-encoded copy of an earlier load is never the better one.
             return;
         }
         CompoundTag entry = new CompoundTag();
@@ -150,7 +184,11 @@ public final class PreservedAttachments {
 
     /** Operations that move belongings between the characters are refused when this build cannot read them safely. */
     public static boolean blocksCharacter(ServerPlayer player) {
+        CompoundTag record = player.getExistingDataOrNull(ModAttachments.UNREADABLE.get());
         return unresolved(player, "character_vault")
+                // An unreadable stamp is not "version 1": nothing is migrated or adopted until it is understood.
+                || unresolved(player, "save_version")
+                || record != null && record.contains(INVALID_RECORD)
                 || player.getData(ModAttachments.SAVE_VERSION.get()) > SaveMigrations.CURRENT;
     }
 
@@ -163,7 +201,9 @@ public final class PreservedAttachments {
         CompoundTag next = record.copy();
         var provider = player.registryAccess();
         for (String name : record.getAllKeys()) {
-            recoverOne(player, provider, next, name, record.getCompound(name));
+            if (record.get(name) instanceof CompoundTag entry) {
+                recoverOne(player, provider, next, name, entry);
+            }
         }
         if (!next.equals(record)) {
             player.setData(ModAttachments.UNREADABLE.get(), next);
@@ -172,6 +212,10 @@ public final class PreservedAttachments {
 
     private static <T> void recoverOne(ServerPlayer player, HolderLookup.Provider provider, CompoundTag next,
                                        String name, CompoundTag entry) {
+        if (!entry.contains(RAW)) {
+            LOGGER.error("The copy of {} for {} has no original; it is kept as it is", name, player.getGameProfile().getName());
+            return;
+        }
         @SuppressWarnings("unchecked")
         Tracked<T> tracked = (Tracked<T>) TRACKED.get(name);
         if (tracked == null) {
