@@ -32,12 +32,13 @@ public record Purse(long iron, int copper) {
 
     /** Adds {@code amount} copper: every hundred makes an iron, the rest stays as the copper left over. */
     public Purse plusCopper(long amount) {
-        long total = copper + Math.max(0L, amount);
-        return new Purse(iron + total / Money.COPPER_PER_IRON, (int) (total % Money.COPPER_PER_IRON));
+        long total = Math.addExact(copper, Math.max(0L, amount));
+        return new Purse(Math.addExact(iron, total / Money.COPPER_PER_IRON), (int) (total % Money.COPPER_PER_IRON));
     }
 
+    /** Adds {@code amount} iron. Throws {@link ArithmeticException} instead of wrapping: the wallet checks its limit first. */
     public Purse plus(long amount) {
-        return new Purse(iron + Math.max(0L, amount), copper);
+        return new Purse(Math.addExact(iron, Math.max(0L, amount)), copper);
     }
 
     /** Takes {@code amount} (never more than there is: callers check first). */

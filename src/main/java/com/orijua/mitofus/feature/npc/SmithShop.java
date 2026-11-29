@@ -85,8 +85,24 @@ public final class SmithShop {
             case OK -> {
             }
         }
-        take(inventory, costA, costA.count());
-        costB.ifPresent(cost -> take(inventory, cost, cost.count()));
+        if (offer.getResult().is(ModItems.GOLD_COIN.get()) && !Wallet.canAdd(player, (long) offer.getResult().getCount() * Money.IRON_PER_GOLD)) {
+            // The gold would not fit the purse or the inventory: refused before anything is taken.
+            return Result.NOT_ENOUGH;
+        }
+        // The gold costs come out of the wallet first and are checked: a payment that cannot complete changes nothing.
+        if (isGold(costA) && !Wallet.pay(player, (long) costA.count() * Money.IRON_PER_GOLD)) {
+            return Result.NOT_ENOUGH;
+        }
+        if (costB.isPresent() && isGold(costB.get()) && !Wallet.pay(player, (long) costB.get().count() * Money.IRON_PER_GOLD)) {
+            if (isGold(costA)) {
+                Wallet.add(player, (long) costA.count() * Money.IRON_PER_GOLD);
+            }
+            return Result.NOT_ENOUGH;
+        }
+        if (!isGold(costA)) {
+            take(inventory, costA, costA.count());
+        }
+        costB.filter(cost -> !isGold(cost)).ifPresent(cost -> take(inventory, cost, cost.count()));
         give(player, offer.getResult().copy());
         smith.notifyTrade(offer);
         player.inventoryMenu.sendAllDataToRemote();
@@ -127,10 +143,6 @@ public final class SmithShop {
 
     /** Takes exactly {@code amount}: slots 0 to 35 in order, then the offhand. Only called when there is enough. */
     private static void take(Inventory inventory, ItemCost cost, int amount) {
-        if (isGold(cost) && inventory.player instanceof ServerPlayer player) {
-            Wallet.pay(player, (long) amount * Money.IRON_PER_GOLD);
-            return;
-        }
         CarriedItems.take(inventory, cost::test, amount);
     }
 

@@ -40,6 +40,7 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<FormDefinition>> FORM = key("form");
     public static final ResourceKey<Registry<StatusDefinition>> STATUS = key("status");
     public static final ResourceKey<Registry<BonusLimit>> BONUS_LIMIT = key("bonus_limit");
+    public static final ResourceKey<Registry<com.orijua.mitofus.feature.economy.WalletLimit>> WALLET_LIMIT = key("wallet_limit");
 
     private ModDatapackRegistries() {
     }
@@ -60,6 +61,8 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(FORM, FormDefinition.CODEC, FormDefinition.CODEC);
         event.dataPackRegistry(STATUS, StatusDefinition.CODEC, StatusDefinition.CODEC);
         event.dataPackRegistry(BONUS_LIMIT, BonusLimit.CODEC, BonusLimit.CODEC);
+        // The limit is only read by the server: it is not sent to the clients.
+        event.dataPackRegistry(WALLET_LIMIT, com.orijua.mitofus.feature.economy.WalletLimit.CODEC);
     }
 
     private static <T> ResourceKey<Registry<T>> key(String name) {
