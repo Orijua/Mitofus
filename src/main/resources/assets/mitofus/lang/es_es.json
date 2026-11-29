@@ -154,6 +154,7 @@
   "message.mitofus.apprentice_dismissed": "Has despedido a %s.",
   "message.mitofus.apprentice_max": "Ya tienes %s aprendices, el máximo.",
   "message.mitofus.apprentice_needs_level": "Necesitas herrería %s para otro aprendiz.",
+  "message.mitofus.apprentice_failed": "El aprendiz no ha podido aparecer aquí, así que conservas el contrato. Prueba en otro sitio.",
   "message.mitofus.apprentice_hired": "%s es tu aprendiz. Ponlo junto a un yunque de herrero, con un cofre y un barril tocándolo, y dale un encargo. Clic derecho con la mano vacía para ver su ventana.",
   "message.mitofus.smith_apprentice": "Ferrán el Herrero: «Hay un chaval en el pueblo con buenas manos. Enséñale lo que sabes… y págale cada día. Toma su contrato.»",
   "entity.mitofus.conde_nuno": "Conde Nuño",

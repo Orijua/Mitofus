@@ -27,6 +27,7 @@ import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.List;
 import java.util.Optional;
 
 /** The smelter, through its real block entity and menu. Its ticks are run by hand so heating takes no real time. */
@@ -202,6 +203,66 @@ public final class SmelterTests {
         setTemperature(helper, smelter, 1150);
         helper.assertTrue(smelter.temperature() == 1150, "set to 1150: " + smelter.temperature());
         helper.assertTrue(menu.clickMenuButton(smith, SmelterMenu.MANUAL_BUTTON), "1150: the bellows start");
+        helper.succeed();
+    }
+
+    /** Heats a smelter with one raw iron until its melt is under way, and returns its saved data. */
+    private static CompoundTag halfMelted(GameTestHelper helper, SmelterBlockEntity smelter) {
+        ServerPlayer smith = TestSupport.fakePlayer(helper);
+        smelter.items().setItem(SmelterBlockEntity.INPUT, new ItemStack(Items.RAW_IRON));
+        smelter.items().setItem(SmelterBlockEntity.FUEL, new ItemStack(Items.COAL, 2));
+        helper.assertTrue(menu(helper, smith, smelter).clickMenuButton(smith, SmelterMenu.AUTO_BUTTON), "melting starts");
+        var registries = helper.getLevel().registryAccess();
+        for (int i = 0; i < 2000 && smelter.saveWithoutMetadata(registries).getInt("progress") < 20; i++) {
+            tick(helper, smelter, 1);
+        }
+        CompoundTag tag = smelter.saveWithoutMetadata(registries);
+        helper.assertTrue(tag.getInt("progress") >= 20 && smelter.items().getItem(SmelterBlockEntity.OUTPUT).isEmpty(), "half melted: " + tag.getInt("progress"));
+        return tag;
+    }
+
+    /** What a server restart does: the saved data goes into a brand new block entity placed in the same spot. */
+    private static SmelterBlockEntity reload(GameTestHelper helper, CompoundTag tag) {
+        BlockPos pos = helper.absolutePos(SMELTER);
+        SmelterBlockEntity fresh = new SmelterBlockEntity(pos, helper.getLevel().getBlockState(pos));
+        fresh.loadWithComponents(tag, helper.getLevel().registryAccess());
+        helper.getLevel().setBlockEntity(fresh);
+        return fresh;
+    }
+
+    /** F1: a reload mid-melt keeps the progress, and the melt then finishes with the same input, fuel and output as without it. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 3000)
+    public static void aReloadKeepsTheHalfMeltedPiece(GameTestHelper helper) {
+        CompoundTag tag = halfMelted(helper, placeSmelter(helper));
+        int saved = tag.getInt("progress");
+        helper.assertTrue(tag.contains("melting_recipe"), "the recipe is saved with the progress");
+        SmelterBlockEntity smelter = reload(helper, tag);
+        tick(helper, smelter, 1);
+        int after = smelter.saveWithoutMetadata(helper.getLevel().registryAccess()).getInt("progress");
+        helper.assertTrue(after == saved + 1, "the progress carries on: " + saved + " then " + after);
+        tick(helper, smelter, 700);
+        ItemStack ingot = smelter.items().getItem(SmelterBlockEntity.OUTPUT);
+        helper.assertTrue(ingot.is(Items.IRON_INGOT) && ingot.getCount() == 1, "one ingot: " + ingot);
+        helper.assertTrue(smelter.items().getItem(SmelterBlockEntity.INPUT).isEmpty(), "the metal was spent once");
+        helper.assertTrue(smelter.items().getItem(SmelterBlockEntity.FUEL).getCount() == 1, "one coal burned, not two");
+        helper.succeed();
+    }
+
+    /** F1: an old save has no recipe, and a changed or removed recipe no longer matches: the cycle restarts and nothing is lost. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 3000)
+    public static void anUnknownRecipeRestartsTheCycleKeepingTheMaterials(GameTestHelper helper) {
+        CompoundTag tag = halfMelted(helper, placeSmelter(helper));
+        CompoundTag old = tag.copy();
+        old.remove("melting_recipe");
+        CompoundTag changed = tag.copy();
+        changed.putString("melting_recipe", "mitofus:no_such_recipe");
+        for (CompoundTag saved : List.of(old, changed)) {
+            SmelterBlockEntity smelter = reload(helper, saved);
+            tick(helper, smelter, 1);
+            helper.assertTrue(smelter.saveWithoutMetadata(helper.getLevel().registryAccess()).getInt("progress") == 1, "restarted");
+            helper.assertTrue(smelter.items().getItem(SmelterBlockEntity.INPUT).is(Items.RAW_IRON), "the metal is still there");
+            helper.assertTrue(smelter.items().getItem(SmelterBlockEntity.OUTPUT).isEmpty(), "and nothing was given");
+        }
         helper.succeed();
     }
 

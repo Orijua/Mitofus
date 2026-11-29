@@ -169,7 +169,7 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
 
     /**
      * A new apprentice for {@code master}, with a name from the village and a growth grade rolled now. A named one (1 %)
-     * shows it at once: his name is gold, and the system tells his master.
+     * shows it at once: his name is gold.
      */
     public void hireBy(ServerPlayer master) {
         entityData.set(DATA_OWNER, Optional.of(master.getUUID()));
@@ -180,7 +180,10 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
         setGrade(NpcGrade.roll(getRandom().nextDouble()));
         findAnvil();
         sync();
-        Workshop.report(master, this);
+    }
+
+    /** Tells the master a named apprentice has arrived; called once he has really joined the world. */
+    public void announceTo(ServerPlayer master) {
         if (grade() == NpcGrade.NAMED) {
             NotificationEvents.send(master, SystemNotification.Kind.APPRENTICE,
                     List.of(Component.translatable("notification.mitofus.apprentice.named", getDisplayName())));

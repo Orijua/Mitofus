@@ -154,6 +154,7 @@
   "message.mitofus.apprentice_dismissed": "You dismissed %s.",
   "message.mitofus.apprentice_max": "You already have %s apprentices, the most allowed.",
   "message.mitofus.apprentice_needs_level": "You need smithing %s for another apprentice.",
+  "message.mitofus.apprentice_failed": "The apprentice could not appear here, so you keep your contract. Try another spot.",
   "message.mitofus.apprentice_hired": "%s is your apprentice. Put him by a smithing anvil with a chest and a barrel touching it, and give him an order. Right-click him empty-handed for his window.",
   "message.mitofus.smith_apprentice": "Ferrán el Herrero: \"There's a lad in the village with good hands. Teach him what you know... and pay him every day. Here's his contract.\"",
   "entity.mitofus.conde_nuno": "Conde Nuño",
