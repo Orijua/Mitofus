@@ -75,7 +75,12 @@ public class ApprenticeContractItem extends Item {
         }
         apprentice.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, player.getYRot() + 180, 0);
         apprentice.hireBy(player);
-        serverLevel.addFreshEntity(apprentice);
+        if (!serverLevel.addFreshEntity(apprentice)) { // refused or cancelled: nothing is recorded and the contract stays
+            player.displayClientMessage(Component.translatable("message.mitofus.apprentice_failed"), true);
+            return Optional.empty();
+        }
+        Workshop.report(player, apprentice);
+        apprentice.announceTo(player);
         List<UUID> updated = new ArrayList<>(hired);
         updated.add(apprentice.getUUID());
         player.setData(ModAttachments.APPRENTICES, List.copyOf(updated));

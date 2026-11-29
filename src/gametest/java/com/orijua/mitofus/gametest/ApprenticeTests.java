@@ -20,6 +20,14 @@ import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -82,6 +90,45 @@ public final class ApprenticeTests {
         helper.assertTrue(first.get().isOwnedBy(player) && first.get().smithingLevel() == 5, "a beginner who works for the player");
         first.get().discard();
         second.get().discard();
+        helper.succeed();
+    }
+
+    /** Cancels every entity joining the level while registered, as a protection mod could. */
+    public static final class JoinBlocker {
+        @SubscribeEvent
+        public void onJoin(EntityJoinLevelEvent event) {
+            if (event.getEntity() instanceof ApprenticeSmith) {
+                event.setCanceled(true);
+            }
+        }
+    }
+
+    /** F2: a refused appearance keeps the contract, the places and the workshop; the next try works and spends the contract. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aRefusedAppearanceKeepsTheContractUntilAnotherTrySucceeds(GameTestHelper helper) {
+        ServerPlayer player = smithOfLevel(helper, 50);
+        ItemStack contract = new ItemStack(ModItems.APPRENTICE_CONTRACT.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, contract);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(helper.absolutePos(STAND).below()), Direction.UP, helper.absolutePos(STAND).below(), false);
+        UseOnContext use = new UseOnContext(player, InteractionHand.MAIN_HAND, hit);
+
+        JoinBlocker blocker = new JoinBlocker();
+        NeoForge.EVENT_BUS.register(blocker);
+        InteractionResult refused;
+        try {
+            refused = contract.getItem().useOn(use);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(blocker);
+        }
+        helper.assertTrue(refused == InteractionResult.FAIL, "the cancelled appearance fails: " + refused);
+        helper.assertTrue(contract.getCount() == 1, "the contract is kept");
+        helper.assertTrue(player.getData(ModAttachments.APPRENTICES).isEmpty(), "no apprentice is recorded, so the place is free");
+        helper.assertTrue(Workshop.entries(player).isEmpty(), "and the workshop stays empty");
+
+        InteractionResult done = contract.getItem().useOn(use);
+        helper.assertTrue(done == InteractionResult.CONSUME && contract.isEmpty(), "the next try spends the contract: " + done);
+        helper.assertTrue(player.getData(ModAttachments.APPRENTICES).size() == 1 && Workshop.entries(player).size() == 1, "and records one apprentice");
+        helper.getLevel().getEntitiesOfClass(ApprenticeSmith.class, new AABB(helper.absolutePos(STAND)).inflate(8)).forEach(Entity::discard);
         helper.succeed();
     }
 

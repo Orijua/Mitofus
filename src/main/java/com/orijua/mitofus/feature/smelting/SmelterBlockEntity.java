@@ -427,6 +427,9 @@ public class SmelterBlockEntity extends BlockEntity implements MenuProvider {
         tag.putInt("burn_total", burnTotal);
         tag.putInt("progress", progress);
         tag.putBoolean("melting", melting);
+        if (meltingRecipeId != null) {
+            tag.putString("melting_recipe", meltingRecipeId.toString()); // so a reload keeps the half-melted piece
+        }
         tag.putBoolean("fire_on", fireOn);
         if (melter != null) {
             tag.putUUID("melter", melter);
@@ -448,6 +451,8 @@ public class SmelterBlockEntity extends BlockEntity implements MenuProvider {
         burnTotal = tag.getInt("burn_total");
         progress = tag.getInt("progress");
         melting = tag.getBoolean("melting");
+        // Older saves have no recipe: the first tick then restarts the cycle (materials are kept).
+        meltingRecipeId = tag.contains("melting_recipe") ? ResourceLocation.tryParse(tag.getString("melting_recipe")) : null;
         fireOn = tag.getBoolean("fire_on");
         melter = tag.hasUUID("melter") ? tag.getUUID("melter") : null;
         melterLevel = tag.getInt("melter_level");
