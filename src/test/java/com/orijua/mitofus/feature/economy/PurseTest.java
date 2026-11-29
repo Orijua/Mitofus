@@ -37,4 +37,10 @@ class PurseTest {
         assertEquals(more, Purse.CODEC.parse(JsonOps.INSTANCE, Purse.CODEC.encodeStart(JsonOps.INSTANCE, more).getOrThrow()).getOrThrow());
     }
 
+    @Test
+    void additionThrowsInsteadOfWrapping() {
+        org.junit.jupiter.api.Assertions.assertThrows(ArithmeticException.class, () -> new Purse(Long.MAX_VALUE).plus(1L));
+        org.junit.jupiter.api.Assertions.assertThrows(ArithmeticException.class, () -> new Purse(Long.MAX_VALUE).plusCopper(100L));
+        assertEquals(Long.MAX_VALUE, new Purse(Long.MAX_VALUE - 1L).plus(1L).iron());
+    }
 }

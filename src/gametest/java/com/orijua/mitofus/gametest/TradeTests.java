@@ -1056,4 +1056,32 @@ public final class TradeTests {
         });
         helper.succeed();
     }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aSaleThatTheFullPurseAndInventoryCannotReceiveIsRefusedBeforeTakingThePiece(GameTestHelper helper) {
+        run(() -> com.orijua.mitofus.feature.economy.WalletLimits.withOverride(new com.orijua.mitofus.feature.economy.WalletLimit(1L), () -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            player.getInventory().clearContent();
+            player.setData(ModAttachments.PURSE.get(), new com.orijua.mitofus.feature.economy.Purse(100L));
+            for (int slot = 0; slot < 36; slot++) {
+                player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+            }
+            ItemStack sword = epic(Items.IRON_SWORD);
+            player.getInventory().setItem(3, sword.copy());
+            TradeService.Outcome refused = TradeService.sell(player, 3, 0);
+            helper.assertTrue(refused.result() == Result.FAILED, "refused: " + refused);
+            helper.assertTrue(ItemStack.matches(player.getInventory().getItem(3), sword), "the piece stays");
+            helper.assertTrue(pressure(player, SWORD_EPIC, 0) == 0, "no saturation");
+            // With a free slot the surplus is delivered as coins and nothing is lost.
+            // Two free slots: the price (19 gold and 60 iron) arrives as two kinds of coin.
+            player.getInventory().setItem(10, ItemStack.EMPTY);
+            TradeService.Outcome oneSlot = TradeService.sell(player, 3, 0);
+            helper.assertTrue(oneSlot.result() == Result.FAILED && ItemStack.matches(player.getInventory().getItem(3), sword), "one slot is not enough for both coins");
+            player.getInventory().setItem(11, ItemStack.EMPTY);
+            TradeService.Outcome sold = TradeService.sell(player, 3, 0);
+            helper.assertTrue(sold.result() == Result.SOLD, "sold with room: " + sold);
+            helper.assertTrue(Wallet.balance(player) == 100L + sold.paid(), "the whole price arrived: " + Wallet.balance(player));
+        }));
+        helper.succeed();
+    }
 }

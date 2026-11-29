@@ -67,6 +67,54 @@ public final class CarriedItems {
         return diamond(inventory) * Money.IRON_PER_DIAMOND + gold(inventory) * Money.IRON_PER_GOLD + iron(inventory) + Money.ironFromCopper(copper(inventory));
     }
 
+    /**
+     * Whether the coins [diamond, gold, iron, copper] would all fit in the inventory (slots 0 to 35, merging into partial stacks
+     * first). Nothing is changed.
+     */
+    public static boolean canHold(Inventory inventory, long[] coins, boolean afterRemovingCoins) {
+        net.minecraft.world.item.Item[] items = {ModItems.DIAMOND_COIN.get(), ModItems.GOLD_COIN.get(), ModItems.IRON_COIN.get(), ModItems.COPPER_COIN.get()};
+        long[] left = coins.clone();
+        long freeSlots = 0L;
+        for (ItemStack stack : inventory.items) {
+            boolean isCoin = false;
+            int which = -1;
+            for (int i = 0; i < items.length; i++) {
+                if (stack.is(items[i])) {
+                    isCoin = true;
+                    which = i;
+                }
+            }
+            if (stack.isEmpty() || afterRemovingCoins && isCoin) {
+                freeSlots++;
+            } else if (isCoin && left[which] > 0L && ItemStack.isSameItemSameComponents(stack, new ItemStack(items[which]))) {
+                // Only a stack the new coins can really merge into: a coin with other components stays apart.
+                left[which] -= Math.max(0, stack.getMaxStackSize() - stack.getCount());
+            }
+        }
+        if (!afterRemovingCoins) {
+            // Inventory#add also merges into a partial stack in the offhand (never into an empty one), so the check counts it too.
+            for (ItemStack stack : inventory.offhand) {
+                for (int i = 0; i < items.length; i++) {
+                    if (left[i] > 0L && stack.is(items[i]) && ItemStack.isSameItemSameComponents(stack, new ItemStack(items[i]))) {
+                        left[i] -= Math.max(0, stack.getMaxStackSize() - stack.getCount());
+                    }
+                }
+            }
+        }
+        for (int i = 0; i < items.length; i++) {
+            if (left[i] > 0L) {
+                long perSlot = items[i].getDefaultMaxStackSize();
+                freeSlots -= (left[i] + perSlot - 1L) / perSlot;
+            }
+        }
+        return freeSlots >= 0L;
+    }
+
+    /** As {@link #canHold} with every coin carried taken out first: the room a payment frees for its change. */
+    public static boolean canHoldAfterRemovingCoins(Inventory inventory, long[] coins) {
+        return canHold(inventory, coins, true);
+    }
+
     private static boolean isGold(ItemStack stack) {
         return stack.is(ModItems.GOLD_COIN.get());
     }

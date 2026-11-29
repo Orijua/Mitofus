@@ -213,6 +213,10 @@ public final class TradeService {
         if (!TradeRules.payableIron(price, balance)) {
             return Outcome.of(Result.FAILED);
         }
+        if (!Wallet.canAdd(player, price)) {
+            // The purse is full and the surplus has nowhere to go: refused before the piece is taken.
+            return Outcome.of(Result.FAILED);
+        }
         long[] parts = TradeRules.ironPayments(price, ModItems.GOLD_COIN.get().getDefaultMaxStackSize());
         ItemStack removed = stack.copy();
         inventory.setItem(slot, ItemStack.EMPTY);
