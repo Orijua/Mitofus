@@ -623,6 +623,11 @@ public final class LogoutTests {
                 com.orijua.mitofus.feature.progression.ProgressionService.set(player,
                         com.orijua.mitofus.feature.progression.PlayerStats.DEFAULT.withProgress(6, 0, 0));
                 player.getInventory().setItem(0, penalizedLoan());
+                player.getEnderChestInventory().setItem(3, penalizedLoan());
+                var box = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHULKER_BOX);
+                box.set(net.minecraft.core.component.DataComponents.CONTAINER,
+                        net.minecraft.world.item.component.ItemContainerContents.fromItems(List.of(penalizedLoan())));
+                player.getInventory().setItem(1, box);
                 helper.assertTrue(LogoutService.request(player, true) == LogoutService.Start.STARTED, "forced: the countdown starts");
                 if (refuseExit) {
                     // The audit's case: the stored real character cannot be read, so the exit is refused before the trip.
@@ -659,7 +664,8 @@ public final class LogoutTests {
             helper.assertTrue(quests.isActive(PENALIZED) && !quests.isFailed(PENALIZED), "the quest is still active");
             helper.assertTrue(quests.deadlines().containsKey(PENALIZED), "with its deadline");
             helper.assertTrue(com.orijua.mitofus.feature.progression.ProgressionService.get(player).level() == 6, "no level lost");
-            helper.assertTrue(loans(player) == 1, "the loan is back exactly once, not duplicated");
+            helper.assertTrue(loans(player) == 1 && player.getEnderChestInventory().countItem(net.minecraft.world.item.Items.STICK) == 1,
+                    "every loan stays where it was, nothing is duplicated or moved");
             helper.assertTrue(player.level() == helper.getLevel(), "and the player stays in Mitofus");
             tickMany(player, LogoutRules.COUNTDOWN_TICKS + 5);
             helper.assertTrue(loans(player) == 1 && com.orijua.mitofus.feature.quest.QuestService.get(player).isActive(PENALIZED),

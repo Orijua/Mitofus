@@ -15,7 +15,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
@@ -31,6 +30,7 @@ import net.neoforged.neoforge.common.util.TriState;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 
@@ -335,46 +335,43 @@ public final class Characters {
     }
 
     /**
-     * Hands items taken from the leaving character back to it after a failed exit. When a recovery is pending its outgoing
-     * copy is the authoritative character (the live inventory is about to be overwritten by it), so the items go there,
-     * each in a free slot; otherwise, or when no slot is free, they go to the live inventory.
+     * Removes the stacks matching {@code remove} (tested on each stack's saved tag) from the inactive character: its
+     * inventory, its Ender chest and what is inside shulker boxes and bundles. It edits the stored tag in place, without
+     * decoding or re-encoding any other stack. Returns how many were removed. Used after an exit that settled, when the
+     * character that left is the stored one.
      */
-    public static void returnToOutgoing(ServerPlayer player, List<ItemStack> stacks) {
+    public static int removeFromInactive(ServerPlayer player, Predicate<CompoundTag> remove) {
         CharacterVault vault = vault(player);
-        CharacterRecovery record = vault.readRecovery().orElse(null);
-        CompoundTag outgoing = record == null ? null : record.outgoing().orElse(null);
-        ListTag inventory = outgoing == null ? null : CharacterSnapshot.inventory(outgoing).copy();
-        for (ItemStack stack : stacks) {
-            int slot = inventory == null ? -1 : freeSlot(inventory);
-            if (slot < 0) {
-                if (!player.getInventory().add(stack)) {
-                    player.drop(stack, false);
-                }
-                continue;
-            }
-            CompoundTag entry = (CompoundTag) stack.save(player.registryAccess());
-            entry.putByte("Slot", (byte) slot);
-            inventory.add(entry);
+        if (vault.recovering() || vault.live().filter(side -> side != WorldSide.MITOFUS).isEmpty() || vault.stored().isEmpty()) {
+            return 0;
         }
-        if (inventory != null && inventory.size() != CharacterSnapshot.inventory(outgoing).size()) {
-            saveVault(player, vault.withRecovery(record.withOutgoing(CharacterSnapshot.withInventory(outgoing, inventory))));
+        CompoundTag stored = vault.stored().get().copy();
+        int removed = 0;
+        for (String key : List.of("inventory", "ender_chest")) {
+            removed += purge(stored.getList(key, Tag.TAG_COMPOUND), remove, false);
         }
+        if (removed > 0) {
+            saveVault(player, vault.withStored(stored));
+        }
+        return removed;
     }
 
-    private static int freeSlot(ListTag inventory) {
-        boolean[] used = new boolean[Inventory.INVENTORY_SIZE];
-        for (int i = 0; i < inventory.size(); i++) {
-            int slot = Byte.toUnsignedInt(inventory.getCompound(i).getByte("Slot"));
-            if (slot < used.length) {
-                used[slot] = true;
+    /** {@code wrapped}: the entries are {@code {slot, item}} of a shulker box instead of stacks. */
+    private static int purge(ListTag list, Predicate<CompoundTag> remove, boolean wrapped) {
+        int removed = 0;
+        for (int i = list.size() - 1; i >= 0; i--) {
+            CompoundTag entry = list.getCompound(i);
+            CompoundTag stack = wrapped ? entry.getCompound("item") : entry;
+            if (remove.test(stack)) {
+                list.remove(i);
+                removed++;
+                continue;
             }
+            CompoundTag components = stack.getCompound("components");
+            removed += purge(components.getList("minecraft:container", Tag.TAG_COMPOUND), remove, true);
+            removed += purge(components.getList("minecraft:bundle_contents", Tag.TAG_COMPOUND), remove, false);
         }
-        for (int slot = 0; slot < used.length; slot++) {
-            if (!used[slot]) {
-                return slot;
-            }
-        }
-        return -1;
+        return removed;
     }
 
     private static boolean restoreOutgoing(ServerPlayer player, CompoundTag outgoing) {

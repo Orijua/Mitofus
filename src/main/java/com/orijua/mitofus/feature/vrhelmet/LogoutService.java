@@ -6,8 +6,6 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.character.Characters;
 import com.orijua.mitofus.feature.quest.QuestDeadlines;
 import com.orijua.mitofus.feature.quest.QuestService;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -24,8 +22,6 @@ import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
@@ -152,20 +148,20 @@ public final class LogoutService {
 
     /**
      * The player chose to leave in the middle of a timed quest: it fails, with its penalty, but only if the exit really
-     * happens. The loans are taken from the character leaving before the trip; a refused exit hands them back once and
-     * touches nothing else, so retrying gains nothing.
+     * happens. Nothing is taken before the trip, so a refused exit (and any recovery after it) finds the character as it
+     * was; once the exit settled, the loans are taken from the character that left, which is now the stored one (and, when no swap
+     * was needed, from the one carried).
      */
     private static void leaveFailingQuests(ServerPlayer player) {
         var ids = QuestService.get(player).deadlines().keySet().stream().sorted().toList();
-        Map<ResourceLocation, List<ItemStack>> lent = new LinkedHashMap<>();
-        for (var id : ids) {
-            lent.put(id, QuestService.takeLoans(player, id));
-        }
-        if (VrHelmetService.disconnect(player, VrHelmetService.Reason.LOGOUT)) {
-            ids.forEach(id -> QuestDeadlines.failAfterExit(player, id));
+        if (!VrHelmetService.disconnect(player, VrHelmetService.Reason.LOGOUT)) {
             return;
         }
-        Characters.returnToOutgoing(player, lent.values().stream().flatMap(List::stream).toList());
+        for (var id : ids) {
+            String lent = id.toString();
+            Characters.removeFromInactive(player, stack -> lent.equals(stack.getCompound("components").getString("mitofus:loaned_for")));
+            QuestDeadlines.fail(player, id);
+        }
     }
 
     private static void announce(ServerPlayer player, int ticksLeft) {

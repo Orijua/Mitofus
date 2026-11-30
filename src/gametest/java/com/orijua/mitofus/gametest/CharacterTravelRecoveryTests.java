@@ -3,6 +3,10 @@ package com.orijua.mitofus.gametest;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.orijua.mitofus.Mitofus;
+import java.util.List;
+import net.minecraft.world.item.component.ItemContainerContents;
+import com.orijua.mitofus.feature.progression.ProgressionService;
+import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.feature.quest.PlayerQuests;
 import com.orijua.mitofus.feature.quest.QuestService;
@@ -490,8 +494,11 @@ public final class CharacterTravelRecoveryTests {
         player.setData(ModAttachments.PLAYER_QUESTS.get(), PlayerQuests.EMPTY.accept(quest, 3).withDeadline(quest, 10_000_000L));
         ItemStack loan = new ItemStack(Items.STICK);
         loan.set(ModDataComponents.LOANED_FOR, quest);
-        player.getInventory().setItem(0, loan.copy());
-        player.getInventory().setItem(1, new ItemStack(Items.APPLE, 4));
+        // The worst case for giving anything back: a full main inventory and the loan in the Ender chest.
+        for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+            player.getInventory().setItem(slot, new ItemStack(Items.APPLE, 4));
+        }
+        player.getEnderChestInventory().setItem(5, loan.copy());
         player.setData(ModAttachments.VR_HELMET.get(), connected(outside));
         Consumer<EntityTravelToDimensionEvent> denyReturn = event -> {
             if (event.getEntity() == player && event.getDimension().equals(helper.getLevel().dimension())) {
@@ -521,13 +528,18 @@ public final class CharacterTravelRecoveryTests {
                     fresh.setServerLevel(outside);
                     helper.assertTrue(Characters.recoverOnLogin(fresh), "the recovery completes");
                     int loans = 0;
+                    for (ItemStack stack : fresh.getEnderChestInventory().getItems()) {
+                        if (quest.equals(stack.get(ModDataComponents.LOANED_FOR))) {
+                            loans += stack.getCount();
+                        }
+                    }
                     for (ItemStack stack : fresh.getInventory().items) {
                         if (quest.equals(stack.get(ModDataComponents.LOANED_FOR))) {
                             loans += stack.getCount();
                         }
                     }
-                    helper.assertTrue(loans == 1, "the loan appears exactly once, found " + loans);
-                    helper.assertTrue(fresh.getInventory().countItem(Items.APPLE) == 4, "the rest of the character is intact");
+                    helper.assertTrue(loans == 1, "the loan stays in the Ender chest exactly once, found " + loans);
+                    helper.assertTrue(fresh.getInventory().countItem(Items.APPLE) == 4 * 36, "the rest of the character is intact");
                     helper.assertTrue(QuestService.get(fresh).isActive(quest) && QuestService.get(fresh).active().get(quest) == 3,
                             "the quest keeps its progress");
                 } finally {
@@ -537,6 +549,43 @@ public final class CharacterTravelRecoveryTests {
         } finally {
             Characters.applierForTests(null);
             NeoForge.EVENT_BUS.unregister(denyReturn);
+            LogoutService.forget(player);
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aSettledConfirmedLogoutTakesTheLoansFromTheCharacterThatLeft(GameTestHelper helper) {
+        ServerLevel outside = VrHelmetTests.otherLevel(helper);
+        helper.assertTrue(outside != null, "the test requires a second dimension");
+        ServerPlayer player = travelPlayer(helper, new int[1]);
+        ResourceLocation quest = Mitofus.id("nuno_anger");
+        player.setData(ModAttachments.CHARACTER_VAULT.get(), CharacterVault.of(WorldSide.MITOFUS, CharacterSnapshot.empty()));
+        player.setData(ModAttachments.PLAYER_QUESTS.get(), PlayerQuests.EMPTY.accept(quest, 3).withDeadline(quest, 10_000_000L));
+        ProgressionService.set(player, PlayerStats.DEFAULT.withProgress(6, 0, 0));
+        ItemStack loan = new ItemStack(Items.STICK);
+        loan.set(ModDataComponents.LOANED_FOR, quest);
+        ItemStack box = new ItemStack(Items.SHULKER_BOX);
+        box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(loan.copy(), new ItemStack(Items.EMERALD, 2))));
+        player.getInventory().setItem(0, loan.copy());
+        player.getInventory().setItem(1, box);
+        player.getInventory().setItem(2, new ItemStack(Items.APPLE, 4));
+        player.getEnderChestInventory().setItem(5, loan.copy());
+        player.setData(ModAttachments.VR_HELMET.get(), connected(outside));
+        try {
+            VrHelmetTests.inMitofus(helper, player.blockPosition(), () -> {
+                helper.assertTrue(LogoutService.start(player, true) == LogoutService.Start.STARTED, "the forced countdown starts");
+                TestSupport.tickMany(player, LogoutRules.COUNTDOWN_TICKS + 2, LogoutService::tick);
+                helper.assertTrue(player.level() == outside, "the exit settled");
+                String stored = Characters.vault(player).stored().orElseThrow().toString();
+                helper.assertFalse(stored.contains("loaned_for"), "no loan is left in the character that left, wherever it was kept");
+                helper.assertTrue(stored.contains("minecraft:apple") && stored.contains("minecraft:emerald"),
+                        "the rest of that character, including the box's other contents, is intact");
+                helper.assertTrue(QuestService.get(player).isFailed(quest), "the quest failed");
+                helper.assertTrue(ProgressionService.get(player).level() == 4, "its penalty was applied once");
+            });
+        } finally {
             LogoutService.forget(player);
             player.discard();
         }

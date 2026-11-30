@@ -124,19 +124,6 @@ public final class QuestDeadlines {
     public static void fail(ServerPlayer player, ResourceLocation id) {
         player.setData(ModAttachments.PLAYER_QUESTS, QuestService.get(player).fail(id));
         QuestService.reclaimLoans(player, id);
-        announceFailure(player, id);
-    }
-
-    /**
-     * Fails the quest when its loans were already taken from the character that left (a forced exit that went through):
-     * the character now carried is the other world's, so nothing is swept from it.
-     */
-    public static void failAfterExit(ServerPlayer player, ResourceLocation id) {
-        player.setData(ModAttachments.PLAYER_QUESTS, QuestService.get(player).fail(id));
-        announceFailure(player, id);
-    }
-
-    private static void announceFailure(ServerPlayer player, ResourceLocation id) {
         Definitions.get(player.level(), ModDatapackRegistries.QUEST, id).ifPresent(quest -> {
             NotificationEvents.send(player, Kind.QUEST_FAILED, List.of(quest.name()));
             player.displayClientMessage(Component.translatable("message.mitofus.quest_failed", quest.name()), false);
