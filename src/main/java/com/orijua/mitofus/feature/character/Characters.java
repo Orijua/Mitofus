@@ -9,11 +9,13 @@ import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
 import com.orijua.mitofus.feature.vrhelmet.WorldSeparation;
 import io.netty.util.AttributeKey;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
@@ -26,6 +28,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.common.util.TriState;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -329,6 +332,49 @@ public final class Characters {
             Mitofus.LOGGER.error("Could not apply the {} character of {}; attempting recovery", target, player.getUUID(), e);
             return Result.FAILED;
         }
+    }
+
+    /**
+     * Hands items taken from the leaving character back to it after a failed exit. When a recovery is pending its outgoing
+     * copy is the authoritative character (the live inventory is about to be overwritten by it), so the items go there,
+     * each in a free slot; otherwise, or when no slot is free, they go to the live inventory.
+     */
+    public static void returnToOutgoing(ServerPlayer player, List<ItemStack> stacks) {
+        CharacterVault vault = vault(player);
+        CharacterRecovery record = vault.readRecovery().orElse(null);
+        CompoundTag outgoing = record == null ? null : record.outgoing().orElse(null);
+        ListTag inventory = outgoing == null ? null : CharacterSnapshot.inventory(outgoing).copy();
+        for (ItemStack stack : stacks) {
+            int slot = inventory == null ? -1 : freeSlot(inventory);
+            if (slot < 0) {
+                if (!player.getInventory().add(stack)) {
+                    player.drop(stack, false);
+                }
+                continue;
+            }
+            CompoundTag entry = (CompoundTag) stack.save(player.registryAccess());
+            entry.putByte("Slot", (byte) slot);
+            inventory.add(entry);
+        }
+        if (inventory != null && inventory.size() != CharacterSnapshot.inventory(outgoing).size()) {
+            saveVault(player, vault.withRecovery(record.withOutgoing(CharacterSnapshot.withInventory(outgoing, inventory))));
+        }
+    }
+
+    private static int freeSlot(ListTag inventory) {
+        boolean[] used = new boolean[Inventory.INVENTORY_SIZE];
+        for (int i = 0; i < inventory.size(); i++) {
+            int slot = Byte.toUnsignedInt(inventory.getCompound(i).getByte("Slot"));
+            if (slot < used.length) {
+                used[slot] = true;
+            }
+        }
+        for (int slot = 0; slot < used.length; slot++) {
+            if (!used[slot]) {
+                return slot;
+            }
+        }
+        return -1;
     }
 
     private static boolean restoreOutgoing(ServerPlayer player, CompoundTag outgoing) {

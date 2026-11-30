@@ -3,6 +3,12 @@ package com.orijua.mitofus.gametest;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.registry.ModDataComponents;
+import com.orijua.mitofus.feature.quest.PlayerQuests;
+import com.orijua.mitofus.feature.quest.QuestService;
+import com.orijua.mitofus.feature.vrhelmet.LogoutRules;
+import com.orijua.mitofus.feature.vrhelmet.LogoutService;
+import net.minecraft.resources.ResourceLocation;
 import com.orijua.mitofus.core.config.FatigueBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.character.CharacterSnapshot;
@@ -467,6 +473,71 @@ public final class CharacterTravelRecoveryTests {
         } finally {
             Characters.applierForTests(null);
             NeoForge.EVENT_BUS.unregister(denyReturn);
+            player.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aConfirmedLogoutThatEntersRecoveryKeepsTheQuestAndItsLoanOnce(GameTestHelper helper) {
+        ServerLevel outside = VrHelmetTests.otherLevel(helper);
+        helper.assertTrue(outside != null, "the test requires a second dimension");
+        int[] disconnects = {0};
+        ServerPlayer player = travelPlayer(helper, disconnects);
+        ResourceLocation quest = Mitofus.id("nuno_anger");
+        CharacterVault original = CharacterVault.of(WorldSide.MITOFUS, CharacterSnapshot.empty());
+        player.setData(ModAttachments.CHARACTER_VAULT.get(), original);
+        player.setData(ModAttachments.PLAYER_QUESTS.get(), PlayerQuests.EMPTY.accept(quest, 3).withDeadline(quest, 10_000_000L));
+        ItemStack loan = new ItemStack(Items.STICK);
+        loan.set(ModDataComponents.LOANED_FOR, quest);
+        player.getInventory().setItem(0, loan.copy());
+        player.getInventory().setItem(1, new ItemStack(Items.APPLE, 4));
+        player.setData(ModAttachments.VR_HELMET.get(), connected(outside));
+        Consumer<EntityTravelToDimensionEvent> denyReturn = event -> {
+            if (event.getEntity() == player && event.getDimension().equals(helper.getLevel().dimension())) {
+                event.setCanceled(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(denyReturn);
+        Characters.applierForTests((target, tag) -> {
+            if (target == player) {
+                player.getInventory().clearContent();
+                throw new IllegalStateException("test: incoming apply failed");
+            }
+        });
+        try {
+            VrHelmetTests.inMitofus(helper, player.blockPosition(), () -> {
+                helper.assertTrue(LogoutService.start(player, true) == LogoutService.Start.STARTED, "the forced countdown starts");
+                TestSupport.tickMany(player, LogoutRules.COUNTDOWN_TICKS + 2, LogoutService::tick);
+                helper.assertTrue(Characters.vault(player).recovering(), "the failure after the capture leaves a recovery record");
+                helper.assertTrue(QuestService.get(player).isActive(quest) && !QuestService.get(player).isFailed(quest),
+                        "the quest is neither failed nor closed");
+                CompoundTag saved = player.saveWithoutId(new CompoundTag());
+                ServerPlayer fresh = travelPlayer(helper, new int[1]);
+                try {
+                    NeoForge.EVENT_BUS.unregister(denyReturn);
+                    Characters.applierForTests(null);
+                    fresh.load(saved);
+                    fresh.setServerLevel(outside);
+                    helper.assertTrue(Characters.recoverOnLogin(fresh), "the recovery completes");
+                    int loans = 0;
+                    for (ItemStack stack : fresh.getInventory().items) {
+                        if (quest.equals(stack.get(ModDataComponents.LOANED_FOR))) {
+                            loans += stack.getCount();
+                        }
+                    }
+                    helper.assertTrue(loans == 1, "the loan appears exactly once, found " + loans);
+                    helper.assertTrue(fresh.getInventory().countItem(Items.APPLE) == 4, "the rest of the character is intact");
+                    helper.assertTrue(QuestService.get(fresh).isActive(quest) && QuestService.get(fresh).active().get(quest) == 3,
+                            "the quest keeps its progress");
+                } finally {
+                    fresh.discard();
+                }
+            });
+        } finally {
+            Characters.applierForTests(null);
+            NeoForge.EVENT_BUS.unregister(denyReturn);
+            LogoutService.forget(player);
             player.discard();
         }
         helper.succeed();

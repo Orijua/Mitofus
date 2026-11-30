@@ -3,6 +3,7 @@ package com.orijua.mitofus.feature.vrhelmet;
 import com.orijua.mitofus.core.config.RuleBalance;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import com.orijua.mitofus.feature.character.Characters;
 import com.orijua.mitofus.feature.quest.QuestDeadlines;
 import com.orijua.mitofus.feature.quest.QuestService;
 import net.minecraft.resources.ResourceLocation;
@@ -164,13 +165,7 @@ public final class LogoutService {
             ids.forEach(id -> QuestDeadlines.failAfterExit(player, id));
             return;
         }
-        for (var loans : lent.values()) {
-            for (ItemStack loan : loans) {
-                if (!player.getInventory().add(loan)) {
-                    player.drop(loan, false);
-                }
-            }
-        }
+        Characters.returnToOutgoing(player, lent.values().stream().flatMap(List::stream).toList());
     }
 
     private static void announce(ServerPlayer player, int ticksLeft) {
