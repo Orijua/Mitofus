@@ -13,13 +13,10 @@ import com.orijua.mitofus.feature.fatigue.FatigueRules;
 import com.orijua.mitofus.feature.fatigue.client.FatigueHudLayer;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.progression.AllocateStatPayload;
-import com.orijua.mitofus.core.config.WeightBalance;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.economy.Money;
 import com.orijua.mitofus.feature.economy.MoneyText;
 import com.orijua.mitofus.feature.economy.Wallet;
-import com.orijua.mitofus.feature.equipment.ItemWeights;
-import com.orijua.mitofus.feature.equipment.WeightRules;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionRules;
 import com.orijua.mitofus.feature.progression.ProgressionService;
@@ -144,9 +141,9 @@ public class StatusTab extends MitofusTab {
                 hovered = types[i];
             }
         }
-        Component weightTip = renderMoneyAndWeight(graphics, mouseX, mouseY, effective);
-        if (weightTip != null) {
-            graphics.renderTooltip(font(), font().split(weightTip, 200), mouseX, mouseY);
+        Component moneyTip = renderMoney(graphics, mouseX, mouseY);
+        if (moneyTip != null) {
+            graphics.renderTooltip(font(), font().split(moneyTip, 200), mouseX, mouseY);
         } else if (overXp) {
             graphics.renderTooltip(font(), font().split(xpTooltip(progress), 220), mouseX, mouseY);
         } else if (overEnergy) {
@@ -157,10 +154,10 @@ public class StatusTab extends MitofusTab {
     }
 
     /**
-     * The bottom row, right of the logout button: the weight carried against the limit with a small bar (only when weight is
-     * on) and, at the far right, the money. Returns the weight's tooltip when the mouse is over it, else null.
+     * The bottom row, right of the logout button: the money at the far right. Returns its tooltip when the mouse is over
+     * it, else null.
      */
-    private Component renderMoneyAndWeight(GuiGraphics graphics, int mouseX, int mouseY, PlayerStats effective) {
+    private Component renderMoney(GuiGraphics graphics, int mouseX, int mouseY) {
         int rowY = top + height - 14;
         // The money as small coin icons with their amounts (only the coins that are not zero, the iron one if all are).
         long[] coins = Money.coinsOfCopper(Wallet.totalCopper(player()));
@@ -179,24 +176,10 @@ public class StatusTab extends MitofusTab {
             moneyWidth += COIN_ICON + 2 + font().width(Money.format(coins[i])) + 5;
         }
         moneyWidth -= 5;
-        WeightBalance balance = WeightBalance.current();
-        Component text = null;
-        int textWidth = 0;
-        boolean over = false;
-        float fraction = 0.0f;
-        if (balance.enabled()) {
-            long limit = WeightRules.limitGrams(balance, effective.stamina());
-            long carried = ItemWeights.carried(player().getInventory());
-            over = carried > limit;
-            text = Component.translatable("screen.mitofus.weight", WeightRules.formatKg(carried), WeightRules.formatKg(limit));
-            textWidth = font().width(text);
-            fraction = limit <= 0L ? 1.0f : Math.min(1.0f, carried / (float) limit);
-        }
-        // The row lives right of the logout button: if the money (and the weight) do not fit there, the whole group shrinks
-        // toward the right edge instead of running over the button.
-        int needed = moneyWidth + (text == null ? 0 : 10 + textWidth);
+        // The row lives right of the logout button: if the money does not fit there, it shrinks toward the right edge
+        // instead of running over the button.
         int available = Math.max(1, width - LOGOUT_WIDTH - 6);
-        float scale = needed <= available ? 1.0f : Math.max(0.5f, available / (float) needed);
+        float scale = moneyWidth <= available ? 1.0f : Math.max(0.5f, available / (float) moneyWidth);
         int right = left + width;
         graphics.pose().pushPose();
         graphics.pose().translate(right, rowY, 0.0f);
@@ -217,16 +200,6 @@ public class StatusTab extends MitofusTab {
         float moneyLocalY = (mouseY - rowY) / scale;
         if (moneyLocalX >= -moneyWidth && moneyLocalX < 0 && moneyLocalY >= -3 && moneyLocalY < 10) {
             tooltip = Component.translatable("screen.mitofus.money.tooltip", MoneyText.copper(Wallet.totalCopper(player())));
-        }
-        if (text != null) {
-            int x = -moneyWidth - 10 - textWidth;
-            UiStyle.text(graphics, font(), text, x, -2, over ? UiStyle.BAD : UiStyle.MUTED);
-            UiStyle.bar(graphics, x, 8, textWidth, 3, fraction, over ? UiStyle.BAD : UiStyle.GOOD);
-            float localX = (mouseX - right) / scale;
-            float localY = (mouseY - rowY) / scale;
-            if (tooltip == null && localX >= x && localX < x + textWidth && localY >= -4 && localY < 12) {
-                tooltip = Component.translatable("screen.mitofus.weight.tooltip");
-            }
         }
         graphics.pose().popPose();
         return tooltip;
