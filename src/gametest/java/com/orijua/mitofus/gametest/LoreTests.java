@@ -1,7 +1,6 @@
 package com.orijua.mitofus.gametest;
 
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.core.config.WeightBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.core.registry.ModItems;
@@ -12,7 +11,6 @@ import com.orijua.mitofus.feature.coach.CoachService;
 import com.orijua.mitofus.feature.coach.CoachmanNpc;
 import com.orijua.mitofus.feature.economy.Purse;
 import com.orijua.mitofus.feature.economy.Wallet;
-import com.orijua.mitofus.feature.equipment.WeightService;
 import com.orijua.mitofus.feature.npc.VillageChiefNpc;
 import com.orijua.mitofus.feature.storage.Storage;
 import com.orijua.mitofus.feature.storage.StorageService;
@@ -110,29 +108,6 @@ public final class LoreTests {
         helper.assertTrue(Wallet.purse(fresh).equals(Purse.EMPTY), "a new player has nothing");
         fresh.load(tag);
         helper.assertTrue(Wallet.purse(fresh).iron() == 777, "after load: " + Wallet.purse(fresh));
-        helper.succeed();
-    }
-
-    // ---- The weight ----
-
-    @GameTest(template = TestSupport.EMPTY)
-    public static void carryingTooMuchSlowsYouOnlyWhenWeightIsOn(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        for (int slot = 0; slot < 36; slot++) {
-            player.getInventory().setItem(slot, new ItemStack(Items.IRON_SWORD));
-        }
-        var id = Mitofus.id("weight_slowdown");
-        WeightBalance.withOverride(new WeightBalance(false, 1.0, 0.0), () -> {
-            WeightService.update(player);
-            helper.assertFalse(player.getAttribute(Attributes.MOVEMENT_SPEED).hasModifier(id), "off by default: no slowdown");
-        });
-        WeightBalance.withOverride(new WeightBalance(true, 1.0, 0.0), () -> {
-            WeightService.update(player);
-            helper.assertTrue(player.getAttribute(Attributes.MOVEMENT_SPEED).hasModifier(id), "on and overloaded: slowed down");
-            player.getInventory().clearContent();
-            WeightService.update(player);
-            helper.assertFalse(player.getAttribute(Attributes.MOVEMENT_SPEED).hasModifier(id), "empty: the slowdown goes away");
-        });
         helper.succeed();
     }
 

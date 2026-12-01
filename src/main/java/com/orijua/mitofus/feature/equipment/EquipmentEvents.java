@@ -7,8 +7,6 @@ import com.orijua.mitofus.feature.equipment.option.RolledOption;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.world.MitofusWorld;
-import com.orijua.mitofus.core.config.WeightBalance;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -123,9 +121,5 @@ public final class EquipmentEvents {
         ItemStack stack = event.getItemStack();
         event.getToolTip().addAll(Math.min(1, event.getToolTip().size()),
                 EquipmentTooltip.lines(stack, event.getContext().registries(), event.getEntity()));
-        if (WeightBalance.current().enabled() && ItemWeights.gramsEach(stack) > 0) {
-            event.getToolTip().add(Component.translatable("tooltip.mitofus.weight",
-                    WeightRules.formatKg(ItemWeights.gramsEach(stack))).withStyle(ChatFormatting.GRAY));
-        }
     }
 }

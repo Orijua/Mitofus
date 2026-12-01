@@ -351,22 +351,7 @@ public final class Config {
     }
 
     static {
-        BUILDER.push("weight");
-    }
-
-    private static final ModConfigSpec.BooleanValue WEIGHT_ENABLED = BUILDER
-            .comment("Weight: only smith's objects weigh (weapons, armor, tools, ingots and ores). Going over the limit",
-                    "slows you by half the percentage over it and may weaken you. Off by default until it is tried in the game; the mod's own design.")
-            .define("weightEnabled", WeightBalance.DEFAULT.enabled());
-    private static final ModConfigSpec.DoubleValue WEIGHT_BASE_LIMIT = BUILDER
-            .comment("Kilograms of smith's objects anyone can carry before slowing down.")
-            .defineInRange("weightBaseLimitKg", WeightBalance.DEFAULT.baseLimitKg(), 1.0, WeightBalance.MAX_KG);
-    private static final ModConfigSpec.DoubleValue WEIGHT_PER_STAMINA = BUILDER
-            .comment("Kilograms each point of Stamina adds to the limit.")
-            .defineInRange("weightKgPerStamina", WeightBalance.DEFAULT.kgPerStamina(), 0.0, WeightBalance.MAX_KG);
-
-    static {
-        BUILDER.pop().push("coach");
+        BUILDER.push("coach");
     }
 
     private static final ModConfigSpec.IntValue COACH_BASE = BUILDER
@@ -845,7 +830,6 @@ public final class Config {
     private static final Cached<StorageBalance> STORAGE_BALANCE_CACHE = cache(() -> new StorageBalance(STORAGE_OPEN.get(), STORAGE_ROW3.get(),
             STORAGE_ROW4.get(), STORAGE_ROW5.get(), STORAGE_ROW6.get()));
     private static final Cached<ResidenceBalance> RESIDENCE_BALANCE_CACHE = cache(() -> new ResidenceBalance(RESIDENCE_COOLDOWN.get()));
-    private static final Cached<WeightBalance> WEIGHT_BALANCE_CACHE = cache(() -> new WeightBalance(WEIGHT_ENABLED.get(), WEIGHT_BASE_LIMIT.get(), WEIGHT_PER_STAMINA.get()));
     private static final Cached<StunBalance> STUN_BALANCE_CACHE = cache(Config::buildStunBalance);
     private static final Cached<SkillBalance> SKILL_BALANCE_CACHE = cache(() -> new SkillBalance(SKILL_GLOBAL_COOLDOWN_TICKS.get()));
     private static final Cached<ApprenticeBalance> APPRENTICE_BALANCE_CACHE = cache(Config::buildApprenticeBalance);
@@ -907,10 +891,6 @@ public final class Config {
 
     static ResidenceBalance residenceBalance() {
         return RESIDENCE_BALANCE_CACHE.get();
-    }
-
-    static WeightBalance weightBalance() {
-        return WEIGHT_BALANCE_CACHE.get();
     }
 
     static SkillBalance skillBalance() {
