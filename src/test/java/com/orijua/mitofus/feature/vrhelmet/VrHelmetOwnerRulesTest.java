@@ -25,21 +25,15 @@ class VrHelmetOwnerRulesTest {
     }
 
     @Test
-    void unbindingCosts200PercentOfThePriceOfTheTier() {
-        VrHelmetBalance balance = VrHelmetBalance.DEFAULT;
-        assertEquals(2_000L, balance.unbindPrice(VrHelmetTier.ADVANCED));
-        assertEquals(10_000L, balance.unbindPrice(VrHelmetTier.DIAMOND));
-        assertEquals(700L, balance.unbindPrice(VrHelmetTier.BASIC), "the basic one uses the reference price of 350");
+    void unbindingCosts200PercentOfThePriceOfTheHelmet() {
+        assertEquals(700L, VrHelmetBalance.DEFAULT.unbindPrice(), "the default price of 350");
     }
 
     @Test
     void unbindingFollowsTheConfiguredPercentAndRoundsUp() {
-        VrHelmetBalance free = new VrHelmetBalance(55, 8, 75, 6, 3000, 15000, 10, 10, 0.9, 30, 0, 1000);
-        assertEquals(0L, free.unbindPrice(VrHelmetTier.ADVANCED));
-        VrHelmetBalance odd = new VrHelmetBalance(55, 8, 75, 6, 3001, 15000, 10, 10, 0.9, 30, 110, 999);
-        assertEquals(3_302L, odd.unbindPrice(VrHelmetTier.ADVANCED), "3301.1 rounds up");
-        assertEquals(1_099L, odd.unbindPrice(VrHelmetTier.BASIC), "1098.9 rounds up");
-        assertThrows(IllegalArgumentException.class, () -> new VrHelmetBalance(55, 8, 75, 6, 3000, 15000, 10, 10, 0.9, 30, -1, 1000));
-        assertThrows(IllegalArgumentException.class, () -> new VrHelmetBalance(55, 8, 75, 6, 3000, 15000, 10, 10, 0.9, 30, 1001, 1000));
+        assertEquals(0L, new VrHelmetBalance(0, 1000).unbindPrice());
+        assertEquals(1_099L, new VrHelmetBalance(110, 999).unbindPrice(), "1098.9 rounds up");
+        assertThrows(IllegalArgumentException.class, () -> new VrHelmetBalance(-1, 1000));
+        assertThrows(IllegalArgumentException.class, () -> new VrHelmetBalance(1001, 1000));
     }
 }

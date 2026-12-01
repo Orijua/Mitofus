@@ -50,7 +50,7 @@ public record SkillDefinition(
             Trait.CODEC.codec().optionalFieldOf("passive").forGetter(SkillDefinition::passive)
     ).apply(instance, SkillDefinition::new));
 
-    /** Whether any of its effects hurts others (refused during the safety protocol of the fatigue). */
+    /** Whether any of its effects hurts others (refused while the caster is stunned). */
     public boolean dealsDamage() {
         return effects.stream().anyMatch(effect -> effect.type().dealsDamage());
     }

@@ -793,26 +793,6 @@ public final class MitofusDeathTests {
         helper.succeed();
     }
 
-    @GameTest(template = TestSupport.EMPTY)
-    public static void aFatigueDisconnectionAndADeathOneDoNotCollide(GameTestHelper helper) {
-        long[] now = {START};
-        inMitofusAt(helper, now, () -> {
-            ServerPlayer player = connectedPlayer(helper);
-            player.setData(ModAttachments.MITOFUS_DEATHS.get(), new MitofusDeaths(0L, true, 0L));
-            helper.assertTrue(VrHelmetService.disconnect(player, VrHelmetService.Reason.FATIGUE), "fatigue disconnects first");
-            VrHelmetState after = VrHelmetService.state(player);
-            // From here on the player is in the real world.
-            VrHelmetTests.outsideMitofus(helper, () -> {
-                MitofusDeathService.tick(player);
-                helper.assertTrue(VrHelmetService.state(player).equals(after), "no second disconnection");
-                helper.assertFalse(MitofusDeathService.deaths(player).pendingDisconnect(), "the flag is cleared");
-            });
-        });
-        helper.succeed();
-    }
-
-    // ---- the reconnection lock ----
-
     /** A double death at {@code now[0] + 10}, and the tick that disconnects: the player is left locked (and in the VR helmet-less state). */
     private static ServerPlayer lockedPlayer(GameTestHelper helper, long[] now) {
         ServerPlayer first = die(helper, connectedPlayer(helper));
@@ -980,7 +960,7 @@ public final class MitofusDeathTests {
     public static void onlyADeathDisconnectionLocks(GameTestHelper helper) {
         long[] now = {START};
         inMitofusAt(helper, now, () -> {
-            for (VrHelmetService.Reason reason : List.of(VrHelmetService.Reason.FATIGUE, VrHelmetService.Reason.LOGOUT,
+            for (VrHelmetService.Reason reason : List.of(VrHelmetService.Reason.LOGOUT,
                     VrHelmetService.Reason.MANUAL, VrHelmetService.Reason.DEBUG)) {
                 ServerPlayer player = connectedPlayer(helper);
                 helper.assertTrue(VrHelmetService.disconnect(player, reason), reason + " disconnects");

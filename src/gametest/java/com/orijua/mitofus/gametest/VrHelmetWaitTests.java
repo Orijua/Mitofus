@@ -2,7 +2,6 @@ package com.orijua.mitofus.gametest;
 
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModAttachments;
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetTier;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetRules;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetState;
@@ -42,7 +41,7 @@ public final class VrHelmetWaitTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void connectingTakesThreeSecondsThenConnects(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        TestSupport.lieBody(helper, new BlockPos(0, 1, 1), VrHelmetTier.BASIC);
+        TestSupport.lieBody(helper, new BlockPos(0, 1, 1));
         BlockPos covadonga = helper.absolutePos(new BlockPos(1, 1, 1));
         inMitofus(helper, covadonga, () -> {
             VrHelmetService.start(player, at(helper, new BlockPos(0, 1, 1)));
@@ -61,7 +60,7 @@ public final class VrHelmetWaitTests {
     public static void losingTheVrHelmetOrBeingOutOfReachCancelsTheConnection(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         BlockPos vrhelmet = new BlockPos(0, 1, 1);
-        TestSupport.lieBody(helper, vrhelmet, VrHelmetTier.BASIC);
+        TestSupport.lieBody(helper, vrhelmet);
         inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
             player.setPos(helper.absoluteVec(new Vec3(0.5, 1, 0.5)));
             VrHelmetService.start(player, at(helper, vrhelmet));
@@ -72,7 +71,7 @@ public final class VrHelmetWaitTests {
 
             // Standing still but already out of reach (a VR helmet farther than MAX_DISTANCE): cancelled too.
             BlockPos far = new BlockPos(0, 1, 6);
-            TestSupport.lieBody(helper, far, VrHelmetTier.BASIC);
+            TestSupport.lieBody(helper, far);
             player.setPos(helper.absoluteVec(new Vec3(0.5, 1, 0.5)));
             helper.assertFalse(VrHelmetRules.inReach(player.distanceToSqr(helper.absolutePos(far).getCenter())),
                     "the vrhelmet is out of reach");
@@ -89,7 +88,7 @@ public final class VrHelmetWaitTests {
     /** The wait starts with the player at {@link #SPOT} beside a VR helmet at (0, 1, 1). */
     private static GlobalPos startWaiting(GameTestHelper helper, ServerPlayer player) {
         BlockPos vrhelmet = new BlockPos(0, 1, 1);
-        TestSupport.lieBody(helper, vrhelmet, VrHelmetTier.BASIC);
+        TestSupport.lieBody(helper, vrhelmet);
         player.setPos(helper.absoluteVec(SPOT));
         GlobalPos global = at(helper, vrhelmet);
         VrHelmetService.start(player, global);
@@ -225,7 +224,7 @@ public final class VrHelmetWaitTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void cancellingForgetsTheConnectionAndCanStartAgain(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        TestSupport.lieBody(helper, new BlockPos(0, 1, 1), VrHelmetTier.BASIC);
+        TestSupport.lieBody(helper, new BlockPos(0, 1, 1));
         inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
             GlobalPos vrhelmet = at(helper, new BlockPos(0, 1, 1));
             VrHelmetService.start(player, vrhelmet);
@@ -245,7 +244,7 @@ public final class VrHelmetWaitTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void takingDamageCancelsTheWait(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        TestSupport.lieBody(helper, new BlockPos(0, 1, 1), VrHelmetTier.BASIC);
+        TestSupport.lieBody(helper, new BlockPos(0, 1, 1));
         inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
             try {
                 VrHelmetService.start(player, at(helper, new BlockPos(0, 1, 1)));
@@ -263,7 +262,7 @@ public final class VrHelmetWaitTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void dyingWhileConnectingDoesNotConnectOnRespawn(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        TestSupport.lieBody(helper, new BlockPos(0, 1, 1), VrHelmetTier.BASIC);
+        TestSupport.lieBody(helper, new BlockPos(0, 1, 1));
         inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
             try {
                 GlobalPos vrhelmet = at(helper, new BlockPos(0, 1, 1));
@@ -298,7 +297,7 @@ public final class VrHelmetWaitTests {
             return;
         }
         BlockPos vrhelmet = new BlockPos(0, 1, 1);
-        TestSupport.lieBody(helper, vrhelmet, VrHelmetTier.BASIC);
+        TestSupport.lieBody(helper, vrhelmet);
         // Another level plays Mitofus while the clicks happen; the test level takes over for the arrival (a fake player cannot cross dimensions).
         inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
             try {
@@ -325,7 +324,7 @@ public final class VrHelmetWaitTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void respawnAloneDropsAPendingConnection(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        TestSupport.lieBody(helper, new BlockPos(0, 1, 1), VrHelmetTier.BASIC);
+        TestSupport.lieBody(helper, new BlockPos(0, 1, 1));
         inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
             try {
                 VrHelmetService.start(player, at(helper, new BlockPos(0, 1, 1)));
@@ -364,7 +363,7 @@ public final class VrHelmetWaitTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void changingDimensionCancelsThePendingConnection(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        TestSupport.lieBody(helper, new BlockPos(0, 1, 1), VrHelmetTier.BASIC);
+        TestSupport.lieBody(helper, new BlockPos(0, 1, 1));
         outsideMitofus(helper, () -> {
             try {
                 VrHelmetService.start(player, at(helper, new BlockPos(0, 1, 1)));

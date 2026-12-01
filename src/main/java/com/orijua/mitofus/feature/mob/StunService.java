@@ -16,7 +16,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 /**
  * Stuns anyone (player or mob) who takes a creature's blow worth 40% or more of their maximum life. The damage
- * counted is the final one, after armor and absorption. A stunned player is held by {@code FatigueRestraint}; a stunned mob
+ * counted is the final one, after armor and absorption. A stunned player is held by {@link Restraint}; a stunned mob
  * loses its target and cannot pick another, so it neither walks to you nor shoots. Bosses ({@link BossMob}) are never stunned.
  * Only in Mitofus: the real world is vanilla, so nothing is stunned there ({@link MitofusOnly#active}).
  */

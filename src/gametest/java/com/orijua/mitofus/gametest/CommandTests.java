@@ -429,37 +429,6 @@ public final class CommandTests {
         helper.succeed();
     }
 
-    @GameTest(template = TestSupport.EMPTY)
-    public static void debugVrHelmetCommandsShowAndSetTheTierAndTheRested(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        helper.assertTrue(execute(helper, player, "mitofus vrhelmet") == 1, "the info command answers");
-        helper.assertTrue(execute(helper, player, "mitofus vrhelmet tier advanced") == 1, "a valid tier is set");
-        helper.assertTrue(player.getData(com.orijua.mitofus.core.registry.ModAttachments.VR_HELMET_TIER.get())
-                == com.orijua.mitofus.feature.vrhelmet.VrHelmetTier.ADVANCED, "the tier is written");
-        List<Component> bad = new java.util.ArrayList<>();
-        try {
-            helper.assertTrue(executeKeeping(helper, player, "mitofus vrhelmet tier platinum", bad) == 0
-                            && key(helper, bad).equals("message.mitofus.debug_vrhelmet_bad_tier"),
-                    "an unknown tier fails with its own message and changes nothing: " + bad);
-        } catch (CommandSyntaxException e) {
-            throw new AssertionError(e.getMessage(), e);
-        }
-        helper.assertTrue(player.getData(com.orijua.mitofus.core.registry.ModAttachments.VR_HELMET_TIER.get())
-                == com.orijua.mitofus.feature.vrhelmet.VrHelmetTier.ADVANCED, "the tier is still advanced");
-        helper.assertTrue(execute(helper, player, "mitofus vrhelmet rested 120") == 120, "the rested seconds are set");
-        helper.assertTrue(com.orijua.mitofus.feature.fatigue.FatigueService.restedSeconds(player) == 120, "and written");
-        helper.assertTrue(execute(helper, player, "mitofus vrhelmet") == 1, "the info still answers");
-        helper.assertTrue(executeFails(helper, player, "mitofus vrhelmet rested 86401"), "more than a day is refused");
-        helper.assertTrue(executeFails(helper, player, "mitofus vrhelmet rested -1"), "negative is refused");
-        helper.assertTrue(executeFails(helper, player, "mitofus vrhelmet tier"), "a tier without its name is not a command");
-        helper.assertTrue(executeFails(helper, player, "mitofus vrhelmet rested"), "rested without seconds is not a command");
-        helper.assertTrue(execute(helper, player, "mitofus vrhelmet rested 86400") == 86400, "exactly a day is accepted");
-        helper.assertTrue(com.orijua.mitofus.feature.fatigue.FatigueService.restedSeconds(player) == 86400, "and written");
-        execute(helper, player, "mitofus vrhelmet rested 0");
-        helper.assertTrue(com.orijua.mitofus.feature.fatigue.FatigueService.restedSeconds(player) == 0, "zero is accepted and clears it");
-        helper.succeed();
-    }
-
     /** Runs a command as {@code player} with level 4 and keeps every message it sends; returns its result. */
     private static int executeKeeping(GameTestHelper helper, ServerPlayer player, String command, List<Component> answers) throws CommandSyntaxException {
         net.minecraft.commands.CommandSource sink = new net.minecraft.commands.CommandSource() {
@@ -504,57 +473,6 @@ public final class CommandTests {
 
     private static Object[] args(List<Component> answers) {
         return ((TranslatableContents) answers.get(0).getContents()).getArgs();
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
-    public static void debugVrHelmetCooldownIsSetAndShown(GameTestHelper helper) throws CommandSyntaxException {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        com.orijua.mitofus.feature.vrhelmet.VrHelmetTier tier = com.orijua.mitofus.feature.vrhelmet.VrHelmetTier.ADVANCED;
-        player.setData(com.orijua.mitofus.core.registry.ModAttachments.VR_HELMET_TIER.get(), tier);
-        player.setData(com.orijua.mitofus.core.registry.ModAttachments.RESTED_SECONDS.get(), 77);
-        List<Component> set = new java.util.ArrayList<>();
-        helper.assertTrue(executeKeeping(helper, player, "mitofus vrhelmet cooldown 120", set) == 120, "the wait is set");
-        helper.assertTrue(com.orijua.mitofus.feature.fatigue.FatigueService.restedCooldown(player) == 120, "and written");
-        helper.assertTrue(key(helper, set).equals("message.mitofus.debug_vrhelmet_cooldown") && args(set).length == 1 && "02:00".equals(args(set)[0]),
-                "it confirms the wait as a clock: " + set);
-        helper.assertTrue(com.orijua.mitofus.feature.fatigue.FatigueService.restedSeconds(player) == 77
-                && player.getData(com.orijua.mitofus.core.registry.ModAttachments.VR_HELMET_TIER.get()) == tier, "the rested and the tier are not touched");
-
-        com.orijua.mitofus.core.config.VrHelmetBalance.withOverride(com.orijua.mitofus.core.config.VrHelmetBalance.DEFAULT, () -> {
-            try {
-                List<Component> info = new java.util.ArrayList<>();
-                helper.assertTrue(executeKeeping(helper, player, "mitofus vrhelmet", info) == 1, "the info answers");
-                helper.assertTrue(key(helper, info).equals("message.mitofus.debug_vrhelmet") && args(info).length == 5, "the info has its five arguments: " + info);
-                var vrhelmet = com.orijua.mitofus.core.config.VrHelmetBalance.DEFAULT;
-                var fatigue = com.orijua.mitofus.core.config.FatigueBalance.current();
-                helper.assertTrue(args(info)[0] instanceof Component name && name.getContents() instanceof TranslatableContents tierKey
-                        && tierKey.getKey().equals("vrhelmet_tier.mitofus.advanced"), "the tier: " + args(info)[0]);
-                helper.assertTrue("01:17".equals(args(info)[1]), "the rested as a clock: " + args(info)[1]);
-                helper.assertTrue("02:00".equals(args(info)[2]), "the wait as a clock: " + args(info)[2]);
-                helper.assertTrue(com.orijua.mitofus.feature.vrhelmet.VrHelmetText.minutes(vrhelmet.sessionMinutes(tier, fatigue)).equals(args(info)[3])
-                        && com.orijua.mitofus.feature.vrhelmet.VrHelmetText.minutes(vrhelmet.recoveryMinutes(tier, fatigue)).equals(args(info)[4]),
-                        "session and recovery: " + args(info)[3] + ", " + args(info)[4]);
-
-                // A stored wait longer than the configured one is shown cut to the config (VrHelmetBalance.DEFAULT, fixed by the override above).
-                player.setData(com.orijua.mitofus.core.registry.ModAttachments.RESTED_COOLDOWN.get(), 86400);
-                info.clear();
-                executeKeeping(helper, player, "mitofus vrhelmet", info);
-                String cut = com.orijua.mitofus.feature.vrhelmet.VrHelmetText.clock(vrhelmet.restedCooldownMinutes() * 60);
-                helper.assertTrue(cut.equals(args(info)[2]), "86400 s shows as the configured wait " + cut + ": " + args(info)[2]);
-                helper.assertTrue(com.orijua.mitofus.feature.fatigue.FatigueService.restedCooldown(player) == 86400, "showing it does not rewrite it");
-            } catch (CommandSyntaxException e) {
-                throw new AssertionError(e.getMessage(), e);
-            }
-        });
-
-        helper.assertTrue(executeFails(helper, player, "mitofus vrhelmet cooldown 86401"), "more than a day is refused");
-        helper.assertTrue(executeFails(helper, player, "mitofus vrhelmet cooldown -1"), "negative is refused");
-        helper.assertTrue(executeFails(helper, player, "mitofus vrhelmet cooldown"), "without seconds is not a command");
-        List<Component> zero = new java.util.ArrayList<>();
-        helper.assertTrue(executeKeeping(helper, player, "mitofus vrhelmet cooldown 0", zero) == 0 && key(helper, zero).equals("message.mitofus.debug_vrhelmet_cooldown")
-                && "00:00".equals(args(zero)[0]), "zero is accepted and says so: " + zero);
-        helper.assertTrue(com.orijua.mitofus.feature.fatigue.FatigueService.restedCooldown(player) == 0, "and clears it");
-        helper.succeed();
     }
 
     private static boolean executeFails(GameTestHelper helper, ServerPlayer player, String command) {

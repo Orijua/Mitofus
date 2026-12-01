@@ -12,7 +12,8 @@ import java.util.Optional;
 /**
  * Server-only information needed to recover a character after an interrupted swap.
  * The vault's stored tag remains the inactive character. The outgoing copy is the
- * authoritative active character until settlement or rollback completes.
+ * authoritative active character until settlement or rollback completes. {@code forcedExit} is a legacy flag that the
+ * mod no longer sets; it is read and written back unchanged so older data round-trips.
  */
 record CharacterRecovery(Optional<CompoundTag> outgoing, Optional<Origin> origin, boolean forcedExit,
                          Optional<CompoundTag> refund, boolean requiresReview) {
@@ -29,16 +30,12 @@ record CharacterRecovery(Optional<CompoundTag> outgoing, Optional<Origin> origin
         refund = refund.map(CompoundTag::copy);
     }
 
-    CharacterRecovery(Optional<CompoundTag> outgoing, Optional<Origin> origin, boolean forcedExit) {
-        this(outgoing, origin, forcedExit, Optional.empty(), false);
+    CharacterRecovery(Optional<CompoundTag> outgoing, Optional<Origin> origin) {
+        this(outgoing, origin, false, Optional.empty(), false);
     }
 
     CharacterRecovery withOutgoing(CompoundTag snapshot) {
         return new CharacterRecovery(Optional.of(snapshot), origin, forcedExit, refund, requiresReview);
-    }
-
-    CharacterRecovery withForcedExit() {
-        return new CharacterRecovery(outgoing, origin, true, refund, requiresReview);
     }
 
     CharacterRecovery withRefund(CompoundTag stack) {

@@ -25,8 +25,6 @@ public final class UiStyle {
     public static final int MANA = 0xFF7FB6FF;
     public static final int XP = 0xFFA6E86B;
     public static final int COOLDOWN = 0xFFFFC23F;
-    /** Energy (fatigue): lavender, distinct from mana, XP and warnings. */
-    public static final int FATIGUE = 0xFFD0B4FF;
 
     /**
      * The color of the name of a rated piece (its rating color, opaque); Normal's while its rating is hidden (unappraised);

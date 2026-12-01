@@ -4,7 +4,7 @@ import com.orijua.mitofus.core.client.PanelFit;
 
 /** Where the pieces of the Status tab sit, in pixels from the top of the tab. Kept apart so it can be tested. */
 final class StatusLayout {
-    /** The line of mana and fatigue text, and the thin bars right under it. */
+    /** The line of mana text, and the thin bars right under it. */
     static final int RESOURCE_TEXT_Y = 14;
     static final int RESOURCE_BAR_Y = 25;
     static final int RESOURCE_BAR_HEIGHT = 3;

@@ -119,15 +119,6 @@ private static int cowXp(GameTestHelper helper, ServerPlayer player) {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void theRestedBonusNeverTurnsOneIntoMore(GameTestHelper helper) {
-        ServerPlayer player = atLevel(helper, 30);
-        player.setData(ModAttachments.RESTED_SECONDS.get(), 300);
-        int gained = cowXp(helper, player);
-        helper.assertTrue(gained == 1, "level 30 rested: " + gained);
-        helper.succeed();
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
     public static void monstersAndNeutralsKeepTheirFullXpAtAnyLevel(GameTestHelper helper) {
         for (EntityType<? extends LivingEntity> type : List.of(EntityType.ZOMBIE, EntityType.WOLF)) {
             ServerPlayer player = atLevel(helper, 30);

@@ -5,7 +5,6 @@ import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.vrhelmet.SleepingBody;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -36,17 +35,17 @@ public final class SleepingBodyTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void theBodyIsAnEntityNotABlock(GameTestHelper helper) {
-        TestSupport.lieBody(helper, AT, VrHelmetTier.DIAMOND);
+        TestSupport.lieBody(helper, AT);
         helper.assertTrue(helper.getBlockState(AT).isAir(), "no block is placed");
         List<SleepingBody> bodies = SleepingBody.at(helper.getLevel(), helper.absolutePos(AT));
-        helper.assertTrue(bodies.size() == 1 && bodies.get(0).tier() == VrHelmetTier.DIAMOND, "one diamond body lies there");
+        helper.assertTrue(bodies.size() == 1, "one body lies there");
         helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)
     public static void onlyACreativePlayerBreaksABodyAndTheHelmetDrops(GameTestHelper helper) {
         java.util.UUID owner = java.util.UUID.randomUUID();
-        SleepingBody body = SleepingBody.spawn(helper.getLevel(), helper.absolutePos(AT), VrHelmetTier.ADVANCED, owner, 0.0f);
+        SleepingBody body = SleepingBody.spawn(helper.getLevel(), helper.absolutePos(AT), owner, 0.0f);
         Player survival = helper.makeMockPlayer(GameType.SURVIVAL);
         helper.assertFalse(body.hurt(helper.getLevel().damageSources().playerAttack(survival), 100.0f), "a survival player cannot hurt it");
         helper.assertFalse(body.hurt(helper.getLevel().damageSources().generic(), 100.0f), "nor can the world");
@@ -55,7 +54,7 @@ public final class SleepingBodyTests {
         helper.assertTrue(body.hurt(helper.getLevel().damageSources().playerAttack(creative), 1.0f), "a creative player breaks it");
         helper.assertFalse(body.isAlive(), "the body is gone");
         List<ItemEntity> drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, body.getBoundingBox().inflate(3));
-        helper.assertTrue(drops.size() == 1 && drops.get(0).getItem().is(ModItems.ADVANCED_HELMET.get())
+        helper.assertTrue(drops.size() == 1 && drops.get(0).getItem().is(ModItems.HELMET.get())
                 && owner.equals(drops.get(0).getItem().get(ModDataComponents.VR_HELMET_OWNER.get())), "the helmet drops, bound to its owner");
         helper.succeed();
     }
@@ -64,22 +63,21 @@ public final class SleepingBodyTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void theBodyGoesAwayOnLogoutAndComesBackOnLogin(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        TestSupport.lieBody(helper, AT, VrHelmetTier.ADVANCED);
+        TestSupport.lieBody(helper, AT);
         VrHelmetTests.inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> TestSupport.withAllDefaults(() -> {
-            com.orijua.mitofus.feature.fatigue.FatigueService.setEnergy(player, 1.0);
             helper.assertTrue(VrHelmetService.connect(player, at(helper)), "it connects");
             NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(player));
             helper.assertFalse(TestSupport.hasBody(helper, helper.absolutePos(AT)), "the body is gone with the player");
             helper.assertTrue(VrHelmetService.state(player).isConnected(), "but they are still connected");
             NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(player));
             List<SleepingBody> bodies = SleepingBody.at(helper.getLevel(), helper.absolutePos(AT));
-            helper.assertTrue(bodies.size() == 1 && bodies.get(0).owner().equals(java.util.Optional.of(player.getUUID()))
-                    && bodies.get(0).tier() == VrHelmetTier.ADVANCED, "the body lies down again, theirs");
+            helper.assertTrue(bodies.size() == 1 && bodies.get(0).owner().equals(java.util.Optional.of(player.getUUID())), "the body lies down again, theirs");
             NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(player));
             helper.assertTrue(SleepingBody.at(helper.getLevel(), helper.absolutePos(AT)).size() == 1, "never twice");
             helper.assertTrue(VrHelmetService.disconnect(player, VrHelmetService.Reason.MANUAL), "disconnecting works");
             helper.assertFalse(TestSupport.hasBody(helper, helper.absolutePos(AT)), "the body is gone");
-            helper.assertTrue(player.getInventory().countItem(ModItems.ADVANCED_HELMET.get()) == 1, "and the helmet is back");
+            helper.assertTrue(player.getInventory().items.stream().filter(stack -> stack.is(ModItems.HELMET.get())
+                    && player.getUUID().equals(stack.get(ModDataComponents.VR_HELMET_OWNER.get()))).count() == 1, "and their bound helmet is back");
         }));
         helper.succeed();
     }
@@ -87,7 +85,7 @@ public final class SleepingBodyTests {
     /** A body whose owner is online but not connected through it (a missed removal) removes itself. */
     @GameTest(template = TestSupport.EMPTY)
     public static void aBodyNobodyIsConnectedThroughIsNotKept(GameTestHelper helper) {
-        SleepingBody body = SleepingBody.spawn(helper.getLevel(), helper.absolutePos(AT), VrHelmetTier.BASIC, java.util.UUID.randomUUID(), 0.0f);
+        SleepingBody body = SleepingBody.spawn(helper.getLevel(), helper.absolutePos(AT), java.util.UUID.randomUUID(), 0.0f);
         // An owner that is not online is left alone (the server may still be starting).
         for (int i = 0; i < 25; i++) {
             body.tick();

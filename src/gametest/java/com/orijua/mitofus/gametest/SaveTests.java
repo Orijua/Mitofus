@@ -4,7 +4,6 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.save.SaveMigrations;
 import com.orijua.mitofus.core.save.SaveMigrations.Step;
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetTier;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -69,9 +68,6 @@ public final class SaveTests {
                 PlayerStats stats = stats(player);
                 if (stats.level() != 12 || stats.xp() != 340 || stats.smithingXp() != 1500) {
                     lost.add("v1 player_stats read back as " + stats);
-                }
-                if (player.getData(ModAttachments.VR_HELMET_TIER.get()) != VrHelmetTier.DIAMOND) {
-                    lost.add("v1 vrhelmet_tier read back as " + player.getData(ModAttachments.VR_HELMET_TIER.get()));
                 }
                 if (!player.getData(ModAttachments.HEARD_RUMORS.get()).equals(List.of(id("altamira")))) {
                     lost.add("v1 heard_rumors read back as " + player.getData(ModAttachments.HEARD_RUMORS.get()));

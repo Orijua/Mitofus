@@ -428,13 +428,12 @@ public final class MitofusOnlyTests {
     }
 
     /**
-     * The exceptions of {@link MitofusOnly} are strings (helmets, account_terminal, phone); here they are checked against what is really
+     * The exceptions of {@link MitofusOnly} are strings (helmet, account_terminal, phone); here they are checked against what is really
      * registered. Catches a renamed exception and any mod object that would escape the restriction (ores included).
      */
     @GameTest(template = TestSupport.EMPTY)
     public static void onlyTheRealWorldDevicesWorkThere(GameTestHelper helper) {
-        Set<ResourceLocation> expectedItems = new TreeSet<>(List.of(com.orijua.mitofus.core.registry.ModItems.HELMET.getId(), com.orijua.mitofus.core.registry.ModItems.ADVANCED_HELMET.getId(),
-                com.orijua.mitofus.core.registry.ModItems.DIAMOND_HELMET.getId(),
+        Set<ResourceLocation> expectedItems = new TreeSet<>(List.of(com.orijua.mitofus.core.registry.ModItems.HELMET.getId(),
                 ModBlocks.ACCOUNT_TERMINAL.getId(), com.orijua.mitofus.core.registry.ModItems.PHONE.getId()));
         Set<ResourceLocation> expectedBlocks = new TreeSet<>(List.of(ModBlocks.ACCOUNT_TERMINAL.getId()));
         Set<ResourceLocation> actualItems = new TreeSet<>();

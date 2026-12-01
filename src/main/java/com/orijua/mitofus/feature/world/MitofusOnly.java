@@ -18,11 +18,11 @@ public final class MitofusOnly {
     /** The action-bar message shown when something that only works in Mitofus is tried in the real world. */
     public static final String WARNING_KEY = "message.mitofus.mitofus_only";
 
-    /** The items that work in the real world: the helmets (all tiers), the account terminal and the phone. */
-    private static final Set<String> REAL_WORLD_ITEMS = Set.of("helmet", "advanced_helmet", "diamond_helmet",
+    /** The items that work in the real world: the helmet, the account terminal and the phone. */
+    private static final Set<String> REAL_WORLD_ITEMS = Set.of("helmet",
             "account_terminal", "phone");
-    /** The blocks that can be placed in the real world: the sleeping bodies (all tiers) and the account terminal. */
-    private static final Set<String> REAL_WORLD_BLOCKS = Set.of("body", "advanced_body", "diamond_body", "account_terminal");
+    /** The blocks that can be placed in the real world: the sleeping body and the account terminal. */
+    private static final Set<String> REAL_WORLD_BLOCKS = Set.of("body", "account_terminal");
 
     private MitofusOnly() {
     }

@@ -14,7 +14,7 @@ import com.orijua.mitofus.feature.effect.EffectSource;
 import com.orijua.mitofus.feature.effect.EffectTargets;
 import com.orijua.mitofus.feature.equipment.AppraisalService;
 import com.orijua.mitofus.feature.equipment.EquipmentEvents;
-import com.orijua.mitofus.feature.fatigue.FatigueRestraint;
+import com.orijua.mitofus.feature.mob.Restraint;
 import com.orijua.mitofus.feature.equipment.option.RolledOption;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.world.MitofusWorld;
@@ -126,8 +126,8 @@ public final class SkillService {
         SkillDefinition skill = found.get();
         long now = player.level().getGameTime();
 
-        if (skill.dealsDamage() && FatigueRestraint.isRestrained(player)) {
-            return fail(player, Result.RESTRAINED, Component.translatable("message.mitofus.fatigue.skill_refused"));
+        if (skill.dealsDamage() && Restraint.isRestrained(player)) {
+            return fail(player, Result.RESTRAINED, Component.translatable("message.mitofus.restraint.skill_refused"));
         }
         if (!skill.canUseWith(player.getMainHandItem())) {
             return fail(player, Result.WRONG_ITEM, Component.translatable("message.mitofus.wrong_item", skill.name()));

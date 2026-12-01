@@ -35,7 +35,7 @@ public final class XpRateService {
         player.setData(ModAttachments.XP_RATE.get(), XpRateRules.tick(get(player)));
     }
 
-    /** Level XP that was just gained (rested bonus included). */
+    /** Level XP that was just gained. */
     public static void record(ServerPlayer player, int amount) {
         if (amount <= 0) {
             return;

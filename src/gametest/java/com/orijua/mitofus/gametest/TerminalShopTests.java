@@ -6,7 +6,6 @@ import com.orijua.mitofus.core.config.TradeBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModItems;
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetTier;
 import com.orijua.mitofus.feature.character.CharacterSnapshot;
 import com.orijua.mitofus.feature.character.CharacterVault;
 import com.orijua.mitofus.feature.character.WorldSide;
@@ -519,7 +518,6 @@ public final class TerminalShopTests {
             helper.assertTrue(bought.result() == TerminalShop.Result.OK, "bought: " + bought.result());
             helper.assertTrue(OfferBought.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, bought(player)).result().isPresent(), "the mark persists");
 
-            player.setData(ModAttachments.VR_HELMET_TIER.get(), com.orijua.mitofus.feature.vrhelmet.VrHelmetTier.ADVANCED);
             TerminalState state = TerminalService.state(player, Optional.empty());
             RegistryFriendlyByteBuf buf3 = new RegistryFriendlyByteBuf(Unpooled.buffer(), player.registryAccess());
             TerminalState.STREAM_CODEC.encode(buf3, state);
@@ -531,7 +529,6 @@ public final class TerminalShopTests {
             }
             helper.assertTrue(back.boughtToday().equals(java.util.Set.of(7)), "what was bought today: " + back.boughtToday());
             helper.assertTrue(back.freeSlots() == state.freeSlots() && back.freeSlots() > 0, "room and slots");
-            helper.assertTrue(back.sessionTier() == com.orijua.mitofus.feature.vrhelmet.VrHelmetTier.ADVANCED, "the tier of the session");
         });
         helper.succeed();
     }
@@ -541,21 +538,13 @@ public final class TerminalShopTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void theStateWithTheDiamondTierRoundTripsAndKeepsItWithAMessage(GameTestHelper helper) {
+    public static void theStateKeepsItsMessageThroughTheCodec(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         withStored(player, inv -> inv.setItem(0, new ItemStack(gold(), 5)));
         real(helper, () -> {
-            player.setData(ModAttachments.VR_HELMET_TIER.get(), VrHelmetTier.DIAMOND);
             TerminalState state = TerminalService.state(player, Optional.empty());
-            helper.assertTrue(state.sessionTier() == VrHelmetTier.DIAMOND, "the tier of the session: " + state.sessionTier());
-
-            RegistryFriendlyByteBuf buf = buffer(player);
-            TerminalState.STREAM_CODEC.encode(buf, state);
-            TerminalState back = TerminalState.STREAM_CODEC.decode(buf);
-            helper.assertTrue(back.sessionTier() == VrHelmetTier.DIAMOND, "the tier survives the codec");
-
             TerminalState told = state.withMessage(Optional.of(Component.literal("hello")));
-            helper.assertTrue(told.sessionTier() == VrHelmetTier.DIAMOND && told.message().isPresent(), "withMessage keeps the tier");
+            helper.assertTrue(told.message().isPresent(), "withMessage sets the message");
             RegistryFriendlyByteBuf buf2 = buffer(player);
             TerminalState.STREAM_CODEC.encode(buf2, told);
             TerminalState backTold = TerminalState.STREAM_CODEC.decode(buf2);

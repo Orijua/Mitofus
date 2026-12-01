@@ -13,7 +13,6 @@ import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.economy.Money;
-import com.orijua.mitofus.feature.fatigue.FatigueService;
 import com.orijua.mitofus.feature.progression.ClassService;
 import com.orijua.mitofus.feature.progression.ClassSlotRules;
 import com.orijua.mitofus.feature.progression.PlayerStats;
@@ -97,15 +96,6 @@ public final class ProgressionDebugCommands {
                                                 .suggests(STATS)
                                                 .then(Commands.argument("value", IntegerArgumentType.integer(0, 100_000))
                                                         .executes(ctx -> setStat(ctx, IntegerArgumentType.getInteger(ctx, "value"))))))
-                                .then(Commands.literal("fatigue")
-                                        .then(Commands.argument("percent", IntegerArgumentType.integer(0, 100))
-                                                .executes(ctx -> {
-                                                    ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                                    int percent = IntegerArgumentType.getInteger(ctx, "percent");
-                                                    FatigueService.setEnergy(player, percent / 100.0);
-                                                    ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_fatigue", percent), false);
-                                                    return 1;
-                                                })))
                                 .then(Commands.literal("iron")
                                         .then(Commands.argument("amount", LongArgumentType.longArg(0))
                                                 .executes(ctx -> {

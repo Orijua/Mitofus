@@ -65,7 +65,7 @@ public final class LogoutService {
 
     /**
      * Starts the countdown. A quest with a deadline running refuses it unless {@code force}: forcing the exit fails those
-     * quests (with their penalty) when the player really disconnects. Fatigue, a double death or a moved body never go
+     * quests (with their penalty) when the player really disconnects. A double death or a moved body never go
      * through here, so they stay free.
      */
     public static Start start(ServerPlayer player, boolean force) {

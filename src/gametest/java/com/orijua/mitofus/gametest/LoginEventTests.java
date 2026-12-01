@@ -70,17 +70,15 @@ public final class LoginEventTests {
         helper.succeed();
     }
 
-    /** Logging in outside Mitofus still "connected" (the server went down in there): the body is released and the rested bonus is gone. */
+    /** Logging in outside Mitofus still "connected" (the server went down in there): the body is released. */
     @GameTest(template = TestSupport.EMPTY)
     public static void aLoginOutsideMitofusReleasesTheBody(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         GlobalPos vrhelmet = vrhelmet(helper);
         player.setData(ModAttachments.VR_HELMET.get(), VrHelmetState.EMPTY.connected(vrhelmet, vrhelmet));
-        player.setData(ModAttachments.RESTED_SECONDS.get(), 120);
         VrHelmetTests.outsideMitofus(helper, () -> {
             logIn(player);
             helper.assertFalse(VrHelmetService.state(player).isConnected(), "the body leaves the vrhelmet");
-            helper.assertTrue(player.getData(ModAttachments.RESTED_SECONDS.get()) == 0, "and the rested bonus does not outlive it");
         });
         helper.succeed();
     }

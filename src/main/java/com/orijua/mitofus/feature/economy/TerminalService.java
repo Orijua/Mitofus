@@ -125,8 +125,7 @@ public final class TerminalService {
         TradeBalance trade = TradeBalance.current();
         return new TerminalState(stored.isPresent(), gold, today, free,
                 TerminalShop.offer(player.serverLevel(), today, balance, trade),
-                player.getData(ModAttachments.OFFER_BOUGHT.get()).positionsOn(today),
-                player.getData(ModAttachments.VR_HELMET_TIER.get()), message);
+                player.getData(ModAttachments.OFFER_BOUGHT.get()).positionsOn(today), message);
     }
 
     /** Sends the open menu a fresh state with the message of the last action. */

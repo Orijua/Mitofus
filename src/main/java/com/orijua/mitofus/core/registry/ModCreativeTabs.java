@@ -24,8 +24,6 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.SMITHING_ANVIL);
                         output.accept(ModItems.SMELTER);
                         output.accept(ModItems.HELMET);
-                        output.accept(ModItems.ADVANCED_HELMET);
-                        output.accept(ModItems.DIAMOND_HELMET);
                         output.accept(ModItems.ACCOUNT_TERMINAL);
                         output.accept(ModItems.PHONE);
                         output.accept(ModItems.WOLFRAM_ORE);
@@ -115,8 +113,6 @@ public final class ModCreativeTabs {
             event.accept(ModItems.SMITHING_ANVIL);
             event.accept(ModItems.SMELTER);
             event.accept(ModItems.HELMET);
-            event.accept(ModItems.ADVANCED_HELMET);
-            event.accept(ModItems.DIAMOND_HELMET);
             event.accept(ModItems.ACCOUNT_TERMINAL);
             event.accept(ModItems.PHONE);
             event.accept(ModItems.GOLDEN_TABLE);

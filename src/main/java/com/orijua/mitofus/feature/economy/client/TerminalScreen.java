@@ -4,11 +4,6 @@ import com.orijua.mitofus.core.client.MitofusButton;
 import com.orijua.mitofus.core.client.PanelFit;
 import com.orijua.mitofus.core.client.ScrollList;
 import com.orijua.mitofus.core.client.UiStyle;
-import com.orijua.mitofus.core.config.VrHelmetBalance;
-import com.orijua.mitofus.core.config.FatigueBalance;
-import com.orijua.mitofus.core.registry.ModAttachments;
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetText;
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetTier;
 import com.orijua.mitofus.feature.economy.ClientTerminal;
 import com.orijua.mitofus.feature.economy.Money;
 import com.orijua.mitofus.feature.economy.MoneyText;
@@ -18,7 +13,6 @@ import com.orijua.mitofus.feature.economy.TerminalMenu;
 import com.orijua.mitofus.feature.economy.TerminalState;
 import com.orijua.mitofus.feature.economy.TradeRules;
 import com.orijua.mitofus.feature.economy.Wallet;
-import com.orijua.mitofus.feature.fatigue.client.FatigueHudLayer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -33,7 +27,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The terminal's window, in the colors of a real-world device: the energy and the money on the account page, the daily
+ * The terminal's window, in the colors of a real-world device: the money on the account page, the daily
  * offer on the shop page and the helmet's session on the last page. It only shows what the server last sent
  * ({@link ClientTerminal}); every button sends an order and waits for the new state.
  */
@@ -194,15 +188,8 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
         int x = leftPos;
         int y = topPos;
         drawHeader(graphics);
-        VrHelmetTier tier = state.sessionTier();
-        FatigueBalance fatigue = FatigueBalance.current();
-        VrHelmetBalance vrhelmet = VrHelmetBalance.current();
-        UiStyle.heading(graphics, font, Component.translatable("screen.mitofus.status.vrhelmet_tier", tier.tierName()), x + MARGIN, y + 34);
-        UiStyle.text(graphics, font, Component.translatable("screen.mitofus.terminal.vrhelmets.session", VrHelmetText.minutes(vrhelmet.sessionMinutes(tier, fatigue))),
-                x + MARGIN, y + 46, UiStyle.TEXT);
-        UiStyle.text(graphics, font, Component.translatable("screen.mitofus.terminal.vrhelmets.recovery", VrHelmetText.minutes(vrhelmet.recoveryMinutes(tier, fatigue))),
-                x + MARGIN, y + 58, UiStyle.TEXT);
-        int noteY = y + 78;
+        UiStyle.heading(graphics, font, Component.translatable("screen.mitofus.terminal.page.vrhelmets"), x + MARGIN, y + 34);
+        int noteY = y + 50;
         for (net.minecraft.util.FormattedCharSequence line : font.split(Component.translatable("screen.mitofus.terminal.vrhelmets.note"), imageWidth - 2 * MARGIN)) {
             graphics.drawString(font, line, x + MARGIN, noteY, UiStyle.MUTED);
             noteY += 10;
@@ -264,24 +251,14 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
         int y = topPos;
         drawHeader(graphics);
 
-        // Energy
-        if (FatigueBalance.current().enabled()) {
-            float energy = player.getData(ModAttachments.FATIGUE);
-            UiStyle.heading(graphics, font, Component.translatable("screen.mitofus.terminal.energy"), x + MARGIN, y + 34);
-            Component text = FatigueHudLayer.energyText(energy);
-            int color = FatigueHudLayer.colorFor(energy, FatigueBalance.current());
-            UiStyle.text(graphics, font, text, x + imageWidth - MARGIN - font.width(text), y + 34, color);
-            UiStyle.bar(graphics, x + MARGIN, y + 46, imageWidth - 2 * MARGIN, 5, energy, color);
-        }
-
         // Money
-        UiStyle.heading(graphics, font, Component.translatable("screen.mitofus.terminal.account"), x + MARGIN, y + 60);
+        UiStyle.heading(graphics, font, Component.translatable("screen.mitofus.terminal.account"), x + MARGIN, y + 34);
         UiStyle.text(graphics, font, Component.translatable("screen.mitofus.terminal.coins", MoneyText.iron(Wallet.balance(player))),
-                x + MARGIN, y + 72, UiStyle.GOLD);
+                x + MARGIN, y + 46, UiStyle.GOLD);
         Component storedText = state.characterAvailable()
                 ? Component.translatable("screen.mitofus.terminal.stored", Money.format(state.storedGold()))
                 : Component.translatable("screen.mitofus.terminal.no_character");
-        UiStyle.text(graphics, font, UiStyle.ellipsize(font, storedText, LEFT_WIDTH), x + MARGIN, y + 84,
+        UiStyle.text(graphics, font, UiStyle.ellipsize(font, storedText, LEFT_WIDTH), x + MARGIN, y + 58,
                 state.characterAvailable() ? UiStyle.TEXT : NO_CHARACTER_COLOR);
         drawMessage(graphics, state);
     }

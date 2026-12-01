@@ -148,7 +148,7 @@ public final class Config {
             .comment("A second death in Mitofus within this many in-game minutes (game time, stops while the server is closed) of the previous one also disconnects you to your VR helmet. 0 = never. Own design (24 h).")
             .defineInRange("doubleDeathWindowMinutes", DeathBalance.DEFAULT.doubleDeathWindowMinutes(), 0, DeathBalance.MAX_WINDOW_MINUTES);
     private static final ModConfigSpec.IntValue DEATH_RECONNECT_LOCK_MINUTES = BUILDER
-            .comment("After that double-death disconnection you cannot connect to Mitofus again for this many in-game minutes (game time, stops while the server is closed). 0 = no lock. Fatigue and normal logouts never lock. Own design.")
+            .comment("After that double-death disconnection you cannot connect to Mitofus again for this many in-game minutes (game time, stops while the server is closed). 0 = no lock. Normal logouts never lock. Own design.")
             .defineInRange("reconnectLockMinutes", DeathBalance.DEFAULT.reconnectLockMinutes(), 0, DeathBalance.MAX_WINDOW_MINUTES);
 
     static {
@@ -288,67 +288,10 @@ public final class Config {
             .defineInRange("rivalMaxScore", CONTEST.rivalMaxScore(), 0, ContestBalance.MAX_SCORE);
 
     static {
-        BUILDER.pop().push("fatigue");
-    }
-
-    private static final FatigueBalance F = FatigueBalance.DEFAULT;
-    private static final ModConfigSpec.BooleanValue FATIGUE_ENABLED = BUILDER
-            .comment("Fatigue: a bar that drains only in Mitofus and refills in the real world. When it runs out the VR helmet disconnects you.",
-                    "These numbers are.")
-            .define("enabled", F.enabled());
-    private static final ModConfigSpec.DoubleValue FATIGUE_SESSION_MINUTES = BUILDER
-            .comment("Real minutes of normal play from full energy to empty.")
-            .defineInRange("sessionMinutes", F.sessionMinutes(), 1.0, 1440.0);
-    private static final ModConfigSpec.DoubleValue FATIGUE_REST_MULTIPLIER = BUILDER
-            .comment("Share of the normal drain paid while standing still.")
-            .defineInRange("restMultiplier", F.restMultiplier(), 0.0, 10.0);
-    private static final ModConfigSpec.DoubleValue FATIGUE_COMBAT_MULTIPLIER = BUILDER
-            .comment("Multiplier of the normal drain while fighting (damage given or taken in the last 10 seconds). Working at an anvil or a smelter costs the same.")
-            .defineInRange("combatMultiplier", F.combatMultiplier(), 0.0, 10.0);
-    private static final ModConfigSpec.DoubleValue FATIGUE_FORGE_COST_SECONDS = BUILDER
-            .comment("Seconds of normal play that each forged item costs.")
-            .defineInRange("forgeCostSeconds", F.forgeCostSeconds(), 0.0, 3600.0);
-    private static final ModConfigSpec.DoubleValue FATIGUE_RECOVERY_MINUTES = BUILDER
-            .comment("Real minutes to go from empty to full while resting in the real world.")
-            .defineInRange("recoveryMinutes", F.recoveryMinutes(), 0.1, 1440.0);
-    private static final ModConfigSpec.DoubleValue FATIGUE_MIN_ENERGY_TO_CONNECT = BUILDER
-            .comment("The VR helmet refuses to connect below this energy (0 to 1).")
-            .defineInRange("minEnergyToConnect", F.minEnergyToConnect(), 0.0, 1.0);
-    private static final ModConfigSpec.IntValue FATIGUE_GRACE_SECONDS = BUILDER
-            .comment("Seconds between running out of energy and the forced disconnection.")
-            .defineInRange("graceSeconds", F.graceSeconds(), 0, 600);
-    private static final ModConfigSpec.DoubleValue FATIGUE_WARN_1 = BUILDER
-            .comment("Energies (0 to 1) at which a warning shows once when crossed downwards.")
-            .defineInRange("warnFirst", F.warnAt().get(0), 0.0, 1.0);
-    private static final ModConfigSpec.DoubleValue FATIGUE_WARN_2 = BUILDER
-            .comment("Second warning energy (see warnFirst).")
-            .defineInRange("warnSecond", F.warnAt().get(1), 0.0, 1.0);
-    private static final ModConfigSpec.DoubleValue FATIGUE_WARN_3 = BUILDER
-            .comment("Third warning energy (see warnFirst).")
-            .defineInRange("warnThird", F.warnAt().get(2), 0.0, 1.0);
-    private static final ModConfigSpec.DoubleValue FATIGUE_RESTRAINT_LEEWAY = BUILDER
-            .comment("Blocks a player held in the grace period may drift before the server puts them back.")
-            .defineInRange("restraintLeeway", F.restraintLeeway(), 0.1, 16.0);
-    private static final ModConfigSpec.DoubleValue FATIGUE_SLEEP_RECOVERY = BUILDER
-            .comment("Energy (0 to 1) that sleeping through the night in the real world gives back.")
-            .defineInRange("sleepRecovery", F.sleepRecovery(), 0.0, 1.0);
-    private static final RuleBalance RULE = RuleBalance.DEFAULT;
-    private static final ModConfigSpec.DoubleValue FATIGUE_COMBAT_WINDOW = BUILDER
-            .comment("Seconds after damage given or taken that still count as fighting for the fatigue (see combatMultiplier). 0 = never fighting.")
-            .defineInRange("combatWindowSeconds", RULE.combatWindowSeconds(), 0.0, RuleBalance.MAX_SECONDS);
-    private static final ModConfigSpec.DoubleValue FATIGUE_PROTECTION = BUILDER
-            .comment("Seconds of protection after a forced disconnection (nothing can hurt the player while they reconnect). 0 = none.")
-            .defineInRange("protectionSeconds", RULE.protectionSeconds(), 0.0, RuleBalance.MAX_SECONDS);
-    private static final ModConfigSpec.DoubleValue FATIGUE_REST_MAX_MOVE = BUILDER
-            .comment("Blocks the player may move (measured over one tick window) and still count as standing still for restMultiplier.")
-            .defineInRange("restMaxMove", RULE.restMaxMove(), 0.0, RuleBalance.MAX_BLOCKS);
-    private static final ModConfigSpec.DoubleValue FATIGUE_WORK_WINDOW = BUILDER
-            .comment("Seconds after breaking a block that still count as working for the fatigue. 0 = mining never counts.")
-            .defineInRange("workWindowSeconds", RULE.workWindowSeconds(), 0.0, RuleBalance.MAX_SECONDS);
-
-    static {
         BUILDER.pop();
     }
+
+    private static final RuleBalance RULE = RuleBalance.DEFAULT;
 
     static {
         BUILDER.push("coach");
@@ -618,44 +561,12 @@ public final class Config {
     }
 
     private static final VrHelmetBalance VR_HELMET = VrHelmetBalance.DEFAULT;
-    private static final ModConfigSpec.DoubleValue VR_HELMET_ADVANCED_SESSION_MINUTES = BUILDER
-            .comment("The VR helmet tiers. The basic VR helmet uses the [fatigue] numbers as they are;",
-                    "if fatigue.sessionMinutes is higher than these, the advanced VR helmet lasts less than the basic one (not checked).",
-                    "Real minutes of normal play from full energy to empty with the advanced VR helmet.")
-            .defineInRange("advancedSessionMinutes", VR_HELMET.advancedSessionMinutes(), 1.0, VrHelmetBalance.MAX_SESSION_MINUTES);
-    private static final ModConfigSpec.DoubleValue VR_HELMET_ADVANCED_RECOVERY_MINUTES = BUILDER
-            .comment("Real minutes to refill from empty in the real world after an advanced session.")
-            .defineInRange("advancedRecoveryMinutes", VR_HELMET.advancedRecoveryMinutes(), VrHelmetBalance.MIN_RECOVERY_MINUTES, VrHelmetBalance.MAX_SESSION_MINUTES);
-    private static final ModConfigSpec.DoubleValue VR_HELMET_DIAMOND_SESSION_MINUTES = BUILDER
-            .comment("Real minutes of normal play from full energy to empty with the diamond VR helmet.")
-            .defineInRange("diamondSessionMinutes", VR_HELMET.diamondSessionMinutes(), 1.0, VrHelmetBalance.MAX_SESSION_MINUTES);
-    private static final ModConfigSpec.DoubleValue VR_HELMET_DIAMOND_RECOVERY_MINUTES = BUILDER
-            .comment("Real minutes to refill from empty in the real world after a diamond session.")
-            .defineInRange("diamondRecoveryMinutes", VR_HELMET.diamondRecoveryMinutes(), VrHelmetBalance.MIN_RECOVERY_MINUTES, VrHelmetBalance.MAX_SESSION_MINUTES);
-    private static final ModConfigSpec.LongValue VR_HELMET_ADVANCED_PRICE = BUILDER
-            .comment("Price of the advanced helmet in iron (1 gold = 100 iron): what unbinding it is priced from.")
-            .defineInRange("advancedHelmetPrice", VR_HELMET.advancedHelmetPrice(), 1L, VrHelmetBalance.MAX_PRICE);
-    private static final ModConfigSpec.LongValue VR_HELMET_DIAMOND_PRICE = BUILDER
-            .comment("Price of the diamond helmet in iron: what unbinding it is priced from.")
-            .defineInRange("diamondHelmetPrice", VR_HELMET.diamondHelmetPrice(), 1L, VrHelmetBalance.MAX_PRICE);
     private static final ModConfigSpec.IntValue VR_HELMET_UNBIND_COST_PERCENT = BUILDER
-            .comment("Unbinding a bound helmet at the terminal costs this percent of the price of its tier (200 = double, on purpose). 0 = free. Paid with the coins of the purse.")
+            .comment("Unbinding a bound helmet at the terminal costs this percent of the helmet's price (200 = double, on purpose). 0 = free. Paid with the coins of the purse.")
             .defineInRange("unbindCostPercent", VR_HELMET.unbindCostPercent(), 0, VrHelmetBalance.MAX_UNBIND_COST_PERCENT);
-    private static final ModConfigSpec.LongValue VR_HELMET_BASIC_REFERENCE_PRICE = BUILDER
-            .comment("Price of the basic helmet in iron, when pricing its unbinding.")
-            .defineInRange("basicReferencePrice", VR_HELMET.basicReferencePrice(), 0L, VrHelmetBalance.MAX_PRICE);
-    private static final ModConfigSpec.IntValue VR_HELMET_RESTED_MINUTES = BUILDER
-            .comment("Minutes of the \"rested\" bonus a diamond connection grants (only with enough energy). 0 turns it off.")
-            .defineInRange("restedMinutes", VR_HELMET.restedMinutes(), 0, VrHelmetBalance.MAX_RESTED_MINUTES);
-    private static final ModConfigSpec.IntValue VR_HELMET_RESTED_XP_PERCENT = BUILDER
-            .comment("Extra level XP, in percent, while rested (smithing XP is not affected).")
-            .defineInRange("restedXpPercent", VR_HELMET.restedXpPercent(), 0, VrHelmetBalance.MAX_RESTED_XP_PERCENT);
-    private static final ModConfigSpec.DoubleValue VR_HELMET_RESTED_MIN_ENERGY = BUILDER
-            .comment("The energy (0 to 1) needed when connecting with the diamond VR helmet to get the rested bonus.")
-            .defineInRange("restedMinEnergy", VR_HELMET.restedMinEnergy(), 0.0, 1.0);
-    private static final ModConfigSpec.IntValue VR_HELMET_RESTED_COOLDOWN_MINUTES = BUILDER
-            .comment("Minutes spent inside Mitofus after a rested bonus is granted before connecting grants another. 0 = no wait.")
-            .defineInRange("restedCooldownMinutes", VR_HELMET.restedCooldownMinutes(), 0, VrHelmetBalance.MAX_RESTED_COOLDOWN_MINUTES);
+    private static final ModConfigSpec.LongValue VR_HELMET_PRICE = BUILDER
+            .comment("Price of the helmet in iron (1 gold = 100 iron), when pricing its unbinding.")
+            .defineInRange("helmetPrice", VR_HELMET.helmetPrice(), 0L, VrHelmetBalance.MAX_PRICE);
 
     private static final ModConfigSpec.DoubleValue VR_HELMET_CONNECT_SECONDS = BUILDER
             .comment("Seconds lying in a VR helmet before connecting to Mitofus (moving or being hurt cancels it).")
@@ -813,7 +724,6 @@ public final class Config {
         }
     }
 
-    private static final Cached<FatigueBalance> FATIGUE_BALANCE_CACHE = cache(Config::buildFatigueBalance);
     private static final Cached<TradeBalance> TRADE_BALANCE_CACHE = cache(Config::buildTradeBalance);
     private static final Cached<EquipLevelBalance> EQUIP_LEVEL_BALANCE_CACHE = cache(Config::buildEquipLevelBalance);
     private static final Cached<TerminalBalance> TERMINAL_BALANCE_CACHE = cache(Config::buildTerminalBalance);
@@ -836,10 +746,6 @@ public final class Config {
     private static final Cached<SmithShopBalance> SMITH_SHOP_BALANCE_CACHE = cache(Config::buildSmithShopBalance);
     private static final Cached<ContestBalance> CONTEST_BALANCE_CACHE = cache(Config::buildContestBalance);
     private static final Cached<Balance> BALANCE_CACHE = cache(Config::buildBalance);
-
-    static FatigueBalance fatigueBalance() {
-        return FATIGUE_BALANCE_CACHE.get();
-    }
 
     static TradeBalance tradeBalance() {
         return TRADE_BALANCE_CACHE.get();
@@ -919,16 +825,6 @@ public final class Config {
 
     static boolean isLoaded() {
         return SPEC.isLoaded();
-    }
-
-    private static FatigueBalance buildFatigueBalance() {
-        return new FatigueBalance(
-                FATIGUE_ENABLED.get(), FATIGUE_SESSION_MINUTES.get(), FATIGUE_REST_MULTIPLIER.get(), FATIGUE_COMBAT_MULTIPLIER.get(),
-                FATIGUE_FORGE_COST_SECONDS.get(), FATIGUE_RECOVERY_MINUTES.get(), FATIGUE_MIN_ENERGY_TO_CONNECT.get(),
-                FATIGUE_GRACE_SECONDS.get(),
-                java.util.stream.Stream.of(FATIGUE_WARN_1.get(), FATIGUE_WARN_2.get(), FATIGUE_WARN_3.get())
-                        .sorted(java.util.Comparator.reverseOrder()).toList(),
-                FATIGUE_SLEEP_RECOVERY.get(), FATIGUE_RESTRAINT_LEEWAY.get());
     }
 
     private static TradeBalance buildTradeBalance() {
@@ -1013,18 +909,12 @@ public final class Config {
         return new RuleBalance(VR_HELMET_CONNECT_SECONDS.get(), VR_HELMET_LOGOUT_SECONDS.get(), VR_HELMET_DANGER_SECONDS.get(),
                 VR_HELMET_MAX_DISTANCE.get(), VR_HELMET_STILL_TOLERANCE.get(), named, semi,
                 BONE_LORD_MINIONS.get(), BONE_LORD_REGEN.get(), BONE_LORD_OUT_OF_COMBAT.get(),
-                FATIGUE_COMBAT_WINDOW.get(), FATIGUE_PROTECTION.get(), FATIGUE_REST_MAX_MOVE.get(), FATIGUE_WORK_WINDOW.get(),
                 TERMINAL_RANGE.get(), ELITE_DROP_MIN_CHANCE.get(), ELITE_DROP_DECAY.get(),
                 SMITH_LEVEL.get(), CHIEF_LEVEL.get(), VELASCO_LEVEL.get(), MENCIA_LEVEL.get());
     }
 
     private static VrHelmetBalance buildVrHelmetBalance() {
-        return new VrHelmetBalance(
-                VR_HELMET_ADVANCED_SESSION_MINUTES.get(), VR_HELMET_ADVANCED_RECOVERY_MINUTES.get(),
-                VR_HELMET_DIAMOND_SESSION_MINUTES.get(), VR_HELMET_DIAMOND_RECOVERY_MINUTES.get(),
-                VR_HELMET_ADVANCED_PRICE.get(), VR_HELMET_DIAMOND_PRICE.get(),
-                VR_HELMET_RESTED_MINUTES.get(), VR_HELMET_RESTED_XP_PERCENT.get(), VR_HELMET_RESTED_MIN_ENERGY.get(),
-                VR_HELMET_RESTED_COOLDOWN_MINUTES.get(), VR_HELMET_UNBIND_COST_PERCENT.get(), VR_HELMET_BASIC_REFERENCE_PRICE.get());
+        return new VrHelmetBalance(VR_HELMET_UNBIND_COST_PERCENT.get(), VR_HELMET_PRICE.get());
     }
 
     private static PassiveXpBalance buildPassiveXpBalance() {

@@ -5,10 +5,7 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import net.minecraft.world.item.ItemStack;
 import com.orijua.mitofus.core.registry.ModDataComponents;
-import com.orijua.mitofus.core.config.FatigueBalance;
 import com.orijua.mitofus.feature.character.Characters;
-import com.orijua.mitofus.feature.fatigue.FatigueRules;
-import com.orijua.mitofus.feature.fatigue.FatigueService;
 import com.orijua.mitofus.feature.character.WorldSide;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import com.orijua.mitofus.feature.world.WorldSites;
@@ -62,7 +59,7 @@ public final class VrHelmetService {
      * The helmet that was put on: it is held until the connection is done, then the body is placed (after the player has
      * arrived in Mitofus, never at the same time: a block appearing where the player stands moves them and the trip fails).
      */
-    record HelmetOn(VrHelmetTier tier, Optional<UUID> owner, net.minecraft.core.Direction facing, ItemStack reserved) {
+    record HelmetOn(Optional<UUID> owner, net.minecraft.core.Direction facing, ItemStack reserved) {
     }
 
     /** {@code helmet}: set when the connection was started by putting a helmet on; the body does not exist yet. */
@@ -73,11 +70,11 @@ public final class VrHelmetService {
     }
 
     /** Why a player was taken out of Mitofus. */
-    public enum Reason { MANUAL, DEBUG, LOGOUT, FATIGUE, DEATH }
+    public enum Reason { MANUAL, DEBUG, LOGOUT, DEATH }
 
     /** What lying down in a vrhelmet did. */
     public enum Begin {
-        STARTED, ALREADY_CONNECTING, IN_MITOFUS, ALREADY_CONNECTED, NOT_OVERWORLD, NO_MITOFUS, TOO_TIRED, LOCKED,
+        STARTED, ALREADY_CONNECTING, IN_MITOFUS, ALREADY_CONNECTED, NOT_OVERWORLD, NO_MITOFUS, LOCKED,
         NOT_YOURS, NO_ROOM, UNREADABLE_CHARACTER
     }
 
@@ -108,11 +105,11 @@ public final class VrHelmetService {
     }
 
     /**
-     * Putting a helmet on: the body lies down where the player stands (a body entity of the helmet's tier, bound like the
+     * Putting a helmet on: the body lies down where the player stands (a body entity, bound like the
      * helmet) and the connection starts. If it cannot start, nothing is placed and the helmet stays in hand; if it starts,
      * the helmet goes onto the body and comes back when the player disconnects or the wait is cancelled.
      */
-    public static Begin putOn(ServerPlayer player, ItemStack helmet, VrHelmetTier tier) {
+    public static Begin putOn(ServerPlayer player, ItemStack helmet) {
         ServerLevel level = player.serverLevel();
         BlockPos pos = player.blockPosition();
         Optional<UUID> owner = Optional.ofNullable(helmet.get(ModDataComponents.VR_HELMET_OWNER.get()));
@@ -127,7 +124,7 @@ public final class VrHelmetService {
             // Nothing is placed yet: the body appears once the player has connected.
             result = begin(player, pos);
             if (result == Begin.STARTED) {
-                HelmetOn on = new HelmetOn(tier, owner, player.getDirection().getOpposite(), helmet.copyWithCount(1));
+                HelmetOn on = new HelmetOn(owner, player.getDirection().getOpposite(), helmet.copyWithCount(1));
                 PENDING.computeIfPresent(player.getUUID(), (id, pending) -> new Pending(pending.vrhelmet(), pending.ticksLeft(), pending.anchor(), on));
                 helmet.shrink(1);
             }
@@ -143,7 +140,7 @@ public final class VrHelmetService {
     /** The body lies down at {@code pos}, bound like the helmet (or to the player if the helmet was not bound yet). */
     private static void placeBody(ServerPlayer player, ServerLevel level, BlockPos pos, HelmetOn on) {
         float yaw = on.facing().getOpposite().toYRot();
-        SleepingBody.spawn(level, pos, on.tier(), on.owner().orElse(player.getUUID()), yaw);
+        SleepingBody.spawn(level, pos, on.owner().orElse(player.getUUID()), yaw);
         player.setData(ModAttachments.VR_HELMET.get(), state(player).withBodyYaw(yaw));
         if (on.owner().isEmpty()) {
             player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.bound"), true);
@@ -167,8 +164,6 @@ public final class VrHelmetService {
             case IN_MITOFUS, ALREADY_CONNECTED -> player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.in_mitofus"), true);
             case NOT_OVERWORLD -> player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.only_overworld"), true);
             case NO_MITOFUS -> player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.no_mitofus"), true);
-            case TOO_TIRED -> player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.too_tired",
-                    Math.round(FatigueService.energy(player) * 100), Math.round(FatigueBalance.current().minEnergyToConnect() * 100)), true);
             case NOT_YOURS -> player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.not_yours"), true);
             case LOCKED -> player.displayClientMessage(lockedMessage(player), true);
             case NO_ROOM -> player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.no_room"), true);
@@ -192,7 +187,7 @@ public final class VrHelmetService {
         }
         // The helmet always comes back, bound to the player, even if the body could not be found (its chunk was not loaded:
         // the body then removes itself when it loads, see SleepingBody#tick).
-        ItemStack helmet = HelmetItem.stackFor(player.getData(ModAttachments.VR_HELMET_TIER.get()), Optional.of(player.getUUID()));
+        ItemStack helmet = HelmetItem.stackFor(Optional.of(player.getUUID()));
         if (!player.getInventory().add(helmet)) {
             player.drop(helmet, false);
         }
@@ -221,16 +216,12 @@ public final class VrHelmetService {
         if (MitofusWorld.of(server).isEmpty()) {
             return Begin.NO_MITOFUS;
         }
-                if (PENDING.containsKey(player.getUUID())) {
+        if (PENDING.containsKey(player.getUUID())) {
             return Begin.ALREADY_CONNECTING;
         }
         // Own design: after the disconnection of a double death in Mitofus the vrhelmet stays locked for a while.
         if (MitofusDeathService.lockRemaining(player) > 0) {
             return Begin.LOCKED;
-        }
-        // Own design: below the minimum energy the vrhelmet refuses; the real world refills it.
-        if (!FatigueRules.canConnect(FatigueBalance.current(), FatigueService.energy(player))) {
-            return Begin.TOO_TIRED;
         }
         // Handheld use takes the helmet as soon as the wait starts. Refuse before touching that stack.
         if (!Characters.canCross(player, WorldSide.MITOFUS)) {
@@ -319,7 +310,7 @@ public final class VrHelmetService {
             giveBackHelmet(player, on);
         } else {
             ServerLevel real = player.serverLevel();
-            if (connect(player, pending.vrhelmet(), on.tier())) {
+            if (connectBody(player, pending.vrhelmet())) {
                 // Connected: now the body lies down where the player was, in the real world.
                 placeBody(player, real, pos, on);
             } else {
@@ -418,8 +409,6 @@ public final class VrHelmetService {
     public static void died(ServerPlayer player, DamageSource source) {
         cancel(player, false);
         if (MitofusWorld.is(player.level())) {
-            // The wait for the next rested bonus (RESTED_COOLDOWN) is kept on purpose: dying is not a way around it.
-            player.setData(ModAttachments.RESTED_SECONDS.get(), 0);
             Mitofus.LOGGER.info("{} died in Mitofus: the body stays in the vrhelmet", player.getGameProfile().getName());
             MitofusDeathService.died(player, source);
         }
@@ -441,8 +430,6 @@ public final class VrHelmetService {
             case CONNECTED_OUTSIDE -> {
                 player.setData(ModAttachments.VR_HELMET.get(), state.withoutBody());
                 state.vrhelmet().ifPresent(body -> takeBodyAway(player, body));
-                // RESTED_COOLDOWN is kept: logging in outside Mitofus is not a way around the wait either.
-                player.setData(ModAttachments.RESTED_SECONDS.get(), 0);
                 Mitofus.LOGGER.warn("{} logged in outside Mitofus ({}) still connected to {}: the body is released",
                         player.getGameProfile().getName(), player.level().dimension().location(), state.vrhelmet().orElse(null));
             }
@@ -456,7 +443,7 @@ public final class VrHelmetService {
     private static void layBodyDown(ServerPlayer player, GlobalPos at, float yaw) {
         ServerLevel level = player.server.getLevel(at.dimension());
         if (level != null && SleepingBody.at(level, at.pos()).isEmpty()) {
-            SleepingBody.spawn(level, at.pos(), player.getData(ModAttachments.VR_HELMET_TIER.get()), player.getUUID(), yaw);
+            SleepingBody.spawn(level, at.pos(), player.getUUID(), yaw);
         }
     }
 
@@ -475,24 +462,15 @@ public final class VrHelmetService {
         return ResidenceService.posOf(player);
     }
 
-    /** The tier of the body lying at {@code vrhelmet}; the basic one if there is no vrhelmet there. */
-    public static VrHelmetTier tierAt(MinecraftServer server, GlobalPos vrhelmet) {
-        ServerLevel level = server.getLevel(vrhelmet.dimension());
-        if (level != null) {
-            return SleepingBody.at(level, vrhelmet.pos()).stream().findFirst().map(SleepingBody::tier).orElse(VrHelmetTier.BASIC);
-        }
-        return VrHelmetTier.BASIC;
-    }
-
     /** The body stays in {@code vrhelmet}; the player appears in Mitofus. Returns false if already connected or there is nowhere to appear. */
     public static boolean connect(ServerPlayer player, GlobalPos vrhelmet) {
-        boolean connected = connect(player, vrhelmet, tierAt(player.server, vrhelmet));
+        boolean connected = connectBody(player, vrhelmet);
         Characters.disconnectIfUnsettled(player);
         return connected;
     }
 
-    /** As {@link #connect(ServerPlayer, GlobalPos)}, with the tier given (a helmet's body does not exist yet). */
-    private static boolean connect(ServerPlayer player, GlobalPos vrhelmet, VrHelmetTier tier) {
+    /** As {@link #connect(ServerPlayer, GlobalPos)}, without closing an unsettled session (a helmet's body may not exist yet). */
+    private static boolean connectBody(ServerPlayer player, GlobalPos vrhelmet) {
         if (state(player).isConnected()) {
             PacketDistributor.sendToPlayer(player, new VrHelmetConnectingPayload(0));
             Mitofus.LOGGER.warn("{} tried to connect while already connected", player.getGameProfile().getName());
@@ -536,8 +514,6 @@ public final class VrHelmetService {
             return false;
         }
         player.resetFallDistance();
-        player.setData(ModAttachments.VR_HELMET_TIER.get(), tier);
-        FatigueService.onConnected(player);
         player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.connected"), true);
         return true;
     }
@@ -547,28 +523,14 @@ public final class VrHelmetService {
      * Where they were becomes where the next connection starts. Returns false if they were not in Mitofus, or if the trip did not happen (the state is then put back).
      */
     public static boolean disconnect(ServerPlayer player, Reason reason) {
-        return disconnect(player, reason, true);
-    }
-
-    public static boolean retryForcedExit(ServerPlayer player) {
-        return disconnect(player, Reason.FATIGUE, false);
-    }
-
-    private static boolean disconnect(ServerPlayer player, Reason reason, boolean closeSession) {
         if (!MitofusWorld.is(player.level())) {
             return false;
         }
-        boolean forced = reason == Reason.FATIGUE;
         if (!Characters.canCross(player, WorldSide.REAL)) {
             player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.character_unreadable"), true);
             Mitofus.LOGGER.warn("Exit preflight failed for {}; inspect the stored real character and any pending recovery",
                     player.getUUID());
-            if (forced) {
-                Characters.rememberForcedExit(player);
-            }
-            if (closeSession) {
-                Characters.disconnectIfUnsettled(player);
-            }
+            Characters.disconnectIfUnsettled(player);
             return false;
         }
         VrHelmetState before = state(player);
@@ -580,24 +542,12 @@ public final class VrHelmetService {
         BlockPos free = freeSpot(target, destination.pos(), "disconnection", player);
         if (WorldSeparation.cross(player, target, Vec3.atBottomCenterOf(free), player.getYRot(), 0.0f) == Characters.Result.FAILED) {
             player.setData(ModAttachments.VR_HELMET.get(), before);
-            if (forced) {
-                Characters.rememberForcedExit(player);
-            }
-            if (closeSession) {
-                Characters.disconnectIfUnsettled(player);
-            }
+            Characters.disconnectIfUnsettled(player);
             return false;
-        }
-        if (forced) {
-            player.setData(ModAttachments.FATIGUE_FORCED_OUT.get(), true);
         }
         player.resetFallDistance();
         before.vrhelmet().ifPresent(body -> takeBodyAway(player, body));
-        // The tier stays (the recovery keeps using it); the rested bonus does not outlive the connection, but the wait
-        // for the next one (RESTED_COOLDOWN) does: disconnecting and connecting again must not restart the bonus.
-        player.setData(ModAttachments.RESTED_SECONDS.get(), 0);
         String message = switch (reason) {
-            case FATIGUE -> "message.mitofus.vrhelmet.disconnected_tired";
             case DEATH -> "message.mitofus.vrhelmet.disconnected_death";
             case MANUAL, DEBUG, LOGOUT -> "message.mitofus.vrhelmet.disconnected";
         };

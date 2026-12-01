@@ -1,7 +1,6 @@
 package com.orijua.mitofus.feature.progression;
 
 import com.orijua.mitofus.core.config.Balance;
-import com.orijua.mitofus.core.config.VrHelmetBalance;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.feature.effect.BonusType;
 import com.orijua.mitofus.feature.effect.ActiveTraits;
@@ -13,7 +12,6 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.equipment.AppraisalService;
 import com.orijua.mitofus.feature.equipment.EquipLevels;
 import com.orijua.mitofus.feature.equipment.EquipRequirements;
-import com.orijua.mitofus.feature.fatigue.FatigueService;
 import com.orijua.mitofus.feature.equipment.EquipmentBonuses;
 import com.orijua.mitofus.feature.equipment.option.RolledOption;
 import com.orijua.mitofus.feature.world.MitofusWorld;
@@ -167,12 +165,9 @@ public final class ProgressionService {
         if (!MitofusWorld.is(player.level())) {
             return;
         }
-        // Rested (diamond VR helmet): level XP only, not smithing XP.
-        int gained = FatigueService.restedSeconds(player) > 0
-                ? ProgressionRules.restedXp(amount, VrHelmetBalance.current().restedXpPercent()) : amount;
-        ProgressionRules.XpResult result = ProgressionRules.addXp(Balance.current(), get(player), gained);
-        XpRateService.record(player, gained);
-        ClassService.awardClassXp(player, gained);
+        ProgressionRules.XpResult result = ProgressionRules.addXp(Balance.current(), get(player), amount);
+        XpRateService.record(player, amount);
+        ClassService.awardClassXp(player, amount);
         set(player, result.stats());
         if (result.levelsGained() > 0) {
             player.displayClientMessage(Component.translatable("message.mitofus.level_up", result.stats().level()), true);

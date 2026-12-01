@@ -6,7 +6,6 @@ import com.orijua.mitofus.feature.vrhelmet.VrHelmetState;
 import com.orijua.mitofus.feature.vrhelmet.Residence;
 import com.orijua.mitofus.feature.economy.Purse;
 import com.orijua.mitofus.feature.storage.Storage;
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetTier;
 import com.orijua.mitofus.feature.vrhelmet.MitofusDeaths;
 import com.orijua.mitofus.feature.equipment.RarityPity;
 import com.orijua.mitofus.feature.character.CharacterSnapshot;
@@ -67,11 +66,7 @@ class SavedDataCompatibilityTest {
             Map.entry("player_skills", PlayerSkills.CODEC),
             Map.entry("skill_mastery", SkillMastery.CODEC),
             Map.entry("mana", Codec.FLOAT),
-            Map.entry("fatigue", Codec.FLOAT),
             Map.entry("trade_saturation", TradeSaturation.CODEC),
-            Map.entry("fatigue_grace", Codec.INT),
-            Map.entry("fatigue_forced_out", Codec.BOOL),
-            Map.entry("fatigue_away_since", Codec.LONG),
             Map.entry("player_identity", PlayerIdentity.CODEC),
             Map.entry("player_classes", PlayerClasses.CODEC),
             Map.entry("player_counters", PlayerCounters.CODEC),
@@ -91,9 +86,6 @@ class SavedDataCompatibilityTest {
             Map.entry("mitofus_deaths", MitofusDeaths.CODEC),
             Map.entry("mitofus_death_kept", CompoundTag.CODEC),
             Map.entry("unreadable_attachments", CompoundTag.CODEC),
-            Map.entry("vrhelmet_tier", VrHelmetTier.CODEC),
-            Map.entry("rested_seconds", Codec.INT),
-            Map.entry("rested_cooldown", Codec.INT),
             Map.entry("xp_rate", XpRate.CODEC),
             Map.entry("starter_vrhelmet_given", Codec.BOOL),
             Map.entry("offer_bought", OfferBought.CODEC),
@@ -109,7 +101,8 @@ class SavedDataCompatibilityTest {
      * Attachments that existed in an older save version and were removed since: their fixtures stay but are not loaded.
      * Removing one needs a migration step if its data must move somewhere.
      */
-    private static final Set<String> REMOVED = Set.of();
+    private static final Set<String> REMOVED = Set.of("fatigue", "fatigue_grace", "fatigue_forced_out", "fatigue_away_since",
+            "vrhelmet_tier", "rested_seconds", "rested_cooldown");
 
     @Test
     void thereIsAFixtureForEverySaveVersion() {

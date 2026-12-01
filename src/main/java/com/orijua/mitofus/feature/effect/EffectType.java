@@ -25,7 +25,7 @@ public enum EffectType implements StringRepresentable {
         return codec.get();
     }
 
-    /** Whether an effect of this kind hurts others (refused during the safety protocol of the fatigue). */
+    /** Whether an effect of this kind hurts others (refused while the caster is stunned). */
     public boolean dealsDamage() {
         return switch (this) {
             case AREA_DAMAGE, PROJECTILE -> true;

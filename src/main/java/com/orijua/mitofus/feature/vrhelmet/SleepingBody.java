@@ -27,9 +27,7 @@ import java.util.UUID;
  */
 public class SleepingBody extends Entity {
     private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(SleepingBody.class, EntityDataSerializers.OPTIONAL_UUID);
-    private static final EntityDataAccessor<Integer> TIER = SynchedEntityData.defineId(SleepingBody.class, EntityDataSerializers.INT);
     private static final String OWNER_KEY = "owner";
-    private static final String TIER_KEY = "tier";
     /** How often (ticks) a body checks that its owner is still connected to it. */
     private static final int CHECK_INTERVAL = 20;
 
@@ -38,12 +36,11 @@ public class SleepingBody extends Entity {
         noPhysics = true;
     }
 
-    /** Lies a body of {@code tier} down at the centre of {@code pos}, head towards {@code yaw}. */
-    public static SleepingBody spawn(ServerLevel level, BlockPos pos, VrHelmetTier tier, UUID owner, float yaw) {
+    /** Lies a body down at the centre of {@code pos}, head towards {@code yaw}. */
+    public static SleepingBody spawn(ServerLevel level, BlockPos pos, UUID owner, float yaw) {
         SleepingBody body = new SleepingBody(ModEntities.SLEEPING_BODY.get(), level);
         body.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0.0f);
         body.entityData.set(OWNER, Optional.of(owner));
-        body.entityData.set(TIER, tier.ordinal());
         level.addFreshEntity(body);
         return body;
     }
@@ -57,15 +54,9 @@ public class SleepingBody extends Entity {
         return entityData.get(OWNER);
     }
 
-    public VrHelmetTier tier() {
-        VrHelmetTier[] tiers = VrHelmetTier.values();
-        return tiers[Math.max(0, Math.min(tiers.length - 1, entityData.get(TIER)))];
-    }
-
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(OWNER, Optional.empty());
-        builder.define(TIER, 0);
     }
 
     @Override
@@ -73,13 +64,11 @@ public class SleepingBody extends Entity {
         if (tag.hasUUID(OWNER_KEY)) {
             entityData.set(OWNER, Optional.of(tag.getUUID(OWNER_KEY)));
         }
-        entityData.set(TIER, tag.getInt(TIER_KEY));
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         owner().ifPresent(uuid -> tag.putUUID(OWNER_KEY, uuid));
-        tag.putInt(TIER_KEY, entityData.get(TIER));
     }
 
     /**
@@ -116,7 +105,7 @@ public class SleepingBody extends Entity {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!level().isClientSide && source.getEntity() instanceof Player player && player.isCreative()) {
-            spawnAtLocation(HelmetItem.stackFor(tier(), owner()));
+            spawnAtLocation(HelmetItem.stackFor(owner()));
             discard();
             return true;
         }

@@ -2,7 +2,6 @@ package com.orijua.mitofus.lang;
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import com.google.gson.JsonObject;
-import com.orijua.mitofus.core.config.ClientConfig;
 import com.orijua.mitofus.core.config.Config;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.junit.jupiter.api.Test;
@@ -21,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ConfigLangTest {
     private static final String PREFIX = "mitofus.configuration.";
-    private static final List<ModConfigSpec> SPECS = List.of(Config.SPEC, ClientConfig.SPEC);
+    private static final List<ModConfigSpec> SPECS = List.of(Config.SPEC);
 
     @Test
     void everyOptionAndSectionHasANameAndEveryOptionAHelpText() {

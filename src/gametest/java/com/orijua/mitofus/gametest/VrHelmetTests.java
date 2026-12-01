@@ -4,7 +4,6 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModItems;
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetTier;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetRules;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetState;
@@ -588,7 +587,7 @@ public final class VrHelmetTests {
     public static void stoppingTheServerForgetsEveryConnection(GameTestHelper helper) {
         ServerPlayer first = TestSupport.fakePlayer(helper);
         ServerPlayer second = TestSupport.fakePlayer(helper);
-        TestSupport.lieBody(helper, new BlockPos(0, 1, 1), VrHelmetTier.BASIC);
+        TestSupport.lieBody(helper, new BlockPos(0, 1, 1));
         inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
             try {
                 VrHelmetService.start(first, at(helper, new BlockPos(0, 1, 1)));

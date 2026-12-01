@@ -1,6 +1,5 @@
 package com.orijua.mitofus.feature.economy;
 
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetTier;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
@@ -24,11 +23,10 @@ import java.util.TreeSet;
  * @param freeSlots          free main slots of the stored character (0 without character)
  * @param offer              today's offer, in position order (empty: no offer)
  * @param boughtToday        the positions of the offer this player already bought today
- * @param sessionTier        the tier of the helmet of the player's last connection
  * @param message            the result of the last action, if any
  */
 public record TerminalState(boolean characterAvailable, int storedGold, long today, int freeSlots, List<OfferEntry> offer,
-                            Set<Integer> boughtToday, VrHelmetTier sessionTier, Optional<Component> message) {
+                            Set<Integer> boughtToday, Optional<Component> message) {
     public static final StreamCodec<RegistryFriendlyByteBuf, TerminalState> STREAM_CODEC = StreamCodec.of(TerminalState::write, TerminalState::read);
 
     private static final StreamCodec<RegistryFriendlyByteBuf, Optional<Component>> MESSAGE = ByteBufCodecs.optional(ComponentSerialization.STREAM_CODEC);
@@ -46,7 +44,6 @@ public record TerminalState(boolean characterAvailable, int storedGold, long tod
         for (int position : state.boughtToday) {
             buf.writeVarInt(position);
         }
-        VrHelmetTier.STREAM_CODEC.encode(buf, state.sessionTier);
         MESSAGE.encode(buf, state.message);
     }
 
@@ -71,12 +68,11 @@ public record TerminalState(boolean characterAvailable, int storedGold, long tod
         for (int i = 0; i < boughtSize; i++) {
             bought.add(buf.readVarInt());
         }
-        VrHelmetTier sessionTier = VrHelmetTier.STREAM_CODEC.decode(buf);
         Optional<Component> message = MESSAGE.decode(buf);
-        return new TerminalState(available, stored, today, free, List.copyOf(offer), Set.copyOf(bought), sessionTier, message);
+        return new TerminalState(available, stored, today, free, List.copyOf(offer), Set.copyOf(bought), message);
     }
 
     public TerminalState withMessage(Optional<Component> message) {
-        return new TerminalState(characterAvailable, storedGold, today, freeSlots, offer, boughtToday, sessionTier, message);
+        return new TerminalState(characterAvailable, storedGold, today, freeSlots, offer, boughtToday, message);
     }
 }

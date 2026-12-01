@@ -24,7 +24,7 @@ public final class HelpCommand {
             new Entry("help", "help", false),
             new Entry("logout", "logout [force]", false),
             new Entry("validate", "validate", true),
-            new Entry("set", "set smithing|level|class <class> [slot 1-3]|classlevel <class> <n>|grade <class> <1-5>|job|stat|fatigue|iron|view|form <form>|formlevel <form> <1-100> …", true),
+            new Entry("set", "set smithing|level|class <class> [slot 1-3]|classlevel <class> <n>|grade <class> <1-5>|job|stat|iron|view|form <form>|formlevel <form> <1-100> …", true),
             new Entry("xp", "xp [reset]", true),
             new Entry("give", "give xp <n> | gear <stat> <requirement> [bonus] | grade <class> | talents <class> | talent <class> <node> | skill <skill> | passive <passive> | quest <quest> | form <form>", true),
             new Entry("reset", "reset all|quests|talents|xp|passives|forms|trade|death|offer", true),
@@ -36,8 +36,7 @@ public final class HelpCommand {
             new Entry("purse", "purse", true),
             new Entry("trade", "trade [reset]", true),
             new Entry("death", "death [reset]", true),
-            new Entry("fatigue", "fatigue overlay", true),
-            new Entry("vrhelmet", "vrhelmet [disconnect | tier | rested | cooldown …]", true),
+            new Entry("vrhelmet", "vrhelmet [disconnect …]", true),
             new Entry("spawn", "spawn <mob> normal|elite <level> | apprentice <grade> [level]", true),
             new Entry("goto", "goto <place>", true),
             new Entry("simulate", "simulate kill|forge …", true));
