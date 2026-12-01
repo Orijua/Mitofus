@@ -119,7 +119,7 @@ public final class TradeRules {
         return Money.gold(referenceValue(rating, material, level, options, enhancement, impossible, durability, balance));
     }
 
-    /** The reference price in gold before any rounding (the terminal prices its offer from it, so a cheap piece is not rounded up). */
+    /** The reference price in gold before any rounding (the shop prices its offer from it, so a cheap piece is not rounded up). */
     public static double referenceValue(ItemRating rating, double material, int level, int options, int enhancement, boolean impossible,
                                         double durability, TradeBalance balance) {
         return balance.basePrice().getOrDefault(rating, 1) * material

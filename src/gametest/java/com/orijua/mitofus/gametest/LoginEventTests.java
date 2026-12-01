@@ -23,7 +23,7 @@ import java.util.function.Consumer;
  * Logging in and out through the real events ({@code PlayerLoggedInEvent} / {@code PlayerLoggedOutEvent} posted on the
  * game bus), not by calling the services by hand: what matters here is that the listeners are registered, that they
  * run in the right order and that each one only touches its own player. Posting the login event runs every listener
- * of the mod (phone, starter VR helmet, terminal...), so each test only looks at what it is about.
+ * of the mod (the starter VR helmet...), so each test only looks at what it is about.
  */
 @GameTestHolder(Mitofus.MODID)
 @PrefixGameTestTemplate(false)

@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * The player's money in Mitofus, in iron: the {@link Purse} (a balance, no room in the inventory) plus any coin item still
- * carried (old saves, the terminal's gold, drops), which is {@link #absorb absorbed} into the purse as soon as the server
+ * carried (old saves, drops), which is {@link #absorb absorbed} into the purse as soon as the server
  * looks. Everything that is paid or earned in Mitofus goes through here, on both sides: the client reads the synced purse.
  *
  * <p>All the arithmetic is exact and in copper ({@link WalletMath}), under the purse limit ({@link WalletLimits}). Money is

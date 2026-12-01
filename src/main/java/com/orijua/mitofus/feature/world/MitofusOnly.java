@@ -11,18 +11,17 @@ import java.util.Set;
 /**
  * What only works in Mitofus. The real world is any dimension that is not Mitofus ({@link MitofusWorld#is}); there the mod's
  * objects are inert (they can't be placed or used). The exceptions are the helmets (how you get to Mitofus) and the
- * account terminal and the phone (how you reach the account and the work from the real world).
+ * sleeping body.
  * The ores (wolfram, mithril, blue azurite) don't generate in the real world either ({@link MitofusOnlyPlacement}).
  */
 public final class MitofusOnly {
     /** The action-bar message shown when something that only works in Mitofus is tried in the real world. */
     public static final String WARNING_KEY = "message.mitofus.mitofus_only";
 
-    /** The items that work in the real world: the helmet, the account terminal and the phone. */
-    private static final Set<String> REAL_WORLD_ITEMS = Set.of("helmet",
-            "account_terminal", "phone");
-    /** The blocks that can be placed in the real world: the sleeping body and the account terminal. */
-    private static final Set<String> REAL_WORLD_BLOCKS = Set.of("body", "account_terminal");
+    /** The items that work in the real world: the helmet. */
+    private static final Set<String> REAL_WORLD_ITEMS = Set.of("helmet");
+    /** The blocks that can be placed in the real world: the sleeping body. */
+    private static final Set<String> REAL_WORLD_BLOCKS = Set.of("body");
 
     private MitofusOnly() {
     }
@@ -32,12 +31,12 @@ public final class MitofusOnly {
         return !MitofusWorld.is(entity.level());
     }
 
-    /** An item of the mod that is inert in the real world: everything but the helmets, the terminal and the phone. */
+    /** An item of the mod that is inert in the real world: everything but the helmet. */
     public static boolean isMitofusItem(ResourceLocation item) {
         return Mitofus.MODID.equals(item.getNamespace()) && !REAL_WORLD_ITEMS.contains(item.getPath());
     }
 
-    /** A block of the mod that can't be placed in the real world: all of them but the sleeping bodies and the terminal. */
+    /** A block of the mod that can't be placed in the real world: all of them but the sleeping bodies. */
     public static boolean blocksPlacement(ResourceLocation block) {
         return Mitofus.MODID.equals(block.getNamespace()) && !REAL_WORLD_BLOCKS.contains(block.getPath());
     }

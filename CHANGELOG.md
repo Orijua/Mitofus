@@ -11,6 +11,12 @@ All notable changes to this mod are listed here. The format follows [Keep a Chan
 - **Class and job synergies:** holding a class and a job together gives small stat bonuses in three steps (class grade and job level). Five class + job pairs have their own and every job has a default. The Profile tooltips show them before choosing.
 - **Catch-up XP:** a class far below the player's level gets double class XP (set per class in data).
 
+### Changed
+- **Account in the character menu:** the coins, selling, the daily offer and unbinding the VR helmet moved into the character menu (K), which now opens in every world. The daily offer is delivered straight to the inventory and its config section is now called `offer`.
+
+### Removed
+- **Phone and account terminal:** the phone item, the terminal block, their windows, recipes and the "No signal" state are gone. Old saves ignore the phone flag (save version 4).
+
 ## [0.1.0-beta.1] - first beta
 
 First version of Mitofus, with its own design.

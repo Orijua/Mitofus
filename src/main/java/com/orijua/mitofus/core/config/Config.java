@@ -478,24 +478,24 @@ public final class Config {
     }
 
     static {
-        BUILDER.push("terminal");
+        BUILDER.push("offer");
     }
 
-    private static final TerminalBalance TERMINAL = TerminalBalance.DEFAULT;
-    private static final ModConfigSpec.DoubleValue TERMINAL_BUY_MULTIPLIER = BUILDER
-            .comment("Account terminal: the daily offer, paid with the coins of the purse. These numbers are the mod's own design.",
+    private static final OfferBalance OFFER = OfferBalance.DEFAULT;
+    private static final ModConfigSpec.DoubleValue OFFER_BUY_MULTIPLIER = BUILDER
+            .comment("The daily offer in the shop tab of the character menu, paid with the coins of the purse. These numbers are the mod's own design.",
                     "How many times its reference value a piece of the daily offer costs (price = reference x this, in gold, at least 1 gold of reference).")
-            .defineInRange("buyMultiplier", TERMINAL.buyMultiplier(), 1.0, 1000.0);
-    private static final ModConfigSpec.IntValue TERMINAL_OFFER_PER_RANK = BUILDER
+            .defineInRange("buyMultiplier", OFFER.buyMultiplier(), 1.0, 1000.0);
+    private static final ModConfigSpec.IntValue OFFER_OFFER_PER_RANK = BUILDER
             .comment("Pieces of the daily offer for each rating, from normal up to offerMaxRating. 0 turns the offer off.")
-            .defineInRange("offerPerRank", TERMINAL.offerPerRank(), 0, TerminalBalance.MAX_OFFER_PER_RANK);
-    private static final ModConfigSpec.EnumValue<ItemRating> TERMINAL_OFFER_MAX_RATING = BUILDER
+            .defineInRange("offerPerRank", OFFER.offerPerRank(), 0, OfferBalance.MAX_OFFER_PER_RANK);
+    private static final ModConfigSpec.EnumValue<ItemRating> OFFER_OFFER_MAX_RATING = BUILDER
             .comment("The highest rating the daily offer reaches.")
-            .defineEnum("offerMaxRating", TERMINAL.offerMaxRating());
-    private static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> TERMINAL_OFFER_ITEMS = BUILDER
+            .defineEnum("offerMaxRating", OFFER.offerMaxRating());
+    private static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> OFFER_OFFER_ITEMS = BUILDER
             .comment("The item types the daily offer draws from (equipment only: unknown ids and non-equipment are skipped with a warning).",
                     "The list cannot be empty (the config rejects it); to turn the offer off use offerPerRank = 0.")
-            .defineList("offerItems", TERMINAL.offerItems().stream().map(net.minecraft.resources.ResourceLocation::toString).toList(),
+            .defineList("offerItems", OFFER.offerItems().stream().map(net.minecraft.resources.ResourceLocation::toString).toList(),
                     () -> "minecraft:iron_sword",
                     value -> value instanceof String text && net.minecraft.resources.ResourceLocation.tryParse(text) != null);
 
@@ -509,7 +509,7 @@ public final class Config {
 
     private static final AppraisalBalance APPRAISAL = AppraisalBalance.DEFAULT;
     private static final ModConfigSpec.IntValue APPRAISAL_MIN_DATA = BUILDER
-            .comment("Appraisal of equipment with the Appraiser Eye. Loot, the terminal's offer and apprentices' pieces come unappraised; each use of the Eye reveals some of their data.",
+            .comment("Appraisal of equipment with the Appraiser Eye. Loot, the daily offer and apprentices' pieces come unappraised; each use of the Eye reveals some of their data.",
                     "Revealing 6 to 10 data per use; the cooldown is the mod's own design.",
                     "Fewest data one use of the Eye reveals (if min is above max, the two swap).")
             .defineInRange("minData", APPRAISAL.minData(), 1, AppraisalBalance.MAX_DATA);
@@ -519,10 +519,6 @@ public final class Config {
     private static final ModConfigSpec.IntValue APPRAISAL_EYE_COOLDOWN_TICKS = BUILDER
             .comment("Ticks before the Appraiser Eye can be used again (20 ticks = 1 second).")
             .defineInRange("eyeCooldownTicks", APPRAISAL.eyeCooldownTicks(), 0, AppraisalBalance.MAX_COOLDOWN_TICKS);
-
-    private static final ModConfigSpec.DoubleValue TERMINAL_RANGE = BUILDER
-            .comment("Blocks from the terminal beyond which its screen closes.")
-            .defineInRange("terminalRange", RuleBalance.DEFAULT.terminalRange(), 1.0, RuleBalance.MAX_BLOCKS);
 
     static {
         BUILDER.pop();
@@ -534,7 +530,7 @@ public final class Config {
 
     private static final VrHelmetBalance VR_HELMET = VrHelmetBalance.DEFAULT;
     private static final ModConfigSpec.IntValue VR_HELMET_UNBIND_COST_PERCENT = BUILDER
-            .comment("Unbinding a bound helmet at the terminal costs this percent of the helmet's price (200 = double, on purpose). 0 = free. Paid with the coins of the purse.")
+            .comment("Unbinding a bound helmet costs this percent of the helmet's price (200 = double, on purpose). 0 = free. Paid with the coins of the purse.")
             .defineInRange("unbindCostPercent", VR_HELMET.unbindCostPercent(), 0, VrHelmetBalance.MAX_UNBIND_COST_PERCENT);
     private static final ModConfigSpec.LongValue VR_HELMET_PRICE = BUILDER
             .comment("Price of the helmet in iron (1 gold = 100 iron), when pricing its unbinding.")
@@ -698,7 +694,7 @@ public final class Config {
 
     private static final Cached<TradeBalance> TRADE_BALANCE_CACHE = cache(Config::buildTradeBalance);
     private static final Cached<EquipLevelBalance> EQUIP_LEVEL_BALANCE_CACHE = cache(Config::buildEquipLevelBalance);
-    private static final Cached<TerminalBalance> TERMINAL_BALANCE_CACHE = cache(Config::buildTerminalBalance);
+    private static final Cached<OfferBalance> OFFER_BALANCE_CACHE = cache(Config::buildOfferBalance);
     private static final Cached<AppraisalBalance> APPRAISAL_BALANCE_CACHE = cache(Config::buildAppraisalBalance);
     private static final Cached<EnhanceBalance> ENHANCE_BALANCE_CACHE = cache(Config::buildEnhanceBalance);
     private static final Cached<RuleBalance> RULE_BALANCE_CACHE = cache(Config::buildRuleBalance);
@@ -725,8 +721,8 @@ public final class Config {
         return EQUIP_LEVEL_BALANCE_CACHE.get();
     }
 
-    static TerminalBalance terminalBalance() {
-        return TERMINAL_BALANCE_CACHE.get();
+    static OfferBalance offerBalance() {
+        return OFFER_BALANCE_CACHE.get();
     }
 
     static AppraisalBalance appraisalBalance() {
@@ -835,12 +831,12 @@ public final class Config {
                 com.orijua.mitofus.feature.equipment.EquipLevelRules.itemLevels(EL_ITEM_LEVELS.get()));
     }
 
-    private static TerminalBalance buildTerminalBalance() {
-        java.util.List<net.minecraft.resources.ResourceLocation> offerItems = TERMINAL_OFFER_ITEMS.get().stream()
+    private static OfferBalance buildOfferBalance() {
+        java.util.List<net.minecraft.resources.ResourceLocation> offerItems = OFFER_OFFER_ITEMS.get().stream()
                 .map(net.minecraft.resources.ResourceLocation::tryParse)
                 .filter(java.util.Objects::nonNull)
                 .toList();
-        return new TerminalBalance(TERMINAL_BUY_MULTIPLIER.get(), TERMINAL_OFFER_PER_RANK.get(), TERMINAL_OFFER_MAX_RATING.get(), offerItems);
+        return new OfferBalance(OFFER_BUY_MULTIPLIER.get(), OFFER_OFFER_PER_RANK.get(), OFFER_OFFER_MAX_RATING.get(), offerItems);
     }
 
     private static AppraisalBalance buildAppraisalBalance() {
@@ -871,7 +867,7 @@ public final class Config {
         return new RuleBalance(VR_HELMET_CONNECT_SECONDS.get(), VR_HELMET_LOGOUT_SECONDS.get(), VR_HELMET_DANGER_SECONDS.get(),
                 VR_HELMET_MAX_DISTANCE.get(), VR_HELMET_STILL_TOLERANCE.get(), named, semi,
                 BONE_LORD_MINIONS.get(), BONE_LORD_REGEN.get(), BONE_LORD_OUT_OF_COMBAT.get(),
-                TERMINAL_RANGE.get(), ELITE_DROP_MIN_CHANCE.get(), ELITE_DROP_DECAY.get(),
+                ELITE_DROP_MIN_CHANCE.get(), ELITE_DROP_DECAY.get(),
                 SMITH_LEVEL.get(), CHIEF_LEVEL.get(), VELASCO_LEVEL.get(), MENCIA_LEVEL.get());
     }
 

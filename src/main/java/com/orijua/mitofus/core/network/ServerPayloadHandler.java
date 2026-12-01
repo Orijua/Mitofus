@@ -1,13 +1,12 @@
 package com.orijua.mitofus.core.network;
 
-import com.orijua.mitofus.feature.economy.AccountTerminalBlock;
 import com.orijua.mitofus.core.config.VrHelmetBalance;
 import com.orijua.mitofus.feature.economy.VrHelmetUnbind;
 import com.orijua.mitofus.feature.economy.VrHelmetUnbindPayload;
-import com.orijua.mitofus.feature.economy.TerminalBuyOfferPayload;
-import com.orijua.mitofus.feature.economy.TerminalMenu;
-import com.orijua.mitofus.feature.economy.TerminalService;
-import com.orijua.mitofus.feature.economy.TerminalShop;
+import com.orijua.mitofus.feature.economy.OfferBuyPayload;
+import com.orijua.mitofus.feature.economy.OfferRequestPayload;
+import com.orijua.mitofus.feature.economy.OfferService;
+import com.orijua.mitofus.feature.economy.OfferShop;
 import com.orijua.mitofus.feature.economy.TradeSellPayload;
 import com.orijua.mitofus.feature.economy.TradeService;
 import com.orijua.mitofus.feature.npc.ApprenticeActionPayload;
@@ -233,14 +232,9 @@ final class ServerPayloadHandler {
         TradeService.message(TradeService.sell(player, payload)).ifPresent(message -> player.displayClientMessage(message, true));
     }
 
-    /** The player confirmed unbinding the VR helmet in hand at a terminal: same checks as using the block, then the charge. */
+    /** The player confirmed unbinding the VR helmet in hand (from the character menu): the server checks and charges. */
     static void vrHelmetUnbind(VrHelmetUnbindPayload payload, IPayloadContext context) {
         if (!(context.player() instanceof ServerPlayer player)) {
-            return;
-        }
-        if (!player.level().isLoaded(payload.pos())
-                || !(player.level().getBlockState(payload.pos()).getBlock() instanceof AccountTerminalBlock)
-                || player.distanceToSqr(payload.pos().getCenter()) > 64.0) {
             return;
         }
         net.minecraft.world.item.ItemStack stack = player.getItemInHand(payload.offHand()
@@ -250,14 +244,19 @@ final class ServerPayloadHandler {
         }
     }
 
-    /** From the terminal's window: buys a piece of the daily offer into the stored character. */
-    static void terminalBuyOffer(TerminalBuyOfferPayload payload, IPayloadContext context) {
+    /** From the shop tab: buys a piece of the daily offer into the inventory. */
+    static void offerBuy(OfferBuyPayload payload, IPayloadContext context) {
         if (!(context.player() instanceof ServerPlayer player)) {
             return;
         }
-        TerminalShop.Outcome outcome = TerminalShop.buyOffer(player, payload);
-        if (player.containerMenu instanceof TerminalMenu menu && menu.containerId == payload.containerId() && menu.stillValid(player)) {
-            TerminalService.sendState(player, menu, TerminalShop.message(outcome));
+        OfferShop.Outcome outcome = OfferShop.buyOffer(player, payload);
+        OfferService.send(player, OfferShop.message(outcome));
+    }
+
+    /** From the shop tab, when it opens: the current state of the offer. */
+    static void offerRequest(OfferRequestPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            OfferService.send(player, java.util.Optional.empty());
         }
     }
 

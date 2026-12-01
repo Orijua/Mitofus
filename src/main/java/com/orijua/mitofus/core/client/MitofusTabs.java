@@ -1,5 +1,6 @@
 package com.orijua.mitofus.core.client;
 
+import com.orijua.mitofus.feature.economy.client.ShopTab;
 import com.orijua.mitofus.feature.economy.client.TradeTab;
 import com.orijua.mitofus.feature.form.client.FormsTab;
 import com.orijua.mitofus.feature.npc.client.WorkshopTab;
@@ -23,7 +24,8 @@ public final class MitofusTabs {
             ProfileTab::new,
             QuestsTab::new,
             WorkshopTab::new,
-            TradeTab::new);
+            TradeTab::new,
+            ShopTab::new);
 
     private MitofusTabs() {
     }

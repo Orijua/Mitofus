@@ -5,7 +5,6 @@ import com.orijua.mitofus.core.config.TradeBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.notification.NotificationEvents;
 import com.orijua.mitofus.feature.notification.SystemNotification.Kind;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -30,7 +29,7 @@ public final class TradeService {
     private TradeService() {
     }
 
-    public enum Result { SOLD, OUTSIDE_MITOFUS, INVALID_SLOT, EMPTY, REFUSED, STALE, FAILED, DUPLICATE }
+    public enum Result { SOLD, INVALID_SLOT, EMPTY, REFUSED, STALE, FAILED, DUPLICATE }
 
     public record Outcome(Result result, Optional<TradeRules.Refusal> refusal, long paid) {
         static Outcome of(Result result) {
@@ -68,7 +67,6 @@ public final class TradeService {
     public static Optional<Component> message(Outcome outcome) {
         return switch (outcome.result()) {
             case SOLD, DUPLICATE -> Optional.empty();
-            case OUTSIDE_MITOFUS -> Optional.of(Component.translatable("message.mitofus.trade_outside"));
             case REFUSED -> outcome.refusal().map(refusal ->
                     (Component) Component.translatable("message.mitofus.trade_refused", refusal.message()));
             case EMPTY, INVALID_SLOT, STALE -> Optional.of(Component.translatable("message.mitofus.trade_stale"));
@@ -80,9 +78,6 @@ public final class TradeService {
     public static Optional<Component> message(Batch batch) {
         if (batch.first() == Result.DUPLICATE) {
             return Optional.empty();
-        }
-        if (batch.first() == Result.OUTSIDE_MITOFUS) {
-            return Optional.of(Component.translatable("message.mitofus.trade_outside"));
         }
         if (batch.first() == Result.INVALID_SLOT && batch.sold() == 0) {
             return Optional.of(Component.translatable("message.mitofus.trade_stale"));
@@ -106,14 +101,11 @@ public final class TradeService {
     }
 
     /**
-     * Sells the pieces of the batch in order, each as {@link #sellOne}. A bad batch (outside Mitofus, a repeated or out of
+     * Sells the pieces of the batch in order, each as {@link #sellOne}. A bad batch (a repeated or out of
      * range slot, too many entries) is refused whole before anything moves; later a piece that went stale or cannot be paid
      * is just skipped. One notification and one inventory update for the whole batch.
      */
     public static Batch sellAll(ServerPlayer player, List<TradeSellPayload.Entry> entries, long today, Payout payout) {
-        if (!MitofusWorld.is(player.level())) {
-            return new Batch(0, 0L, entries.size(), 0, Result.OUTSIDE_MITOFUS);
-        }
         if (!TradeRules.validBatch(entries.stream().map(TradeSellPayload.Entry::slot).toList(), Inventory.INVENTORY_SIZE)) {
             return new Batch(0, 0L, entries.size(), 0, Result.INVALID_SLOT);
         }
@@ -186,9 +178,6 @@ public final class TradeService {
 
     /** One piece, no notification and no inventory update: the caller does them once. */
     private static Outcome sellOne(ServerPlayer player, int slot, long today, @Nullable Expected expected, Payout payout) {
-        if (!MitofusWorld.is(player.level())) {
-            return Outcome.of(Result.OUTSIDE_MITOFUS);
-        }
         Inventory inventory = player.getInventory();
         if (slot < 0 || slot >= Inventory.INVENTORY_SIZE) {
             return Outcome.of(Result.INVALID_SLOT);

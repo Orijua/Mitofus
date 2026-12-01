@@ -1,6 +1,6 @@
 package com.orijua.mitofus.feature.economy;
 
-import com.orijua.mitofus.core.config.TerminalBalance;
+import com.orijua.mitofus.core.config.OfferBalance;
 import com.orijua.mitofus.core.config.TradeBalance;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import org.junit.jupiter.api.Test;
@@ -91,14 +91,14 @@ class OfferRulesTest {
     private static final long GOLDEN_SEED = -3336707969042032636L;
 
     /**
-     * With the real configuration, buying a piece at the terminal never costs less iron than the gold its sale pays. At the low references both are equal (margin 0): that is the intended edge.
+     * With the real configuration, buying a piece in the shop never costs less iron than the gold its sale pays. At the low references both are equal (margin 0): that is the intended edge.
      */
     @Test
     void buyingAPieceNeverCostsLessThanTheGoldItSellsFor() {
-        TerminalBalance terminal = TerminalBalance.DEFAULT;
+        OfferBalance shop = OfferBalance.DEFAULT;
         TradeBalance trade = TradeBalance.DEFAULT;
         for (long reference = 1; reference <= 5000; reference++) {
-            long buy = OfferRules.price(reference, terminal.buyMultiplier(), Money.IRON_PER_GOLD);
+            long buy = OfferRules.price(reference, shop.buyMultiplier(), Money.IRON_PER_GOLD);
             long back = TradeRules.sellPrice(reference, 0, trade) * (long) Money.IRON_PER_GOLD;
             assertTrue(buy >= back, "reference " + reference + ": buy " + buy + " back " + back);
         }

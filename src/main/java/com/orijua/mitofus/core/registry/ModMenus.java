@@ -1,7 +1,6 @@
 package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.feature.economy.TerminalMenu;
 import com.orijua.mitofus.feature.npc.SmithShopMenu;
 import com.orijua.mitofus.feature.smelting.SmelterMenu;
 import com.orijua.mitofus.feature.smithing.SmithingAnvilMenu;
@@ -19,9 +18,6 @@ public final class ModMenus {
             MENUS.register("smithing_anvil", () -> new MenuType<>(SmithingAnvilMenu::new, FeatureFlags.DEFAULT_FLAGS));
     public static final DeferredHolder<MenuType<?>, MenuType<SmelterMenu>> SMELTER =
             MENUS.register("smelter", () -> new MenuType<>(SmelterMenu::new, FeatureFlags.DEFAULT_FLAGS));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<TerminalMenu>> TERMINAL =
-            MENUS.register("terminal", () -> IMenuTypeExtension.create(TerminalMenu::new));
 
     public static final DeferredHolder<MenuType<?>, MenuType<SmithShopMenu>> SMITH_SHOP =
             MENUS.register("smith_shop", () -> IMenuTypeExtension.create(SmithShopMenu::new));

@@ -32,7 +32,6 @@ public final class HelpCommand {
             new Entry("list", "list passives | forms", true),
             new Entry("mastery", "mastery list | <skill> level|uses|reset", true),
             new Entry("appraisal", "appraisal unappraise|reveal|complete|info", true),
-            new Entry("terminal", "terminal [work reset | offer [reset]]", true),
             new Entry("purse", "purse", true),
             new Entry("trade", "trade [reset]", true),
             new Entry("vrhelmet", "vrhelmet [disconnect …]", true),

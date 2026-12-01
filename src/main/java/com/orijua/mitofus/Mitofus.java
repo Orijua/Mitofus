@@ -31,7 +31,6 @@ import com.orijua.mitofus.core.validation.ContentValidationEvents;
 import com.orijua.mitofus.datagen.ModDataGenerators;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
 import com.orijua.mitofus.feature.character.Characters;
-import com.orijua.mitofus.feature.economy.TerminalService;
 import com.orijua.mitofus.feature.mob.Restraint;
 import com.orijua.mitofus.core.save.SaveMigrations;
 import com.orijua.mitofus.feature.vrhelmet.StarterVrHelmet;
@@ -145,7 +144,6 @@ public class Mitofus {
         StarterVrHelmet.register(NeoForge.EVENT_BUS);
         WorldSeparation.register(NeoForge.EVENT_BUS);
         Characters.register(NeoForge.EVENT_BUS);
-        TerminalService.register(NeoForge.EVENT_BUS);
         Restraint.register(NeoForge.EVENT_BUS);
         MitofusOnlyEvents.register(NeoForge.EVENT_BUS);
         LogoutService.register(NeoForge.EVENT_BUS);

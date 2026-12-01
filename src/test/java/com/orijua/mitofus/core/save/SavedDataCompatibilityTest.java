@@ -84,7 +84,6 @@ class SavedDataCompatibilityTest {
             Map.entry("xp_rate", XpRate.CODEC),
             Map.entry("starter_vrhelmet_given", Codec.BOOL),
             Map.entry("offer_bought", OfferBought.CODEC),
-            Map.entry("phone_given", Codec.BOOL),
             Map.entry("character_vault", CharacterVault.CODEC),
             Map.entry("save_version", Codec.INT),
             Map.entry("from_spawner", Codec.BOOL),
@@ -97,7 +96,7 @@ class SavedDataCompatibilityTest {
      * Removing one needs a migration step if its data must move somewhere.
      */
     private static final Set<String> REMOVED = Set.of("fatigue", "fatigue_grace", "fatigue_forced_out", "fatigue_away_since",
-            "vrhelmet_tier", "rested_seconds", "rested_cooldown", "mitofus_deaths", "mitofus_death_kept", "residence");
+            "vrhelmet_tier", "rested_seconds", "rested_cooldown", "mitofus_deaths", "mitofus_death_kept", "residence", "phone_given");
 
     @Test
     void thereIsAFixtureForEverySaveVersion() {

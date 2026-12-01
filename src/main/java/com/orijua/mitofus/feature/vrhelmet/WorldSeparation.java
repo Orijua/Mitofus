@@ -2,7 +2,6 @@ package com.orijua.mitofus.feature.vrhelmet;
 
 import com.orijua.mitofus.feature.character.Characters;
 import com.orijua.mitofus.feature.character.WorldSide;
-import com.orijua.mitofus.feature.economy.TerminalService;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -45,9 +44,6 @@ public final class WorldSeparation {
                 () -> travel(player, target, landing, yaw, pitch),
                 () -> travel(player, origin, position, originYaw, originPitch));
         if (!Characters.unsettled(player)) {
-            if (result != Characters.Result.FAILED && origin != target && !(player instanceof FakePlayer)) {
-                TerminalService.giveIfMissing(player);
-            }
             Characters.syncInventory(player);
         }
         return result;

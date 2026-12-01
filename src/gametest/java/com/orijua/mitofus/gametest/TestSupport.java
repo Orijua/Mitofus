@@ -6,7 +6,7 @@ import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.config.VrHelmetBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
-import com.orijua.mitofus.core.config.TerminalBalance;
+import com.orijua.mitofus.core.config.OfferBalance;
 import com.orijua.mitofus.core.config.TradeBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModEntities;
@@ -160,7 +160,7 @@ final class TestSupport {
     static void withAllDefaults(Runnable body) {
         Balance.withOverride(Balance.DEFAULT, () ->
                 VrHelmetBalance.withOverride(VrHelmetBalance.DEFAULT, () ->
-                        TerminalBalance.withOverride(TerminalBalance.DEFAULT, () ->
+                        OfferBalance.withOverride(OfferBalance.DEFAULT, () ->
                                 TradeBalance.withOverride(TradeBalance.DEFAULT, () ->
                                         EquipLevelBalance.withOverride(EquipLevelBalance.DEFAULT, () ->
                                                 EnhanceBalance.withOverride(EnhanceBalance.DEFAULT, body))))));

@@ -1,6 +1,6 @@
 package com.orijua.mitofus.feature.economy;
 
-import com.orijua.mitofus.core.config.TerminalBalance;
+import com.orijua.mitofus.core.config.OfferBalance;
 import com.orijua.mitofus.core.config.TradeBalance;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import net.minecraft.resources.ResourceLocation;
@@ -96,10 +96,10 @@ class TradeBalanceTest {
     }
 
     @Test
-    void theObjectMultipliersNeverShareAnItemWithTheTerminalOffer() {
-        assertFalse(TerminalBalance.DEFAULT.offerItems().isEmpty(), "the offer has items, so the check below checks something");
+    void theObjectMultipliersNeverShareAnItemWithTheDailyOffer() {
+        assertFalse(OfferBalance.DEFAULT.offerItems().isEmpty(), "the offer has items, so the check below checks something");
         for (ResourceLocation id : TradeBalance.DEFAULT.itemMultiplier().keySet()) {
-            assertFalse(TerminalBalance.DEFAULT.offerItems().contains(id), id + " is in the daily offer");
+            assertFalse(OfferBalance.DEFAULT.offerItems().contains(id), id + " is in the daily offer");
         }
     }
 

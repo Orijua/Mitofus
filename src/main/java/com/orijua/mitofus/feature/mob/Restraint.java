@@ -82,7 +82,7 @@ public final class Restraint {
         }
         player.setSprinting(false);
         if (player.containerMenu != player.inventoryMenu) {
-            // Server menus (chest, furnace, smelter, smithing anvil, terminal) opened before the stun: closed. Client-only
+            // Server menus (chest, furnace, smelter, smithing anvil) opened before the stun: closed. Client-only
             // screens (NPC, apprentices, trading, Mitofus tabs) are not menus: the client closes them. The menu hands the cursor back to the
             // inventory (it only drops it when there is no room), so nothing is lost. Idempotent: the next tick finds it closed.
             player.closeContainer();

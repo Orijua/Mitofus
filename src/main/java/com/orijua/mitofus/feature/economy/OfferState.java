@@ -5,7 +5,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,26 +13,21 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Everything the terminal window needs, decided by the server and sent whenever it changes: whether there is a
- * character to buy into, how many gold coins it holds, what can be bought and the last message.
+ * Everything the shop tab needs, decided by the server and sent whenever it changes: what can be bought and the last
+ * message.
  *
- * @param characterAvailable whether the Mitofus character is stored and readable (the real world's player carries the other one)
- * @param storedGold     gold coins in the stored character's inventory
- * @param today              the server's game day
- * @param freeSlots          free main slots of the stored character (0 without character)
- * @param offer              today's offer, in position order (empty: no offer)
- * @param boughtToday        the positions of the offer this player already bought today
- * @param message            the result of the last action, if any
+ * @param today       the server's game day
+ * @param freeSlots   free main slots of the player's inventory
+ * @param offer       today's offer, in position order (empty: no offer)
+ * @param boughtToday the positions of the offer this player already bought today
+ * @param message     the result of the last action, if any
  */
-public record TerminalState(boolean characterAvailable, int storedGold, long today, int freeSlots, List<OfferEntry> offer,
-                            Set<Integer> boughtToday, Optional<Component> message) {
-    public static final StreamCodec<RegistryFriendlyByteBuf, TerminalState> STREAM_CODEC = StreamCodec.of(TerminalState::write, TerminalState::read);
+public record OfferState(long today, int freeSlots, List<OfferEntry> offer, Set<Integer> boughtToday, Optional<Component> message) {
+    public static final StreamCodec<RegistryFriendlyByteBuf, OfferState> STREAM_CODEC = StreamCodec.of(OfferState::write, OfferState::read);
 
     private static final StreamCodec<RegistryFriendlyByteBuf, Optional<Component>> MESSAGE = ByteBufCodecs.optional(ComponentSerialization.STREAM_CODEC);
 
-    private static void write(RegistryFriendlyByteBuf buf, TerminalState state) {
-        buf.writeBoolean(state.characterAvailable);
-        buf.writeVarInt(state.storedGold);
+    private static void write(RegistryFriendlyByteBuf buf, OfferState state) {
         buf.writeLong(state.today);
         buf.writeVarInt(state.freeSlots);
         buf.writeVarInt(state.offer.size());
@@ -47,9 +41,7 @@ public record TerminalState(boolean characterAvailable, int storedGold, long tod
         MESSAGE.encode(buf, state.message);
     }
 
-    private static TerminalState read(RegistryFriendlyByteBuf buf) {
-        boolean available = buf.readBoolean();
-        int stored = buf.readVarInt();
+    private static OfferState read(RegistryFriendlyByteBuf buf) {
         long today = buf.readLong();
         int free = buf.readVarInt();
         int offerSize = buf.readVarInt();
@@ -69,10 +61,6 @@ public record TerminalState(boolean characterAvailable, int storedGold, long tod
             bought.add(buf.readVarInt());
         }
         Optional<Component> message = MESSAGE.decode(buf);
-        return new TerminalState(available, stored, today, free, List.copyOf(offer), Set.copyOf(bought), message);
-    }
-
-    public TerminalState withMessage(Optional<Component> message) {
-        return new TerminalState(characterAvailable, storedGold, today, freeSlots, offer, boughtToday, message);
+        return new OfferState(today, free, List.copyOf(offer), Set.copyOf(bought), message);
     }
 }

@@ -2,7 +2,6 @@ package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.feature.vrhelmet.HelmetItem;
-import com.orijua.mitofus.feature.economy.PhoneItem;
 import com.orijua.mitofus.feature.equipment.EnhanceMaterial;
 import com.orijua.mitofus.feature.equipment.EnhanceMaterialItem;
 import com.orijua.mitofus.feature.view.ViewSwordItem;
@@ -103,9 +102,6 @@ public final class ModItems {
     // The connection helmets (feature/VR helmet): put one on (right-click) to connect; the body lies down where you are.
     public static final DeferredItem<HelmetItem> HELMET = ITEMS.registerItem("helmet",
             HelmetItem::new, new Item.Properties().stacksTo(1));
-    public static final DeferredItem<BlockItem> ACCOUNT_TERMINAL = ITEMS.registerSimpleBlockItem(ModBlocks.ACCOUNT_TERMINAL);
-    // The phone: reaches the account and the work from anywhere in the real world (feature/economy).
-    public static final DeferredItem<PhoneItem> PHONE = ITEMS.registerItem("phone", PhoneItem::new, new Item.Properties().stacksTo(1));
 
     // The weapon stone keeps the old id so saved items and quests still work; the others are new (feature/equipment).
     public static final DeferredItem<EnhanceMaterialItem> ENHANCEMENT_STONE = ITEMS.registerItem("enhancement_stone",

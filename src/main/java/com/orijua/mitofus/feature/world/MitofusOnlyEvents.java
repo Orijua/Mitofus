@@ -19,7 +19,7 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
  * Keeps the mod's objects inert in the real world (see {@link MitofusOnly}): they can't be placed or used with right
- * click (nor can its entities; the VR helmet, terminal and phone are the exceptions), and the passive bonuses are refreshed (and a stun is
+ * click (nor can its entities; the VR helmet is the exception), and the passive bonuses are refreshed (and a stun is
  * lifted) when the player changes dimension. Also tells the game-test server
  * which level plays Mitofus by default.
  */

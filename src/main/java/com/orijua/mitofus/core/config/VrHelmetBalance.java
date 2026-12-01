@@ -3,7 +3,7 @@ package com.orijua.mitofus.core.config;
 /**
  * The tunable numbers of the VR helmet, apart from {@link Balance}. The mod's own design.
  *
- * @param unbindCostPercent percent of the helmet's price that unbinding a bound VR helmet costs at the terminal (0 = free)
+ * @param unbindCostPercent percent of the helmet's price that unbinding a bound VR helmet costs (0 = free)
  * @param helmetPrice       price of the helmet in iron (1 gold = 100 iron): what unbinding it is priced from
  */
 public record VrHelmetBalance(int unbindCostPercent, long helmetPrice) {

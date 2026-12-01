@@ -1,10 +1,11 @@
 package com.orijua.mitofus.core.network;
 
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetConnectingPayload;
-import com.orijua.mitofus.feature.economy.ClientTerminal;
+import com.orijua.mitofus.feature.economy.ClientOffer;
 import com.orijua.mitofus.feature.economy.VrHelmetUnbindPayload;
-import com.orijua.mitofus.feature.economy.TerminalBuyOfferPayload;
-import com.orijua.mitofus.feature.economy.TerminalStatePayload;
+import com.orijua.mitofus.feature.economy.OfferBuyPayload;
+import com.orijua.mitofus.feature.economy.OfferRequestPayload;
+import com.orijua.mitofus.feature.economy.OfferStatePayload;
 import com.orijua.mitofus.feature.economy.TradeSellPayload;
 import com.orijua.mitofus.feature.vrhelmet.ClientVrHelmet;
 import com.orijua.mitofus.feature.notification.ClientNotifications;
@@ -74,7 +75,8 @@ public final class ModNetwork {
         registrar.playToServer(TradeSellPayload.TYPE, TradeSellPayload.STREAM_CODEC, ServerPayloadHandler::tradeSell);
         registrar.playToServer(StartContestPayload.TYPE, StartContestPayload.STREAM_CODEC, ServerPayloadHandler::startContest);
         registrar.playToServer(VrHelmetUnbindPayload.TYPE, VrHelmetUnbindPayload.STREAM_CODEC, ServerPayloadHandler::vrHelmetUnbind);
-        registrar.playToServer(TerminalBuyOfferPayload.TYPE, TerminalBuyOfferPayload.STREAM_CODEC, ServerPayloadHandler::terminalBuyOffer);
+        registrar.playToServer(OfferBuyPayload.TYPE, OfferBuyPayload.STREAM_CODEC, ServerPayloadHandler::offerBuy);
+        registrar.playToServer(OfferRequestPayload.TYPE, OfferRequestPayload.STREAM_CODEC, ServerPayloadHandler::offerRequest);
         registrar.playToServer(SmithBuyPayload.TYPE, SmithBuyPayload.STREAM_CODEC, ServerPayloadHandler::smithBuy);
         // The handler only touches the menu (no client classes), so this is safe on a dedicated server.
         registrar.playToClient(SmithShopStatePayload.TYPE, SmithShopStatePayload.STREAM_CODEC, (payload, context) -> {
@@ -90,9 +92,9 @@ public final class ModNetwork {
         // Like the one below, the handler only touches a client-state class with no client imports.
         registrar.playToClient(VrHelmetConnectingPayload.TYPE, VrHelmetConnectingPayload.STREAM_CODEC,
                 (payload, context) -> ClientVrHelmet.connecting(payload.ticks(), Util.getMillis()));
-        // The handler only touches ClientTerminal (no client classes), so this is safe on a dedicated server.
-        registrar.playToClient(TerminalStatePayload.TYPE, TerminalStatePayload.STREAM_CODEC,
-                (payload, context) -> ClientTerminal.update(payload.containerId(), payload.state()));
+        // The handler only touches ClientOffer (no client classes), so this is safe on a dedicated server.
+        registrar.playToClient(OfferStatePayload.TYPE, OfferStatePayload.STREAM_CODEC,
+                (payload, context) -> ClientOffer.update(payload.state()));
         // The handler only touches the definition overlay and codecs (no client classes), so this is safe on a dedicated server.
         registrar.playToClient(DefinitionsReloadPayload.TYPE, DefinitionsReloadPayload.STREAM_CODEC,
                 (payload, context) -> com.orijua.mitofus.core.registry.ReloadableDefinitions.receive(payload.definitions(), context.player().registryAccess()));

@@ -88,7 +88,7 @@ public final class CharacterSnapshot {
         return tag;
     }
 
-    /** Checks the inventories and essential vitals before a crossing or a terminal operation. */
+    /** Checks the inventories and essential vitals before a crossing. */
     public static boolean isReadable(CompoundTag tag, HolderLookup.Provider provider) {
         return decode(tag, provider).isPresent();
     }

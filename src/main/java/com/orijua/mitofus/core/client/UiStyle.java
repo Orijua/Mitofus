@@ -64,9 +64,6 @@ public final class UiStyle {
 
     /** The Mitofus windows: forest green with warm gold lines. */
     public static final Palette MITOFUS = new Palette(WINDOW_TOP, WINDOW_BOTTOM, LINE_BRIGHT, LINE_SOFT, SIDE_LINE);
-    /** The real-world devices (terminal, phone): dark grey with cyan lines. */
-    public static final Palette DEVICE = new Palette(0xE02A2F35, 0xE015181C, 0xFF4FE3EC, 0xFF2A9BA3, 0x904FE3EC);
-
     private static final int BAR_BORDER = 0xC0C9B070;
     private static final int BAR_EMPTY = 0xC0142824;
 
@@ -141,11 +138,6 @@ public final class UiStyle {
     /** The window without the crest, for small boxes such as buttons. */
     public static void frame(GuiGraphics graphics, int x, int y, int width, int height, float alpha) {
         frame(graphics, x, y, width, height, alpha, MITOFUS);
-    }
-
-    /** A window of a device (no crest), in the {@link #DEVICE} colors. */
-    public static void devicePanel(GuiGraphics graphics, int x, int y, int width, int height) {
-        frame(graphics, x, y, width, height, 1.0f, DEVICE);
     }
 
     /** A window without the crest in the colors of {@code palette}. */

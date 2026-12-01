@@ -574,7 +574,6 @@ class TradeRulesTest {
         assertEquals("message.mitofus.trade_stale", key(TradeService.Result.EMPTY));
         assertEquals("message.mitofus.trade_stale", key(TradeService.Result.INVALID_SLOT));
         assertEquals("message.mitofus.trade_failed", key(TradeService.Result.FAILED));
-        assertEquals("message.mitofus.trade_outside", key(TradeService.Result.OUTSIDE_MITOFUS));
         assertEquals("message.mitofus.trade_refused", key(TradeService.Result.REFUSED));
     }
 
@@ -613,7 +612,6 @@ class TradeRulesTest {
 
     @Test
     void messagesForABatch() {
-        assertEquals("message.mitofus.trade_outside", batchKey(new TradeService.Batch(0, 0, 2, 0, TradeService.Result.OUTSIDE_MITOFUS)));
         assertEquals("message.mitofus.trade_stale", batchKey(new TradeService.Batch(0, 0, 2, 0, TradeService.Result.INVALID_SLOT)));
         assertEquals("message.mitofus.trade_skipped", batchKey(new TradeService.Batch(2, 30, 1, 0, TradeService.Result.STALE)));
         assertEquals("message.mitofus.trade_failed", batchKey(new TradeService.Batch(0, 0, 0, 3, TradeService.Result.FAILED)));

@@ -53,7 +53,6 @@ final class ModItemModelProvider extends ItemModelProvider {
 
         // Batch 2: own 32x32 textures. Held objects have a 3D model in hands and on the ground.
         held3d(ModItems.SKILL_BOOK.get());
-        held3d(ModItems.PHONE.get());
         held3d(ModItems.ORBE_AURIFERO.get());
         basicItem(ModItems.GUADALETE_BLUEPRINT.get());
         basicItem(ModItems.UNAPPRAISED_BOOK.get());
@@ -80,7 +79,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         solid3d(item, "minecraft:item/handheld");
     }
 
-    /** Same as {@link #hammer3d} for objects that are held, not swung: books, the phone, the orb. */
+    /** Same as {@link #hammer3d} for objects that are held, not swung: books, the orb. */
     private void held3d(Item item) {
         solid3d(item, "minecraft:item/generated");
     }

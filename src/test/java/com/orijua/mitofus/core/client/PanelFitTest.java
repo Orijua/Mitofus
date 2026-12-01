@@ -58,20 +58,16 @@ class PanelFitTest {
     }
 
     @Test
-    void shopAndTerminalSizesFitEveryCommonResolutionAndScale() {
+    void shopSizesFitEveryCommonResolutionAndScale() {
         int[][] resolutions = {{854, 480}, {1280, 720}, {1920, 1080}};
         for (int[] resolution : resolutions) {
             for (int scale = 1; scale <= 4; scale++) {
                 int screenWidth = resolution[0] / scale;
                 int screenHeight = resolution[1] / scale;
-                PanelFit.Size terminal = PanelFit.fit(400, 226, screenWidth, screenHeight, 300, 150);
                 PanelFit.Size shop = PanelFit.fit(260, 214, screenWidth, screenHeight, 240, 120);
-                // The windows only exceed the screen where the screen is smaller than their readable minimum.
-                assertTrue(terminal.width() <= Math.max(300, screenWidth - 2 * PanelFit.MARGIN));
-                assertTrue(terminal.height() <= Math.max(150, screenHeight - 2 * PanelFit.MARGIN));
+                // The window only exceeds the screen where the screen is smaller than their readable minimum.
                 assertTrue(shop.width() <= Math.max(240, screenWidth - 2 * PanelFit.MARGIN));
                 assertTrue(shop.height() <= Math.max(120, screenHeight - 2 * PanelFit.MARGIN));
-                assertTrue(PanelFit.rows(terminal.height() - 48 - 20, 22) >= 1);
             }
         }
     }
