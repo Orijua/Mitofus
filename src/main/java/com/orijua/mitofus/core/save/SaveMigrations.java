@@ -40,7 +40,7 @@ public final class SaveMigrations {
     public static final int BASELINE = 1;
 
     /** The version this build of the mod writes. */
-    public static final int CURRENT = 2;
+    public static final int CURRENT = 3;
 
     /** Brings a player from version {@code to - 1} to {@code to}; {@code what} is a short description for the log. */
     public record Step(int to, String what, Consumer<ServerPlayer> migrate) {
@@ -51,6 +51,10 @@ public final class SaveMigrations {
             // Fatigue, the helmet tier and the rested bonus were removed; their attachments are no longer registered, so the
             // old data is simply not read and nothing has to move.
             new Step(2, "fatigue, helmet tiers and the rested bonus removed", player -> {
+            }),
+            // Death became vanilla and the residence went: the death counter, the kept items and the residence are no longer
+            // registered, so the old data is simply not read and nothing has to move.
+            new Step(3, "Mitofus death rules and the residence removed", player -> {
             }));
 
     static {

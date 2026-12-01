@@ -20,7 +20,6 @@ public record Balance(
         double enhanceChanceLossPerLevel,
         double enhanceChancePerDexterity,
         double enhanceMinChance,
-        double deathXpLoss,
         int mobLevelSpread,
         double mobHealthPerLevel,
         double mobDamagePerLevel,
@@ -42,9 +41,6 @@ public record Balance(
             10, 1.0, 2.0, 1.0, 0.25, 50, 25,
             20.0f, 2.5f, 1.0f, 0.1f,
             0.95, 0.09, 0.0025, 0.05,
-            // Dying in Mitofus loses 30 % of the XP of the level,
-            // never a level and nothing under level 10.
-            0.3,
             2, 0.08, 0.05, 0.05, 0.5, 3.0, 0.25,
             ContestLoss.AUTO);
 
@@ -77,23 +73,15 @@ public record Balance(
     public Balance withEliteEquipmentChance(double chance) {
         return new Balance(statPointsPerLevel, killXpMultiplier, killXpPerAttackDamage, killXpPerArmor, spawnerXpMultiplier,
                 xpBase, xpPerLevel, baseMana, manaPerIntelligence, baseManaRegen, manaRegenPerIntelligence,
-                enhanceBaseChance, enhanceChanceLossPerLevel, enhanceChancePerDexterity, enhanceMinChance, deathXpLoss,
+                enhanceBaseChance, enhanceChanceLossPerLevel, enhanceChancePerDexterity, enhanceMinChance,
                 mobLevelSpread, mobHealthPerLevel, mobDamagePerLevel, eliteChance, eliteStatBonus, eliteXpMultiplier, chance, contestLoss);
-    }
-
-    /** A copy with a different {@link #deathXpLoss}, to try the penalty (the default is none). */
-    public Balance withDeathXpLoss(double loss) {
-        return new Balance(statPointsPerLevel, killXpMultiplier, killXpPerAttackDamage, killXpPerArmor, spawnerXpMultiplier,
-                xpBase, xpPerLevel, baseMana, manaPerIntelligence, baseManaRegen, manaRegenPerIntelligence,
-                enhanceBaseChance, enhanceChanceLossPerLevel, enhanceChancePerDexterity, enhanceMinChance, loss,
-                mobLevelSpread, mobHealthPerLevel, mobDamagePerLevel, eliteChance, eliteStatBonus, eliteXpMultiplier, eliteEquipmentChance, contestLoss);
     }
 
     /** A copy with a different base and minimum enhancement chance, e.g. 0 and 0 so a test always fails to enhance. */
     public Balance withEnhanceChances(double base, double min) {
         return new Balance(statPointsPerLevel, killXpMultiplier, killXpPerAttackDamage, killXpPerArmor, spawnerXpMultiplier,
                 xpBase, xpPerLevel, baseMana, manaPerIntelligence, baseManaRegen, manaRegenPerIntelligence,
-                base, enhanceChanceLossPerLevel, enhanceChancePerDexterity, min, deathXpLoss,
+                base, enhanceChanceLossPerLevel, enhanceChancePerDexterity, min,
                 mobLevelSpread, mobHealthPerLevel, mobDamagePerLevel, eliteChance, eliteStatBonus, eliteXpMultiplier, eliteEquipmentChance, contestLoss);
     }
 
@@ -101,7 +89,7 @@ public record Balance(
     public Balance withContestLoss(ContestLoss loss) {
         return new Balance(statPointsPerLevel, killXpMultiplier, killXpPerAttackDamage, killXpPerArmor, spawnerXpMultiplier,
                 xpBase, xpPerLevel, baseMana, manaPerIntelligence, baseManaRegen, manaRegenPerIntelligence,
-                enhanceBaseChance, enhanceChanceLossPerLevel, enhanceChancePerDexterity, enhanceMinChance, deathXpLoss,
+                enhanceBaseChance, enhanceChanceLossPerLevel, enhanceChancePerDexterity, enhanceMinChance,
                 mobLevelSpread, mobHealthPerLevel, mobDamagePerLevel, eliteChance, eliteStatBonus, eliteXpMultiplier, eliteEquipmentChance, loss);
     }
 }

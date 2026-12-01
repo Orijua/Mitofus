@@ -27,7 +27,6 @@ class BalanceTest {
                 () -> assertEquals(0.09, D.enhanceChanceLossPerLevel()),
                 () -> assertEquals(0.0025, D.enhanceChancePerDexterity()),
                 () -> assertEquals(0.05, D.enhanceMinChance()),
-                () -> assertEquals(0.3, D.deathXpLoss(), "dying costs 30 % of the level XP by default"),
                 () -> assertEquals(2, D.mobLevelSpread()),
                 () -> assertEquals(0.08, D.mobHealthPerLevel()),
                 () -> assertEquals(0.05, D.mobDamagePerLevel()),

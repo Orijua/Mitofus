@@ -1,6 +1,7 @@
 package com.orijua.mitofus.feature.world;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.RandomState;
 
@@ -39,6 +40,26 @@ public final class WorldSites {
 
     public static Optional<ChunkPos> siteFor(long seed, String site) {
         return Optional.ofNullable(SITES.getOrDefault(seed, Map.of()).get(site));
+    }
+
+    /** The village (Covadonga or Eibar) nearest to {@code pos} (Covadonga if neither is known). */
+    public static String siteNear(ServerLevel level, BlockPos pos) {
+        ChunkPos here = new ChunkPos(pos);
+        String best = COVADONGA;
+        long bestDistance = Long.MAX_VALUE;
+        for (String site : new String[]{COVADONGA, EIBAR}) {
+            Optional<ChunkPos> chunk = siteFor(level.getSeed(), site);
+            if (chunk.isPresent()) {
+                long dx = chunk.get().x - here.x;
+                long dz = chunk.get().z - here.z;
+                long distance = dx * dx + dz * dz;
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    best = site;
+                }
+            }
+        }
+        return best;
     }
 
     /** Also for tests: what a world with this seed would have saved. */

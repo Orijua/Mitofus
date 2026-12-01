@@ -132,26 +132,6 @@ public final class Config {
             .defineInRange("boneLordAncientScrollChance", ENH.boneLordAncientScrollChance(), 0.0, 1.0);
 
     static {
-        BUILDER.pop().push("death");
-    }
-
-    private static final ModConfigSpec.DoubleValue DEATH_XP_LOSS = BUILDER
-            .comment("Fraction of the current level's XP lost on death (0.1 = 10%). Never drops a level, and players under level 10 lose nothing. 0.3 by default. Set 0 to turn it off.")
-            .defineInRange("xpLoss", D.deathXpLoss(), 0.0, 1.0);
-    private static final ModConfigSpec.DoubleValue DEATH_PVP_DROP_CHANCE = BUILDER
-            .comment("Chance (0.05 = 5 %) that dying in Mitofus to another player, with PvP on, makes equipped pieces fall where you died, for whoever picks them up. 0 = never. Own design.")
-            .defineInRange("pvpDropChance", DeathBalance.DEFAULT.pvpDropChance(), 0.0, 1.0);
-    private static final ModConfigSpec.IntValue DEATH_PVP_DROP_COUNT = BUILDER
-            .comment("How many equipped pieces (main hand and the four armor pieces) fall when that happens.")
-            .defineInRange("pvpDropCount", DeathBalance.DEFAULT.pvpDropCount(), 0, DeathBalance.MAX_PVP_DROP_COUNT);
-    private static final ModConfigSpec.IntValue DEATH_DOUBLE_WINDOW_MINUTES = BUILDER
-            .comment("A second death in Mitofus within this many in-game minutes (game time, stops while the server is closed) of the previous one also disconnects you to your VR helmet. 0 = never. Own design (24 h).")
-            .defineInRange("doubleDeathWindowMinutes", DeathBalance.DEFAULT.doubleDeathWindowMinutes(), 0, DeathBalance.MAX_WINDOW_MINUTES);
-    private static final ModConfigSpec.IntValue DEATH_RECONNECT_LOCK_MINUTES = BUILDER
-            .comment("After that double-death disconnection you cannot connect to Mitofus again for this many in-game minutes (game time, stops while the server is closed). 0 = no lock. Normal logouts never lock. Own design.")
-            .defineInRange("reconnectLockMinutes", DeathBalance.DEFAULT.reconnectLockMinutes(), 0, DeathBalance.MAX_WINDOW_MINUTES);
-
-    static {
         BUILDER.pop().push("rarity");
     }
 
@@ -329,14 +309,6 @@ public final class Config {
     private static final ModConfigSpec.IntValue STORAGE_ROW6 = BUILDER
             .comment("What the sixth row costs, in iron (54 slots in all).")
             .defineInRange("storageRow6Iron", StorageBalance.DEFAULT.row6Iron(), 0, StorageBalance.MAX_IRON);
-
-    static {
-        BUILDER.pop().push("residence");
-    }
-
-    private static final ModConfigSpec.IntValue RESIDENCE_COOLDOWN = BUILDER
-            .comment("Real minutes a player must wait before changing their residence to another village (20 = one game day). The mod's own design.")
-            .defineInRange("residenceCooldownMinutes", ResidenceBalance.DEFAULT.cooldownMinutes(), 0, ResidenceBalance.MAX_MINUTES);
 
     static {
         BUILDER.pop().push("trade");
@@ -735,11 +707,9 @@ public final class Config {
     private static final Cached<RarityBalance> RARITY_BALANCE_CACHE = cache(() -> new RarityBalance(RARITY_NORMAL.get(), RARITY_RARE.get(),
             RARITY_EPIC.get(), RARITY_UNIQUE.get(), RARITY_LEGENDARY.get(), RARITY_ANCESTRAL.get(), RARITY_SKILL_SCALE.get(),
             RARITY_PITY_ENABLED.get(), RARITY_PITY_START.get(), RARITY_PITY_PER_ROLL.get(), RARITY_PITY_CAP.get()));
-    private static final Cached<DeathBalance> DEATH_BALANCE_CACHE = cache(Config::buildDeathBalance);
     private static final Cached<CoachBalance> COACH_BALANCE_CACHE = cache(() -> new CoachBalance(COACH_BASE.get(), COACH_SURCHARGE.get(), COACH_MAX_SURCHARGE.get(), COACH_TRAVEL_SECONDS.get()));
     private static final Cached<StorageBalance> STORAGE_BALANCE_CACHE = cache(() -> new StorageBalance(STORAGE_OPEN.get(), STORAGE_ROW3.get(),
             STORAGE_ROW4.get(), STORAGE_ROW5.get(), STORAGE_ROW6.get()));
-    private static final Cached<ResidenceBalance> RESIDENCE_BALANCE_CACHE = cache(() -> new ResidenceBalance(RESIDENCE_COOLDOWN.get()));
     private static final Cached<StunBalance> STUN_BALANCE_CACHE = cache(Config::buildStunBalance);
     private static final Cached<SkillBalance> SKILL_BALANCE_CACHE = cache(() -> new SkillBalance(SKILL_GLOBAL_COOLDOWN_TICKS.get()));
     private static final Cached<ApprenticeBalance> APPRENTICE_BALANCE_CACHE = cache(Config::buildApprenticeBalance);
@@ -783,20 +753,12 @@ public final class Config {
         return RARITY_BALANCE_CACHE.get();
     }
 
-    static DeathBalance deathBalance() {
-        return DEATH_BALANCE_CACHE.get();
-    }
-
     static CoachBalance coachBalance() {
         return COACH_BALANCE_CACHE.get();
     }
 
     static StorageBalance storageBalance() {
         return STORAGE_BALANCE_CACHE.get();
-    }
-
-    static ResidenceBalance residenceBalance() {
-        return RESIDENCE_BALANCE_CACHE.get();
     }
 
     static SkillBalance skillBalance() {
@@ -921,10 +883,6 @@ public final class Config {
         return new PassiveXpBalance(PASSIVE_FULL_XP_UNTIL_LEVEL.get(), PASSIVE_ONE_XP_FROM_LEVEL.get());
     }
 
-    private static DeathBalance buildDeathBalance() {
-        return new DeathBalance(DEATH_DOUBLE_WINDOW_MINUTES.get(), DEATH_RECONNECT_LOCK_MINUTES.get(), DEATH_PVP_DROP_CHANCE.get(), DEATH_PVP_DROP_COUNT.get());
-    }
-
     private static StunBalance buildStunBalance() {
         return new StunBalance(STUN_LIFE_FRACTION.get(), STUN_DURATION_SECONDS.get(), STUN_IMMUNITY_SECONDS.get());
     }
@@ -952,7 +910,6 @@ public final class Config {
                 BASE_MANA.get().floatValue(), MANA_PER_INTELLIGENCE.get().floatValue(),
                 BASE_MANA_REGEN.get().floatValue(), MANA_REGEN_PER_INTELLIGENCE.get().floatValue(),
                 ENHANCE_BASE_CHANCE.get(), ENHANCE_LOSS_PER_LEVEL.get(), ENHANCE_PER_DEXTERITY.get(), ENHANCE_MIN_CHANCE.get(),
-                DEATH_XP_LOSS.get(),
                 MOB_LEVEL_SPREAD.get(), MOB_HEALTH_PER_LEVEL.get(), MOB_DAMAGE_PER_LEVEL.get(),
                 ELITE_CHANCE.get(), ELITE_STAT_BONUS.get(), ELITE_XP_MULTIPLIER.get(), ELITE_EQUIPMENT_CHANCE.get(),
                 CONTEST_LOSS.get());

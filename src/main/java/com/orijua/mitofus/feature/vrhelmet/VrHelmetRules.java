@@ -24,7 +24,7 @@ public final class VrHelmetRules {
     }
 
     /** Where a connection lands. */
-    public enum Source { RESIDENCE, LAST_SAVE, COVADONGA }
+    public enum Source { LAST_SAVE, COVADONGA }
 
     public record Spawn(BlockPos pos, Source source) {
     }
@@ -38,17 +38,6 @@ public final class VrHelmetRules {
             return Optional.of(new Spawn(lastSave.get(), Source.LAST_SAVE));
         }
         return covadonga.map(pos -> new Spawn(pos, Source.COVADONGA));
-    }
-
-    /**
-     * Where the player reappears after dying in Mitofus: at their residence if they have one, otherwise as a connection does. Nobody has a residence
-     * yet: the point is the seam where a chosen return point will plug in.
-     */
-    public static Optional<Spawn> deathSpawn(Optional<BlockPos> residence, Optional<BlockPos> lastSave, Optional<BlockPos> covadonga) {
-        if (residence.isPresent()) {
-            return Optional.of(new Spawn(residence.get(), Source.RESIDENCE));
-        }
-        return spawn(lastSave, covadonga);
     }
 
     /** Whether the saved state agrees with where the player is. */

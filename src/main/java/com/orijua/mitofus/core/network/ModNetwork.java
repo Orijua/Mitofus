@@ -22,7 +22,6 @@ import com.orijua.mitofus.feature.progression.ChooseJobPayload;
 import com.orijua.mitofus.feature.quest.NpcQuestPayload;
 import com.orijua.mitofus.feature.quest.QuestActionPayload;
 import com.orijua.mitofus.feature.vrhelmet.LogoutRequestPayload;
-import com.orijua.mitofus.feature.vrhelmet.ResidencePayload;
 import com.orijua.mitofus.feature.coach.CoachTripPayload;
 import com.orijua.mitofus.feature.storage.StorageInfoPayload;
 import com.orijua.mitofus.feature.storage.StoragePayload;
@@ -63,7 +62,6 @@ public final class ModNetwork {
         registrar.playToServer(ChooseJobPayload.TYPE, ChooseJobPayload.STREAM_CODEC, ServerPayloadHandler::chooseJob);
         registrar.playToServer(QuestActionPayload.TYPE, QuestActionPayload.STREAM_CODEC, ServerPayloadHandler::questAction);
         registrar.playToServer(LogoutRequestPayload.TYPE, LogoutRequestPayload.STREAM_CODEC, ServerPayloadHandler::logoutRequest);
-        registrar.playToServer(ResidencePayload.TYPE, ResidencePayload.STREAM_CODEC, ServerPayloadHandler::residence);
         registrar.playToServer(CoachTripPayload.TYPE, CoachTripPayload.STREAM_CODEC, ServerPayloadHandler::coachTrip);
         registrar.playToServer(StoragePayload.TYPE, StoragePayload.STREAM_CODEC, ServerPayloadHandler::storage);
         registrar.playToServer(QuestsSeenPayload.TYPE, QuestsSeenPayload.STREAM_CODEC, ServerPayloadHandler::questsSeen);

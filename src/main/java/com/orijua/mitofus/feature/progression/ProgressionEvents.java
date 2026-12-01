@@ -6,7 +6,6 @@ import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.mob.BossMob;
 import com.orijua.mitofus.feature.mob.MobKilledEvent;
 import com.orijua.mitofus.feature.npc.PeacefulNpc;
-import com.orijua.mitofus.feature.vrhelmet.MitofusDeathService;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,9 +46,6 @@ public final class ProgressionEvents {
     /** Killing a non-player mob grants Mitofus XP (separate from vanilla XP). */
     private static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity victim = event.getEntity();
-        if (victim instanceof ServerPlayer dead) {
-            penalizeDeath(dead);
-        }
         ServerPlayer killer = creditedKiller(victim, event.getSource());
         if (victim instanceof Player || killer == null || !MitofusWorld.is(victim.level())) {
             return;
@@ -99,24 +95,6 @@ public final class ProgressionEvents {
             return player;
         }
         return victim.getKillCredit() instanceof ServerPlayer player ? player : null;
-    }
-
-    /**
-     * Runs before the respawn copy, so the reduced stats are what the new player entity inherits. Only deaths in
-     * Mitofus count: dying in the real world costs nothing.
-     */
-    private static void penalizeDeath(ServerPlayer player) {
-        if (!MitofusWorld.is(player.level())) {
-            return;
-        }
-        PlayerStats before = ProgressionService.get(player);
-        PlayerStats after = ProgressionRules.applyDeathPenalty(Balance.current(), before);
-        int lost = Math.max(0, before.xp() - after.xp());
-        MitofusDeathService.recordXpLost(player, lost);
-        if (lost > 0) {
-            player.setData(ModAttachments.PLAYER_STATS, after);
-            player.sendSystemMessage(Component.translatable("message.mitofus.death_xp_lost", lost));
-        }
     }
 
     private static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {

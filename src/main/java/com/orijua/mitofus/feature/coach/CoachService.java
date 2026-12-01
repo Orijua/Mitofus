@@ -6,8 +6,8 @@ import com.orijua.mitofus.feature.economy.CoinPurse;
 import com.orijua.mitofus.feature.economy.MoneyText;
 import com.orijua.mitofus.feature.economy.Wallet;
 import com.orijua.mitofus.feature.quest.QuestService;
-import com.orijua.mitofus.feature.vrhelmet.ResidenceService;
 import com.orijua.mitofus.feature.world.MitofusWorld;
+import com.orijua.mitofus.feature.world.WorldSites;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
@@ -59,7 +59,7 @@ public final class CoachService {
             return;
         }
         ServerLevel level = player.serverLevel();
-        String origin = ResidenceService.siteNear(level, coachman.blockPosition());
+        String origin = WorldSites.siteNear(level, coachman.blockPosition());
         List<String> destinations = new ArrayList<>();
         List<Long> fares = new ArrayList<>();
         for (String destination : CoachRules.DESTINATIONS) {
@@ -81,7 +81,7 @@ public final class CoachService {
             return false;
         }
         ServerLevel level = player.serverLevel();
-        String origin = ResidenceService.siteNear(level, coachman.blockPosition());
+        String origin = WorldSites.siteNear(level, coachman.blockPosition());
         if (!CoachRules.canGo(origin, destination)) {
             player.displayClientMessage(Component.translatable("message.mitofus.coach.here"), true);
             return false;

@@ -27,9 +27,6 @@ public final class ProgressionRules {
         };
     }
 
-    /** Players under this level lose no XP when they die. */
-    public static final int DEATH_XP_EXEMPT_BELOW_LEVEL = 10;
-
     /** The points per level the per-point stat values are made for: a level gives the same power with any setting. */
     public static final int REFERENCE_POINTS_PER_LEVEL = 10;
 
@@ -176,18 +173,6 @@ public final class ProgressionRules {
             result = result.with(stat, total(stat, modifiers));
         }
         return result;
-    }
-
-    /**
-     * Death penalty: loses part of the XP gathered towards the next level, never a whole level, and nothing
-     * below {@link #DEATH_XP_EXEMPT_BELOW_LEVEL}.
-     */
-    public static PlayerStats applyDeathPenalty(Balance balance, PlayerStats stats) {
-        if (stats.level() < DEATH_XP_EXEMPT_BELOW_LEVEL) {
-            return stats;
-        }
-        int lost = (int) Math.floor(stats.xp() * balance.deathXpLoss());
-        return stats.withProgress(stats.level(), stats.xp() - lost, stats.freePoints());
     }
 
     /** Takes every allocated point back into free points (bonuses from class and titles are untouched). */

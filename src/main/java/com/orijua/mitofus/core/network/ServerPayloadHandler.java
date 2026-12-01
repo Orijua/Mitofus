@@ -35,14 +35,12 @@ import com.orijua.mitofus.feature.quest.NpcQuestPayload;
 import com.orijua.mitofus.feature.quest.QuestActionPayload;
 import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.vrhelmet.LogoutRequestPayload;
-import com.orijua.mitofus.feature.vrhelmet.ResidencePayload;
 import com.orijua.mitofus.feature.coach.CoachService;
 import com.orijua.mitofus.feature.coach.CoachTripPayload;
 import com.orijua.mitofus.feature.coach.CoachmanNpc;
 import com.orijua.mitofus.feature.storage.StoragePayload;
 import com.orijua.mitofus.feature.storage.StorageService;
 import com.orijua.mitofus.feature.storage.StorekeeperNpc;
-import com.orijua.mitofus.feature.vrhelmet.ResidenceService;
 import com.orijua.mitofus.feature.npc.VillageChiefNpc;
 import com.orijua.mitofus.feature.vrhelmet.LogoutService;
 import com.orijua.mitofus.feature.quest.QuestsSeenPayload;
@@ -141,13 +139,6 @@ final class ServerPayloadHandler {
     static void logoutRequest(LogoutRequestPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
             LogoutService.request(player, payload.force());
-        }
-    }
-
-    /** From the village chief's window: becomes resident of his village (ResidenceService checks reach and cooldown). */
-    static void residence(ResidencePayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && player.level().getEntity(payload.npc()) instanceof VillageChiefNpc chief) {
-            ResidenceService.become(player, chief);
         }
     }
 

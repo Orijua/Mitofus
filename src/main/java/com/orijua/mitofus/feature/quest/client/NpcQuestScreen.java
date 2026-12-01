@@ -1,7 +1,6 @@
 package com.orijua.mitofus.feature.quest.client;
 
 import com.orijua.mitofus.core.client.MitofusButton;
-import com.orijua.mitofus.feature.vrhelmet.ResidencePayload;
 import com.orijua.mitofus.core.client.MitofusCard;
 import com.orijua.mitofus.core.client.MitofusStyledScreen;
 import com.orijua.mitofus.core.client.UiStyle;
@@ -131,13 +130,9 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
             rows.add(new Row(entry, button, action));
         }
         if (resident) {
-            addRenderableWidget(Button.builder(Component.translatable("screen.mitofus.npc_residence"),
-                            b -> PacketDistributor.sendToServer(new ResidencePayload(npc.getId())))
-                    .bounds(left + PADDING, top + panelHeight - PADDING - 18, (WIDTH - 2 * PADDING - 4) / 2, 18)
-                    .build(MitofusButton::new));
             addRenderableWidget(Button.builder(Component.translatable("screen.mitofus.branch_change"),
                             b -> Minecraft.getInstance().setScreen(new com.orijua.mitofus.feature.progression.client.BranchChangeScreen(this, npc.getId())))
-                    .bounds(left + PADDING + (WIDTH - 2 * PADDING - 4) / 2 + 4, top + panelHeight - PADDING - 18, (WIDTH - 2 * PADDING - 4) / 2, 18)
+                    .bounds(left + PADDING, top + panelHeight - PADDING - 18, WIDTH - 2 * PADDING, 18)
                     .build(MitofusButton::new));
         }
         if (merchant) {

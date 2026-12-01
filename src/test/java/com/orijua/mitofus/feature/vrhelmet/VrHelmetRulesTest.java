@@ -161,19 +161,4 @@ class VrHelmetRulesTest {
         var json = VrHelmetState.CODEC.encodeStart(JsonOps.INSTANCE, state).getOrThrow();
         return VrHelmetState.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
     }
-
-    @Test
-    void afterDyingTheResidenceWinsOverTheLastSaveAndCovadonga() {
-        VrHelmetRules.Spawn spawn = VrHelmetRules.deathSpawn(Optional.of(SAVED.above(5)), Optional.of(SAVED), Optional.of(COVADONGA)).orElseThrow();
-        assertEquals(VrHelmetRules.Source.RESIDENCE, spawn.source());
-        assertEquals(SAVED.above(5), spawn.pos());
-    }
-
-    @Test
-    void withoutAResidenceDyingReappearsAsAConnectionDoes() {
-        assertEquals(VrHelmetRules.spawn(Optional.of(SAVED), Optional.of(COVADONGA)),
-                VrHelmetRules.deathSpawn(Optional.empty(), Optional.of(SAVED), Optional.of(COVADONGA)));
-        assertEquals(VrHelmetRules.spawn(Optional.empty(), Optional.empty()),
-                VrHelmetRules.deathSpawn(Optional.empty(), Optional.empty(), Optional.empty()));
-    }
 }

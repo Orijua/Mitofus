@@ -8,13 +8,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.config.VrHelmetBalance;
-import com.orijua.mitofus.core.config.DeathBalance;
-import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetRules;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
-import com.orijua.mitofus.feature.vrhelmet.MitofusDeathRules;
-import com.orijua.mitofus.feature.vrhelmet.MitofusDeathService;
-import com.orijua.mitofus.feature.vrhelmet.MitofusDeaths;
 import com.orijua.mitofus.feature.vrhelmet.WorldSeparation;
 import com.orijua.mitofus.feature.character.Characters;
 import com.orijua.mitofus.feature.character.WorldSide;
@@ -49,7 +44,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** Death, VR helmet, places, spawns and simulated events: subcommands of {@code /mitofus} for operators ({@link DebugCommands} lists them all). */
+/** VR helmet, places, spawns and simulated events: subcommands of {@code /mitofus} for operators ({@link DebugCommands} lists them all). */
 public final class WorldDebugCommands {
     private static final SimpleCommandExceptionType NOT_A_MOB =
             new SimpleCommandExceptionType(Component.translatable("message.mitofus.simulate_not_a_mob"));
@@ -57,33 +52,9 @@ public final class WorldDebugCommands {
     private WorldDebugCommands() {
     }
 
-    /** The {@code /mitofus} subcommands of this topic (Death, VR helmet, places, spawns and simulated events); the caller makes them operator-only. */
+    /** The {@code /mitofus} subcommands of this topic (VR helmet, places, spawns and simulated events); the caller makes them operator-only. */
     static List<LiteralArgumentBuilder<CommandSourceStack>> nodes(CommandBuildContext context) {
         return List.of(
-                Commands.literal("death")
-                                .executes(ctx -> {
-                                    ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                    MitofusDeaths deaths = MitofusDeathService.deaths(player);
-                                    long ago = Math.max(0L, MitofusDeathService.now(player.server) - deaths.lastDeathAt());
-                                    Component last = deaths.lastDeathAt() <= 0
-                                            ? Component.translatable("message.mitofus.debug_death_never")
-                                            : Component.translatable("message.mitofus.debug_death_ago", ago / 20);
-                                    Component pending = Component.translatable(deaths.pendingDisconnect()
-                                            ? "message.mitofus.debug_terminal_offer_yes" : "message.mitofus.debug_terminal_offer_no");
-                                    String lockLeft = MitofusDeathRules.formatRemaining(MitofusDeathService.lockRemaining(player));
-                                    ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_death", last,
-                                            DeathBalance.current().doubleDeathWindowMinutes(), pending,
-                                            DeathBalance.current().reconnectLockMinutes(), lockLeft), false);
-                                    return 1;
-                                }),
-                Commands.literal("reset")
-                                .then(Commands.literal("death")
-                                        .executes(ctx -> {
-                                            ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                            player.removeData(ModAttachments.MITOFUS_DEATHS.get());
-                                            ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_death_reset"), false);
-                                            return 1;
-                                        })),
                 Commands.literal("spawn")
                                 .then(Commands.argument("mob", ResourceArgument.resource(context, Registries.ENTITY_TYPE))
                                         .then(Commands.literal("normal")
