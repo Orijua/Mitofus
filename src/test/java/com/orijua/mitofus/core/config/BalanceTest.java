@@ -22,14 +22,6 @@ class BalanceTest {
                 () -> assertEquals(20.0f, D.baseMana()),
                 () -> assertEquals(2.5f, D.manaPerIntelligence()),
                 () -> assertEquals(1.0f, D.baseManaRegen()),
-                () -> assertEquals(0.1f, D.manaRegenPerIntelligence()),
-                () -> assertEquals(2, D.mobLevelSpread()),
-                () -> assertEquals(0.08, D.mobHealthPerLevel()),
-                () -> assertEquals(0.05, D.mobDamagePerLevel()),
-                () -> assertEquals(0.05, D.eliteChance()),
-                () -> assertEquals(0.5, D.eliteStatBonus()),
-                () -> assertEquals(3.0, D.eliteXpMultiplier()),
-                () -> assertEquals(0.25, D.eliteEquipmentChance()),
-                () -> assertEquals(Balance.ContestLoss.AUTO, D.contestLoss()));
+                () -> assertEquals(0.1f, D.manaRegenPerIntelligence()));
     }
 }

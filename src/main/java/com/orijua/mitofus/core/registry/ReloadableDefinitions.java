@@ -2,6 +2,10 @@ package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.core.config.BalanceData;
 import com.orijua.mitofus.core.config.AppraisalBalance;
+import com.orijua.mitofus.core.config.ApprenticeBalance;
+import com.orijua.mitofus.core.config.ContestBalance;
+import com.orijua.mitofus.core.config.MobBalance;
+import com.orijua.mitofus.core.config.StunBalance;
 import com.orijua.mitofus.core.config.CoachBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
@@ -79,7 +83,11 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.ENHANCEMENT, EnhanceBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.RARITY, RarityBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.EQUIP_LEVEL, EquipLevelBalance.CODEC, true),
-            new Kind<>(ModDatapackRegistries.APPRAISAL, AppraisalBalance.CODEC, true));
+            new Kind<>(ModDatapackRegistries.APPRAISAL, AppraisalBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.MOB, MobBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.STUN, StunBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.APPRENTICE, ApprenticeBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.STORY, ContestBalance.CODEC, true));
 
     private ReloadableDefinitions() {
     }

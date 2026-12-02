@@ -54,7 +54,7 @@ public final class ProgressionEvents {
         if (kind == KillKind.NO_XP) {
             return;
         }
-        int xp = ProgressionRules.killXp(Balance.current(), new ProgressionRules.Victim(
+        int xp = ProgressionRules.killXp(Balance.current(), com.orijua.mitofus.core.config.MobBalance.current(), new ProgressionRules.Victim(
                 victim.getMaxHealth(),
                 victim.getAttribute(Attributes.ATTACK_DAMAGE) != null ? victim.getAttributeValue(Attributes.ATTACK_DAMAGE) : 0.0,
                 victim.getArmorValue(),

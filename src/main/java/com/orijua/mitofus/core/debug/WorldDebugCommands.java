@@ -138,7 +138,7 @@ public final class WorldDebugCommands {
         net.minecraft.world.phys.Vec3 at = player.position().add(player.getLookAngle().multiply(1, 0, 1).normalize().scale(2));
         mob.moveTo(at.x, at.y, at.z, player.getYRot() + 180, 0);
         player.serverLevel().addFreshEntity(mob);
-        MobLevelService.assign(mob, new MobLevel(level, elite), Balance.current());
+        MobLevelService.assign(mob, new MobLevel(level, elite), com.orijua.mitofus.core.config.MobBalance.current());
         ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_spawn_mob", mob.getDisplayName(),
                 Component.translatable(elite ? "message.mitofus.debug_spawn_elite" : "message.mitofus.debug_spawn_normal"), level), false);
         return 1;

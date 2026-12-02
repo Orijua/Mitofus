@@ -121,9 +121,7 @@ class ApprenticeRulesTest {
         assertEquals(600, ApprenticeRules.ticksPerPiece(0, quick));
         assertEquals(500, ApprenticeRules.ticksPerPiece(10, quick), "half a second less per level");
         assertEquals(200, ApprenticeRules.ticksPerPiece(100, quick), "never faster than the fastest");
-        ApprenticeBalance swapped = new ApprenticeBalance(50, 10, 5, 1, 14, 21, 10, 30);
-        assertEquals(30, swapped.slowestSecondsPerPiece(), "a swapped range swaps back");
-        assertEquals(10, swapped.fastestSecondsPerPiece());
+        assertThrows(IllegalArgumentException.class, () -> new ApprenticeBalance(50, 10, 5, 1, 14, 21, 10, 30), "a swapped range is refused");
     }
 
     @Test

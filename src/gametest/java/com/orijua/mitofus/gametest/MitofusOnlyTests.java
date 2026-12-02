@@ -213,7 +213,7 @@ public final class MitofusOnlyTests {
             helper.assertTrue(killZombieForReal(helper, player) == 1, "in Mitofus the kill counts");
             PlayerStats stats = ProgressionService.get(player);
             Zombie sample = EntityType.ZOMBIE.create(helper.getLevel());
-            int killXp = ProgressionRules.killXp(Balance.current(), new ProgressionRules.Victim(
+            int killXp = ProgressionRules.killXp(Balance.current(), com.orijua.mitofus.core.config.MobBalance.current(), new ProgressionRules.Victim(
                     sample.getMaxHealth(),
                     sample.getAttribute(Attributes.ATTACK_DAMAGE) != null ? sample.getAttributeValue(Attributes.ATTACK_DAMAGE) : 0.0,
                     sample.getArmorValue(),

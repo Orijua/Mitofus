@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The economy and equipment numbers live in {@code data/mitofus/mitofus/<group>/default.json}. The file that ships must say what the record's
+ * The economy, equipment and world numbers live in {@code data/mitofus/mitofus/<group>/default.json}. The file that ships must say what the record's
  * DEFAULT says (the game uses DEFAULT before a world is open and in tests), and a file with a number out of range must be refused.
  */
 class BalanceDataTest {
@@ -57,6 +57,57 @@ class BalanceDataTest {
         assertShippedIsDefault("rarity", RarityBalance.CODEC, RarityBalance.DEFAULT);
         assertShippedIsDefault("equip_level", EquipLevelBalance.CODEC, EquipLevelBalance.DEFAULT);
         assertShippedIsDefault("appraisal", AppraisalBalance.CODEC, AppraisalBalance.DEFAULT);
+        assertShippedIsDefault("mob", MobBalance.CODEC, MobBalance.DEFAULT);
+        assertShippedIsDefault("stun", StunBalance.CODEC, StunBalance.DEFAULT);
+        assertShippedIsDefault("apprentice", ApprenticeBalance.CODEC, ApprenticeBalance.DEFAULT);
+        assertShippedIsDefault("story", ContestBalance.CODEC, ContestBalance.DEFAULT);
+    }
+
+    @Test
+    void mobRefusesBadNumbers() throws IOException {
+        Codec<MobBalance> c = MobBalance.CODEC;
+        assertRefused("mob", c, "a fractional level spread", j -> j.addProperty("level_spread", 2.5));
+        assertRefused("mob", c, "a level spread above 100", j -> j.addProperty("level_spread", 101));
+        assertRefused("mob", c, "an elite chance above 1", j -> j.addProperty("elite_chance", 1.1));
+        assertRefused("mob", c, "an elite XP multiplier below 1", j -> j.addProperty("elite_xp_multiplier", 0.5));
+        assertRefused("mob", c, "a drop decay below 0.5", j -> j.addProperty("elite_drop_decay", 0.4));
+        assertRefused("mob", c, "an NPC level of 0", j -> j.addProperty("mencia_level", 0));
+        assertRefused("mob", c, "a fractional NPC level", j -> j.addProperty("smith_level", 15.5));
+        assertRefused("mob", c, "too many minions", j -> j.addProperty("bone_lord_minions", MobBalance.MAX_MINIONS + 1));
+        assertRefused("mob", c, "a regen above 100 %", j -> j.addProperty("bone_lord_regen_percent", 100.5));
+        assertRefused("mob", c, "a missing number", j -> j.remove("health_per_level"));
+    }
+
+    @Test
+    void stunApprenticeAndStoryRefuseBadNumbers() throws IOException {
+        assertRefused("stun", StunBalance.CODEC, "a life fraction below 0.01", j -> j.addProperty("life_fraction", 0.005));
+        assertRefused("stun", StunBalance.CODEC, "a stun over a minute", j -> j.addProperty("duration_seconds", StunBalance.MAX_SECONDS + 1));
+        assertRefused("stun", StunBalance.CODEC, "a fractional immunity", j -> j.addProperty("immunity_seconds", 10.5));
+        Codec<ApprenticeBalance> a = ApprenticeBalance.CODEC;
+        assertRefused("apprentice", a, "a free wage", j -> j.addProperty("daily_wage", 0));
+        assertRefused("apprentice", a, "a fractional contract price", j -> j.addProperty("contract_price", 21.5));
+        assertRefused("apprentice", a, "a fastest piece slower than the slowest (no longer swapped)", j -> {
+            j.addProperty("slowest_seconds_per_piece", 10);
+            j.addProperty("fastest_seconds_per_piece", 30);
+        });
+        assertRefused("apprentice", a, "grade chances that pass 1 (no longer cut)", j -> {
+            j.addProperty("named_chance", 0.6);
+            j.addProperty("semi_named_chance", 0.5);
+        });
+        Codec<ContestBalance> c = ContestBalance.CODEC;
+        assertRefused("story", c, "a contest of 0 minutes", j -> j.addProperty("contest_minutes", 0));
+        assertRefused("story", c, "a score above the top", j -> j.addProperty("rival_max_score", ContestBalance.MAX_SCORE + 1));
+        assertRefused("story", c, "a minimum score above the maximum (no longer swapped)", j -> {
+            j.addProperty("rival_min_score", 300);
+            j.addProperty("rival_max_score", 150);
+        });
+        assertRefused("story", c, "an unknown loss rule", j -> j.addProperty("contest_loss", "draw"));
+        assertRefused("story", c, "a missing loss rule", j -> j.remove("contest_loss"));
+        for (ContestBalance.ContestLoss loss : ContestBalance.ContestLoss.values()) {
+            JsonObject json = shipped("story");
+            json.addProperty("contest_loss", loss.name().toLowerCase(java.util.Locale.ROOT));
+            assertEquals(loss, parse(c, json).getOrThrow().contestLoss());
+        }
     }
 
     @Test

@@ -1,6 +1,6 @@
 package com.orijua.mitofus.feature.npc;
 
-import com.orijua.mitofus.core.config.RuleBalance;
+import com.orijua.mitofus.core.config.ApprenticeBalance;
 /**
  * An NPC's growth grade. It says how an NPC grows, never what trade he has or how well he
  * works it: normal NPCs stop early, semi-named ones grow further but still stop, and named ones (gold name, like Nuno
@@ -37,7 +37,7 @@ public enum NpcGrade {
 
     /** The grade a roll in [0, 1) gives: 1 % named, 9 % semi-named, 90 % normal. */
     public static NpcGrade roll(double roll01) {
-        RuleBalance balance = RuleBalance.current();
+        ApprenticeBalance balance = ApprenticeBalance.current();
         if (roll01 < balance.namedChance()) {
             return NAMED;
         }

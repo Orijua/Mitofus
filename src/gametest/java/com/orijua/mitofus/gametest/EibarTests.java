@@ -1,7 +1,7 @@
 package com.orijua.mitofus.gametest;
 
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.core.config.Balance;
+import com.orijua.mitofus.core.config.ContestBalance;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
@@ -254,7 +254,7 @@ public final class EibarTests {
     /** With rematches (a shared world's default), losing allows another try only the next day. */
     @GameTest(template = TestSupport.EMPTY)
     public static void losingGivesARematchTheNextDay(GameTestHelper helper) {
-        Balance.withOverride(Balance.DEFAULT.withContestLoss(Balance.ContestLoss.REMATCH), () -> {
+        ContestBalance.withOverride(ContestBalance.DEFAULT.withContestLoss(ContestBalance.ContestLoss.REMATCH), () -> {
             ServerPlayer player = TestSupport.fakePlayer(helper);
             contestAccepted(helper, player);
             VelascoContest.start(player, 300);
@@ -271,7 +271,7 @@ public final class EibarTests {
     /** Failing for good (a single-player world's default): the Levante keeps the smithy and Velasco is lost. */
     @GameTest(template = TestSupport.EMPTY)
     public static void losingForGoodFailsTheQuest(GameTestHelper helper) {
-        Balance.withOverride(Balance.DEFAULT.withContestLoss(Balance.ContestLoss.FAIL), () -> {
+        ContestBalance.withOverride(ContestBalance.DEFAULT.withContestLoss(ContestBalance.ContestLoss.FAIL), () -> {
             ServerPlayer player = TestSupport.fakePlayer(helper);
             contestAccepted(helper, player);
             VelascoContest.start(player, 300);
@@ -285,7 +285,7 @@ public final class EibarTests {
     /** No piece when the time is up is a loss. */
     @GameTest(template = TestSupport.EMPTY)
     public static void whenTheContestTimeRunsOutItIsLost(GameTestHelper helper) {
-        Balance.withOverride(Balance.DEFAULT.withContestLoss(Balance.ContestLoss.REMATCH), () -> {
+        ContestBalance.withOverride(ContestBalance.DEFAULT.withContestLoss(ContestBalance.ContestLoss.REMATCH), () -> {
             ServerPlayer player = TestSupport.fakePlayer(helper);
             contestAccepted(helper, player);
             VelascoContest.start(player, 150);

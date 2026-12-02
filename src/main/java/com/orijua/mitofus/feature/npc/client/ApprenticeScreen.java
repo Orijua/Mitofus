@@ -91,6 +91,8 @@ public final class ApprenticeScreen extends Screen implements MitofusStyledScree
 
     private final ApprenticeSmith apprentice;
     private List<FormattedCharSequence> hint = List.of();
+    /** The daily wage in gold this window shows; a pay click sends it, so a wage changed by a reload is never charged unseen. */
+    private int shownWage;
     private Button cancel;
     private Button pay;
     private Button clear;
@@ -149,8 +151,8 @@ public final class ApprenticeScreen extends Screen implements MitofusStyledScree
     }
 
     /** The daily wage in iron, the unit of the balance. */
-    private static long wageIron() {
-        return (long) ApprenticeBalance.current().dailyWage() * Money.IRON_PER_GOLD;
+    private long wageIron() {
+        return (long) shownWage * Money.IRON_PER_GOLD;
     }
 
     private int buttonY(Row row) {
@@ -164,7 +166,8 @@ public final class ApprenticeScreen extends Screen implements MitofusStyledScree
 
     @Override
     protected void init() {
-        hint = font.split(Component.translatable("screen.mitofus.apprentice.hint", Money.format(ApprenticeBalance.current().dailyWage())), WIDTH - 2 * PADDING);
+        shownWage = ApprenticeBalance.current().dailyWage();
+        hint = font.split(Component.translatable("screen.mitofus.apprentice.hint", Money.format(shownWage)), WIDTH - 2 * PADDING);
         top = 0;
         contentHeight = buttonsY() + 18 + 8 + COIN_LINE + hint.size() * 10 + PADDING;
         // On a small screen the window is as tall as the screen allows and its content scrolls.
@@ -206,7 +209,7 @@ public final class ApprenticeScreen extends Screen implements MitofusStyledScree
     }
 
     private void send(ApprenticeActionPayload.Action action) {
-        PacketDistributor.sendToServer(new ApprenticeActionPayload(apprentice.getId(), action));
+        PacketDistributor.sendToServer(new ApprenticeActionPayload(apprentice.getId(), action, shownWage));
     }
 
     private void assign(ApprenticeActionPayload.Action action) {
@@ -234,6 +237,10 @@ public final class ApprenticeScreen extends Screen implements MitofusStyledScree
     public void tick() {
         if (!apprentice.isAlive() || apprentice.distanceToSqr(minecraft.player) > ApprenticeSmith.WINDOW_REACH * ApprenticeSmith.WINDOW_REACH) {
             onClose();
+            return;
+        }
+        if (ApprenticeBalance.current().dailyWage() != shownWage) {
+            rebuildWidgets(); // a reload changed the wage: show the new one
             return;
         }
         updateButtons();

@@ -1,0 +1,18 @@
+{
+  "level_spread": 2,
+  "health_per_level": 0.08,
+  "damage_per_level": 0.05,
+  "elite_chance": 0.05,
+  "elite_stat_bonus": 0.5,
+  "elite_xp_multiplier": 3.0,
+  "elite_equipment_chance": 0.25,
+  "elite_drop_min_chance": 0.00005,
+  "elite_drop_decay": 0.92,
+  "smith_level": 15,
+  "chief_level": 30,
+  "velasco_level": 25,
+  "mencia_level": 50,
+  "bone_lord_minions": 2,
+  "bone_lord_regen_percent": 2.0,
+  "bone_lord_out_of_combat_seconds": 10.0
+}

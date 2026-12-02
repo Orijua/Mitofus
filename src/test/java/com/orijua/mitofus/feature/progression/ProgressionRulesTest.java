@@ -137,10 +137,10 @@ class ProgressionRulesTest {
 
     @Test
     void killXpRewardsToughMobsAndPunishesSpawners() {
-        int zombie = ProgressionRules.killXp(B, new ProgressionRules.Victim(20, 3, 2, false, false));
-        int armoredBrute = ProgressionRules.killXp(B, new ProgressionRules.Victim(20, 8, 10, false, false));
-        int farmedZombie = ProgressionRules.killXp(B, new ProgressionRules.Victim(20, 3, 2, true, false));
-        int eliteZombie = ProgressionRules.killXp(B, new ProgressionRules.Victim(20, 3, 2, false, true));
+        int zombie = ProgressionRules.killXp(B, com.orijua.mitofus.core.config.MobBalance.DEFAULT, new ProgressionRules.Victim(20, 3, 2, false, false));
+        int armoredBrute = ProgressionRules.killXp(B, com.orijua.mitofus.core.config.MobBalance.DEFAULT, new ProgressionRules.Victim(20, 8, 10, false, false));
+        int farmedZombie = ProgressionRules.killXp(B, com.orijua.mitofus.core.config.MobBalance.DEFAULT, new ProgressionRules.Victim(20, 3, 2, true, false));
+        int eliteZombie = ProgressionRules.killXp(B, com.orijua.mitofus.core.config.MobBalance.DEFAULT, new ProgressionRules.Victim(20, 3, 2, false, true));
         assertEquals(28, zombie);
         assertTrue(armoredBrute > zombie);
         assertEquals(7, farmedZombie, "a quarter");
@@ -149,7 +149,7 @@ class ProgressionRulesTest {
 
     @Test
     void killXpIsAtLeastOne() {
-        assertEquals(1, ProgressionRules.killXp(B, new ProgressionRules.Victim(0, 0, 0, true, false)));
+        assertEquals(1, ProgressionRules.killXp(B, com.orijua.mitofus.core.config.MobBalance.DEFAULT, new ProgressionRules.Victim(0, 0, 0, true, false)));
     }
 
     @Test

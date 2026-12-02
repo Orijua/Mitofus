@@ -1,6 +1,7 @@
 package com.orijua.mitofus.feature.progression;
 
 import com.orijua.mitofus.core.config.Balance;
+import com.orijua.mitofus.core.config.MobBalance;
 import com.orijua.mitofus.core.config.PassiveXpBalance;
 
 import java.util.List;
@@ -47,12 +48,12 @@ public final class ProgressionRules {
     }
 
     /** XP for a kill: tougher and harder-hitting mobs (so higher levels) give more, elites even more; spawner mobs give less (anti-farming). */
-    public static int killXp(Balance balance, Victim victim) {
+    public static int killXp(Balance balance, MobBalance mobs, Victim victim) {
         double strength = victim.maxHealth()
                 + victim.attackDamage() * balance.killXpPerAttackDamage()
                 + victim.armor() * balance.killXpPerArmor();
         double xp = strength * balance.killXpMultiplier() * (victim.fromSpawner() ? balance.spawnerXpMultiplier() : 1.0)
-                * (victim.elite() ? balance.eliteXpMultiplier() : 1.0);
+                * (victim.elite() ? mobs.eliteXpMultiplier() : 1.0);
         return Math.max(1, (int) Math.round(xp));
     }
 

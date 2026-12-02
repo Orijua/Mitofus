@@ -61,13 +61,13 @@ public final class ApprenticeTests {
     private static final BlockPos ANVIL = new BlockPos(1, 1, 1);
     private static final BlockPos CHEST = new BlockPos(0, 1, 1);
     private static final BlockPos BARREL = new BlockPos(2, 1, 1);
-    private static final BlockPos STAND = new BlockPos(1, 1, 0);
+    static final BlockPos STAND = new BlockPos(1, 1, 0);
 
     private ApprenticeTests() {
     }
 
     /** A player whose smithing level (no class, so effective = own) is exactly {@code level}. */
-    private static ServerPlayer smithOfLevel(GameTestHelper helper, int level) {
+    static ServerPlayer smithOfLevel(GameTestHelper helper, int level) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         setSmithing(player, level);
         return player;

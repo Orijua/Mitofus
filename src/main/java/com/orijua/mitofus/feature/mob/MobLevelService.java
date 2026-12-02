@@ -1,7 +1,7 @@
 package com.orijua.mitofus.feature.mob;
 
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.core.config.Balance;
+import com.orijua.mitofus.core.config.MobBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
@@ -26,7 +26,7 @@ public final class MobLevelService {
         return mob.getData(ModAttachments.MOB_LEVEL);
     }
 
-    public static void assign(Mob mob, MobLevel level, Balance balance) {
+    public static void assign(Mob mob, MobLevel level, MobBalance balance) {
         mob.setData(ModAttachments.MOB_LEVEL, level);
         setBonus(mob, Attributes.MAX_HEALTH, MobLevelRules.healthBonus(balance, level));
         setBonus(mob, Attributes.ATTACK_DAMAGE, MobLevelRules.damageBonus(balance, level));

@@ -1,6 +1,6 @@
 package com.orijua.mitofus.feature.npc;
 
-import com.orijua.mitofus.core.config.RuleBalance;
+import com.orijua.mitofus.core.config.MobBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.mob.MobLevel;
 import com.orijua.mitofus.feature.eibar.MenciaNpc;
@@ -14,8 +14,8 @@ import java.util.OptionalInt;
 
 /**
  * The level of the peaceful named characters (Smith, the village chief, Velasco, Mencia), so Jade and the name tag show one
- * like for any mob. The numbers are the mod's own design and live in the config. Apprentices
- * have their own level and are left out. The level is set each time the NPC joins the world, so a config change applies then.
+ * like for any mob. The numbers are the mod's own design and live in the mob data. Apprentices
+ * have their own level and are left out. The level is set each time the NPC joins the world, so a data change applies then.
  */
 public final class NpcLevels {
     private NpcLevels() {
@@ -26,7 +26,7 @@ public final class NpcLevels {
     }
 
     /** The configured level of this kind of NPC, or empty when it has none. */
-    public static OptionalInt levelOf(RuleBalance balance, Class<? extends Entity> type) {
+    public static OptionalInt levelOf(MobBalance balance, Class<? extends Entity> type) {
         if (BlacksmithNpc.class.isAssignableFrom(type)) {
             return OptionalInt.of(balance.smithLevel());
         }
@@ -46,7 +46,7 @@ public final class NpcLevels {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Mob mob)) {
             return;
         }
-        levelOf(RuleBalance.current(), mob.getClass())
+        levelOf(MobBalance.current(), mob.getClass())
                 .ifPresent(level -> mob.setData(ModAttachments.MOB_LEVEL, new MobLevel(level, false)));
     }
 }

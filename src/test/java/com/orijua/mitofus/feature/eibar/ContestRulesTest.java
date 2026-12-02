@@ -1,12 +1,13 @@
 package com.orijua.mitofus.feature.eibar;
 
 import com.orijua.mitofus.core.config.ContestBalance;
-import com.orijua.mitofus.core.config.Balance.ContestLoss;
+import com.orijua.mitofus.core.config.ContestBalance.ContestLoss;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ContestRulesTest {
@@ -83,8 +84,7 @@ class ContestRulesTest {
         assertEquals(3 * 60 * 20, ContestRules.timeLimitTicks(hard));
         assertEquals(250, ContestRules.rivalScore(0, hard));
         assertEquals(400, ContestRules.rivalScore(1, hard));
-        ContestBalance swapped = new ContestBalance(5, 300, 150);
-        assertEquals(150, swapped.rivalMinScore(), "a swapped range swaps back");
+        assertThrows(IllegalArgumentException.class, () -> new ContestBalance(5, 300, 150), "a swapped range is refused");
         assertEquals(new ContestBalance(5, 150, 300), ContestBalance.DEFAULT);
         assertEquals(5 * 60 * 20, ContestRules.timeLimitTicks(ContestBalance.DEFAULT), "five minutes, as before");
     }
