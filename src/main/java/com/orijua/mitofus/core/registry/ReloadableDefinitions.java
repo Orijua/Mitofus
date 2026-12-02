@@ -3,7 +3,10 @@ package com.orijua.mitofus.core.registry;
 import com.orijua.mitofus.core.config.BalanceData;
 import com.orijua.mitofus.core.config.AppraisalBalance;
 import com.orijua.mitofus.core.config.ApprenticeBalance;
+import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.config.ContestBalance;
+import com.orijua.mitofus.core.config.PassiveXpBalance;
+import com.orijua.mitofus.core.config.SkillBalance;
 import com.orijua.mitofus.core.config.MobBalance;
 import com.orijua.mitofus.core.config.StunBalance;
 import com.orijua.mitofus.core.config.CoachBalance;
@@ -87,7 +90,10 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.MOB, MobBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.STUN, StunBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.APPRENTICE, ApprenticeBalance.CODEC, true),
-            new Kind<>(ModDatapackRegistries.STORY, ContestBalance.CODEC, true));
+            new Kind<>(ModDatapackRegistries.STORY, ContestBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.PROGRESSION, Balance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.PASSIVE_XP, PassiveXpBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.SKILL_CAST, SkillBalance.CODEC, true));
 
     private ReloadableDefinitions() {
     }

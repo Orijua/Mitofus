@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The economy, equipment and world numbers live in {@code data/mitofus/mitofus/<group>/default.json}. The file that ships must say what the record's
+ * The economy, equipment, world and RPG core numbers live in {@code data/mitofus/mitofus/<group>/default.json}. The file that ships must say what the record's
  * DEFAULT says (the game uses DEFAULT before a world is open and in tests), and a file with a number out of range must be refused.
  */
 class BalanceDataTest {
@@ -61,6 +61,51 @@ class BalanceDataTest {
         assertShippedIsDefault("stun", StunBalance.CODEC, StunBalance.DEFAULT);
         assertShippedIsDefault("apprentice", ApprenticeBalance.CODEC, ApprenticeBalance.DEFAULT);
         assertShippedIsDefault("story", ContestBalance.CODEC, ContestBalance.DEFAULT);
+        assertShippedIsDefault("progression", Balance.CODEC, Balance.DEFAULT);
+        assertShippedIsDefault("passive_xp", PassiveXpBalance.CODEC, PassiveXpBalance.DEFAULT);
+        assertShippedIsDefault("skill_cast", SkillBalance.CODEC, SkillBalance.DEFAULT);
+    }
+
+    @Test
+    void coreRefusesBadNumbers() throws IOException {
+        Codec<Balance> p = Balance.CODEC;
+        assertRefused("progression", p, "more than 100 points per level", j -> j.addProperty("stat_points_per_level", 101));
+        assertRefused("progression", p, "negative points per level", j -> j.addProperty("stat_points_per_level", -1));
+        assertRefused("progression", p, "fractional points per level", j -> j.addProperty("stat_points_per_level", 10.5));
+        assertRefused("progression", p, "a kill XP multiplier above 100", j -> j.addProperty("kill_xp_multiplier", 100.5));
+        assertRefused("progression", p, "a negative XP per attack damage", j -> j.addProperty("kill_xp_per_attack_damage", -0.1));
+        assertRefused("progression", p, "a negative XP per armor", j -> j.addProperty("kill_xp_per_armor", -1));
+        assertRefused("progression", p, "a spawner multiplier above 1", j -> j.addProperty("spawner_xp_multiplier", 1.01));
+        assertRefused("progression", p, "an XP base of 0", j -> j.addProperty("xp_base", 0));
+        assertRefused("progression", p, "a fractional XP base", j -> j.addProperty("xp_base", 50.5));
+        assertRefused("progression", p, "XP per level above 100000", j -> j.addProperty("xp_per_level", 100_001));
+        assertRefused("progression", p, "a base mana above 10000", j -> j.addProperty("base_mana", 10_001));
+        assertRefused("progression", p, "a negative mana per intelligence", j -> j.addProperty("mana_per_intelligence", -2.5));
+        assertRefused("progression", p, "a base regen above 1000", j -> j.addProperty("base_mana_regen", 1_000.5));
+        assertRefused("progression", p, "a regen per intelligence above 100", j -> j.addProperty("mana_regen_per_intelligence", 101));
+        assertRefused("progression", p, "a missing value", j -> j.remove("xp_base"));
+        assertRefused("passive_xp", PassiveXpBalance.CODEC, "a negative level", j -> j.addProperty("full_xp_until_level", -1));
+        assertRefused("passive_xp", PassiveXpBalance.CODEC, "a level 0 for 1 XP", j -> j.addProperty("one_xp_from_level", 0));
+        assertRefused("passive_xp", PassiveXpBalance.CODEC, "a level beyond the limit", j -> j.addProperty("one_xp_from_level", PassiveXpBalance.MAX_LEVEL + 1));
+        assertRefused("passive_xp", PassiveXpBalance.CODEC, "a fractional level", j -> j.addProperty("full_xp_until_level", 10.5));
+        assertRefused("skill_cast", SkillBalance.CODEC, "a pause above the limit", j -> j.addProperty("global_cooldown_ticks", SkillBalance.MAX_TICKS + 1));
+        assertRefused("skill_cast", SkillBalance.CODEC, "a negative pause", j -> j.addProperty("global_cooldown_ticks", -1));
+        assertRefused("skill_cast", SkillBalance.CODEC, "a fractional pause", j -> j.addProperty("global_cooldown_ticks", 10.5));
+    }
+
+    @Test
+    void coreAcceptsTheEdgesOfItsRanges() throws IOException {
+        JsonObject json = shipped("progression");
+        json.addProperty("stat_points_per_level", 0);
+        json.addProperty("spawner_xp_multiplier", 1);
+        json.addProperty("xp_base", 1);
+        json.addProperty("base_mana", 0);
+        Balance edges = parse(Balance.CODEC, json).getOrThrow();
+        assertEquals(0, edges.statPointsPerLevel());
+        assertEquals(1.0, edges.spawnerXpMultiplier());
+        JsonObject oneStep = shipped("passive_xp");
+        oneStep.addProperty("one_xp_from_level", 5); // not above full_xp_until_level: a single step, as before
+        assertEquals(5, parse(PassiveXpBalance.CODEC, oneStep).getOrThrow().oneXpFromLevel());
     }
 
     @Test

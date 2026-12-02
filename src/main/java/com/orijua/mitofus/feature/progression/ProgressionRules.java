@@ -32,7 +32,7 @@ public final class ProgressionRules {
     public static final int REFERENCE_POINTS_PER_LEVEL = 10;
 
     /**
-     * How much a stat point is worth with this {@code statPointsPerLevel} setting: an old config that still gives 5
+     * How much a stat point is worth with this {@code statPointsPerLevel} setting: a data file that still gives 5
      * points per level makes each point worth double, so characters keep the power per level they were made for.
      */
     public static double pointScale(int statPointsPerLevel) {

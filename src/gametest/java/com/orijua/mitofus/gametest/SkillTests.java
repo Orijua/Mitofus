@@ -126,7 +126,7 @@ public final class SkillTests {
         helper.succeed();
     }
 
-    /** Two different active skills cannot go off in the same moment: a short pause follows every cast, set in the config. */
+    /** Two different active skills cannot go off in the same moment: a short pause follows every cast, set in the data. */
     @GameTest(template = TestSupport.EMPTY)
     public static void aShortPauseFollowsEveryActiveSkill(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);

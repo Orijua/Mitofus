@@ -1,5 +1,9 @@
 package com.orijua.mitofus.core.config;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+
 /**
  * How the XP of killing peaceful mobs (animals and the like) falls with the player's level. The mod's own design.
  *
@@ -22,23 +26,29 @@ public record PassiveXpBalance(int fullXpUntilLevel, int oneXpFromLevel) {
         }
     }
 
+    /** The shape of {@code data/mitofus/mitofus/passive_xp/default.json}. */
+    public static final Codec<PassiveXpBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
+            BalanceData.WHOLE.fieldOf("full_xp_until_level").forGetter(PassiveXpBalance::fullXpUntilLevel),
+            BalanceData.WHOLE.fieldOf("one_xp_from_level").forGetter(PassiveXpBalance::oneXpFromLevel)
+    ).apply(instance, PassiveXpBalance::new)));
+
     /** First player level at which a peaceful mob gives less than its normal XP (if that normal XP is above 1). */
     public int firstReducedLevel() {
         return Math.min(fullXpUntilLevel + 1, oneXpFromLevel);
     }
 
-    /** Set only inside {@link #withOverride}; read by {@link #current()} before the config. */
+    /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */
     private static volatile PassiveXpBalance override;
 
-    /** The active server config, or the defaults before a world is loaded. */
+    /** The numbers in force (see {@link BalanceData}), or the defaults before a world is loaded. */
     public static PassiveXpBalance current() {
         if (override != null) {
             return override;
         }
-        return Config.isLoaded() ? Config.passiveXpBalance() : DEFAULT;
+        return BalanceData.current(ModDatapackRegistries.PASSIVE_XP, DEFAULT);
     }
 
-    /** For game tests: {@link #current()} returns {@code balance} while {@code action} runs, then the config again. */
+    /** For game tests: {@link #current()} returns {@code balance} while {@code action} runs, then the data again. */
     public static void withOverride(PassiveXpBalance balance, Runnable action) {
         PassiveXpBalance previous = override;
         override = balance;

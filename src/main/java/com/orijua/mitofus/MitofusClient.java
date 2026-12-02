@@ -50,8 +50,6 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.NeoForge;
@@ -79,9 +77,6 @@ public class MitofusClient {
     public static final KeyMapping NEXT_PAGE = key("next_page", GLFW.GLFW_KEY_TAB);
 
     public MitofusClient(IEventBus modEventBus, ModContainer modContainer) {
-        // The "Config" button of the mod list: NeoForge's own screen, with the names and help from the lang files
-        // (mitofus.configuration.<option> and .tooltip). Server options can be changed there inside a world.
-        modContainer.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         modEventBus.addListener(MitofusClient::onRegisterKeys);
         modEventBus.addListener(MitofusClient::onRegisterScreens);
         modEventBus.addListener(MitofusClient::onRegisterGuiLayers);
