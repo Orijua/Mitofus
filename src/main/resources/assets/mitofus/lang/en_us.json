@@ -51,7 +51,7 @@
   "message.mitofus.apprentice_no_order_name": "nothing",
   "message.mitofus.apprentice_order_cancelled": "%s dropped his order.",
   "message.mitofus.apprentice_no_gold": "You need %s gold for a day of wage.",
-  "message.mitofus.apprentice_wage_changed": "The apprentice's daily wage has just changed to %s. Check it and try again.",
+  "message.mitofus.apprentice_wage_changed": "The apprentice's wage has just changed: %s a day, up to %s days ahead. Check it and try again.",
   "message.mitofus.apprentice_assign_materials": "Right-click the container %s will take materials from (at most %s blocks from the anvil).",
   "message.mitofus.apprentice_assign_output": "Right-click the container %s will leave his work in (at most %s blocks from the anvil).",
   "message.mitofus.apprentice_assigned_materials": "%s will take materials from: %s.",

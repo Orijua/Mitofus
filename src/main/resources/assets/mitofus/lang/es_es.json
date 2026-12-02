@@ -51,7 +51,7 @@
   "message.mitofus.apprentice_no_order_name": "nada",
   "message.mitofus.apprentice_order_cancelled": "%s ha dejado su encargo.",
   "message.mitofus.apprentice_no_gold": "Necesitas %s de oro para un día de sueldo.",
-  "message.mitofus.apprentice_wage_changed": "El sueldo diario del aprendiz acaba de cambiar a %s. Revísalo y vuelve a intentarlo.",
+  "message.mitofus.apprentice_wage_changed": "El sueldo del aprendiz acaba de cambiar: %s al día, hasta %s días por adelantado. Revísalo y vuelve a intentarlo.",
   "message.mitofus.apprentice_assign_materials": "Haz clic derecho en el contenedor de donde %s cogerá los materiales (a %s bloques del yunque como mucho).",
   "message.mitofus.apprentice_assign_output": "Haz clic derecho en el contenedor donde %s dejará lo forjado (a %s bloques del yunque como mucho).",
   "message.mitofus.apprentice_assigned_materials": "%s cogerá los materiales de: %s.",

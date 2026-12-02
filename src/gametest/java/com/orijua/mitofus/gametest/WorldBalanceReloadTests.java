@@ -38,7 +38,7 @@ import static com.orijua.mitofus.gametest.BalanceReloadTests.shipped;
 
 /**
  * The world numbers (mobs, stun, apprentices, story) after a {@code /reload}: both sides read the new ones, a broken or missing
- * file keeps the last good ones, and an apprentice's window never charges a wage the player did not see.
+ * file keeps the last good ones, and an apprentice's window never charges a wage or a number of days ahead the player did not see.
  */
 @GameTestHolder(Mitofus.MODID)
 @PrefixGameTestTemplate(false)
@@ -125,14 +125,52 @@ public final class WorldBalanceReloadTests {
             long balanceBefore = Wallet.balance(player);
 
             reload(helper, changed(helper));
-            helper.assertFalse(apprentice.payDays(player, 1, shownWage), "the old wage is refused");
+            helper.assertFalse(apprentice.payDays(player, 1, shownWage, ApprenticeBalance.current().maxPaidDays()), "the old wage is refused");
             helper.assertTrue(Wallet.balance(player) == balanceBefore, "nothing was charged");
             helper.assertTrue(apprentice.daysPaid() == daysBefore, "no day was added");
 
-            helper.assertTrue(apprentice.payDays(player, 1, ApprenticeBalance.current().dailyWage()), "the wage now shown is paid");
+            helper.assertTrue(apprentice.payDays(player, 1, ApprenticeBalance.current().dailyWage(), ApprenticeBalance.current().maxPaidDays()), "the wage now shown is paid");
             helper.assertTrue(apprentice.daysPaid() == daysBefore + 1, "one day was added");
             helper.assertTrue(balanceBefore - Wallet.balance(player) == 3L * com.orijua.mitofus.feature.economy.Money.IRON_PER_GOLD,
                     "at the new wage");
+            helper.succeed();
+        } finally {
+            if (apprentice != null) {
+                apprentice.discard();
+            }
+            DefinitionOverlay.clearServer();
+            DefinitionOverlay.clearClient();
+        }
+    }
+
+    /** The window showed 2 days ahead and a reload raised it to 10 with the same wage: a 10-day click from the old window charges nothing. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void daysAheadChangedByAReloadAreNotChargedUnseen(GameTestHelper helper) {
+        ApprenticeSmith apprentice = null;
+        try {
+            Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> two = shipped(helper);
+            edit(two, ModDatapackRegistries.APPRENTICE, json -> json.addProperty("max_paid_days", 2));
+            reload(helper, two);
+            ServerPlayer player = ApprenticeTests.smithOfLevel(helper, 50);
+            apprentice = ApprenticeContractItem.hire(player, helper.absolutePos(ApprenticeTests.STAND)).orElseThrow();
+            player.getInventory().add(new ItemStack(ModItems.GOLD_COIN.get(), 20));
+            int wage = ApprenticeBalance.current().dailyWage();
+            int shownMaxDays = ApprenticeBalance.current().maxPaidDays();
+            int daysBefore = apprentice.daysPaid();
+            long balanceBefore = Wallet.balance(player);
+
+            Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> ten = shipped(helper);
+            edit(ten, ModDatapackRegistries.APPRENTICE, json -> json.addProperty("max_paid_days", 10));
+            reload(helper, ten);
+            helper.assertTrue(ApprenticeBalance.current().dailyWage() == wage, "the wage did not change");
+            helper.assertFalse(apprentice.payDays(player, 10, wage, shownMaxDays), "the old limit is refused");
+            helper.assertTrue(Wallet.balance(player) == balanceBefore, "nothing was charged");
+            helper.assertTrue(apprentice.daysPaid() == daysBefore, "no day was added");
+
+            helper.assertTrue(apprentice.payDays(player, 10, wage, 10), "the limit now shown is paid");
+            helper.assertTrue(apprentice.daysPaid() == 10, "up to the 10 days announced: " + apprentice.daysPaid());
+            helper.assertTrue(balanceBefore - Wallet.balance(player)
+                    == (long) (10 - daysBefore) * wage * com.orijua.mitofus.feature.economy.Money.IRON_PER_GOLD, "one wage per added day");
             helper.succeed();
         } finally {
             if (apprentice != null) {

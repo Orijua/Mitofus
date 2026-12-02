@@ -7,8 +7,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.util.ByIdMap;
 
-/** Client → server, from an apprentice's window: one of its buttons, with the daily wage in gold the window showed. */
-public record ApprenticeActionPayload(int apprentice, Action action, int seenWage) implements CustomPacketPayload {
+/** Client → server, from an apprentice's window: one of its buttons, with the daily wage in gold and the days ahead the window showed. */
+public record ApprenticeActionPayload(int apprentice, Action action, int seenWage, int seenMaxDays) implements CustomPacketPayload {
     public enum Action { PAY_DAY, CANCEL_ORDER, ASSIGN_MATERIALS, ASSIGN_OUTPUT, CLEAR_CONTAINERS, DISMISS, GIVE_HAMMER, TAKE_HAMMER, PAY_5_DAYS, PAY_10_DAYS }
 
     private static final StreamCodec<ByteBuf, Action> ACTION_CODEC = ByteBufCodecs.idMapper(
@@ -19,6 +19,7 @@ public record ApprenticeActionPayload(int apprentice, Action action, int seenWag
             ByteBufCodecs.VAR_INT, ApprenticeActionPayload::apprentice,
             ACTION_CODEC, ApprenticeActionPayload::action,
             ByteBufCodecs.VAR_INT, ApprenticeActionPayload::seenWage,
+            ByteBufCodecs.VAR_INT, ApprenticeActionPayload::seenMaxDays,
             ApprenticeActionPayload::new);
 
     @Override
