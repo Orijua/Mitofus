@@ -1,5 +1,9 @@
 package com.orijua.mitofus.core.config;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import net.minecraft.resources.ResourceLocation;
 
@@ -57,6 +61,11 @@ public record TradeBalance(
                     ResourceLocation.fromNamespaceAndPath("mitofus", "mithril_smithing_hammer"), 3.0));
 
     public TradeBalance {
+        for (ItemRating rating : ItemRating.values()) {
+            if (!basePrice.containsKey(rating)) {
+                throw new IllegalArgumentException("basePrice has no price for " + rating.getSerializedName());
+            }
+        }
         basePrice = Map.copyOf(basePrice);
         materialMultiplier = Map.copyOf(materialMultiplier);
         itemMultiplier = Map.copyOf(itemMultiplier);
@@ -79,18 +88,42 @@ public record TradeBalance(
         }
     }
 
-    /** Set only inside {@link #withOverride}; read by {@link #current()} before the config. */
+    private static final Codec<Double> MULTIPLIER = Codec.doubleRange(0.0, 100.0);
+    private static final Codec<Double> FRACTION = Codec.doubleRange(0.0, 1.0);
+
+    /** The shape of {@code data/mitofus/mitofus/trade/default.json}. */
+    public static final Codec<TradeBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
+            Codec.unboundedMap(ItemRating.CODEC, Codec.intRange(1, 1_000_000)).fieldOf("base_price").forGetter(TradeBalance::basePrice),
+            Codec.unboundedMap(Codec.STRING, MULTIPLIER).fieldOf("material_multiplier").forGetter(TradeBalance::materialMultiplier),
+            MULTIPLIER.fieldOf("other_material").forGetter(TradeBalance::otherMaterial),
+            Codec.doubleRange(0.0, 10.0).fieldOf("enhancement_bonus").forGetter(TradeBalance::enhancementBonus),
+            Codec.doubleRange(0.0, 10.0).fieldOf("level_bonus").forGetter(TradeBalance::levelBonus),
+            Codec.doubleRange(0.0, 10.0).fieldOf("option_bonus").forGetter(TradeBalance::optionBonus),
+            Codec.intRange(0, 1000).fieldOf("impossible_margin").forGetter(TradeBalance::impossibleMargin),
+            FRACTION.fieldOf("impossible_factor").forGetter(TradeBalance::impossibleFactor),
+            FRACTION.fieldOf("sell_share").forGetter(TradeBalance::sellShare),
+            FRACTION.fieldOf("saturation_step").forGetter(TradeBalance::saturationStep),
+            FRACTION.fieldOf("saturation_floor").forGetter(TradeBalance::saturationFloor),
+            Codec.intRange(0, 10_000).fieldOf("recovery_per_day").forGetter(TradeBalance::recoveryPerDay),
+            Codec.intRange(1, 10_000).fieldOf("pressure_cap").forGetter(TradeBalance::pressureCap),
+            Codec.LONG.validate(gold -> gold >= 21L && gold <= 33_333L
+                    ? DataResult.success(gold) : DataResult.error(() -> "max_sell_gold must be between 21 and 33333: " + gold)).fieldOf("max_sell_gold").forGetter(TradeBalance::maxSellGold),
+            FRACTION.fieldOf("min_durability_factor").forGetter(TradeBalance::minDurabilityFactor),
+            Codec.unboundedMap(ResourceLocation.CODEC, MULTIPLIER).fieldOf("item_multiplier").forGetter(TradeBalance::itemMultiplier)
+    ).apply(instance, TradeBalance::new)));
+
+    /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */
     private static volatile TradeBalance override;
 
-    /** The active server config, or the defaults before a world is loaded (e.g. on the title screen). */
+    /** The numbers in force (see {@link BalanceData}), or the defaults before a world is loaded (e.g. on the title screen). */
     public static TradeBalance current() {
         if (override != null) {
             return override;
         }
-        return Config.isLoaded() ? Config.tradeBalance() : DEFAULT;
+        return BalanceData.current(ModDatapackRegistries.TRADE, DEFAULT);
     }
 
-    /** For game tests: {@link #current()} returns {@code balance} while {@code action} runs, then the config again. */
+    /** For game tests: {@link #current()} returns {@code balance} while {@code action} runs, then the data again. */
     public static void withOverride(TradeBalance balance, Runnable action) {
         TradeBalance previous = override;
         override = balance;

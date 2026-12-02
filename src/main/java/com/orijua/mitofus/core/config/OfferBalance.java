@@ -1,5 +1,9 @@
 package com.orijua.mitofus.core.config;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import net.minecraft.util.ExtraCodecs;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import net.minecraft.resources.ResourceLocation;
 
@@ -57,18 +61,26 @@ public record OfferBalance(double buyMultiplier, int offerPerRank, ItemRating of
         return new OfferBalance(buyMultiplier, offerPerRank, offerMaxRating, offerItems);
     }
 
-    /** Set only inside {@link #withOverride}; read by {@link #current()} before the config. */
+    /** The shape of {@code data/mitofus/mitofus/offer/default.json}. */
+    public static final Codec<OfferBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
+            Codec.doubleRange(1.0, 1000.0).fieldOf("buy_multiplier").forGetter(OfferBalance::buyMultiplier),
+            Codec.intRange(0, MAX_OFFER_PER_RANK).fieldOf("offer_per_rank").forGetter(OfferBalance::offerPerRank),
+            ItemRating.CODEC.fieldOf("offer_max_rating").forGetter(OfferBalance::offerMaxRating),
+            ExtraCodecs.nonEmptyList(ResourceLocation.CODEC.listOf()).fieldOf("offer_items").forGetter(OfferBalance::offerItems)
+    ).apply(instance, OfferBalance::new)));
+
+    /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */
     private static volatile OfferBalance override;
 
-    /** The active server config, or the defaults before a world is loaded (e.g. on the title screen). */
+    /** The numbers in force (see {@link BalanceData}), or the defaults before a world is loaded (e.g. on the title screen). */
     public static OfferBalance current() {
         if (override != null) {
             return override;
         }
-        return Config.isLoaded() ? Config.offerBalance() : DEFAULT;
+        return BalanceData.current(ModDatapackRegistries.OFFER, DEFAULT);
     }
 
-    /** For game tests: {@link #current()} returns {@code balance} while {@code action} runs, then the config again. */
+    /** For game tests: {@link #current()} returns {@code balance} while {@code action} runs, then the data again. */
     public static void withOverride(OfferBalance balance, Runnable action) {
         OfferBalance previous = override;
         override = balance;

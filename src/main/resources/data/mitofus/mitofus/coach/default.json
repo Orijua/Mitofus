@@ -1,0 +1,6 @@
+{
+  "base_iron": 500,
+  "surcharge_per_100_blocks": 10,
+  "max_surcharge_iron": 500,
+  "travel_seconds": 3
+}

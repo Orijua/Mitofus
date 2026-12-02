@@ -39,6 +39,10 @@ public final class Definitions {
 
     /** For code with no level at hand (e.g. item attribute events): the running server's or the client's registries. */
     public static <T> Optional<T> get(ResourceKey<Registry<T>> registry, ResourceLocation id) {
+        Optional<java.util.Map<ResourceLocation, T>> reloaded = DefinitionOverlay.ofRunningSide(registry);
+        if (reloaded.isPresent()) {
+            return Optional.ofNullable(reloaded.get().get(id));
+        }
         return Optional.ofNullable(CommonHooks.resolveLookup(registry))
                 .flatMap(lookup -> lookup.get(ResourceKey.create(registry, id)))
                 .map(holder -> holder.value());

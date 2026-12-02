@@ -1,5 +1,10 @@
 package com.orijua.mitofus.core.registry;
 
+import com.orijua.mitofus.core.config.CoachBalance;
+import com.orijua.mitofus.core.config.OfferBalance;
+import com.orijua.mitofus.core.config.SmithShopBalance;
+import com.orijua.mitofus.core.config.StorageBalance;
+import com.orijua.mitofus.core.config.TradeBalance;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonParser;
@@ -55,7 +60,12 @@ public final class ReloadableDefinitions {
 
     private static final List<Kind<?>> KINDS = List.of(
             new Kind<>(ModDatapackRegistries.SKILL, SkillDefinition.CODEC),
-            new Kind<>(ModDatapackRegistries.PASSIVE, PassiveDefinition.CODEC));
+            new Kind<>(ModDatapackRegistries.PASSIVE, PassiveDefinition.CODEC),
+            new Kind<>(ModDatapackRegistries.TRADE, TradeBalance.CODEC),
+            new Kind<>(ModDatapackRegistries.OFFER, OfferBalance.CODEC),
+            new Kind<>(ModDatapackRegistries.STORAGE, StorageBalance.CODEC),
+            new Kind<>(ModDatapackRegistries.SMITH_SHOP, SmithShopBalance.CODEC),
+            new Kind<>(ModDatapackRegistries.COACH, CoachBalance.CODEC));
 
     private ReloadableDefinitions() {
     }
