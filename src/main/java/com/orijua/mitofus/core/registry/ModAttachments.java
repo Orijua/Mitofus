@@ -5,9 +5,7 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.save.PreservedAttachments;
 import com.orijua.mitofus.core.save.SaveMigrations;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetState;
-import com.orijua.mitofus.feature.vrhelmet.Residence;
 import com.orijua.mitofus.feature.storage.Storage;
-import com.orijua.mitofus.feature.vrhelmet.MitofusDeaths;
 import com.orijua.mitofus.feature.equipment.RarityPity;
 import com.orijua.mitofus.feature.form.PlayerForms;
 import net.minecraft.nbt.CompoundTag;
@@ -124,10 +122,6 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<VrHelmetState>> VR_HELMET =
             serverData("vrhelmet", () -> VrHelmetState.EMPTY, VrHelmetState.CODEC);
 
-    /** Where the player is resident in Mitofus (assigned by a village chief): where they come back to life. Server-only. */
-    public static final Supplier<AttachmentType<Residence>> RESIDENCE =
-            serverData("residence", () -> Residence.NONE, Residence.CODEC);
-
     /** The player's gold, iron and copper in Mitofus as one balance (no coin items needed). Kept at death. */
     public static final Supplier<AttachmentType<Purse>> PURSE =
             playerData("purse", () -> Purse.EMPTY, Purse.CODEC, Purse.STREAM_CODEC, true);
@@ -139,29 +133,6 @@ public final class ModAttachments {
     /** How many forges and finds in a row gave less than Epic (the anti-bad-luck bonus, see equipment.RarityPity). Saved and kept on death, never synced. */
     public static final Supplier<AttachmentType<RarityPity>> RARITY_PITY =
             serverData("rarity_pity", () -> RarityPity.EMPTY, RarityPity.CODEC);
-
-    /**
-     * When the player last died in Mitofus and whether a disconnection is pending (see VR helmet.MitofusDeathService).
-     * Server-only, kept on death, cleared by {@link #resetAll}.
-     */
-    public static final Supplier<AttachmentType<MitofusDeaths>> MITOFUS_DEATHS =
-            serverData("mitofus_deaths", () -> MitofusDeaths.EMPTY, MitofusDeaths.CODEC);
-
-    /**
-     * What the player carried when they died in Mitofus ("inventory") and the death counter before that death
-     * ("deaths_before"), put aside so vanilla cannot drop it (see VR helmet.MitofusDeathService). Saved with the player but
-     * NOT copied on death (the new player never inherits it; the original is read at respawn) and NOT cleared by
-     * {@link #resetAll}: they are the player's belongings, like the vault.
-     */
-    public static final Supplier<AttachmentType<CompoundTag>> MITOFUS_DEATH_KEPT = deathKept();
-
-    private static Supplier<AttachmentType<CompoundTag>> deathKept() {
-        Supplier<AttachmentType<CompoundTag>> type = ATTACHMENT_TYPES.register("mitofus_death_kept",
-                () -> AttachmentType.builder(() -> new CompoundTag())
-                        .serialize(PreservedAttachments.serializer("mitofus_death_kept", CompoundTag.CODEC)).build());
-        PreservedAttachments.track("mitofus_death_kept", type, CompoundTag.CODEC, CompoundTag::new);
-        return type;
-    }
 
     /**
      * The original of every attachment this build could not read, or read only in part (see save.PreservedAttachments),
@@ -226,8 +197,7 @@ public final class ModAttachments {
     /** Back to defaults for every system (used by /mitofus reset all). */
     public static void resetAll(Player player) {
         ATTACHMENT_TYPES.getEntries().stream()
-                .filter(type -> type.get() != CHARACTER_VAULT.get() && type.get() != SAVE_VERSION.get()
-                        && type.get() != MITOFUS_DEATH_KEPT.get() && type.get() != UNREADABLE.get())
+                .filter(type -> type.get() != CHARACTER_VAULT.get() && type.get() != SAVE_VERSION.get() && type.get() != UNREADABLE.get())
                 .forEach(type -> player.removeData(type.get()));
     }
 

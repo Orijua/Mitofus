@@ -16,7 +16,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
@@ -45,9 +44,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * on Covadonga's plaza. Disconnecting puts them back beside their vrhelmet. Both trips look for a free spot near the wanted
  * one ({@link SafeSpot}) and are the only way across between the real world and Mitofus ({@link WorldSeparation}).
  * The {@code /mitofus logout} countdown ({@link LogoutService}), fatigue, the sleeping body and death all end up
- * calling {@link #disconnect} with their own {@link Reason} (dying in Mitofus does not take you out: you reappear there
- * with your things, and only a second death in the window disconnects you and locks the vrhelmet for a while: {@link #begin}
- * and {@link #connect} refuse while the lock lasts; see {@link MitofusDeathService}). A connection
+ * calling {@link #disconnect} with their own {@link Reason} (dying in Mitofus is vanilla and does not take you out: you
+ * reappear in Mitofus, see {@link MitofusRespawn}). A connection
  * in progress is forgotten when the player dies, respawns, changes dimension, logs out or the server stops, and on login the saved state is
  * reconciled with where the player really is.
  */
@@ -70,18 +68,12 @@ public final class VrHelmetService {
     }
 
     /** Why a player was taken out of Mitofus. */
-    public enum Reason { MANUAL, DEBUG, LOGOUT, DEATH }
+    public enum Reason { MANUAL, DEBUG, LOGOUT }
 
     /** What lying down in a vrhelmet did. */
     public enum Begin {
-        STARTED, ALREADY_CONNECTING, IN_MITOFUS, ALREADY_CONNECTED, NOT_OVERWORLD, NO_MITOFUS, LOCKED,
+        STARTED, ALREADY_CONNECTING, IN_MITOFUS, ALREADY_CONNECTED, NOT_OVERWORLD, NO_MITOFUS,
         NOT_YOURS, NO_ROOM, UNREADABLE_CHARACTER
-    }
-
-    /** The "still locked after your death" line, with the time left as mm:ss. */
-    public static Component lockedMessage(ServerPlayer player) {
-        return Component.translatable("message.mitofus.vrhelmet.locked",
-                MitofusDeathRules.formatRemaining(MitofusDeathService.lockRemaining(player)));
     }
 
     private VrHelmetService() {
@@ -165,7 +157,6 @@ public final class VrHelmetService {
             case NOT_OVERWORLD -> player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.only_overworld"), true);
             case NO_MITOFUS -> player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.no_mitofus"), true);
             case NOT_YOURS -> player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.not_yours"), true);
-            case LOCKED -> player.displayClientMessage(lockedMessage(player), true);
             case NO_ROOM -> player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.no_room"), true);
             case UNREADABLE_CHARACTER -> player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.character_unreadable"), true);
             case ALREADY_CONNECTING, STARTED -> {
@@ -218,10 +209,6 @@ public final class VrHelmetService {
         }
         if (PENDING.containsKey(player.getUUID())) {
             return Begin.ALREADY_CONNECTING;
-        }
-        // Own design: after the disconnection of a double death in Mitofus the vrhelmet stays locked for a while.
-        if (MitofusDeathService.lockRemaining(player) > 0) {
-            return Begin.LOCKED;
         }
         // Handheld use takes the helmet as soon as the wait starts. Refuse before touching that stack.
         if (!Characters.canCross(player, WorldSide.MITOFUS)) {
@@ -348,7 +335,7 @@ public final class VrHelmetService {
 
     private static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            died(player, event.getSource());
+            died(player);
         }
     }
 
@@ -397,20 +384,13 @@ public final class VrHelmetService {
     }
 
     /**
-     * The player died: any connection in progress ends. If they died in Mitofus they reappear in Mitofus at their last
-     * save point without losing anything, and the body stays in the vrhelmet ({@link MitofusDeathService}); a second
-     * death in the window also disconnects them.
+     * The player died: any connection in progress ends. Death in Mitofus is vanilla (items and experience drop) and they
+     * reappear in Mitofus, see {@link MitofusRespawn}; the body stays in the vrhelmet.
      */
     public static void died(ServerPlayer player) {
-        died(player, null);
-    }
-
-    /** Same, knowing what killed them: a death at the hands of another player with PvP on can drop equipped pieces. */
-    public static void died(ServerPlayer player, DamageSource source) {
         cancel(player, false);
         if (MitofusWorld.is(player.level())) {
             Mitofus.LOGGER.info("{} died in Mitofus: the body stays in the vrhelmet", player.getGameProfile().getName());
-            MitofusDeathService.died(player, source);
         }
     }
 
@@ -452,16 +432,6 @@ public final class VrHelmetService {
         return VrHelmetRules.spawn(state(player).lastSave(), WorldSites.landingFor(mitofus.getSeed()));
     }
 
-    /** Where the player reappears in Mitofus after dying there: their residence, else as {@link #spawnFor}. */
-    public static Optional<VrHelmetRules.Spawn> deathSpawnFor(ServerPlayer player, ServerLevel mitofus) {
-        return VrHelmetRules.deathSpawn(residenceOf(player), state(player).lastSave(), WorldSites.landingFor(mitofus.getSeed()));
-    }
-
-    /** The place the player is resident of in Mitofus (a village chief assigns it), where they come back to life. */
-    static Optional<BlockPos> residenceOf(ServerPlayer player) {
-        return ResidenceService.posOf(player);
-    }
-
     /** The body stays in {@code vrhelmet}; the player appears in Mitofus. Returns false if already connected or there is nowhere to appear. */
     public static boolean connect(ServerPlayer player, GlobalPos vrhelmet) {
         boolean connected = connectBody(player, vrhelmet);
@@ -474,12 +444,6 @@ public final class VrHelmetService {
         if (state(player).isConnected()) {
             PacketDistributor.sendToPlayer(player, new VrHelmetConnectingPayload(0));
             Mitofus.LOGGER.warn("{} tried to connect while already connected", player.getGameProfile().getName());
-            return false;
-        }
-        // The lock is checked again here: the wait of "Connecting…" can end after it started (or begin was skipped).
-        if (MitofusDeathService.lockRemaining(player) > 0) {
-            PacketDistributor.sendToPlayer(player, new VrHelmetConnectingPayload(0));
-            player.displayClientMessage(lockedMessage(player), true);
             return false;
         }
         Optional<ServerLevel> mitofus = MitofusWorld.of(player.server);
@@ -548,7 +512,6 @@ public final class VrHelmetService {
         player.resetFallDistance();
         before.vrhelmet().ifPresent(body -> takeBodyAway(player, body));
         String message = switch (reason) {
-            case DEATH -> "message.mitofus.vrhelmet.disconnected_death";
             case MANUAL, DEBUG, LOGOUT -> "message.mitofus.vrhelmet.disconnected";
         };
         player.displayClientMessage(Component.translatable(message), true);

@@ -4,9 +4,6 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.core.registry.ModItems;
-import com.orijua.mitofus.feature.vrhelmet.Residence;
-import com.orijua.mitofus.feature.vrhelmet.ResidenceRules;
-import com.orijua.mitofus.feature.vrhelmet.ResidenceService;
 import com.orijua.mitofus.feature.coach.CoachService;
 import com.orijua.mitofus.feature.coach.CoachmanNpc;
 import com.orijua.mitofus.feature.economy.Purse;
@@ -31,7 +28,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.Optional;
 
 /**
- * The lore features: the virtual balance (the purse), the weight, the residence, the coachman and the storage. The test
+ * The lore features: the virtual balance (the purse), the weight, the coachman and the storage. The test
  * level plays Mitofus; a fake player does not tick, so the services are called by hand.
  */
 @GameTestHolder(Mitofus.MODID)
@@ -108,22 +105,6 @@ public final class LoreTests {
         helper.assertTrue(Wallet.purse(fresh).equals(Purse.EMPTY), "a new player has nothing");
         fresh.load(tag);
         helper.assertTrue(Wallet.purse(fresh).iron() == 777, "after load: " + Wallet.purse(fresh));
-        helper.succeed();
-    }
-
-    // ---- The residence ----
-
-    @GameTest(template = TestSupport.EMPTY)
-    public static void theChiefMakesYouResidentOnceAndWithACooldown(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        VillageChiefNpc chief = helper.spawn(ModEntities.VILLAGE_CHIEF.get(), 1, 1, 1);
-        player.moveTo(chief.getX(), chief.getY(), chief.getZ());
-        helper.assertTrue(ResidenceService.become(player, chief) == ResidenceRules.Result.OK && ResidenceService.of(player).has(), "resident");
-        helper.assertTrue(ResidenceService.become(player, chief) == ResidenceRules.Result.SAME_PLACE, "the same village again is refused");
-        Residence elsewhere = new Residence(Optional.of(player.blockPosition()), "eibar", player.serverLevel().getGameTime());
-        player.setData(ModAttachments.RESIDENCE.get(), elsewhere);
-        helper.assertTrue(ResidenceService.become(player, chief) == ResidenceRules.Result.COOLDOWN, "changing village within a day is refused");
-        helper.assertTrue(ResidenceService.of(player).equals(elsewhere), "and nothing changes");
         helper.succeed();
     }
 

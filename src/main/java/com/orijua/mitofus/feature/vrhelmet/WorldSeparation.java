@@ -89,7 +89,7 @@ public final class WorldSeparation {
 
     /**
      * A bed (or anchor) in Mitofus must not set the respawn point of the real world: dying in Mitofus no longer sends you
-     * to the real world (you reappear in Mitofus, see {@link MitofusDeathService}), but the real respawn must stay the
+     * to the real world (you reappear in Mitofus, see {@link MitofusRespawn}), but the real respawn must stay the
      * real one (it is also the reserve case when there is nowhere to reappear). Resets (no new position) carry the
      * overworld, so they pass.
      */

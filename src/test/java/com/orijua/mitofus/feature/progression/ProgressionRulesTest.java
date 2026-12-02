@@ -153,41 +153,12 @@ class ProgressionRulesTest {
     }
 
     @Test
-    void dyingUnderLevelTenCostsNoXp() {
-        PlayerStats stats = PlayerStats.DEFAULT.withProgress(9, 50, 0);
-        assertEquals(stats, ProgressionRules.applyDeathPenalty(B, stats), "under level 10 nobody loses XP");
-    }
-
-    @Test
-    void dyingFromLevelTenCostsAShareOfTheLevelXp() {
-        PlayerStats after = ProgressionRules.applyDeathPenalty(B, PlayerStats.DEFAULT.withProgress(10, 100, 0));
-        assertEquals(70, after.xp(), "30 % of 100 XP lost by default");
-        assertEquals(10, after.level());
-    }
-
-    @Test
     void startingStatsAreTheDefaults() {
         assertEquals(6, ProgressionRules.baseStat(StatType.STRENGTH));
         assertEquals(7, ProgressionRules.baseStat(StatType.STAMINA));
         assertEquals(4, ProgressionRules.baseStat(StatType.AGILITY));
         assertEquals(5, ProgressionRules.baseStat(StatType.INTELLIGENCE));
         assertEquals(0, ProgressionRules.baseStat(StatType.DEXTERITY));
-    }
-
-    @Test
-    void deathCostsPartOfTheLevelXpButNeverALevel() {
-        Balance penalty = B.withDeathXpLoss(0.10);
-        PlayerStats after = ProgressionRules.applyDeathPenalty(penalty, PlayerStats.DEFAULT.withProgress(12, 50, 0));
-        assertEquals(45, after.xp());
-        assertEquals(12, after.level());
-        assertEquals(PlayerStats.DEFAULT, ProgressionRules.applyDeathPenalty(penalty, PlayerStats.DEFAULT));
-    }
-
-    @Test
-    void deathAtLevelTenKeepsTheLevel() {
-        PlayerStats after = ProgressionRules.applyDeathPenalty(B.withDeathXpLoss(0.10), PlayerStats.DEFAULT.withProgress(10, 50, 0));
-        assertEquals(10, after.level());
-        assertEquals(45, after.xp(), "same share lost as at any other level from level 10");
     }
 
     @Test

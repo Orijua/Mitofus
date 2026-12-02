@@ -110,11 +110,9 @@ public final class SanchoStoryTests {
         player.getInventory().add(new ItemStack(Items.COAL, 7));
         retinueAround(helper, player).forEach(Mesnada::discard);
         NeoForge.EVENT_BUS.post(new LivingDeathEvent(player, player.damageSources().generic()));
-        // Mitofus is where the test plays: the rest of the things are kept and handed to the new player; only the book is gone.
-        ServerPlayer fresh = TestSupport.fakePlayer(helper);
-        fresh.restoreFrom(player, false);
-        helper.assertTrue(fresh.getInventory().countItem(ModItems.ORBE_AURIFERO.get()) == 0, "Nuno took it");
-        helper.assertTrue(fresh.getInventory().countItem(Items.COAL) == 7, "everything else came back");
+        // Death is vanilla: the inventory is left to drop as it is, only the book is gone.
+        helper.assertTrue(player.getInventory().countItem(ModItems.ORBE_AURIFERO.get()) == 0, "Nuno took it");
+        helper.assertTrue(player.getInventory().countItem(Items.COAL) == 7, "everything else is still there to drop");
         helper.succeed();
     }
 
@@ -211,10 +209,7 @@ public final class SanchoStoryTests {
         player.getInventory().add(new ItemStack(ModItems.ORBE_AURIFERO.get()));
         helper.assertFalse(SanchoStory.isNunosEnemy(player), "Nuno is not after this player");
         NeoForge.EVENT_BUS.post(new LivingDeathEvent(player, player.damageSources().generic()));
-        // Dying in Mitofus puts the inventory aside; the new player gets it back whole.
-        ServerPlayer fresh = TestSupport.fakePlayer(helper);
-        fresh.restoreFrom(player, false);
-        helper.assertTrue(fresh.getInventory().countItem(ModItems.ORBE_AURIFERO.get()) == 1, "nobody took the book");
+        helper.assertTrue(player.getInventory().countItem(ModItems.ORBE_AURIFERO.get()) == 1, "nobody took the book");
         helper.succeed();
     }
 

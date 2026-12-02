@@ -3,10 +3,8 @@ package com.orijua.mitofus.core.save;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetState;
-import com.orijua.mitofus.feature.vrhelmet.Residence;
 import com.orijua.mitofus.feature.economy.Purse;
 import com.orijua.mitofus.feature.storage.Storage;
-import com.orijua.mitofus.feature.vrhelmet.MitofusDeaths;
 import com.orijua.mitofus.feature.equipment.RarityPity;
 import com.orijua.mitofus.feature.character.CharacterSnapshot;
 import com.orijua.mitofus.feature.character.CharacterVault;
@@ -79,12 +77,9 @@ class SavedDataCompatibilityTest {
             Map.entry("heard_rumors", ResourceLocation.CODEC.listOf()),
             Map.entry("velasco_contest", ContestState.CODEC),
             Map.entry("vrhelmet", VrHelmetState.CODEC),
-            Map.entry("residence", Residence.CODEC),
             Map.entry("storage", Storage.CODEC),
             Map.entry("purse", Purse.CODEC),
             Map.entry("rarity_pity", RarityPity.CODEC),
-            Map.entry("mitofus_deaths", MitofusDeaths.CODEC),
-            Map.entry("mitofus_death_kept", CompoundTag.CODEC),
             Map.entry("unreadable_attachments", CompoundTag.CODEC),
             Map.entry("xp_rate", XpRate.CODEC),
             Map.entry("starter_vrhelmet_given", Codec.BOOL),
@@ -102,7 +97,7 @@ class SavedDataCompatibilityTest {
      * Removing one needs a migration step if its data must move somewhere.
      */
     private static final Set<String> REMOVED = Set.of("fatigue", "fatigue_grace", "fatigue_forced_out", "fatigue_away_since",
-            "vrhelmet_tier", "rested_seconds", "rested_cooldown");
+            "vrhelmet_tier", "rested_seconds", "rested_cooldown", "mitofus_deaths", "mitofus_death_kept", "residence");
 
     @Test
     void thereIsAFixtureForEverySaveVersion() {

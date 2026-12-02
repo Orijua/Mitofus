@@ -36,7 +36,7 @@ import com.orijua.mitofus.feature.mob.Restraint;
 import com.orijua.mitofus.core.save.SaveMigrations;
 import com.orijua.mitofus.feature.vrhelmet.StarterVrHelmet;
 import com.orijua.mitofus.feature.vrhelmet.LogoutService;
-import com.orijua.mitofus.feature.vrhelmet.MitofusDeathService;
+import com.orijua.mitofus.feature.vrhelmet.MitofusRespawn;
 import com.orijua.mitofus.feature.vrhelmet.WorldSeparation;
 import com.orijua.mitofus.feature.equipment.EquipmentEvents;
 import com.orijua.mitofus.feature.equipment.LootEvents;
@@ -149,7 +149,7 @@ public class Mitofus {
         Restraint.register(NeoForge.EVENT_BUS);
         MitofusOnlyEvents.register(NeoForge.EVENT_BUS);
         LogoutService.register(NeoForge.EVENT_BUS);
-        MitofusDeathService.register(NeoForge.EVENT_BUS);
+        MitofusRespawn.register(NeoForge.EVENT_BUS);
 
         Config.register(modEventBus);
         modContainer.registerConfig(ModConfig.Type.SERVER, Config.SPEC);

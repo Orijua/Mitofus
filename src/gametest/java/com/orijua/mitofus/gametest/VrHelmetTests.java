@@ -420,22 +420,20 @@ public final class VrHelmetTests {
         helper.succeed();
     }
 
-    // ---- Deaths only count in Mitofus ----
+    // ---- Dying costs no class XP ----
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void dyingInTheRealWorldCostsNoXpButInMitofusItDoes(GameTestHelper helper) {
+    public static void dyingCostsNoXpAnywhere(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        Balance.withOverride(Balance.DEFAULT.withDeathXpLoss(0.5), () -> {
-            outsideMitofus(helper, () -> {
-                ProgressionService.set(player, PlayerStats.DEFAULT.withProgress(12, 50, 0));
-                NeoForge.EVENT_BUS.post(new LivingDeathEvent(player, player.damageSources().generic()));
-                helper.assertTrue(ProgressionService.get(player).xp() == 50, "the real world: XP untouched");
-            });
-            inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
-                ProgressionService.set(player, PlayerStats.DEFAULT.withProgress(12, 50, 0));
-                NeoForge.EVENT_BUS.post(new LivingDeathEvent(player, player.damageSources().generic()));
-                helper.assertTrue(ProgressionService.get(player).xp() == 25, "Mitofus: half of 50 XP lost, now " + ProgressionService.get(player).xp());
-            });
+        outsideMitofus(helper, () -> {
+            ProgressionService.set(player, PlayerStats.DEFAULT.withProgress(12, 50, 0));
+            NeoForge.EVENT_BUS.post(new LivingDeathEvent(player, player.damageSources().generic()));
+            helper.assertTrue(ProgressionService.get(player).xp() == 50, "the real world: XP untouched");
+        });
+        inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
+            ProgressionService.set(player, PlayerStats.DEFAULT.withProgress(12, 50, 0));
+            NeoForge.EVENT_BUS.post(new LivingDeathEvent(player, player.damageSources().generic()));
+            helper.assertTrue(ProgressionService.get(player).xp() == 50, "Mitofus: vanilla death, XP untouched too");
         });
         helper.succeed();
     }

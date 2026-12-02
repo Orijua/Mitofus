@@ -36,8 +36,7 @@ public record SystemNotification(Kind kind, List<Component> lines, Optional<Item
         LEGENDARY_ITEM("legendary_item", true),
         RARE_TITLE("rare_title", true),
         // Always at the end: the stream codec goes by ordinal.
-        TRADE("trade", false),
-        MITOFUS_DEATH("mitofus_death", false);
+        TRADE("trade", false);
 
         // CLAMP: a bogus id can never index outside the enum.
         public static final StreamCodec<ByteBuf, Kind> STREAM_CODEC = ByteBufCodecs.idMapper(
