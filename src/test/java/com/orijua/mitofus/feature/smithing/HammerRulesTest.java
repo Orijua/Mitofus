@@ -23,7 +23,7 @@ class HammerRulesTest {
 
     @Test
     void theBalanceGivenIsTheOneUsed() {
-        EnhanceBalance tenPercent = new EnhanceBalance(3, 1, 0, 0.10, 0.10, 6, EnhanceBalance.DEFAULT.chanceFactors(), 1, 3, 0.05);
+        EnhanceBalance tenPercent = new EnhanceBalance(0.95, 0.09, 0.0025, 0.05, 3, 1, 0, 0.10, 0.10, 6, EnhanceBalance.DEFAULT.chanceFactors(), 1, 3, 0.05);
         // (10 + 4) * 1.10^2 = 16.94, against 14 * 1.05^2 = 15.435 with the default balance.
         assertEquals(16.94, HammerRules.skillBonus(tenPercent, 10, ItemRating.EPIC, 2, 0), 1e-6);
         assertEquals(15.435, HammerRules.skillBonus(EnhanceBalance.DEFAULT, 10, ItemRating.EPIC, 2, 0), 1e-6);

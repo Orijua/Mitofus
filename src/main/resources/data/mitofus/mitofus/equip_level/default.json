@@ -1,0 +1,26 @@
+{
+  "material_level": {
+    "wood": 1,
+    "gold": 1,
+    "leather": 1,
+    "stone": 3,
+    "chainmail": 3,
+    "iron": 5,
+    "diamond": 15,
+    "netherite": 25
+  },
+  "other_material_level": 5,
+  "rating_extra": {
+    "normal": 0,
+    "rare": 2,
+    "epic": 5,
+    "unique": 10,
+    "legendary": 20,
+    "ancestral": 40
+  },
+  "item_level": {
+    "mitofus:wolfram_sword": 8,
+    "mitofus:wolfram_smithing_hammer": 8,
+    "mitofus:mithril_smithing_hammer": 20
+  }
+}

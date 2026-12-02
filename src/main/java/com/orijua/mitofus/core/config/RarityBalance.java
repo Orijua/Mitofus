@@ -1,5 +1,9 @@
 package com.orijua.mitofus.core.config;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+
 /**
  * The tunable numbers of the rating of forged and found equipment, apart from {@link Balance}: the base weight of each
  * rating (in {@code ItemRating} order), how much skill doubles the odds of each step up, and the anti-bad-luck system
@@ -35,23 +39,38 @@ public record RarityBalance(double normal, double rare, double epic, double uniq
         }
     }
 
+    /** The shape of {@code data/mitofus/mitofus/rarity/default.json}. */
+    public static final Codec<RarityBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
+            Codec.DOUBLE.fieldOf("weight_normal").forGetter(RarityBalance::normal),
+            Codec.DOUBLE.fieldOf("weight_rare").forGetter(RarityBalance::rare),
+            Codec.DOUBLE.fieldOf("weight_epic").forGetter(RarityBalance::epic),
+            Codec.DOUBLE.fieldOf("weight_unique").forGetter(RarityBalance::unique),
+            Codec.DOUBLE.fieldOf("weight_legendary").forGetter(RarityBalance::legendary),
+            Codec.DOUBLE.fieldOf("weight_ancestral").forGetter(RarityBalance::ancestral),
+            Codec.DOUBLE.fieldOf("skill_scale").forGetter(RarityBalance::skillScale),
+            Codec.BOOL.fieldOf("pity_enabled").forGetter(RarityBalance::pityEnabled),
+            BalanceData.WHOLE.fieldOf("pity_start").forGetter(RarityBalance::pityStart),
+            Codec.DOUBLE.fieldOf("pity_skill_per_roll").forGetter(RarityBalance::pitySkillPerRoll),
+            Codec.DOUBLE.fieldOf("pity_cap").forGetter(RarityBalance::pityCap)
+    ).apply(instance, RarityBalance::new)));
+
     /** The base weights in {@code ItemRating} order. */
     public double[] weights() {
         return new double[]{normal, rare, epic, unique, legendary, ancestral};
     }
 
-    /** Set only inside {@link #withOverride}; read by {@link #current()} before the config. */
+    /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */
     private static volatile RarityBalance override;
 
-    /** The active server config, or the defaults before a world is loaded. */
+    /** The numbers in force (see {@link BalanceData}), or the defaults before a world is loaded. */
     public static RarityBalance current() {
         if (override != null) {
             return override;
         }
-        return Config.isLoaded() ? Config.rarityBalance() : DEFAULT;
+        return BalanceData.current(ModDatapackRegistries.RARITY, DEFAULT);
     }
 
-    /** For game tests: {@link #current()} returns {@code balance} while {@code action} runs, then the config again. */
+    /** For game tests: {@link #current()} returns {@code balance} while {@code action} runs, then the data again. */
     public static void withOverride(RarityBalance balance, Runnable action) {
         RarityBalance previous = override;
         override = balance;

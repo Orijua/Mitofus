@@ -173,6 +173,10 @@ public class TradeTab extends MitofusTab {
             return;
         }
         long[] prices = TradeGoods.salePrices(stacksOf(chosen), TradeService.saturation(player()), today(), balance);
+        if (!TradeRules.sameAsShown(batchPrices, new ArrayList<>(chosen.keySet()), prices)) {
+            dirty = true; // something the price depends on changed (equipment levels, saturation...): show the new prices first
+            return;
+        }
         if (!allPayable(prices, balance)) {
             return;
         }

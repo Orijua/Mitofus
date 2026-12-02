@@ -232,6 +232,24 @@ public final class TradeRules {
         return prices;
     }
 
+    /**
+     * Whether the prices worked out now for {@code slots} (in that order) are exactly the ones the sale button showed. Anything the
+     * price depends on (trade numbers, equipment levels, saturation) may change under an open tab; then the tab shows the new
+     * prices before anything is sold.
+     */
+    public static boolean sameAsShown(java.util.Map<Integer, Long> shown, List<Integer> slots, long[] now) {
+        if (slots.size() != now.length || shown.size() != now.length) {
+            return false;
+        }
+        for (int i = 0; i < now.length; i++) {
+            Long price = shown.get(slots.get(i));
+            if (price == null || price != now[i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public static long total(long[] prices) {
         long sum = 0L;
         for (long price : prices) {

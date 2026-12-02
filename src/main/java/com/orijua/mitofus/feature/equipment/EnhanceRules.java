@@ -1,6 +1,5 @@
 package com.orijua.mitofus.feature.equipment;
 
-import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import org.jetbrains.annotations.Nullable;
 
@@ -67,12 +66,12 @@ public final class EnhanceRules {
      * The success chance. An ancient scroll never fails. For the rest it is the usual enhancement chance times the factor of the
      * piece's rank (applied after the minimum chance, so a factor of 0 gives 0). No rank counts as Normal.
      */
-    public static double chance(Balance balance, EnhanceBalance enhance, EnhanceMaterial.Kind kind, int level, int dexterity,
+    public static double chance(EnhanceBalance enhance, EnhanceMaterial.Kind kind, int level, int dexterity,
                                 @Nullable ItemRating rating) {
         if (kind == EnhanceMaterial.Kind.ANCIENT_SCROLL) {
             return 1.0;
         }
-        return EquipmentRules.enhancementChance(balance, level, dexterity) * chanceFactor(enhance, rating);
+        return EquipmentRules.enhancementChance(enhance, level, dexterity) * chanceFactor(enhance, rating);
     }
 
     /**

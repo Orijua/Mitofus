@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.smithing;
 
+import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModDataComponents;
@@ -85,6 +86,11 @@ public class SmithingAnvilMenu extends AbstractContainerMenu {
         }
     };
     private final ResultContainer result = new ResultContainer();
+    /**
+     * The enhancement numbers this menu last showed. If a {@code /reload} changes them while it is open, the next click is
+     * refused once (nothing used up, no level lost), so an attempt always happens under the numbers the player saw.
+     */
+    private EnhanceBalance enhanceSeen = EnhanceBalance.current();
     private final ContainerData forging = new SimpleContainerData(6);
     private RecipeHolder<ForgingRecipe> currentRecipe;
     /** Server only: the recipes that fit the inputs the last time, so a new set of them starts again at the first. */
@@ -438,6 +444,12 @@ public class SmithingAnvilMenu extends AbstractContainerMenu {
     /** Enhances with the material in the bottom slot; it is used up only when the attempt really happened (success or failure). */
     private boolean enhance(ServerPlayer smith) {
         if (!canEnhance()) {
+            return false;
+        }
+        EnhanceBalance now = EnhanceBalance.current();
+        if (!now.equals(enhanceSeen)) {
+            enhanceSeen = now;
+            smith.displayClientMessage(Component.translatable("message.mitofus.enhance_numbers_changed"), true);
             return false;
         }
         EquipmentService.EnhanceOutcome outcome = EquipmentService.enhanceWith(smith, inputs.getItem(TOP_SLOT), enhanceMaterial().orElseThrow());

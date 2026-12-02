@@ -45,15 +45,41 @@ class ConfigLangTest {
     void noTwoOptionsShareAName() {
         Set<String> seen = new HashSet<>();
         TreeSet<String> repeated = new TreeSet<>();
+        int[] options = {0};
         for (ModConfigSpec spec : SPECS) {
             walk(spec.getSpec(), (name, isSection) -> {
                 if (!seen.add(name)) {
                     repeated.add(name);
                 }
+                if (!isSection) {
+                    options[0]++;
+                }
             });
         }
-        assertTrue(seen.size() > 100, "The walk found only " + seen.size() + " options and sections: it is not reading the specs");
+        // The config shrinks as its values move to JSON, so this only checks that the walk reaches the options at all.
+        assertTrue(options[0] > 0, "The walk found no options: it is not reading the specs");
         assertTrue(repeated.isEmpty(), "These names would share one translation on the config screen: " + repeated);
+    }
+
+    /** An option that moved to JSON leaves no translation behind: every config key names something the specs still have. */
+    @Test
+    void noTranslationIsLeftForARemovedOption() {
+        Set<String> names = new HashSet<>();
+        for (ModConfigSpec spec : SPECS) {
+            walk(spec.getSpec(), (name, isSection) -> names.add(name));
+        }
+        TreeSet<String> stale = new TreeSet<>();
+        for (String file : List.of("en_us.json", "es_es.json")) {
+            for (String key : LangFiles.load(file).keySet()) {
+                if (key.startsWith(PREFIX)) {
+                    String name = key.substring(PREFIX.length()).replaceFirst("\\.tooltip$", "");
+                    if (!names.contains(name) && !name.equals("title") && !name.startsWith("section.")) {
+                        stale.add(file + ": " + key);
+                    }
+                }
+            }
+        }
+        assertTrue(stale.isEmpty(), "Translations of options that no longer exist: " + stale);
     }
 
     private interface Visitor {
