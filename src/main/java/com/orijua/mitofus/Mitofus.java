@@ -29,12 +29,10 @@ import com.orijua.mitofus.core.registry.ModRecipes;
 import com.orijua.mitofus.core.registry.ModWorldgen;
 import com.orijua.mitofus.core.validation.ContentValidationEvents;
 import com.orijua.mitofus.datagen.ModDataGenerators;
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
-import com.orijua.mitofus.feature.character.Characters;
+import com.orijua.mitofus.feature.vrhelmet.CombatClock;
 import com.orijua.mitofus.feature.mob.Restraint;
 import com.orijua.mitofus.core.save.SaveMigrations;
 import com.orijua.mitofus.feature.vrhelmet.StarterVrHelmet;
-import com.orijua.mitofus.feature.vrhelmet.LogoutService;
 import com.orijua.mitofus.feature.vrhelmet.MitofusRespawn;
 import com.orijua.mitofus.feature.vrhelmet.WorldSeparation;
 import com.orijua.mitofus.feature.equipment.EquipmentEvents;
@@ -140,13 +138,11 @@ public class Mitofus {
         VelascoContest.register(NeoForge.EVENT_BUS);
         LegendTitle.register(NeoForge.EVENT_BUS);
         MaterialFinds.register(NeoForge.EVENT_BUS);
-        VrHelmetService.register(NeoForge.EVENT_BUS);
+        CombatClock.register(NeoForge.EVENT_BUS);
         StarterVrHelmet.register(NeoForge.EVENT_BUS);
         WorldSeparation.register(NeoForge.EVENT_BUS);
-        Characters.register(NeoForge.EVENT_BUS);
         Restraint.register(NeoForge.EVENT_BUS);
         MitofusOnlyEvents.register(NeoForge.EVENT_BUS);
-        LogoutService.register(NeoForge.EVENT_BUS);
         MitofusRespawn.register(NeoForge.EVENT_BUS);
 
         Config.register(modEventBus);

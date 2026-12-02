@@ -189,16 +189,6 @@ public final class PreservedAttachments {
         return true;
     }
 
-    /** Operations that move belongings between the characters are refused when this build cannot read them safely. */
-    public static boolean blocksCharacter(ServerPlayer player) {
-        CompoundTag record = player.getExistingDataOrNull(ModAttachments.UNREADABLE.get());
-        return unresolved(player, "character_vault")
-                // An unreadable stamp is not "version 1": nothing is migrated or adopted until it is understood.
-                || unresolved(player, "save_version")
-                || record != null && record.contains(INVALID_RECORD)
-                || player.getData(ModAttachments.SAVE_VERSION.get()) > SaveMigrations.CURRENT;
-    }
-
     /** At login: restores the originals that can be read now, and drops those whose restoration has been saved. */
     public static void recover(ServerPlayer player) {
         CompoundTag record = player.getExistingDataOrNull(ModAttachments.UNREADABLE.get());

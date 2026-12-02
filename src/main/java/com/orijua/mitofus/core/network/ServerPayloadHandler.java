@@ -1,8 +1,5 @@
 package com.orijua.mitofus.core.network;
 
-import com.orijua.mitofus.core.config.VrHelmetBalance;
-import com.orijua.mitofus.feature.economy.VrHelmetUnbind;
-import com.orijua.mitofus.feature.economy.VrHelmetUnbindPayload;
 import com.orijua.mitofus.feature.economy.OfferBuyPayload;
 import com.orijua.mitofus.feature.economy.OfferRequestPayload;
 import com.orijua.mitofus.feature.economy.OfferService;
@@ -33,7 +30,6 @@ import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.quest.NpcQuestPayload;
 import com.orijua.mitofus.feature.quest.QuestActionPayload;
 import com.orijua.mitofus.feature.quest.QuestService;
-import com.orijua.mitofus.feature.vrhelmet.LogoutRequestPayload;
 import com.orijua.mitofus.feature.coach.CoachService;
 import com.orijua.mitofus.feature.coach.CoachTripPayload;
 import com.orijua.mitofus.feature.coach.CoachmanNpc;
@@ -41,7 +37,6 @@ import com.orijua.mitofus.feature.storage.StoragePayload;
 import com.orijua.mitofus.feature.storage.StorageService;
 import com.orijua.mitofus.feature.storage.StorekeeperNpc;
 import com.orijua.mitofus.feature.npc.VillageChiefNpc;
-import com.orijua.mitofus.feature.vrhelmet.LogoutService;
 import com.orijua.mitofus.feature.quest.QuestsSeenPayload;
 import com.orijua.mitofus.feature.skill.AssignSkillPayload;
 import com.orijua.mitofus.feature.skill.SkillService;
@@ -134,13 +129,6 @@ final class ServerPayloadHandler {
         }
     }
 
-    /** From the Mitofus window's "Disconnect" button: the same countdown as {@code /mitofus logout}. */
-    static void logoutRequest(LogoutRequestPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player) {
-            LogoutService.request(player, payload.force());
-        }
-    }
-
     /** From the coachman's window: a trip to another village (CoachService checks reach, destination and fare). */
     static void coachTrip(CoachTripPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player && player.level().getEntity(payload.npc()) instanceof CoachmanNpc coachman) {
@@ -230,18 +218,6 @@ final class ServerPayloadHandler {
             return;
         }
         TradeService.message(TradeService.sell(player, payload)).ifPresent(message -> player.displayClientMessage(message, true));
-    }
-
-    /** The player confirmed unbinding the VR helmet in hand (from the character menu): the server checks and charges. */
-    static void vrHelmetUnbind(VrHelmetUnbindPayload payload, IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player)) {
-            return;
-        }
-        net.minecraft.world.item.ItemStack stack = player.getItemInHand(payload.offHand()
-                ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND);
-        if (stack.getItem() instanceof com.orijua.mitofus.feature.vrhelmet.HelmetItem) {
-            VrHelmetUnbind.unbind(player, stack, VrHelmetBalance.current());
-        }
     }
 
     /** From the shop tab: buys a piece of the daily offer into the inventory. */

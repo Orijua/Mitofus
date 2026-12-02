@@ -5,7 +5,6 @@ import com.orijua.mitofus.core.client.MitofusEmptyState;
 import com.orijua.mitofus.core.client.MitofusTab;
 import com.orijua.mitofus.core.client.ScrollList;
 import com.orijua.mitofus.core.client.UiStyle;
-import com.orijua.mitofus.core.config.VrHelmetBalance;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.feature.economy.ClientOffer;
 import com.orijua.mitofus.feature.economy.MoneyText;
@@ -14,7 +13,6 @@ import com.orijua.mitofus.feature.economy.OfferEntry;
 import com.orijua.mitofus.feature.economy.OfferRequestPayload;
 import com.orijua.mitofus.feature.economy.OfferState;
 import com.orijua.mitofus.feature.economy.TradeRules;
-import com.orijua.mitofus.feature.economy.VrHelmetUnbind;
 import com.orijua.mitofus.feature.economy.Wallet;
 import com.orijua.mitofus.feature.vrhelmet.HelmetItem;
 import net.minecraft.client.Minecraft;
@@ -31,8 +29,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * The Shop tab: the coins of the purse, the daily offer of rated equipment (bought straight into the inventory) and the
- * unbinding of the VR helmet held in the hand. It works in every world. It only shows what the server last sent
+ * The Shop tab: the coins of the purse, the daily offer of rated equipment (bought straight into the inventory). It works in every world. It only shows what the server last sent
  * ({@link ClientOffer}); every button sends an order and waits for the new state.
  */
 public class ShopTab extends MitofusTab {
@@ -47,7 +44,6 @@ public class ShopTab extends MitofusTab {
     private final ScrollList scroll = new ScrollList(1);
     private OfferState shownState;
     private long shownCoins = -1L;
-    private boolean shownHelmet;
     private int ticksSinceRequest = RE_REQUEST_TICKS;
 
     public ShopTab() {
@@ -56,11 +52,6 @@ public class ShopTab extends MitofusTab {
 
     private static long today() {
         return TradeRules.day(Minecraft.getInstance().level.getGameTime());
-    }
-
-    private static boolean holdsBoundHelmet() {
-        ItemStack stack = player().getMainHandItem();
-        return stack.getItem() instanceof HelmetItem && stack.has(ModDataComponents.VR_HELMET_OWNER.get());
     }
 
     private int visibleRows() {
@@ -80,7 +71,6 @@ public class ShopTab extends MitofusTab {
         Optional<OfferState> current = ClientOffer.state();
         shownState = current.orElse(null);
         shownCoins = Wallet.balance(player());
-        shownHelmet = holdsBoundHelmet();
         if (current.isEmpty()) {
             requestState();
         } else {
@@ -102,13 +92,6 @@ public class ShopTab extends MitofusTab {
                 addWidget.accept(buy);
             }
         }
-        long price = VrHelmetUnbind.price(VrHelmetBalance.current());
-        Component label = UiStyle.ellipsize(font(), Component.translatable("screen.mitofus.shop.unbind", MoneyText.iron(price)), width - 12);
-        Button unbind = Button.builder(label, pressed -> UnbindConfirm.open(InteractionHand.MAIN_HAND))
-                .bounds(left, top + height - BUTTON_HEIGHT, Math.min(width - BAR_SPACE, font().width(label) + 16), BUTTON_HEIGHT)
-                .build(MitofusButton::new);
-        unbind.active = shownHelmet;
-        addWidget.accept(unbind);
     }
 
     private void requestState() {
@@ -133,10 +116,10 @@ public class ShopTab extends MitofusTab {
         return scroll.scroll(wheel, ClientOffer.state().map(state -> state.offer().size()).orElse(0));
     }
 
-    /** Rebuild (the buttons) when the server sent a new state, the coins or the helmet in the hand changed. */
+    /** Rebuild (the buttons) when the server sent a new state or the coins changed. */
     @Override
     public boolean needsRebuild() {
-        return ClientOffer.state().orElse(null) != shownState || Wallet.balance(player()) != shownCoins || holdsBoundHelmet() != shownHelmet;
+        return ClientOffer.state().orElse(null) != shownState || Wallet.balance(player()) != shownCoins;
     }
 
     @Override

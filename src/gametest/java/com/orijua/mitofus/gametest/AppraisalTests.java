@@ -12,7 +12,6 @@ import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModItems;
-import com.orijua.mitofus.feature.character.CharacterSnapshot;
 import com.orijua.mitofus.feature.economy.MoneyText;
 import com.orijua.mitofus.feature.economy.OfferEntry;
 import com.orijua.mitofus.feature.economy.OfferRules;
@@ -722,37 +721,6 @@ public final class AppraisalTests {
             Appraisal.STREAM_CODEC.encode(buf, appraisal);
             helper.assertTrue(Appraisal.STREAM_CODEC.decode(buf).equals(appraisal), "the stream codec round trip: " + appraisal);
         }
-        helper.succeed();
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
-    public static void anUnappraisedPieceStaysUnappraisedThroughTheVrHelmetSnapshot(GameTestHelper helper) {
-        defaults(() -> {
-            ServerPlayer player = TestSupport.fakePlayer(helper);
-            ItemStack partial = unappraised(bigPiece(ItemRating.EPIC), 14L);
-            AppraisalService.revealNext(partial, 1);
-            ItemStack untouched = unappraised(bigPiece(ItemRating.RARE), 15L);
-            helper.assertTrue(partial.get(ModDataComponents.APPRAISAL).revealed().size() == 1, "the partial piece has one datum revealed");
-            helper.assertTrue(untouched.get(ModDataComponents.APPRAISAL).revealed().isEmpty(), "the other has none");
-            Appraisal partialBefore = partial.get(ModDataComponents.APPRAISAL);
-            Appraisal untouchedBefore = untouched.get(ModDataComponents.APPRAISAL);
-            player.getInventory().clearContent();
-            player.getInventory().setItem(4, partial.copy());
-            player.getInventory().setItem(5, untouched.copy());
-
-            // The real flow of the VR helmet: capture the character, empty the inventory and apply what was captured.
-            CompoundTag snapshot = CharacterSnapshot.capture(player);
-            player.getInventory().clearContent();
-            helper.assertTrue(player.getInventory().getItem(4).isEmpty(), "the inventory was emptied");
-            CharacterSnapshot.apply(player, snapshot);
-
-            ItemStack backPartial = player.getInventory().getItem(4);
-            ItemStack backUntouched = player.getInventory().getItem(5);
-            helper.assertTrue(ItemStack.matches(backPartial, partial), "the partial piece comes back as it was");
-            helper.assertTrue(partialBefore.equals(backPartial.get(ModDataComponents.APPRAISAL)), "with the same seed and revealed data");
-            helper.assertTrue(ItemStack.matches(backUntouched, untouched), "the untouched piece comes back as it was");
-            helper.assertTrue(untouchedBefore.equals(backUntouched.get(ModDataComponents.APPRAISAL)), "still with nothing revealed");
-        });
         helper.succeed();
     }
 

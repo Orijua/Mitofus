@@ -20,7 +20,6 @@ import net.minecraft.world.item.ItemStack;
 import java.util.Map;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
-import com.orijua.mitofus.feature.vrhelmet.LogoutService;
 import com.orijua.mitofus.feature.vrhelmet.WorldSeparation;
 import com.orijua.mitofus.feature.npc.ApprenticeSmith;
 import com.orijua.mitofus.feature.npc.NpcGrade;
@@ -125,10 +124,10 @@ public final class CommandTests {
         helper.assertTrue(ProgressionService.get(player).level() == 7, "/mitofus debug set level still works");
         execute(helper, player, "mitofus set level 9");
         helper.assertTrue(ProgressionService.get(player).level() == 9, "/mitofus set level works");
-        // Without permission only help and logout are there.
+        // Without permission only help is there.
         CommandSourceStack plain = player.createCommandSourceStack().withPermission(0);
         try {
-            helper.assertTrue(dispatcher.execute("mitofus help", plain) == 2, "a player sees help and logout");
+            helper.assertTrue(dispatcher.execute("mitofus help", plain) == 1, "a player sees only help");
         } catch (CommandSyntaxException e) {
             throw new AssertionError(e.getMessage(), e);
         }
@@ -360,29 +359,10 @@ public final class CommandTests {
         return allowed;
     }
 
-    /** /mitofus logout is for everyone; the debug and validate parts of /mitofus stay op-only. */
+    /** The debug and validate parts of /mitofus are op-only. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void logoutIsOpenToEveryoneButDebugAndValidateAreNot(GameTestHelper helper) throws CommandSyntaxException {
+    public static void debugAndValidateAreOpOnly(GameTestHelper helper) throws CommandSyntaxException {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        VrHelmetTests.inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
-            try {
-                helper.assertTrue(executeWith(helper, player, "mitofus logout", 0) == 1, "in Mitofus: it starts");
-                helper.assertTrue(LogoutService.isCountingDown(player), "and the countdown is running");
-            } catch (CommandSyntaxException e) {
-                throw new AssertionError("mitofus logout with permission 0: " + e.getMessage(), e);
-            } finally {
-                LogoutService.forgetAll();
-            }
-        });
-        VrHelmetTests.outsideMitofus(helper, () -> {
-            try {
-                helper.assertTrue(executeWith(helper, player, "mitofus logout", 0) == 0, "outside Mitofus: it returns 0");
-                helper.assertFalse(LogoutService.isCountingDown(player), "and nothing counts");
-            } catch (CommandSyntaxException e) {
-                throw new AssertionError("mitofus logout with permission 0: " + e.getMessage(), e);
-            }
-        });
-        helper.assertTrue(canUse(helper, player, 0, "mitofus", "logout"), "logout is open to everyone");
         helper.assertFalse(canUse(helper, player, 0, "mitofus", "reset", "quests"), "the debug commands need op (the node is denied)");
         helper.assertFalse(canUse(helper, player, 0, "mitofus", "validate"), "validate needs op (the node is denied)");
         helper.assertTrue(canUse(helper, player, 4, "mitofus", "reset", "quests"), "debug node is open to ops");
@@ -393,29 +373,6 @@ public final class CommandTests {
         helper.assertTrue(refusedWith(helper, player, "mitofus validate", 0), "validate needs op");
         helper.assertFalse(refusedWith(helper, player, "mitofus reset quests", 4), "debug works for ops");
         helper.assertFalse(refusedWith(helper, player, "mitofus validate", 4), "and so does validate");
-        helper.succeed();
-    }
-
-    /** In danger, or with a countdown already running, /mitofus logout returns 0 and starts nothing new. */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void logoutIsRefusedInDangerAndWhileAlreadyRunning(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        VrHelmetTests.inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
-            try {
-                LogoutService.markCombat(player, helper.getLevel().getServer().getTickCount());
-                helper.assertTrue(executeWith(helper, player, "mitofus logout", 0) == 0, "in danger: returns 0");
-                helper.assertFalse(LogoutService.isCountingDown(player), "and nothing counts (the message is client-side: N4)");
-
-                LogoutService.forgetAll();
-                helper.assertTrue(executeWith(helper, player, "mitofus logout", 0) == 1, "out of danger: starts");
-                helper.assertTrue(executeWith(helper, player, "mitofus logout", 0) == 0, "already running: returns 0");
-                helper.assertTrue(LogoutService.isCountingDown(player), "and the first countdown goes on");
-            } catch (CommandSyntaxException e) {
-                throw new AssertionError("mitofus logout with permission 0: " + e.getMessage(), e);
-            } finally {
-                LogoutService.forgetAll();
-            }
-        });
         helper.succeed();
     }
 

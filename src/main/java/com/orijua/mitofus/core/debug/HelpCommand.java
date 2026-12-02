@@ -11,8 +11,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * {@code /mitofus help}: one line per subcommand of {@code /mitofus} with what it is for. Everyone sees {@code logout} and
- * {@code help}; operators see all of them. The texts are {@code message.mitofus.help.<name>}.
+ * {@code /mitofus help}: one line per subcommand of {@code /mitofus} with what it is for. Everyone sees {@code help}; operators see all of
+ * them. The texts are {@code message.mitofus.help.<name>}.
  */
 public final class HelpCommand {
     /** One subcommand: its name, how it is typed and whether it is operator-only. */
@@ -22,7 +22,6 @@ public final class HelpCommand {
     /** Every subcommand of {@code /mitofus} (except the {@code debug} alias); a test keeps this list and the real commands together. */
     static final List<Entry> ENTRIES = List.of(
             new Entry("help", "help", false),
-            new Entry("logout", "logout [force]", false),
             new Entry("validate", "validate", true),
             new Entry("set", "set smithing|level|class <class> [slot 1-3]|classlevel <class> <n>|grade <class> <1-5>|job|stat|iron|view|form <form>|formlevel <form> <1-100> …", true),
             new Entry("xp", "xp [reset]", true),

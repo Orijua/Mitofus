@@ -521,38 +521,6 @@ public final class Config {
             .defineInRange("eyeCooldownTicks", APPRAISAL.eyeCooldownTicks(), 0, AppraisalBalance.MAX_COOLDOWN_TICKS);
 
     static {
-        BUILDER.pop();
-    }
-
-    static {
-        BUILDER.push("vrhelmet");
-    }
-
-    private static final VrHelmetBalance VR_HELMET = VrHelmetBalance.DEFAULT;
-    private static final ModConfigSpec.IntValue VR_HELMET_UNBIND_COST_PERCENT = BUILDER
-            .comment("Unbinding a bound helmet costs this percent of the helmet's price (200 = double, on purpose). 0 = free. Paid with the coins of the purse.")
-            .defineInRange("unbindCostPercent", VR_HELMET.unbindCostPercent(), 0, VrHelmetBalance.MAX_UNBIND_COST_PERCENT);
-    private static final ModConfigSpec.LongValue VR_HELMET_PRICE = BUILDER
-            .comment("Price of the helmet in iron (1 gold = 100 iron), when pricing its unbinding.")
-            .defineInRange("helmetPrice", VR_HELMET.helmetPrice(), 0L, VrHelmetBalance.MAX_PRICE);
-
-    private static final ModConfigSpec.DoubleValue VR_HELMET_CONNECT_SECONDS = BUILDER
-            .comment("Seconds lying in a VR helmet before connecting to Mitofus (moving or being hurt cancels it).")
-            .defineInRange("connectSeconds", RuleBalance.DEFAULT.connectSeconds(), RuleBalance.MIN_WAIT_SECONDS, RuleBalance.MAX_SECONDS);
-    private static final ModConfigSpec.DoubleValue VR_HELMET_LOGOUT_SECONDS = BUILDER
-            .comment("Seconds of the /mitofus logout countdown.")
-            .defineInRange("logoutSeconds", RuleBalance.DEFAULT.logoutSeconds(), RuleBalance.MIN_WAIT_SECONDS, RuleBalance.MAX_SECONDS);
-    private static final ModConfigSpec.DoubleValue VR_HELMET_DANGER_SECONDS = BUILDER
-            .comment("Seconds after any combat during which /mitofus logout is refused. 0 = never refused.")
-            .defineInRange("dangerSeconds", RuleBalance.DEFAULT.dangerSeconds(), 0.0, RuleBalance.MAX_SECONDS);
-    private static final ModConfigSpec.DoubleValue VR_HELMET_MAX_DISTANCE = BUILDER
-            .comment("Blocks the player may get from the VR helmet while connecting before it is cancelled.")
-            .defineInRange("maxDistance", RuleBalance.DEFAULT.maxDistance(), 0.5, RuleBalance.MAX_BLOCKS);
-    private static final ModConfigSpec.DoubleValue VR_HELMET_STILL_TOLERANCE = BUILDER
-            .comment("Blocks the player may move during the connection or the logout countdown and still count as standing still.")
-            .defineInRange("stillTolerance", RuleBalance.DEFAULT.stillTolerance(), 0.0, RuleBalance.MAX_BLOCKS);
-
-    static {
         BUILDER.pop().push("apprentices");
     }
 
@@ -698,7 +666,6 @@ public final class Config {
     private static final Cached<AppraisalBalance> APPRAISAL_BALANCE_CACHE = cache(Config::buildAppraisalBalance);
     private static final Cached<EnhanceBalance> ENHANCE_BALANCE_CACHE = cache(Config::buildEnhanceBalance);
     private static final Cached<RuleBalance> RULE_BALANCE_CACHE = cache(Config::buildRuleBalance);
-    private static final Cached<VrHelmetBalance> VR_HELMET_BALANCE_CACHE = cache(Config::buildVrHelmetBalance);
     private static final Cached<PassiveXpBalance> PASSIVE_XP_BALANCE_CACHE = cache(Config::buildPassiveXpBalance);
     private static final Cached<RarityBalance> RARITY_BALANCE_CACHE = cache(() -> new RarityBalance(RARITY_NORMAL.get(), RARITY_RARE.get(),
             RARITY_EPIC.get(), RARITY_UNIQUE.get(), RARITY_LEGENDARY.get(), RARITY_ANCESTRAL.get(), RARITY_SKILL_SCALE.get(),
@@ -737,9 +704,6 @@ public final class Config {
         return RULE_BALANCE_CACHE.get();
     }
 
-    static VrHelmetBalance vrHelmetBalance() {
-        return VR_HELMET_BALANCE_CACHE.get();
-    }
 
     static PassiveXpBalance passiveXpBalance() {
         return PASSIVE_XP_BALANCE_CACHE.get();
@@ -864,15 +828,10 @@ public final class Config {
     private static RuleBalance buildRuleBalance() {
         double named = APPRENTICE_NAMED_CHANCE.get();
         double semi = Math.min(APPRENTICE_SEMI_NAMED_CHANCE.get(), 1.0 - named);
-        return new RuleBalance(VR_HELMET_CONNECT_SECONDS.get(), VR_HELMET_LOGOUT_SECONDS.get(), VR_HELMET_DANGER_SECONDS.get(),
-                VR_HELMET_MAX_DISTANCE.get(), VR_HELMET_STILL_TOLERANCE.get(), named, semi,
+        return new RuleBalance(named, semi,
                 BONE_LORD_MINIONS.get(), BONE_LORD_REGEN.get(), BONE_LORD_OUT_OF_COMBAT.get(),
                 ELITE_DROP_MIN_CHANCE.get(), ELITE_DROP_DECAY.get(),
                 SMITH_LEVEL.get(), CHIEF_LEVEL.get(), VELASCO_LEVEL.get(), MENCIA_LEVEL.get());
-    }
-
-    private static VrHelmetBalance buildVrHelmetBalance() {
-        return new VrHelmetBalance(VR_HELMET_UNBIND_COST_PERCENT.get(), VR_HELMET_PRICE.get());
     }
 
     private static PassiveXpBalance buildPassiveXpBalance() {

@@ -1,15 +1,10 @@
 package com.orijua.mitofus.core.config;
 
 /**
- * Small tunable numbers that used to be fixed in the code: the VR helmet and logout waits, the NPC grade chances, the
+ * Small tunable numbers that used to be fixed in the code: the NPC grade chances, the
  * Bone Lord. Apart from {@link Balance}. The mod's own design.
  * The defaults are the old fixed values.
  *
- * @param connectSeconds           seconds lying in the VR helmet before connecting
- * @param logoutSeconds            seconds of the {@code /mitofus logout} countdown
- * @param dangerSeconds            seconds after any combat during which logout is refused (0 = never refused)
- * @param maxDistance              blocks the player may get from the VR helmet while connecting
- * @param stillTolerance           blocks the player may move during a connection or a logout and still count as still
  * @param namedChance              chance (0 to 1) that an apprentice is named
  * @param semiNamedChance          chance (0 to 1) that an apprentice is semi-named; with namedChance it never passes 1
  * @param boneLordMinions          skeletons the Bone Lord summons
@@ -23,11 +18,6 @@ package com.orijua.mitofus.core.config;
  * @param menciaLevel         the same for Mencia
  */
 public record RuleBalance(
-        double connectSeconds,
-        double logoutSeconds,
-        double dangerSeconds,
-        double maxDistance,
-        double stillTolerance,
         double namedChance,
         double semiNamedChance,
         int boneLordMinions,
@@ -41,21 +31,13 @@ public record RuleBalance(
         int menciaLevel) {
 
     public static final double MAX_SECONDS = 600.0;
-    public static final double MAX_BLOCKS = 64.0;
     public static final int MAX_MINIONS = 8;
     public static final int MAX_NPC_LEVEL = 10_000;
-    /** One tick: the shortest wait of a VR helmet connection or a logout. */
-    public static final double MIN_WAIT_SECONDS = 0.05;
 
-    public static final RuleBalance DEFAULT = new RuleBalance(3.0, 3.0, 3.0, 3.0, 0.5, 0.01, 0.09, 2, 2.0, 10.0,
+    public static final RuleBalance DEFAULT = new RuleBalance(0.01, 0.09, 2, 2.0, 10.0,
             0.00005, 0.92, 15, 30, 25, 50);
 
     public RuleBalance {
-        checkRange("connectSeconds", connectSeconds, MIN_WAIT_SECONDS, MAX_SECONDS);
-        checkRange("logoutSeconds", logoutSeconds, MIN_WAIT_SECONDS, MAX_SECONDS);
-        checkRange("dangerSeconds", dangerSeconds, 0.0, MAX_SECONDS);
-        checkRange("maxDistance", maxDistance, 0.5, MAX_BLOCKS);
-        checkRange("stillTolerance", stillTolerance, 0.0, MAX_BLOCKS);
         checkRange("namedChance", namedChance, 0.0, 1.0);
         checkRange("semiNamedChance", semiNamedChance, 0.0, 1.0);
         if (namedChance + semiNamedChance > 1.0) {
@@ -81,7 +63,7 @@ public record RuleBalance(
 
     /** A copy with a different elite drop floor and decay, e.g. both 1.0 and 1.0 so a test always gets the drop at any level. */
     public RuleBalance withEliteDrop(double minChance, double decay) {
-        return new RuleBalance(connectSeconds, logoutSeconds, dangerSeconds, maxDistance, stillTolerance, namedChance,
+        return new RuleBalance(namedChance,
                 semiNamedChance, boneLordMinions, boneLordRegenPercent, boneLordOutOfCombatSeconds,
                 minChance, decay, smithLevel, chiefLevel, velascoLevel, menciaLevel);
     }
@@ -89,18 +71,6 @@ public record RuleBalance(
     /** Seconds to whole ticks (20 per second). */
     public static int ticks(double seconds) {
         return (int) Math.round(seconds * 20.0);
-    }
-
-    public int connectTicks() {
-        return Math.max(1, ticks(connectSeconds));
-    }
-
-    public int logoutTicks() {
-        return Math.max(1, ticks(logoutSeconds));
-    }
-
-    public int dangerTicks() {
-        return ticks(dangerSeconds);
     }
 
     public int boneLordOutOfCombatTicks() {

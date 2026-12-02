@@ -61,12 +61,6 @@ public final class ModDataComponents {
                     .networkSynchronized(ResourceLocation.STREAM_CODEC));
 
     /** Legacy, no longer written: the found talents live on the player now (ModAttachments.TALENTS_FOUND). Kept so old stacks still load. */
-    /** On a VR helmet that has been used: the player it is bound to. No component means nobody yet. */
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> VR_HELMET_OWNER =
-            DATA_COMPONENTS.registerComponentType("vrhelmet_owner", builder -> builder
-                    .persistent(UUIDUtil.CODEC)
-                    .networkSynchronized(UUIDUtil.STREAM_CODEC));
-
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<List<UUID>>> TALENTS_FOUND =
             DATA_COMPONENTS.registerComponentType("talents_found", builder -> builder
                     .persistent(UUIDUtil.CODEC.listOf())

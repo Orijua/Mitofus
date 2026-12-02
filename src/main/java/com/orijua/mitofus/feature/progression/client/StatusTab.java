@@ -4,7 +4,6 @@ import com.orijua.mitofus.core.client.MitofusButton;
 import com.orijua.mitofus.core.client.MitofusTab;
 import com.orijua.mitofus.core.client.UiStyle;
 import com.orijua.mitofus.core.config.Balance;
-import com.orijua.mitofus.core.config.VrHelmetBalance;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetRules;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.progression.AllocateStatPayload;
@@ -35,7 +34,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import com.orijua.mitofus.core.client.MitofusConfirmScreen;
-import com.orijua.mitofus.feature.vrhelmet.LogoutRequestPayload;
 import com.orijua.mitofus.feature.quest.QuestService;
 import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -47,7 +45,6 @@ import java.util.function.Consumer;
 /** Level, XP, resources and the five stats with "+" buttons. */
 public class StatusTab extends MitofusTab {
     private static final int STATS_TOP = StatusLayout.STATS_TOP;
-    private static final int LOGOUT_WIDTH = 110;
     private static final int COIN_ICON = 9;
 
     private final List<Button> plusButtons = new ArrayList<>();
@@ -77,22 +74,6 @@ public class StatusTab extends MitofusTab {
             plusButtons.add(button);
             addWidget.accept(button);
         }
-        addWidget.accept(Button.builder(Component.translatable("screen.mitofus.logout"), b -> {
-                    if (QuestService.get(player()).deadlines().isEmpty()) {
-                        PacketDistributor.sendToServer(LogoutRequestPayload.INSTANCE);
-                        Minecraft.getInstance().setScreen(null);
-                    } else {
-                        // A quest has a deadline running: leaving fails it, so the player has to confirm.
-                        Minecraft minecraft = Minecraft.getInstance();
-                        minecraft.setScreen(new MitofusConfirmScreen(minecraft.screen,
-                                Component.translatable("screen.mitofus.logout_forced_title"),
-                                Component.translatable("screen.mitofus.logout_forced"),
-                                () -> PacketDistributor.sendToServer(LogoutRequestPayload.FORCED)));
-                    }
-                })
-                .bounds(left, top + height - 18, LOGOUT_WIDTH, 16)
-                .tooltip(Tooltip.create(Component.translatable("screen.mitofus.logout.tooltip")))
-                .build(MitofusButton::new));
         tick();
     }
 
@@ -146,7 +127,7 @@ public class StatusTab extends MitofusTab {
     }
 
     /**
-     * The bottom row, right of the logout button: the money at the far right. Returns its tooltip when the mouse is over
+     * The bottom row: the money at the far right. Returns its tooltip when the mouse is over
      * it, else null.
      */
     private Component renderMoney(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -168,9 +149,7 @@ public class StatusTab extends MitofusTab {
             moneyWidth += COIN_ICON + 2 + font().width(Money.format(coins[i])) + 5;
         }
         moneyWidth -= 5;
-        // The row lives right of the logout button: if the money does not fit there, it shrinks toward the right edge
-        // instead of running over the button.
-        int available = Math.max(1, width - LOGOUT_WIDTH - 6);
+        int available = Math.max(1, width);
         float scale = moneyWidth <= available ? 1.0f : Math.max(0.5f, available / (float) moneyWidth);
         int right = left + width;
         graphics.pose().pushPose();

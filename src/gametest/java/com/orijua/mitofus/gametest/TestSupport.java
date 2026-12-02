@@ -3,7 +3,6 @@ package com.orijua.mitofus.gametest;
 import com.mojang.authlib.GameProfile;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.Balance;
-import com.orijua.mitofus.core.config.VrHelmetBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
 import com.orijua.mitofus.core.config.OfferBalance;
@@ -159,11 +158,10 @@ final class TestSupport {
      */
     static void withAllDefaults(Runnable body) {
         Balance.withOverride(Balance.DEFAULT, () ->
-                VrHelmetBalance.withOverride(VrHelmetBalance.DEFAULT, () ->
-                        OfferBalance.withOverride(OfferBalance.DEFAULT, () ->
-                                TradeBalance.withOverride(TradeBalance.DEFAULT, () ->
-                                        EquipLevelBalance.withOverride(EquipLevelBalance.DEFAULT, () ->
-                                                EnhanceBalance.withOverride(EnhanceBalance.DEFAULT, body))))));
+                OfferBalance.withOverride(OfferBalance.DEFAULT, () ->
+                        TradeBalance.withOverride(TradeBalance.DEFAULT, () ->
+                                EquipLevelBalance.withOverride(EquipLevelBalance.DEFAULT, () ->
+                                        EnhanceBalance.withOverride(EnhanceBalance.DEFAULT, body)))));
     }
 
     /** Runs {@code body} in Mitofus or the real world, as the world it stands in. */
@@ -183,21 +181,5 @@ final class TestSupport {
     /** Puts {@code iron} in the player's purse (the only money). */
     static void setIron(net.minecraft.server.level.ServerPlayer player, long iron) {
         player.setData(com.orijua.mitofus.core.registry.ModAttachments.PURSE.get(), new com.orijua.mitofus.feature.economy.Purse(iron));
-    }
-
-    /** A sleeping body lying at {@code relative}, owned by nobody online. */
-    static void lieBody(GameTestHelper helper, BlockPos relative) {
-        removeBody(helper, relative);
-        com.orijua.mitofus.feature.vrhelmet.SleepingBody.spawn(helper.getLevel(), helper.absolutePos(relative), UUID.randomUUID(), 0.0f);
-    }
-
-    /** The sleeping bodies lying at {@code relative} are removed. */
-    static void removeBody(GameTestHelper helper, BlockPos relative) {
-        com.orijua.mitofus.feature.vrhelmet.SleepingBody.at(helper.getLevel(), helper.absolutePos(relative)).forEach(Entity::discard);
-    }
-
-    /** Whether a sleeping body lies at the absolute position. */
-    static boolean hasBody(GameTestHelper helper, BlockPos absolute) {
-        return !com.orijua.mitofus.feature.vrhelmet.SleepingBody.at(helper.getLevel(), absolute).isEmpty();
     }
 }

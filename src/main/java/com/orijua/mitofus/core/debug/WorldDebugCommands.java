@@ -7,12 +7,9 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.orijua.mitofus.core.config.Balance;
-import com.orijua.mitofus.core.config.VrHelmetBalance;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetRules;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
 import com.orijua.mitofus.feature.vrhelmet.WorldSeparation;
-import com.orijua.mitofus.feature.character.Characters;
-import com.orijua.mitofus.feature.character.WorldSide;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.mob.MobKilledEvent;
 import com.orijua.mitofus.feature.mob.MobLevel;
@@ -163,7 +160,7 @@ public final class WorldDebugCommands {
         return 1;
     }
 
-    /** Out of Mitofus and back beside the VR helmet, as the logout will (until it exists, the only way back). */
+    /** Out of Mitofus and back to where the player came in, as the helmet does. */
     private static int disconnectFromMitofus(ServerPlayer player) {
         boolean was = VrHelmetService.disconnect(player, VrHelmetService.Reason.DEBUG);
         if (!was) {
@@ -185,17 +182,8 @@ public final class WorldDebugCommands {
                     case SEA -> "message.mitofus.debug_goto_sea";
                     default -> "message.mitofus.debug_goto_none";
                 }, site)).create());
-        if (!Characters.canCross(player, WorldSide.MITOFUS)) {
-            throw new SimpleCommandExceptionType(Component.translatable("message.mitofus.vrhelmet.character_unreadable")).create();
-        }
-        // Facing the place: the landing is in front of it.
-        // A debug crossing between the real world and Mitofus is allowed (operators only).
-        Characters.Result swap = WorldSeparation.cross(player, mitofus, net.minecraft.world.phys.Vec3.atBottomCenterOf(landing),
-                found.yaw(), 0.0f);
-        if (swap == Characters.Result.FAILED) {
-            Characters.disconnectIfUnsettled(player);
-            throw new SimpleCommandExceptionType(Component.translatable("message.mitofus.vrhelmet.character_unreadable")).create();
-        }
+        // Facing the place: the landing is in front of it. A debug crossing between the real world and Mitofus is allowed (operators only).
+        WorldSeparation.travel(player, mitofus, net.minecraft.world.phys.Vec3.atBottomCenterOf(landing), found.yaw(), 0.0f);
         ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_goto", site,
                 landing.getX(), landing.getY(), landing.getZ()), false);
         return 1;

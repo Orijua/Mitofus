@@ -3,7 +3,6 @@ package com.orijua.mitofus.gametest;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.save.PreservedAttachments;
-import com.orijua.mitofus.feature.character.Characters;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -45,26 +44,6 @@ public final class PreservedAttachmentTests {
 
     private static CompoundTag record(CompoundTag saved) {
         return saved.getCompound("mitofus:unreadable_attachments");
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
-    public static void unreadableVaultIsKeptAndBlocksSettle(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        CompoundTag in = attachments("{\"mitofus:character_vault\": {live: \"future_world\", stored: {xp_level: 4}}, \"mitofus:purse\": {iron: 250L}}");
-        load(player, in);
-        // The engine's behavior: skipped, so a read gives the empty vault of a new character.
-        helper.assertTrue(!player.hasData(ModAttachments.CHARACTER_VAULT.get()), "the unreadable vault is not loaded");
-        helper.assertTrue(PreservedAttachments.blocksCharacter(player), "the character operations are blocked");
-        helper.assertValueEqual(Characters.settle(player), Characters.Result.FAILED, "settle refuses to adopt");
-        CompoundTag saved = save(player);
-        helper.assertTrue(!saved.getCompound("mitofus:character_vault").contains("live"), "no character was adopted into the saved vault");
-        helper.assertValueEqual(record(saved).getCompound("character_vault").get("raw"), in.get("mitofus:character_vault"), "the original is kept");
-        // Second cycle: nothing is lost.
-        ServerPlayer again = TestSupport.fakePlayer(helper);
-        load(again, saved);
-        helper.assertValueEqual(record(save(again)).getCompound("character_vault").get("raw"), in.get("mitofus:character_vault"), "the original survives another load and save");
-        helper.assertValueEqual(again.getData(ModAttachments.PURSE.get()).iron(), 250L, "the readable attachments are unaffected");
-        helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)
@@ -138,40 +117,11 @@ public final class PreservedAttachmentTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void aNewerSaveVersionIsNeverOverwrittenAndBlocksCrossing(GameTestHelper helper) {
+    public static void aNewerSaveVersionIsNeverOverwritten(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         load(player, attachments("{\"mitofus:save_version\": 99}"));
-        helper.assertTrue(PreservedAttachments.blocksCharacter(player), "the character is protected");
-        helper.assertValueEqual(Characters.settle(player), Characters.Result.FAILED, "nothing is adopted");
         com.orijua.mitofus.core.save.SaveMigrations.upgrade(player);
         helper.assertValueEqual(save(player).getInt("mitofus:save_version"), 99, "the newer version stamp is written back as it was");
-        helper.succeed();
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
-    public static void downgradeAndReupgradeRestoresTheVaultOnce(GameTestHelper helper) {
-        // Downgraded: the newer build's vault cannot be read and is kept.
-        ServerPlayer old = TestSupport.fakePlayer(helper);
-        load(old, attachments("{\"mitofus:character_vault\": {live: \"future_world\", stored: {xp_level: 4}}}"));
-        CompoundTag kept = save(old);
-        helper.assertTrue(Characters.unsettled(old), "the player is held in recovery, not given an empty character");
-        // Re-upgraded: this build can read the original (the unknown value is now a known one).
-        CompoundTag record = record(kept).copy();
-        CompoundTag raw = attachments("{live: \"real\", stored: {xp_level: 4}}");
-        record.getCompound("character_vault").put("raw", raw);
-        kept.put("mitofus:unreadable_attachments", record);
-        ServerPlayer upgraded = TestSupport.fakePlayer(helper);
-        load(upgraded, kept);
-        PreservedAttachments.recover(upgraded);
-        PreservedAttachments.recover(upgraded);
-        helper.assertTrue(!Characters.unsettled(upgraded) || Characters.vault(upgraded).live().isPresent(), "the vault is back");
-        helper.assertValueEqual(Characters.vault(upgraded).stored().orElseThrow().getInt("xp_level"), 4, "with the original belongings");
-        CompoundTag saved = save(upgraded);
-        ServerPlayer next = TestSupport.fakePlayer(helper);
-        load(next, saved);
-        PreservedAttachments.recover(next);
-        helper.assertTrue(!save(next).contains("mitofus:unreadable_attachments"), "the copy is dropped only after the saved restoration");
-        helper.assertValueEqual(Characters.vault(next).stored().orElseThrow().getInt("xp_level"), 4, "still intact");
         helper.succeed();
     }
 
@@ -184,7 +134,6 @@ public final class PreservedAttachmentTests {
         PreservedAttachments.recover(player);
         helper.assertValueEqual(player.getData(ModAttachments.PLAYER_STATS.get()).level(), 12, "the live progress is not overwritten");
         helper.assertTrue(record(save(player)).getCompound("player_stats").getBoolean("conflict"), "both versions are kept as a conflict");
-        helper.assertTrue(!Characters.unsettled(player), "the player is not locked out for stats");
         helper.succeed();
     }
 
@@ -213,7 +162,6 @@ public final class PreservedAttachmentTests {
     public static void anUnreadableSaveVersionIsNotVersionOne(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         load(player, attachments("{\"mitofus:save_version\": \"two\"}"));
-        helper.assertTrue(PreservedAttachments.blocksCharacter(player), "the character is protected");
         helper.assertValueEqual(com.orijua.mitofus.core.save.SaveMigrations.upgrade(player), 0, "no migration ran");
         CompoundTag saved = save(player);
         helper.assertTrue(record(saved).contains("save_version"), "the stamp is kept");
@@ -226,7 +174,6 @@ public final class PreservedAttachmentTests {
     public static void anInvalidRecordIsKeptNotReplacedByAnEmptyOne(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         load(player, attachments("{\"mitofus:unreadable_attachments\": 5}"));
-        helper.assertTrue(PreservedAttachments.blocksCharacter(player), "the character is protected");
         helper.assertValueEqual(record(save(player)).getInt("_invalid_record"), 5, "the invalid record is kept as it was");
         PreservedAttachments.recover(player);
         helper.assertValueEqual(record(save(player)).getInt("_invalid_record"), 5, "and recovery does not touch it");

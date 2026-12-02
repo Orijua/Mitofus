@@ -8,9 +8,6 @@ import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetState;
-import com.orijua.mitofus.feature.character.CharacterSnapshot;
-import com.orijua.mitofus.feature.character.CharacterVault;
-import com.orijua.mitofus.feature.character.WorldSide;
 import com.orijua.mitofus.feature.view.TalentSearch;
 import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.quest.goal.GoalTracker;
@@ -114,20 +111,6 @@ public final class EconomyTests {
         ServerPlayer other = TestSupport.fakePlayer(helper);
         other.load(saved);
         helper.assertTrue(Wallet.purse(other).iron() == 321, "the purse is read back from the saved player");
-        helper.succeed();
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
-    public static void resetAllDoesNotTouchTheVault(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        player.getInventory().setItem(0, new ItemStack(Items.IRON_SWORD));
-        CharacterVault vault = CharacterVault.of(WorldSide.MITOFUS, CharacterSnapshot.capture(player));
-        player.setData(ModAttachments.CHARACTER_VAULT.get(), vault);
-        player.setData(ModAttachments.VR_HELMET.get(), VrHelmetState.EMPTY.disconnected(player.blockPosition()));
-
-        ModAttachments.resetAll(player);
-
-        helper.assertTrue(player.getData(ModAttachments.CHARACTER_VAULT.get()).equals(vault), "and the vault does not change");
         helper.succeed();
     }
 

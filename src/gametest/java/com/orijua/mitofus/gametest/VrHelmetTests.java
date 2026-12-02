@@ -11,11 +11,6 @@ import com.orijua.mitofus.feature.vrhelmet.LevelProbe;
 import com.orijua.mitofus.feature.vrhelmet.SafeSpot;
 import com.orijua.mitofus.feature.vrhelmet.StarterVrHelmet;
 import com.orijua.mitofus.feature.vrhelmet.WorldSeparation;
-import com.orijua.mitofus.feature.character.CharacterSnapshot;
-import com.orijua.mitofus.feature.character.CharacterVault;
-import com.orijua.mitofus.feature.character.Characters;
-import com.orijua.mitofus.feature.character.WorldSide;
-import com.orijua.mitofus.feature.sancho.OrbeAurifero;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.world.MitofusWorld;
@@ -105,66 +100,19 @@ public final class VrHelmetTests {
         return null;
     }
 
-    static void tickMany(ServerPlayer player, int ticks) {
-        TestSupport.tickMany(player, ticks, VrHelmetService::tick);
-    }
-
-    /** Arriving but not being able to swap characters is not a connection: the player goes back and nothing changes. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void aConnectionWhoseSwapFailsGoesBack(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
-        player.setData(ModAttachments.CHARACTER_VAULT.get(), CharacterVault.of(WorldSide.REAL, CharacterSnapshot.empty()));
-        BlockPos covadonga = helper.absolutePos(new BlockPos(1, 1, 1));
-        inMitofus(helper, covadonga, () -> {
-            VrHelmetState before = VrHelmetService.state(player);
-            Characters.applierForTests((p, tag) -> {
-                throw new IllegalStateException("test: the character cannot be applied");
-            });
-            try {
-                helper.assertFalse(VrHelmetService.connect(player, at(helper, new BlockPos(0, 1, 0))), "the connection is undone");
-            } finally {
-                Characters.applierForTests(null);
-            }
-            helper.assertTrue(VrHelmetService.state(player).equals(before), "the vrhelmet state is as before");
-            helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 3, "they keep their things");
-            helper.assertTrue(Characters.vault(player).live().equals(Optional.of(WorldSide.REAL)), "still carrying the real character");
-        });
-        helper.succeed();
-    }
-
-    /** With the real character unreadable a voluntary disconnection is refused (a forced one, by fatigue, goes through). */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void aDisconnectionWithAnUnreadableRealCharacterIsRefused(GameTestHelper helper) {
+    public static void firstConnectionLandsInCovadongaAndRemembersTheExit(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         BlockPos covadonga = helper.absolutePos(new BlockPos(1, 1, 1));
         inMitofus(helper, covadonga, () -> {
-            helper.assertTrue(VrHelmetService.connect(player, at(helper, new BlockPos(0, 1, 0))), "it connects");
-            VrHelmetState connected = VrHelmetService.state(player);
-            player.setData(ModAttachments.CHARACTER_VAULT.get(), CharacterVault.of(WorldSide.MITOFUS, new CompoundTag()));
-            for (VrHelmetService.Reason reason : new VrHelmetService.Reason[] {VrHelmetService.Reason.MANUAL, VrHelmetService.Reason.LOGOUT}) {
-                helper.assertFalse(VrHelmetService.disconnect(player, reason), "refused (" + reason + ")");
-                helper.assertTrue(VrHelmetService.state(player).equals(connected), "the state is intact (" + reason + ")");
-            }
-        });
-        helper.succeed();
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
-    public static void firstConnectionLandsInCovadongaAndLeavesTheBodyInTheVrHelmet(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        BlockPos covadonga = helper.absolutePos(new BlockPos(1, 1, 1));
-        inMitofus(helper, covadonga, () -> {
-            helper.assertTrue(VrHelmetService.state(player).equals(VrHelmetState.EMPTY), "a new player has no vrhelmet state");
+            helper.assertTrue(VrHelmetService.state(player).equals(VrHelmetState.EMPTY), "a new player has no helmet state");
             VrHelmetRules.Spawn spawn = VrHelmetService.spawnFor(player, helper.getLevel()).orElseThrow();
             helper.assertTrue(spawn.source() == VrHelmetRules.Source.COVADONGA && spawn.pos().equals(covadonga), "the first time: Covadonga's plaza");
 
-            GlobalPos vrhelmet = at(helper, new BlockPos(0, 1, 0));
             GlobalPos lyingAt = GlobalPos.of(helper.getLevel().dimension(), player.blockPosition());
-            helper.assertTrue(VrHelmetService.connect(player, vrhelmet), "it connects");
+            helper.assertTrue(VrHelmetService.connect(player), "it connects");
             VrHelmetState state = VrHelmetService.state(player);
-            helper.assertTrue(state.vrhelmet().equals(Optional.of(vrhelmet)), "the body stays in the vrhelmet");
-            helper.assertTrue(state.exit().equals(Optional.of(lyingAt)), "and the spot to step out to is where they lay down");
+            helper.assertTrue(state.exit().equals(Optional.of(lyingAt)), "the spot to step back to is where they were");
             helper.assertTrue(state.lastSave().isEmpty(), "nothing saved yet");
         });
         helper.succeed();
@@ -181,37 +129,45 @@ public final class VrHelmetTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void starterVrHelmetFlagSurvivesDeath(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        StarterVrHelmet.giveIfFirstTime(player);
-        VrHelmetService.died(player);
-        helper.assertTrue(player.getData(ModAttachments.STARTER_VR_HELMET_GIVEN.get()), "dying does not clear the flag");
-        helper.succeed();
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
     public static void disconnectingSavesTheSpotAndTheNextConnectionStartsThere(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         BlockPos covadonga = helper.absolutePos(new BlockPos(1, 1, 1));
         inMitofus(helper, covadonga, () -> {
-            GlobalPos vrhelmet = at(helper, new BlockPos(0, 1, 0));
             BlockPos lyingAt = player.blockPosition();
-            helper.assertTrue(VrHelmetService.connect(player, vrhelmet), "it connects");
+            helper.assertTrue(VrHelmetService.connect(player), "it connects");
             BlockPos exit = VrHelmetService.state(player).exit().orElseThrow().pos();
-            helper.assertTrue(exit.equals(lyingAt), "they will step out where they had lain down");
+            helper.assertTrue(exit.equals(lyingAt), "they will step back where they came in");
 
             BlockPos wandered = helper.absolutePos(new BlockPos(2, 1, 2));
             player.setPos(wandered.getX() + 0.5, wandered.getY(), wandered.getZ() + 0.5);
             helper.assertTrue(VrHelmetService.disconnect(player, VrHelmetService.Reason.MANUAL), "in Mitofus: it disconnects");
 
             VrHelmetState state = VrHelmetService.state(player);
-            helper.assertTrue(state.vrhelmet().isEmpty() && state.exit().isEmpty(), "the body is back, no vrhelmet in use");
+            helper.assertTrue(state.exit().isEmpty(), "no exit is kept once they are out");
             helper.assertTrue(state.lastSave().equals(Optional.of(wandered)), "the spot where they left is saved");
 
             VrHelmetRules.Spawn next = VrHelmetService.spawnFor(player, helper.getLevel()).orElseThrow();
             helper.assertTrue(next.source() == VrHelmetRules.Source.LAST_SAVE && next.pos().equals(wandered),
                     "the next time they appear where they left, not in Covadonga");
         });
+        helper.succeed();
+    }
+
+    /** The helmet in hand: out of Mitofus when inside it, in from the overworld when outside, keeping the inventory. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void usingTheHelmetGoesInAndOutKeepingTheInventory(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
+        player.getInventory().setItem(1, new ItemStack(ModItems.HELMET.get()));
+        inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
+            helper.assertTrue(VrHelmetService.use(player) == VrHelmetService.Result.LEFT, "inside Mitofus the helmet takes you out");
+            helper.assertTrue(VrHelmetService.state(player).lastSave().isPresent(), "and remembers where");
+        });
+        outsideMitofus(helper, () -> {
+            helper.assertTrue(VrHelmetService.use(player) == VrHelmetService.Result.NO_MITOFUS, "without a Mitofus dimension it says so");
+        });
+        helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 3, "the inventory is untouched");
+        helper.assertTrue(player.getInventory().countItem(ModItems.HELMET.get()) == 1, "and the helmet is not used up");
         helper.succeed();
     }
 
@@ -230,36 +186,29 @@ public final class VrHelmetTests {
     public static void disconnectingWithoutAnExitPointFallsBackToTheRespawn(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
-            helper.assertTrue(VrHelmetService.state(player).equals(VrHelmetState.EMPTY), "no vrhelmet, no exit point");
+            helper.assertTrue(VrHelmetService.state(player).exit().isEmpty(), "no exit point");
             BlockPos where = player.blockPosition();
             helper.assertTrue(VrHelmetService.disconnect(player, VrHelmetService.Reason.DEBUG), "in Mitofus: it disconnects");
             helper.assertTrue(VrHelmetService.state(player).lastSave().equals(Optional.of(where)), "the spot is saved");
-            helper.assertTrue(VrHelmetService.state(player).vrhelmet().isEmpty(), "and there is no body");
         });
         helper.succeed();
     }
 
-    /** Own design: the Nether and the End are the real world too, but the VR helmet only connects from the overworld. */
+    /** Own design: the Nether and the End are the real world too, but the helmet only goes in from the overworld. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void theVrHelmetOnlyConnectsFromTheOverworld(GameTestHelper helper) {
+    public static void theHelmetOnlyGoesInFromTheOverworld(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel nether = server.getLevel(Level.NETHER);
         helper.assertTrue(nether != null, "the test server has a Nether");
         ServerPlayer inNether = TestSupport.fakePlayerIn(nether);
-        BlockPos spot = inNether.blockPosition();
         outsideMitofus(helper, () -> {
-            helper.assertTrue(VrHelmetService.begin(inNether, spot) == VrHelmetService.Begin.NOT_OVERWORLD, "lying down in the Nether does nothing");
-            helper.assertFalse(VrHelmetService.isConnecting(inNether), "and no connection starts");
+            helper.assertTrue(VrHelmetService.use(inNether) == VrHelmetService.Result.NOT_OVERWORLD, "in the Nether the helmet does nothing");
             ServerLevel end = server.getLevel(Level.END);
             if (end != null) {
-                ServerPlayer inEnd = TestSupport.fakePlayerIn(end);
-                helper.assertTrue(VrHelmetService.begin(inEnd, inEnd.blockPosition()) == VrHelmetService.Begin.NOT_OVERWORLD, "nor in the End");
-                helper.assertFalse(VrHelmetService.isConnecting(inEnd), "no connection there either");
+                helper.assertTrue(VrHelmetService.use(TestSupport.fakePlayerIn(end)) == VrHelmetService.Result.NOT_OVERWORLD, "nor in the End");
             }
             ServerPlayer inOverworld = TestSupport.fakePlayer(helper);
-            helper.assertTrue(VrHelmetService.begin(inOverworld, helper.absolutePos(new BlockPos(0, 1, 0))) != VrHelmetService.Begin.NOT_OVERWORLD,
-                    "the overworld is still allowed");
-            VrHelmetService.cancel(inOverworld, false);
+            helper.assertTrue(VrHelmetService.use(inOverworld) != VrHelmetService.Result.NOT_OVERWORLD, "the overworld is still allowed");
         });
         helper.succeed();
     }
@@ -269,8 +218,8 @@ public final class VrHelmetTests {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         outsideMitofus(helper, () -> {
             helper.assertTrue(MitofusWorld.of(helper.getLevel().getServer()).isEmpty(), "an old world has no Mitofus dimension");
-            helper.assertTrue(VrHelmetService.begin(player, helper.absolutePos(new BlockPos(0, 1, 0))) == VrHelmetService.Begin.NO_MITOFUS,
-                    "so lying down has nowhere to go");
+            helper.assertTrue(VrHelmetService.use(player) == VrHelmetService.Result.NO_MITOFUS,
+                    "so the helmet has nowhere to go");
         });
 
         ServerLevel level = helper.getLevel();
@@ -279,64 +228,13 @@ public final class VrHelmetTests {
         try {
             MitofusWorld.standIn(level);
             WorldSites.forgetLanding(seed);
-            helper.assertTrue(VrHelmetService.begin(player, helper.absolutePos(new BlockPos(0, 1, 0))) == VrHelmetService.Begin.IN_MITOFUS,
-                    "already in Mitofus: lying down in a vrhelmet does nothing");
             helper.assertTrue(VrHelmetService.spawnFor(player, level).isEmpty(), "no saved spot and no Covadonga: nowhere to appear");
-            helper.assertFalse(VrHelmetService.connect(player, at(helper, new BlockPos(0, 1, 0))), "so it does not connect");
-            helper.assertTrue(VrHelmetService.state(player).vrhelmet().isEmpty(), "and the body is not left in the vrhelmet");
+            helper.assertFalse(VrHelmetService.connect(player), "so it does not connect");
+            helper.assertTrue(VrHelmetService.state(player).exit().isEmpty(), "and no exit is left behind");
         } finally {
             MitofusWorld.restoreStandIn();
             landingBefore.ifPresent(pos -> WorldSites.rememberLanding(seed, pos));
         }
-        helper.succeed();
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
-    public static void dyingInMitofusKeepsTheBodyInTheVrHelmetAndTheLastSave(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        GlobalPos vrhelmet = at(helper, new BlockPos(0, 1, 0));
-        BlockPos saved = helper.absolutePos(new BlockPos(2, 1, 2));
-        inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
-            helper.assertTrue(VrHelmetService.connect(player, vrhelmet), "it connects");
-            player.setPos(saved.getX() + 0.5, saved.getY(), saved.getZ() + 0.5);
-            helper.assertTrue(VrHelmetService.disconnect(player, VrHelmetService.Reason.MANUAL), "it disconnects");
-            helper.assertTrue(VrHelmetService.connect(player, vrhelmet), "and connects again");
-            BlockPos deathSpot = helper.absolutePos(new BlockPos(4, 1, 4));
-            player.setPos(deathSpot.getX() + 0.5, deathSpot.getY(), deathSpot.getZ() + 0.5);
-
-            NeoForge.EVENT_BUS.post(new LivingDeathEvent(player, player.damageSources().generic()));
-            VrHelmetState state = VrHelmetService.state(player);
-            helper.assertTrue(state.vrhelmet().equals(Optional.of(vrhelmet)) && state.exit().isPresent(), "the body stays in the vrhelmet: the player reappears in Mitofus");
-            helper.assertTrue(state.lastSave().equals(Optional.of(saved)), "the last save is kept, not the place of death");
-        });
-        helper.succeed();
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
-    public static void dyingOutsideMitofusLeavesTheStateAlone(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        outsideMitofus(helper, () -> {
-            VrHelmetState connected = VrHelmetState.EMPTY.connected(at(helper, new BlockPos(0, 1, 0)), at(helper, new BlockPos(1, 1, 0)));
-            player.setData(ModAttachments.VR_HELMET.get(), connected);
-            NeoForge.EVENT_BUS.post(new LivingDeathEvent(player, player.damageSources().generic()));
-            helper.assertTrue(VrHelmetService.state(player).equals(connected), "dying in the real world does not touch the state");
-        });
-        helper.succeed();
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
-    public static void aDeathTheLegendTitlePreventsDoesNotFreeTheBody(GameTestHelper helper) {
-        GlobalPos vrhelmet = at(helper, new BlockPos(0, 1, 0));
-        ServerPlayer legend = TestSupport.fakePlayer(helper);
-        legend.getInventory().add(new ItemStack(ModItems.ORBE_AURIFERO.get()));
-        OrbeAurifero.read(legend);
-        inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
-            helper.assertTrue(VrHelmetService.connect(legend, vrhelmet), "the legend connects");
-            VrHelmetState before = VrHelmetService.state(legend);
-            LivingDeathEvent death = NeoForge.EVENT_BUS.post(new LivingDeathEvent(legend, legend.damageSources().generic()));
-            helper.assertTrue(death.isCanceled(), "the legend is saved");
-            helper.assertTrue(VrHelmetService.state(legend).equals(before), "so the body stays in the vrhelmet");
-        });
         helper.succeed();
     }
 
@@ -364,7 +262,7 @@ public final class VrHelmetTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void otherEntitiesCannotCrossEitherAndTheVrHelmetFlagLetsThem(GameTestHelper helper) {
+    public static void otherEntitiesCannotCrossEitherAndTheCrossingFlagLetsThem(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Entity zombie = EntityType.ZOMBIE.create(level);
         Entity item = new ItemEntity(level, 0, 0, 0, new ItemStack(Items.STICK));
@@ -508,7 +406,7 @@ public final class VrHelmetTests {
                 for (BlockPos block : stone) {
                     helper.setBlock(block, Blocks.STONE);
                 }
-                player.setData(ModAttachments.VR_HELMET.get(), VrHelmetState.EMPTY.disconnected(wanted));
+                player.setData(ModAttachments.VR_HELMET.get(), VrHelmetState.EMPTY.left(wanted));
                 VrHelmetRules.Spawn spawn = VrHelmetService.spawnFor(player, helper.getLevel()).orElseThrow();
                 helper.assertTrue(spawn.source() == VrHelmetRules.Source.LAST_SAVE && spawn.pos().equals(wanted), "the last save is the wanted spot");
                 helper.assertFalse(probe.isOpen(wanted), "whose feet are inside stone");
@@ -538,68 +436,14 @@ public final class VrHelmetTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void theVrHelmetStateIsSavedWithThePlayer(GameTestHelper helper) {
+    public static void theHelmetStateIsSavedWithThePlayer(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        VrHelmetState state = VrHelmetState.EMPTY.disconnected(helper.absolutePos(new BlockPos(2, 1, 2)))
-                .connected(at(helper, new BlockPos(0, 1, 0)), at(helper, new BlockPos(1, 1, 0)));
+        VrHelmetState state = VrHelmetState.EMPTY.left(helper.absolutePos(new BlockPos(2, 1, 2))).entered(at(helper, new BlockPos(1, 1, 0)));
         player.setData(ModAttachments.VR_HELMET.get(), state);
         CompoundTag tag = player.saveWithoutId(new CompoundTag());
         ServerPlayer other = TestSupport.fakePlayer(helper);
         other.load(tag);
         helper.assertTrue(VrHelmetService.state(other).equals(state), "the state is read back from the saved player");
-        helper.succeed();
-    }
-
-    /** Calls {@code reconcile} directly (what the login event does), not the event. */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void loggingInReconcilesTheState(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        BlockPos saved = helper.absolutePos(new BlockPos(2, 1, 2));
-        GlobalPos vrhelmet = at(helper, new BlockPos(0, 1, 0));
-        GlobalPos exit = at(helper, new BlockPos(1, 1, 0));
-
-        outsideMitofus(helper, () -> {
-            player.setData(ModAttachments.VR_HELMET.get(), VrHelmetState.EMPTY.disconnected(saved).connected(vrhelmet, exit));
-            VrHelmetService.reconcile(player);
-            VrHelmetState outside = VrHelmetService.state(player);
-            helper.assertTrue(outside.vrhelmet().isEmpty() && outside.exit().isEmpty() && outside.lastSave().equals(Optional.of(saved)),
-                    "connected but outside Mitofus: the body is released, the last save kept");
-        });
-
-        inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
-            VrHelmetState disconnected = VrHelmetState.EMPTY.disconnected(saved);
-            player.setData(ModAttachments.VR_HELMET.get(), disconnected);
-            VrHelmetService.reconcile(player);
-            helper.assertTrue(VrHelmetService.state(player).equals(disconnected), "inside and disconnected: nothing changes");
-
-            VrHelmetState connected = disconnected.connected(vrhelmet, exit);
-            player.setData(ModAttachments.VR_HELMET.get(), connected);
-            VrHelmetService.reconcile(player);
-            helper.assertTrue(VrHelmetService.state(player).equals(connected), "inside and connected: nothing changes");
-        });
-        helper.succeed();
-    }
-
-    /** Calls {@code forgetAllConnections} directly (what the server stopping/starting events do), not the events. */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void stoppingTheServerForgetsEveryConnection(GameTestHelper helper) {
-        ServerPlayer first = TestSupport.fakePlayer(helper);
-        ServerPlayer second = TestSupport.fakePlayer(helper);
-        TestSupport.lieBody(helper, new BlockPos(0, 1, 1));
-        inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
-            try {
-                VrHelmetService.start(first, at(helper, new BlockPos(0, 1, 1)));
-                VrHelmetService.start(second, at(helper, new BlockPos(0, 1, 1)));
-                VrHelmetService.forgetAllConnections();
-                helper.assertFalse(VrHelmetService.isConnecting(first) || VrHelmetService.isConnecting(second), "nobody is connecting any more");
-                tickMany(first, VrHelmetRules.CONNECT_TICKS + 5);
-                tickMany(second, VrHelmetRules.CONNECT_TICKS + 5);
-                helper.assertTrue(VrHelmetService.state(first).vrhelmet().isEmpty() && VrHelmetService.state(second).vrhelmet().isEmpty(),
-                        "and nobody connects");
-            } finally {
-                VrHelmetService.forgetAllConnections();
-            }
-        });
         helper.succeed();
     }
 
@@ -633,7 +477,7 @@ public final class VrHelmetTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void aDisconnectionWithAnExitGoesBesideTheVrHelmet(GameTestHelper helper) {
+    public static void aDisconnectionWithAnExitGoesBackWhereTheyCameIn(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel overworld = server.overworld();
         BlockPos exitPos = helper.absolutePos(new BlockPos(1, 1, 0));
@@ -699,7 +543,7 @@ public final class VrHelmetTests {
 
     /** Another mod cancels the trip (simulated): the player stays in the real world and so must the saved state. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void aConnectionWhoseTripIsCancelledIsUndone(GameTestHelper helper) {
+    public static void aTripAnotherModCancelsIsUndone(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         ServerLevel other = otherLevel(helper);
         if (other == null) {
@@ -712,9 +556,8 @@ public final class VrHelmetTests {
                 MitofusWorld.standIn(other);
                 NeoForge.EVENT_BUS.addListener(canceller);
                 VrHelmetState before = VrHelmetService.state(player);
-                helper.assertFalse(VrHelmetService.connect(player, at(helper, new BlockPos(0, 1, 0))), "the trip did not happen: not connected");
+                helper.assertFalse(VrHelmetService.connect(player), "the trip did not happen: not connected");
                 helper.assertTrue(VrHelmetService.state(player).equals(before), "and the saved state is back as it was");
-                helper.assertFalse(VrHelmetService.state(player).isConnected(), "not left connected in the real world");
             } finally {
                 NeoForge.EVENT_BUS.unregister(canceller);
                 MitofusWorld.standIn(helper.getLevel());
