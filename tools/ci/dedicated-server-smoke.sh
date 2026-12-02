@@ -9,6 +9,7 @@ set -euo pipefail
 
 SERVER_DIR="${1:-build/dedicated-server}"
 READY_TIMEOUT="${READY_TIMEOUT:-600}"   # seconds to wait for "Done (": a first start generates the world
+STOP_TIMEOUT="${STOP_TIMEOUT:-120}"     # seconds the server has to save and exit after "stop"; past that it is killed and the check fails
 
 prop() { grep "^$1=" gradle.properties | cut -d= -f2; }
 NEO_VERSION="$(prop neo_version)"
@@ -74,16 +75,19 @@ if $ready; then
 fi
 exec 3>&-
 
-# Give it time to save the world and exit; kill it if it hangs.
-for ((i = 0; i < 120; i++)); do
+# Give it time to save the world and exit; a server that hangs is killed and the check fails.
+killed=false
+for ((i = 0; i < STOP_TIMEOUT; i++)); do
   kill -0 "$SERVER_PID" 2> /dev/null || break
   sleep 1
 done
 if kill -0 "$SERVER_PID" 2> /dev/null; then
-  echo "::warning::The server did not stop in 2 minutes; killing it"
+  killed=true
   kill -9 "$SERVER_PID" 2> /dev/null || true
 fi
-wait "$SERVER_PID" 2> /dev/null || true
+# The server's own exit status: 0 only when it stopped normally.
+status=0
+wait "$SERVER_PID" 2> /dev/null || status=$?
 
 failed=false
 if ! $ready; then
@@ -99,8 +103,8 @@ if grep -qE "Attempted to load class net/minecraft/client|RuntimeDistCleaner|for
   echo "::error::A client-only class was loaded on the dedicated server"
   failed=true
 fi
-# An error logged by the mod itself (its logger shows as co.or.ov.* in NeoForge's short form).
-if grep -aE "/ERROR\] \[(co\.or\.ov\.|com\.orijua\.mitofus)" "$LOG"; then
+# An error logged by the mod itself (its logger shows as co.or.mi.* in NeoForge's short form).
+if grep -aE "/ERROR\] \[(co\.or\.mi\.|com\.orijua\.mitofus)" "$LOG"; then
   echo "::error::The mod logged an error while the server started or stopped"
   failed=true
 fi
@@ -108,14 +112,23 @@ if grep -q "This crash report has been saved to" "$LOG" || ls "$SERVER_DIR"/cras
   echo "::error::The server wrote a crash report"
   failed=true
 fi
-if ! grep -qE "Stopping (the )?server" "$LOG" && $ready; then
-  echo "::error::The server did not stop cleanly"
+if $killed; then
+  echo "::error::The server did not stop within $STOP_TIMEOUT s and was killed"
+  failed=true
+elif [ "$status" -ne 0 ]; then
+  echo "::error::The server exited with status $status"
+  failed=true
+fi
+# The stop we asked for: a "Stopping server" line after "Done (" (one before it would be a server stopping on its own).
+if $ready && ! sed -n '/Done (/,$p' "$LOG" | grep -qE "Stopping (the )?server"; then
+  echo "::error::The server did not stop cleanly after it was ready"
   failed=true
 fi
 
 if $failed; then
   echo "----- last 80 lines of the server log -----"
   tail -n 80 "$LOG"
+  echo "The full log stays at $LOG"
   exit 1
 fi
 echo "Dedicated server OK: the mod loaded, the world generated and the server stopped cleanly"

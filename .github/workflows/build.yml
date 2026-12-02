@@ -56,6 +56,16 @@ jobs:
         if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         run: tools/ci/dedicated-server-smoke.sh
 
+      - name: Upload dedicated server log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dedicated-server-log
+          path: |
+            build/dedicated-server/server-output.log
+            build/dedicated-server/crash-reports/
+          if-no-files-found: ignore
+
       # Informative: what the unit tests cover. Never fails the build.
       - name: Upload coverage report
         if: always()
