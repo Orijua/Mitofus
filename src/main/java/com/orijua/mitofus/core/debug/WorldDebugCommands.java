@@ -9,12 +9,9 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.config.VrHelmetBalance;
 import com.orijua.mitofus.core.config.DeathBalance;
-import com.orijua.mitofus.core.config.FatigueBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetRules;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetText;
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetTier;
 import com.orijua.mitofus.feature.vrhelmet.MitofusDeathRules;
 import com.orijua.mitofus.feature.vrhelmet.MitofusDeathService;
 import com.orijua.mitofus.feature.vrhelmet.MitofusDeaths;
@@ -22,7 +19,6 @@ import com.orijua.mitofus.feature.vrhelmet.WorldSeparation;
 import com.orijua.mitofus.feature.character.Characters;
 import com.orijua.mitofus.feature.character.WorldSide;
 import com.orijua.mitofus.feature.equipment.ItemRating;
-import com.orijua.mitofus.feature.fatigue.FatigueService;
 import com.orijua.mitofus.feature.mob.MobKilledEvent;
 import com.orijua.mitofus.feature.mob.MobLevel;
 import com.orijua.mitofus.feature.mob.MobLevelService;
@@ -53,7 +49,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** Death, fatigue, VR helmet, places, spawns and simulated events: subcommands of {@code /mitofus} for operators ({@link DebugCommands} lists them all). */
+/** Death, VR helmet, places, spawns and simulated events: subcommands of {@code /mitofus} for operators ({@link DebugCommands} lists them all). */
 public final class WorldDebugCommands {
     private static final SimpleCommandExceptionType NOT_A_MOB =
             new SimpleCommandExceptionType(Component.translatable("message.mitofus.simulate_not_a_mob"));
@@ -61,7 +57,7 @@ public final class WorldDebugCommands {
     private WorldDebugCommands() {
     }
 
-    /** The {@code /mitofus} subcommands of this topic (Death, fatigue, VR helmet, places, spawns and simulated events); the caller makes them operator-only. */
+    /** The {@code /mitofus} subcommands of this topic (Death, VR helmet, places, spawns and simulated events); the caller makes them operator-only. */
     static List<LiteralArgumentBuilder<CommandSourceStack>> nodes(CommandBuildContext context) {
         return List.of(
                 Commands.literal("death")
@@ -88,15 +84,6 @@ public final class WorldDebugCommands {
                                             ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_death_reset"), false);
                                             return 1;
                                         })),
-                Commands.literal("fatigue")
-                                .then(Commands.literal("overlay")
-                                        .executes(ctx -> {
-                                            ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                            boolean on = FatigueService.toggleDebug(player);
-                                            ctx.getSource().sendSuccess(() -> Component.translatable(
-                                                    on ? "message.mitofus.debug_fatigue_overlay_on" : "message.mitofus.debug_fatigue_overlay_off"), false);
-                                            return 1;
-                                        })),
                 Commands.literal("spawn")
                                 .then(Commands.argument("mob", ResourceArgument.resource(context, Registries.ENTITY_TYPE))
                                         .then(Commands.literal("normal")
@@ -117,32 +104,8 @@ public final class WorldDebugCommands {
                                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(SiteLanding.sites(), builder))
                                         .executes(WorldDebugCommands::gotoSite)),
                 Commands.literal("vrhelmet")
-                                .executes(ctx -> vrHelmetInfo(ctx.getSource()))
                                 .then(Commands.literal("disconnect")
-                                        .executes(ctx -> disconnectFromMitofus(ctx.getSource().getPlayerOrException())))
-                                .then(Commands.literal("tier")
-                                        .then(Commands.argument("tier", StringArgumentType.word())
-                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
-                                                        Arrays.stream(VrHelmetTier.values()).map(VrHelmetTier::getSerializedName), builder))
-                                                .executes(WorldDebugCommands::setVrHelmetTier)))
-                                .then(Commands.literal("rested")
-                                        .then(Commands.argument("seconds", IntegerArgumentType.integer(0, 86400))
-                                                .executes(ctx -> {
-                                                    ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                                    int seconds = IntegerArgumentType.getInteger(ctx, "seconds");
-                                                    player.setData(ModAttachments.RESTED_SECONDS.get(), seconds);
-                                                    ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_vrhelmet_rested", VrHelmetText.clock(seconds)), false);
-                                                    return seconds;
-                                                })))
-                                .then(Commands.literal("cooldown")
-                                        .then(Commands.argument("seconds", IntegerArgumentType.integer(0, 86400))
-                                                .executes(ctx -> {
-                                                    ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                                    int seconds = IntegerArgumentType.getInteger(ctx, "seconds");
-                                                    player.setData(ModAttachments.RESTED_COOLDOWN.get(), seconds);
-                                                    ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_vrhelmet_cooldown", VrHelmetText.clock(seconds)), false);
-                                                    return seconds;
-                                                }))),
+                                        .executes(ctx -> disconnectFromMitofus(ctx.getSource().getPlayerOrException()))),
                 Commands.literal("simulate")
                                 .then(Commands.literal("kill")
                                         .then(Commands.argument("entity", ResourceArgument.resource(context, Registries.ENTITY_TYPE))
@@ -156,33 +119,6 @@ public final class WorldDebugCommands {
                                                 .executes(ctx -> simulateForges(ctx, 1))
                                                 .then(Commands.argument("amount", IntegerArgumentType.integer(1, 1000))
                                                         .executes(ctx -> simulateForges(ctx, IntegerArgumentType.getInteger(ctx, "amount")))))));
-    }
-
-    /** The VR helmet tier of the player, what it gives (rested, session, recovery). */
-    private static int vrHelmetInfo(CommandSourceStack source) throws CommandSyntaxException {
-        ServerPlayer player = source.getPlayerOrException();
-        VrHelmetTier tier = player.getData(ModAttachments.VR_HELMET_TIER.get());
-        FatigueBalance fatigue = FatigueBalance.current();
-        VrHelmetBalance vrhelmet = VrHelmetBalance.current();
-        source.sendSuccess(() -> Component.translatable("message.mitofus.debug_vrhelmet", tier.tierName(),
-                VrHelmetText.clock(FatigueService.restedSeconds(player)),
-                VrHelmetText.clock(VrHelmetRules.cooldownLeft(FatigueService.restedCooldown(player), vrhelmet)),
-                VrHelmetText.minutes(vrhelmet.sessionMinutes(tier, fatigue)),
-                VrHelmetText.minutes(vrhelmet.recoveryMinutes(tier, fatigue))), false);
-        return 1;
-    }
-
-    private static int setVrHelmetTier(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = ctx.getSource().getPlayerOrException();
-        String name = StringArgumentType.getString(ctx, "tier");
-        Optional<VrHelmetTier> tier = Arrays.stream(VrHelmetTier.values()).filter(t -> t.getSerializedName().equals(name)).findFirst();
-        if (tier.isEmpty()) {
-            ctx.getSource().sendFailure(Component.translatable("message.mitofus.debug_vrhelmet_bad_tier", name));
-            return 0;
-        }
-        player.setData(ModAttachments.VR_HELMET_TIER.get(), tier.get());
-        ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_vrhelmet_tier", tier.get().tierName()), false);
-        return 1;
     }
 
     private static int simulateKills(CommandContext<CommandSourceStack> ctx, int amount) throws CommandSyntaxException {

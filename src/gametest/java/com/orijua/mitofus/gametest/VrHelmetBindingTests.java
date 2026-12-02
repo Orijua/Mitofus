@@ -39,18 +39,15 @@ public final class VrHelmetBindingTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void unbindingChargesTheTierPriceAndLeavesItWithoutOwner(GameTestHelper helper) {
+    public static void unbindingChargesThePriceAndLeavesItWithoutOwner(GameTestHelper helper) {
         VrHelmetTests.outsideMitofus(helper, () -> {
             ServerPlayer player = terminalUser(helper, 10_000L);
-            ItemStack vrhelmet = bound(ModItems.ADVANCED_HELMET.get());
-            helper.assertTrue(VrHelmetUnbind.unbind(player, vrhelmet, VrHelmetBalance.DEFAULT) == Result.UNBOUND, "unbound");
-            helper.assertTrue(com.orijua.mitofus.feature.economy.Wallet.purse(player).iron() == 10_000L - 2_000L, "advanced costs 200 % of 1000");
-            helper.assertFalse(vrhelmet.has(ModDataComponents.VR_HELMET_OWNER.get()), "no owner left");
-            ItemStack basic = bound(ModItems.HELMET.get());
-            helper.assertTrue(VrHelmetUnbind.unbind(player, basic, VrHelmetBalance.DEFAULT) == Result.UNBOUND, "the basic one too");
-            helper.assertTrue(com.orijua.mitofus.feature.economy.Wallet.purse(player).iron() == 10_000L - 2_000L - 700L, "basic uses the reference price of 350");
-            helper.assertTrue(VrHelmetUnbind.unbind(player, basic, VrHelmetBalance.DEFAULT) == Result.NOT_BOUND, "an unbound one is not charged");
-            helper.assertTrue(com.orijua.mitofus.feature.economy.Wallet.purse(player).iron() == 10_000L - 2_000L - 700L, "nothing more charged");
+            ItemStack helmet = bound(ModItems.HELMET.get());
+            helper.assertTrue(VrHelmetUnbind.unbind(player, helmet, VrHelmetBalance.DEFAULT) == Result.UNBOUND, "unbound");
+            helper.assertTrue(com.orijua.mitofus.feature.economy.Wallet.purse(player).iron() == 10_000L - 700L, "200 % of the price of 350");
+            helper.assertFalse(helmet.has(ModDataComponents.VR_HELMET_OWNER.get()), "no owner left");
+            helper.assertTrue(VrHelmetUnbind.unbind(player, helmet, VrHelmetBalance.DEFAULT) == Result.NOT_BOUND, "an unbound one is not charged");
+            helper.assertTrue(com.orijua.mitofus.feature.economy.Wallet.purse(player).iron() == 10_000L - 700L, "nothing more charged");
         });
         helper.succeed();
     }
@@ -58,12 +55,12 @@ public final class VrHelmetBindingTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void unbindingNeedsTheMoneyAndIsFreeAtZeroPercent(GameTestHelper helper) {
         VrHelmetTests.outsideMitofus(helper, () -> {
-            ServerPlayer poor = terminalUser(helper, 1_999L);
-            ItemStack vrhelmet = bound(ModItems.ADVANCED_HELMET.get());
-            helper.assertTrue(VrHelmetUnbind.unbind(poor, vrhelmet, VrHelmetBalance.DEFAULT) == Result.NOT_ENOUGH, "one iron short");
-            helper.assertTrue(vrhelmet.has(ModDataComponents.VR_HELMET_OWNER.get()) && com.orijua.mitofus.feature.economy.Wallet.purse(poor).iron() == 1_999L, "nothing changed");
-            VrHelmetBalance free = new VrHelmetBalance(55, 8, 75, 6, 3000, 15000, 10, 10, 0.9, 30, 0, 1000);
-            helper.assertTrue(VrHelmetUnbind.unbind(poor, vrhelmet, free) == Result.UNBOUND && com.orijua.mitofus.feature.economy.Wallet.purse(poor).iron() == 1_999L, "free at 0 %");
+            ServerPlayer poor = terminalUser(helper, 699L);
+            ItemStack helmet = bound(ModItems.HELMET.get());
+            helper.assertTrue(VrHelmetUnbind.unbind(poor, helmet, VrHelmetBalance.DEFAULT) == Result.NOT_ENOUGH, "one iron short");
+            helper.assertTrue(helmet.has(ModDataComponents.VR_HELMET_OWNER.get()) && com.orijua.mitofus.feature.economy.Wallet.purse(poor).iron() == 699L, "nothing changed");
+            VrHelmetBalance free = new VrHelmetBalance(0, 1000);
+            helper.assertTrue(VrHelmetUnbind.unbind(poor, helmet, free) == Result.UNBOUND && com.orijua.mitofus.feature.economy.Wallet.purse(poor).iron() == 699L, "free at 0 %");
         });
         helper.succeed();
     }

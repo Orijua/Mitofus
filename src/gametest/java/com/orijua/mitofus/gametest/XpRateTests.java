@@ -41,19 +41,6 @@ public final class XpRateTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void restedXpIsRecordedWithTheBonus(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        ProgressionService.set(player, PlayerStats.DEFAULT.withProgress(30, 0, 0));
-        player.setData(ModAttachments.RESTED_SECONDS.get(), 300);
-        ProgressionService.awardXp(player, 100);
-        int gained = ProgressionService.get(player).xp();
-        int expected = ProgressionRules.restedXp(100, VrHelmetBalance.current().restedXpPercent());
-        helper.assertTrue(expected > 100 && gained == expected, "rested gain: expected " + expected + ", got " + gained);
-        helper.assertTrue(XpRateService.get(player).currentXp() == gained, "the raised amount is recorded: " + XpRateService.get(player));
-        helper.succeed();
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
     public static void sixtySecondsCloseAMinute(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         ProgressionService.awardXp(player, 10);

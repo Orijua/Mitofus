@@ -32,8 +32,6 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.AZURITE_INGOT.get());
         basicItem(ModItems.RAW_AZURITE.get());
         basicItem(ModItems.HELMET.get());
-        basicItem(ModItems.ADVANCED_HELMET.get());
-        basicItem(ModItems.DIAMOND_HELMET.get());
         handheldItem(ModItems.IRON_SMITHING_HAMMER.get());
         hammer3d(ModItems.WOLFRAM_SMITHING_HAMMER.get());
         hammer3d(ModItems.MITHRIL_SMITHING_HAMMER.get());

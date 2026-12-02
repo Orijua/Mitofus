@@ -1,9 +1,6 @@
 package com.orijua.mitofus.feature.vrhelmet;
 
 import com.orijua.mitofus.core.config.RuleBalance;
-import com.orijua.mitofus.core.config.VrHelmetBalance;
-import com.orijua.mitofus.core.config.FatigueBalance;
-import com.orijua.mitofus.feature.fatigue.FatigueRules.SessionModifiers;
 import net.minecraft.core.BlockPos;
 
 import java.util.Optional;
@@ -86,59 +83,5 @@ public final class VrHelmetRules {
     public static boolean stayedStill(double distanceSquared) {
         double tolerance = RuleBalance.current().stillTolerance();
         return distanceSquared <= tolerance * tolerance;
-    }
-
-    /**
-     * How the VR helmet of this tier changes the session. The basic VR helmet is exactly {@link SessionModifiers#NEUTRAL}; the
-     * others stretch the session and speed up the recovery relative to the fatigue's numbers, and only the diamond one
-     * carries rested seconds.
-     */
-    public static SessionModifiers modifiers(VrHelmetTier tier, FatigueBalance fatigue, VrHelmetBalance vrhelmet) {
-        if (tier == VrHelmetTier.BASIC) {
-            return SessionModifiers.NEUTRAL;
-        }
-        double durationMul = vrhelmet.sessionMinutes(tier, fatigue) / fatigue.sessionMinutes();
-        double recoveryMul = fatigue.recoveryMinutes() / vrhelmet.recoveryMinutes(tier, fatigue);
-        int restedSeconds = tier == VrHelmetTier.DIAMOND ? vrhelmet.restedMinutes() * 60 : 0;
-        return new SessionModifiers(durationMul, recoveryMul, restedSeconds);
-    }
-
-    /**
-     * The rested seconds a connection starts with: those of the modifiers if the energy reaches the minimum (compared as
-     * floats, like the saved energy and {@code FatigueRules.canConnect}), otherwise none. It never adds to what the
-     * player already had.
-     */
-    public static int restedOnConnect(SessionModifiers modifiers, double energy, VrHelmetBalance vrhelmet) {
-        return (float) energy >= (float) vrhelmet.restedMinEnergy() ? modifiers.restedSeconds() : 0;
-    }
-
-    /** What a connection does with the rested bonus: the seconds it starts with and the seconds of wait that follow. */
-    public record RestedGrant(int restedSeconds, int cooldownSeconds) {
-    }
-
-    /**
-     * What connecting gives. While a wait is running ({@code cooldownLeft} > 0) there is no bonus and the wait goes on as
-     * it is. Otherwise the bonus is the one of {@link #restedOnConnect} and, only if it was granted (more than 0 seconds),
-     * the wait starts; a connection that grants nothing (low energy, another tier) never opens one.
-     */
-    public static RestedGrant onConnect(SessionModifiers modifiers, double energy, int cooldownLeft, VrHelmetBalance vrhelmet) {
-        if (cooldownLeft > 0) {
-            return new RestedGrant(0, cooldownLeft);
-        }
-        int granted = restedOnConnect(modifiers, energy, vrhelmet);
-        return new RestedGrant(granted, granted > 0 ? vrhelmet.restedCooldownMinutes() * 60 : 0);
-    }
-
-    /**
-     * The wait that really remains: what is saved, within 0 and the configured wait (lowering the config shortens a wait
-     * already running, and 0 frees it).
-     */
-    public static int cooldownLeft(int saved, VrHelmetBalance vrhelmet) {
-        return Math.max(0, Math.min(saved, vrhelmet.restedCooldownMinutes() * 60));
-    }
-
-    /** One second of the wait goes by; it never drops below 0 (nor wraps around for the smallest int). */
-    public static int tickDown(int seconds) {
-        return seconds <= 0 ? 0 : seconds - 1;
     }
 }

@@ -2,8 +2,6 @@ package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.feature.vrhelmet.HelmetItem;
-import com.orijua.mitofus.feature.vrhelmet.HelmetItem;
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetTier;
 import com.orijua.mitofus.feature.economy.PhoneItem;
 import com.orijua.mitofus.feature.equipment.EnhanceMaterial;
 import com.orijua.mitofus.feature.equipment.EnhanceMaterialItem;
@@ -104,11 +102,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> SMELTER = ITEMS.registerSimpleBlockItem(ModBlocks.SMELTER);
     // The connection helmets (feature/VR helmet): put one on (right-click) to connect; the body lies down where you are.
     public static final DeferredItem<HelmetItem> HELMET = ITEMS.registerItem("helmet",
-            properties -> new HelmetItem(VrHelmetTier.BASIC, properties), new Item.Properties().stacksTo(1));
-    public static final DeferredItem<HelmetItem> ADVANCED_HELMET = ITEMS.registerItem("advanced_helmet",
-            properties -> new HelmetItem(VrHelmetTier.ADVANCED, properties), new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
-    public static final DeferredItem<HelmetItem> DIAMOND_HELMET = ITEMS.registerItem("diamond_helmet",
-            properties -> new HelmetItem(VrHelmetTier.DIAMOND, properties), new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+            HelmetItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<BlockItem> ACCOUNT_TERMINAL = ITEMS.registerSimpleBlockItem(ModBlocks.ACCOUNT_TERMINAL);
     // The phone: reaches the account and the work from anywhere in the real world (feature/economy).
     public static final DeferredItem<PhoneItem> PHONE = ITEMS.registerItem("phone", PhoneItem::new, new Item.Properties().stacksTo(1));

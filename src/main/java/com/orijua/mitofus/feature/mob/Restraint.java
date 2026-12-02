@@ -1,7 +1,5 @@
-package com.orijua.mitofus.feature.fatigue;
+package com.orijua.mitofus.feature.mob;
 
-import com.orijua.mitofus.core.config.FatigueBalance;
-import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModEffects;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,66 +18,50 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
- * The safety protocol holds the player still: from the moment the energy runs out until the forced disconnection they cannot
- * walk, jump, swim, glide, ride, hit, shoot, throw, mine or place blocks (the client part, which zeroes the movement input, is in
- * {@code FatigueRestraintClient}). Nothing is applied or removed: it is deduced from the grace attachment, so it cannot be left
- * stuck on. The protection after reconnecting does not restrain.
+ * Holds a stunned player still: while the stun lasts they cannot walk, jump, swim, glide, ride, hit, shoot, throw, mine or place
+ * blocks (the client part, which zeroes the movement input, is in {@code RestraintClient}). Nothing is applied or removed: it is
+ * deduced from the stun effect, so it cannot be left stuck on.
  *
  * <p>The movement is also held on the server ({@link #holdStill}): horizontal motion zeroed each tick and a player who drifts
- * past {@code FatigueBalance.restraintLeeway} blocks is put back where the hold began. Releasing a bow or a charged trident is
- * refused too, so the first tick of the hold has no window. Any right click with an item stays refused, food
- * included (final decision, BUG-087). Mining, placing and interacting with entities follow the same rules as
- * {@link #isRestrained}.
+ * past {@link RestraintRules#LEEWAY} blocks is put back where the hold began. Releasing a bow or a charged trident is refused
+ * too, so the first tick of the hold has no window. Any right click with an item stays refused, food included. Mining, placing
+ * and interacting with entities (trading, item frames, armor stands, shears, saddles, leads and the mod's own entity screens)
+ * follow the same rules as {@link #isRestrained}.
  *
- * <p>Interacting with entities (trading, item frames, armor stands, shears, saddles, leads) is refused too (BUG-089, option A).
- * That includes the screens of the mod's own entities (NPC, apprentices, trading) while the 5 seconds last: they open from
- * those same events. Left click actions on blocks are all cancelled as well; whether cancelling the abort of a mining already
- * in progress leaves a stale crack on the client is pending a manual test (BUG-089, point 2).
- *
- * <p>A window already open when the grace period starts (chest, trading, furnace...) is closed by {@link #enforce} every tick
- * (BUG-091, option A); the item on the cursor goes back to the inventory. Creative, spectator, the real world and the
- * protection after reconnecting close nothing (they are not restrained). {@code closeContainer} only closes server-side menus
- * (smelter, smithing anvil, account terminal, vanilla containers). The client-only screens (NPC, apprentices, trading, Mitofus
- * tabs) and the player's own inventory are closed by the client as if Escape was pressed ({@code FatigueRestraintClient},
- * BUG-092); the server does not filter their payloads. Chat, the pause menu and system screens stay open.
+ * <p>A window already open when the stun starts (chest, trading, furnace...) is closed by {@link #enforce} every tick; the item
+ * on the cursor goes back to the inventory. Creative and spectator players are not restrained. The client-only screens and the
+ * player's own inventory are closed by the client as if Escape was pressed ({@code RestraintClient}). Chat, the pause menu and
+ * system screens stay open.
  */
-public final class FatigueRestraint {
+public final class Restraint {
     /** Where each restrained player was when the hold began; server-only, forgotten as soon as they are free or leave. */
     private static final java.util.Map<java.util.UUID, Vec3> ANCHORS = new java.util.concurrent.ConcurrentHashMap<>();
 
-    private FatigueRestraint() {
+    private Restraint() {
     }
 
     public static void register(IEventBus gameBus) {
-        gameBus.addListener(FatigueRestraint::onTick);
-        gameBus.addListener(FatigueRestraint::onAttack);
-        gameBus.addListener(FatigueRestraint::onUseItem);
-        gameBus.addListener(FatigueRestraint::onStartUsing);
-        gameBus.addListener(FatigueRestraint::onStopUsing);
-        gameBus.addListener(FatigueRestraint::onLogout);
-        gameBus.addListener(FatigueRestraint::onMount);
-        gameBus.addListener(FatigueRestraint::onDamageDealt);
-        gameBus.addListener(FatigueRestraint::onBreak);
-        gameBus.addListener(FatigueRestraint::onLeftClickBlock);
-        gameBus.addListener(FatigueRestraint::onBreakSpeed);
-        gameBus.addListener(FatigueRestraint::onPlace);
-        gameBus.addListener(FatigueRestraint::onRightClickBlock);
-        gameBus.addListener(FatigueRestraint::onInteractEntity);
-        gameBus.addListener(FatigueRestraint::onInteractEntitySpecific);
+        gameBus.addListener(Restraint::onTick);
+        gameBus.addListener(Restraint::onAttack);
+        gameBus.addListener(Restraint::onUseItem);
+        gameBus.addListener(Restraint::onStartUsing);
+        gameBus.addListener(Restraint::onStopUsing);
+        gameBus.addListener(Restraint::onLogout);
+        gameBus.addListener(Restraint::onMount);
+        gameBus.addListener(Restraint::onDamageDealt);
+        gameBus.addListener(Restraint::onBreak);
+        gameBus.addListener(Restraint::onLeftClickBlock);
+        gameBus.addListener(Restraint::onBreakSpeed);
+        gameBus.addListener(Restraint::onPlace);
+        gameBus.addListener(Restraint::onRightClickBlock);
+        gameBus.addListener(Restraint::onInteractEntity);
+        gameBus.addListener(Restraint::onInteractEntitySpecific);
     }
 
-    /** Whether the player is held still now: in the grace period (the attachment is synced to its owner) or stunned. */
+    /** Whether the player is held still now: stunned in Mitofus (the effect is synced to the client). */
     public static boolean isRestrained(Player player) {
-        // A stunned player is held the same way (the effect is synced to the client): no attacks, skills, items, blocks or movement.
-        if (player.hasEffect(ModEffects.STUNNED) && MitofusWorld.is(player.level()) && !player.isCreative() && !player.isSpectator() && player.isAlive()) {
-            return true;
-        }
-        int grace = player.getData(ModAttachments.FATIGUE_GRACE);
-        if (grace < 0) {
-            return false;
-        }
-        return FatigueRules.isRestrained(grace, MitofusWorld.is(player.level()),
-                !player.isCreative() && !player.isSpectator(), player.isAlive());
+        return player.hasEffect(ModEffects.STUNNED) && MitofusWorld.is(player.level()) && !player.isCreative()
+                && !player.isSpectator() && player.isAlive();
     }
 
     /** What the server does every tick to a restrained player; harmless to repeat. */
@@ -100,7 +82,7 @@ public final class FatigueRestraint {
         }
         player.setSprinting(false);
         if (player.containerMenu != player.inventoryMenu) {
-            // Server menus (chest, furnace, smelter, smithing anvil, terminal) opened before the grace period: closed. Client-only
+            // Server menus (chest, furnace, smelter, smithing anvil, terminal) opened before the stun: closed. Client-only
             // screens (NPC, apprentices, trading, Mitofus tabs) are not menus: the client closes them. The menu hands the cursor back to the
             // inventory (it only drops it when there is no room), so nothing is lost. Idempotent: the next tick finds it closed.
             player.closeContainer();
@@ -115,8 +97,8 @@ public final class FatigueRestraint {
     private static void holdStill(ServerPlayer player) {
         Vec3 anchor = ANCHORS.computeIfAbsent(player.getUUID(), id -> player.position());
         Vec3 now = player.position();
-        if (FatigueRules.driftedTooFar(now.x - anchor.x, now.y - anchor.y, now.z - anchor.z,
-                FatigueBalance.current().restraintLeeway())) {
+        if (RestraintRules.driftedTooFar(now.x - anchor.x, now.y - anchor.y, now.z - anchor.z,
+                RestraintRules.LEEWAY)) {
             // The connection's own teleport also tells the client where it is, so it cannot keep walking from the old spot.
             player.moveTo(anchor.x, anchor.y, anchor.z, player.getYRot(), player.getXRot());
             player.connection.teleport(anchor.x, anchor.y, anchor.z, player.getYRot(), player.getXRot());

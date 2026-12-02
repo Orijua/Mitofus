@@ -17,30 +17,18 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 /**
- * The connection helmet, in three tiers: right-click to put it on. The body lies down where the player stands (a
+ * The connection helmet: right-click to put it on. The body lies down where the player stands (a
  * {@link SleepingBody}, which exists only while they are connected) and, after a short "Connecting…", the player
  * appears in Mitofus. The helmet shows when it is bound to a player (the binding travels with the item).
  */
 public class HelmetItem extends Item {
-    private final VrHelmetTier tier;
-
-    public HelmetItem(VrHelmetTier tier, Properties properties) {
+    public HelmetItem(Properties properties) {
         super(properties);
-        this.tier = tier;
     }
 
-    /** The tier of this helmet. */
-    public VrHelmetTier tier() {
-        return tier;
-    }
-
-    /** A helmet of {@code tier}, bound to {@code owner} if there is one. */
-    public static ItemStack stackFor(VrHelmetTier tier, Optional<UUID> owner) {
-        ItemStack stack = new ItemStack(switch (tier) {
-            case BASIC -> ModItems.HELMET.get();
-            case ADVANCED -> ModItems.ADVANCED_HELMET.get();
-            case DIAMOND -> ModItems.DIAMOND_HELMET.get();
-        });
+    /** The helmet, bound to {@code owner} if there is one. */
+    public static ItemStack stackFor(Optional<UUID> owner) {
+        ItemStack stack = new ItemStack(ModItems.HELMET.get());
         owner.ifPresent(uuid -> stack.set(ModDataComponents.VR_HELMET_OWNER.get(), uuid));
         return stack;
     }
@@ -49,7 +37,7 @@ public class HelmetItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
-            VrHelmetService.putOn(serverPlayer, stack, tier);
+            VrHelmetService.putOn(serverPlayer, stack);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }

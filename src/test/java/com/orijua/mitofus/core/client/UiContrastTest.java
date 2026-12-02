@@ -47,7 +47,6 @@ class UiContrastTest {
     void barsAndLinesStandOut() {
         assertContrast("MANA", UiStyle.MANA, GRAPHIC_MIN);
         assertContrast("XP", UiStyle.XP, GRAPHIC_MIN);
-        assertContrast("FATIGUE", UiStyle.FATIGUE, GRAPHIC_MIN);
         assertContrast("LINE_BRIGHT", UiStyle.LINE_BRIGHT, GRAPHIC_MIN);
         assertContrast("LINE_SOFT", UiStyle.LINE_SOFT, GRAPHIC_MIN);
     }

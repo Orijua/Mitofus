@@ -1,5 +1,4 @@
-// 1.21.1	2026-11-24T08:10:13.900983174	Item Models: mitofus
-2bbd055fdb00195eafbfdb29a0a165ffe62dcb06 assets/mitofus/models/item/advanced_helmet.json
+// 1.21.1	2026-12-01T21:36:21.0431567	Item Models: mitofus
 57ffd2e361f8337c2f2a475cd61f960e7224f63c assets/mitofus/models/item/ancient_armor_enhancement_scroll.json
 63b322429b89bb25154838ec61077b9d6f66f88f assets/mitofus/models/item/ancient_weapon_enhancement_scroll.json
 a5de0f9ea3cebdc9526edf77c195e9c40c032078 assets/mitofus/models/item/appraiser_eye.json
@@ -15,7 +14,6 @@ d129726b45f805c71aec66645a1194dabf1f6e01 assets/mitofus/models/item/azurite_ingo
 66c70f10dd149aeb2393ffe7cd4fc9aac1422481 assets/mitofus/models/item/commanders_sword.json
 8aea0e3b1d147b9a98531f2ca7dd4c483699cf9f assets/mitofus/models/item/copper_coin.json
 55de5542995cebe9ac797614e90a9bb0e7885063 assets/mitofus/models/item/diamond_coin.json
-a04fd11a0c482e80650d11e23882cc1517645786 assets/mitofus/models/item/diamond_helmet.json
 0e533ad0445b8a3c68cee68a99661362f4b80875 assets/mitofus/models/item/durandarte.json
 aed3e0b357f6657ad717fbe66973ef8da4f4d78b assets/mitofus/models/item/enhancement_stone.json
 107bb1bca44640ae9e940cae4c9fe83e4e82b479 assets/mitofus/models/item/gold_coin.json

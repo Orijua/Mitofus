@@ -5,12 +5,7 @@ import com.orijua.mitofus.core.client.MitofusTab;
 import com.orijua.mitofus.core.client.UiStyle;
 import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.config.VrHelmetBalance;
-import com.orijua.mitofus.core.config.FatigueBalance;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetRules;
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetText;
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetTier;
-import com.orijua.mitofus.feature.fatigue.FatigueRules;
-import com.orijua.mitofus.feature.fatigue.client.FatigueHudLayer;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.progression.AllocateStatPayload;
 import com.orijua.mitofus.core.registry.ModItems;
@@ -122,7 +117,6 @@ public class StatusTab extends MitofusTab {
         boolean overXp = mouseX >= left && mouseX < left + width && mouseY >= top - 2 && mouseY < top + 10;
 
         renderMana(graphics, half);
-        boolean overEnergy = renderFatigue(graphics, mouseX, mouseY, half);
         UiStyle.text(graphics, font(), Component.translatable("screen.mitofus.free_points", stats.freePoints()), left,
                 top + StatusLayout.POINTS_Y, stats.freePoints() > 0 ? UiStyle.GOOD : UiStyle.MUTED);
 
@@ -146,8 +140,6 @@ public class StatusTab extends MitofusTab {
             graphics.renderTooltip(font(), font().split(moneyTip, 200), mouseX, mouseY);
         } else if (overXp) {
             graphics.renderTooltip(font(), font().split(xpTooltip(progress), 220), mouseX, mouseY);
-        } else if (overEnergy) {
-            graphics.renderTooltip(font(), font().split(energyTooltip(), 220), mouseX, mouseY);
         } else if (hovered != null) {
             graphics.renderTooltip(font(), tooltip(hovered), mouseX, mouseY);
         }
@@ -232,49 +224,6 @@ public class StatusTab extends MitofusTab {
                 top + StatusLayout.RESOURCE_TEXT_Y, UiStyle.TEXT);
         UiStyle.bar(graphics, left, top + StatusLayout.RESOURCE_BAR_Y, half - left - 8, StatusLayout.RESOURCE_BAR_HEIGHT,
                 max <= 0 ? 0f : mana / max, UiStyle.MANA);
-    }
-
-    /** Fatigue (energy): its percentage above a thin bar in the right half; the details are in the hover. Returns whether the mouse is over it. */
-    private boolean renderFatigue(GuiGraphics graphics, int mouseX, int mouseY, int half) {
-        FatigueBalance balance = FatigueBalance.current();
-        if (!balance.enabled()) {
-            return false;
-        }
-        float energy = player().getData(ModAttachments.FATIGUE);
-        UiStyle.text(graphics, font(), Component.translatable("screen.mitofus.fatigue.plain", FatigueRules.percent(energy)), half,
-                top + StatusLayout.RESOURCE_TEXT_Y, UiStyle.TEXT);
-        UiStyle.bar(graphics, half, top + StatusLayout.RESOURCE_BAR_Y, left + width - half, StatusLayout.RESOURCE_BAR_HEIGHT,
-                energy, FatigueHudLayer.colorFor(energy, balance));
-        return mouseX >= half && mouseX < left + width && mouseY >= top + StatusLayout.RESOURCE_TEXT_Y - 2
-                && mouseY < top + StatusLayout.RESOURCE_BAR_Y + StatusLayout.RESOURCE_BAR_HEIGHT + 2;
-    }
-
-    /** How long the energy lasts at each activity, and how it comes back. */
-    private Component energyTooltip() {
-        FatigueBalance balance = FatigueBalance.current();
-        float energy = player().getData(ModAttachments.FATIGUE);
-        VrHelmetTier tier = player().getData(ModAttachments.VR_HELMET_TIER);
-        MutableComponent tooltip = Component.translatable("screen.mitofus.status.vrhelmet_tier", tier.tierName()).append("\n")
-                .append(Component.translatable("screen.mitofus.fatigue.tooltip",
-                        minutesOrDash(balance, energy, FatigueRules.Activity.REST),
-                        minutesOrDash(balance, energy, FatigueRules.Activity.NORMAL),
-                        minutesOrDash(balance, energy, FatigueRules.Activity.COMBAT),
-                        VrHelmetText.minutes(VrHelmetBalance.current().recoveryMinutes(tier, balance)), FatigueRules.percent(balance.minEnergyToConnect())));
-        int wait = VrHelmetRules.cooldownLeft(player().getData(ModAttachments.RESTED_COOLDOWN), VrHelmetBalance.current());
-        if (wait > 0) {
-            tooltip.append("\n").append(Component.translatable("screen.mitofus.status.rested_cooldown", VrHelmetText.clock(wait)));
-        }
-        return tooltip;
-    }
-
-    /** The session modifiers of the VR helmet tier the player last connected with (the client knows the synced tier and config). */
-    private FatigueRules.SessionModifiers modifiers(FatigueBalance balance) {
-        return VrHelmetRules.modifiers(player().getData(ModAttachments.VR_HELMET_TIER), balance, VrHelmetBalance.current());
-    }
-
-    private String minutesOrDash(FatigueBalance balance, float energy, FatigueRules.Activity activity) {
-        var minutes = FatigueRules.minutesLeft(balance, energy, activity, modifiers(balance));
-        return minutes.isPresent() ? VrHelmetText.minutes(minutes.getAsDouble()) : "-";
     }
 
     /** Control: 100 points, Shift: 10, plain click: 1. The server spends only what's left. */

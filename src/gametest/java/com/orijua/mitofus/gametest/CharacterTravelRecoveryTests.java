@@ -13,13 +13,11 @@ import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.vrhelmet.LogoutRules;
 import com.orijua.mitofus.feature.vrhelmet.LogoutService;
 import net.minecraft.resources.ResourceLocation;
-import com.orijua.mitofus.core.config.FatigueBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.character.CharacterSnapshot;
 import com.orijua.mitofus.feature.character.CharacterVault;
 import com.orijua.mitofus.feature.character.Characters;
 import com.orijua.mitofus.feature.character.WorldSide;
-import com.orijua.mitofus.feature.fatigue.FatigueService;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetState;
 import com.orijua.mitofus.feature.vrhelmet.WorldSeparation;
@@ -187,101 +185,6 @@ public final class CharacterTravelRecoveryTests {
                 } finally {
                     NeoForge.EVENT_BUS.unregister(refuseAddition);
                 }
-            });
-        } finally {
-            player.discard();
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
-    public static void exhaustedPlayerCannotUseMitofusItemsOutside(GameTestHelper helper) {
-        ServerLevel outside = VrHelmetTests.otherLevel(helper);
-        helper.assertTrue(outside != null, "the test requires a second dimension");
-        int[] disconnects = {0};
-        ServerPlayer player = travelPlayer(helper, disconnects);
-        CompoundTag unreadable = new CompoundTag();
-        unreadable.putString("inventory", "unreadable");
-        CharacterVault original = CharacterVault.of(WorldSide.MITOFUS, unreadable);
-        player.setData(ModAttachments.CHARACTER_VAULT.get(), original);
-        player.getInventory().setItem(0, new ItemStack(Items.APPLE, 4));
-        player.setData(ModAttachments.VR_HELMET.get(), connected(outside));
-
-        try {
-            TestSupport.inFatigue(helper, true, () -> {
-                FatigueService.setEnergy(player, 0);
-                for (int i = 0; i <= FatigueBalance.DEFAULT.graceSeconds(); i++) {
-                    FatigueService.tickSecond(player);
-                }
-                helper.assertTrue(Characters.vault(player).stored().orElseThrow().equals(unreadable),
-                        "the original unreadable real character is preserved");
-                helper.assertTrue(player.level() == helper.getLevel(), "unreadable real snapshot prevents physical exit");
-                helper.assertTrue(disconnects[0] == 1 && Characters.unsettled(player), "forced exit suspends the session");
-                ItemEntity item = new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), new ItemStack(Items.DIAMOND));
-                item.playerTouch(player);
-                helper.assertTrue(rightClickDenied(player) && player.getInventory().countItem(Items.DIAMOND) == 0,
-                        "item use and pickup are both blocked during recovery");
-                var drop = new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.DROP_ITEM,
-                        BlockPos.ZERO, Direction.DOWN);
-                helper.assertFalse(player.connection.shouldHandleMessage(drop), "pending recovery blocks inventory packets");
-                var context = new ServerPayloadContext(player.connection, Mitofus.id("recovery_test"));
-                context.enqueueWork(() -> player.getInventory().clearContent()).join();
-                helper.assertTrue(player.getInventory().countItem(Items.APPLE) == 4, "queued play payloads cannot touch the inventory");
-                Supplier<ItemStack> actionWithResult = () -> player.getInventory().removeItem(0, 4);
-                helper.assertTrue(context.enqueueWork(actionWithResult).isCompletedExceptionally()
-                                && player.getInventory().countItem(Items.APPLE) == 4,
-                        "a blocked result is cancelled rather than returning a null success");
-                helper.assertTrue(NeoForge.EVENT_BUS.post(new LivingDeathEvent(player, player.damageSources().generic())).isCanceled(),
-                        "pending recovery cannot lose the provisional inventory via death");
-                FatigueService.tickSecond(player);
-                helper.assertTrue(disconnects[0] == 1, "ticking cannot trigger another forced exit");
-            });
-        } finally {
-            player.discard();
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
-    public static void forcedExitRetriesOnlyOnLoginAndDoesNotRefillFatigue(GameTestHelper helper) {
-        ServerLevel outside = VrHelmetTests.otherLevel(helper);
-        helper.assertTrue(outside != null, "the test requires a second dimension");
-        int[] disconnects = {0};
-        ServerPlayer player = travelPlayer(helper, disconnects);
-        player.setData(ModAttachments.CHARACTER_VAULT.get(), CharacterVault.of(WorldSide.MITOFUS, CharacterSnapshot.empty()));
-        player.getInventory().setItem(0, new ItemStack(Items.EMERALD, 4));
-        player.setData(ModAttachments.VR_HELMET.get(), connected(outside));
-        int[] denied = {0};
-        Consumer<EntityTravelToDimensionEvent> refuse = event -> {
-            if (event.getEntity().getUUID().equals(player.getUUID())) {
-                denied[0]++;
-                event.setCanceled(true);
-            }
-        };
-        try {
-            TestSupport.inFatigue(helper, true, () -> {
-                NeoForge.EVENT_BUS.addListener(refuse);
-                try {
-                    helper.assertFalse(VrHelmetService.disconnect(player, VrHelmetService.Reason.FATIGUE), "the first exit is refused");
-                    FatigueService.tickSecond(player);
-                    helper.assertTrue(denied[0] == 1 && disconnects[0] == 1, "ticking cannot repeat the refused exit");
-                    CompoundTag saved = player.saveWithoutId(new CompoundTag());
-                    player.load(saved);
-                    helper.assertFalse(Characters.recoverOnLogin(player), "the blocked exit refuses admission");
-                    helper.assertTrue(denied[0] == 2 && Characters.unsettled(player), "one failed attempt in this admission");
-                } finally {
-                    NeoForge.EVENT_BUS.unregister(refuse);
-                }
-                FatigueService.setEnergy(player, 0);
-                player.setData(ModAttachments.FATIGUE_AWAY_SINCE.get(), 1L);
-                helper.assertTrue(Characters.recoverOnLogin(player), "admission succeeds once travel is possible");
-                FatigueService.onLogin(player);
-                helper.assertTrue(FatigueService.energy(player) == 0, "offline time in Mitofus does not refill fatigue");
-                helper.assertTrue(player.level() == outside && !Characters.unsettled(player), "the forced exit commits on the real side");
-                helper.assertTrue(player.getInventory().countItem(Items.EMERALD) == 0,
-                        "Mitofus items are not exposed in the real world after the helmet is returned");
-                helper.assertTrue(Characters.vault(player).stored().orElseThrow().getList("inventory", 10).size() == 1,
-                        "the outgoing inventory was preserved");
             });
         } finally {
             player.discard();
@@ -713,29 +616,6 @@ public final class CharacterTravelRecoveryTests {
         } finally {
             player.discard();
         }
-        helper.succeed();
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
-    public static void blockedRealAdmissionDoesNotEraseOfflineRest(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        VrHelmetTests.outsideMitofus(helper, () -> FatigueBalance.withOverride(FatigueBalance.DEFAULT, () -> {
-            player.setData(ModAttachments.CHARACTER_VAULT.get(), CharacterVault.of(WorldSide.MITOFUS, new CompoundTag()));
-            FatigueService.setEnergy(player, 0);
-            player.setData(ModAttachments.FATIGUE_AWAY_SINCE.get(), 1_000L);
-            FatigueService.setClock(() -> 301_000L);
-            try {
-                helper.assertFalse(Characters.recoverOnLogin(player), "the unreadable save blocks admission");
-                FatigueService.onLogout(player);
-                helper.assertTrue(player.getData(ModAttachments.FATIGUE_AWAY_SINCE.get()) == 1_000L,
-                        "the blocked attempt did not restart the offline clock");
-                player.setData(ModAttachments.CHARACTER_VAULT.get(), Characters.vault(player).withStored(CharacterSnapshot.empty()));
-                helper.assertTrue(Characters.recoverOnLogin(player), "repair allows admission");
-                TestSupport.assertClose(helper, 0.5, FatigueService.energy(player), "all five minutes of real rest are credited");
-            } finally {
-                FatigueService.restoreClock();
-            }
-        }));
         helper.succeed();
     }
 

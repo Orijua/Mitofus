@@ -639,7 +639,7 @@ public final class EnhanceFailureTests {
     public static void aBlessedStoneIsBoughtWithGoldInManyStacksAndNotWithOneLess(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         BlacksmithNpc smith = helper.spawn(ModEntities.BLACKSMITH.get(), 1, 1, 1);
-        TestSupport.inFatigue(helper, true, () -> {
+        TestSupport.inWorld(helper, true, () -> {
             smith.startTrading(player);
             int blessed = indexFor(smith, ModItems.BLESSED_WEAPON_ENHANCEMENT_STONE.get());
             giveGold(player, SmithShopBalance.DEFAULT.blessedStonePrice() - 1);
@@ -783,7 +783,7 @@ public final class EnhanceFailureTests {
         NeoForge.EVENT_BUS.register(recorder);
         try {
             EnhanceBalance.withOverride(EnhanceBalance.DEFAULT.withBoneLordAncientScrollChance(chance),
-                    () -> TestSupport.inFatigue(helper, mitofus, () -> lord.hurt(source.apply(lord), 100_000.0f)));
+                    () -> TestSupport.inWorld(helper, mitofus, () -> lord.hurt(source.apply(lord), 100_000.0f)));
         } finally {
             NeoForge.EVENT_BUS.unregister(recorder);
         }

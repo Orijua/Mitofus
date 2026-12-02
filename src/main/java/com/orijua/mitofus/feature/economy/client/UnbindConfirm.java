@@ -19,7 +19,7 @@ public final class UnbindConfirm {
 
     public static void open(BlockPos pos, InteractionHand hand, ItemStack stack) {
         Minecraft minecraft = Minecraft.getInstance();
-        long price = VrHelmetUnbind.price(stack, VrHelmetBalance.current());
+        long price = VrHelmetUnbind.price(VrHelmetBalance.current());
         boolean offHand = hand == InteractionHand.OFF_HAND;
         minecraft.setScreen(new MitofusConfirmScreen(minecraft.screen,
                 Component.translatable("screen.mitofus.terminal.unbind_title"),

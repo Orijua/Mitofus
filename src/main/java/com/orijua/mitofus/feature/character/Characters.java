@@ -3,7 +3,6 @@ package com.orijua.mitofus.feature.character;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.save.PreservedAttachments;
-import com.orijua.mitofus.feature.fatigue.FatigueService;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
 import com.orijua.mitofus.feature.vrhelmet.WorldSeparation;
@@ -302,7 +301,7 @@ public final class Characters {
                 Mitofus.LOGGER.error("Cannot validate the outgoing character of {}; check the live inventory", player.getUUID());
                 return null;
             }
-            saveVault(player, vault.withRecovery(new CharacterRecovery(Optional.of(outgoing), origin, false)));
+            saveVault(player, vault.withRecovery(new CharacterRecovery(Optional.of(outgoing), origin)));
             return new Prepared(incoming, decoded.get(), outgoing);
         } catch (RuntimeException e) {
             Mitofus.LOGGER.error("Could not prepare character recovery for {}", player.getUUID(), e);
@@ -394,15 +393,6 @@ public final class Characters {
         return CharacterSnapshot.applyHealth(player, snapshot);
     }
 
-    public static void rememberForcedExit(ServerPlayer player) {
-        CharacterVault vault = vault(player);
-        Optional<CharacterRecovery> recovery = vault.readRecovery();
-        if (!vault.recovering() || recovery.isPresent()) {
-            CharacterRecovery record = recovery.orElseGet(() -> new CharacterRecovery(Optional.empty(), Optional.empty(), true));
-            saveVault(player, vault.withRecovery(record.withForcedExit()));
-        }
-    }
-
     /** Hold the refund with its original character if the connection cannot return there safely. */
     public static boolean deferRefund(ServerPlayer player, ItemStack stack) {
         CharacterVault vault = vault(player);
@@ -418,12 +408,7 @@ public final class Characters {
 
     /** Called once during admission, before vanilla publishes the inventory. */
     public static boolean recoverOnLogin(ServerPlayer player) {
-        WorldSide savedSide = WorldSide.of(player.level());
-        if (!recoverOnLoginAttempt(player)) {
-            return false;
-        }
-        FatigueService.applyOfflineRest(player, savedSide);
-        return true;
+        return recoverOnLoginAttempt(player);
     }
 
     private static boolean recoverOnLoginAttempt(ServerPlayer player) {
@@ -445,18 +430,8 @@ public final class Characters {
             if (!recoverSaved(player, vault, record)) {
                 return false;
             }
-            if (!record.forcedExit()) {
-                return !unsettled(player);
-            }
-            if (VrHelmetService.retryForcedExit(player)) {
-                return !unsettled(player);
-            }
-            rememberForcedExit(player);
-            return false;
+            return !unsettled(player);
         } catch (RuntimeException e) {
-            if (record.forcedExit()) {
-                rememberForcedExit(player);
-            }
             Mitofus.LOGGER.error("Could not retry character recovery for {}", player.getUUID(), e);
             return false;
         }

@@ -86,20 +86,6 @@ final class ModRecipeProvider extends RecipeProvider {
                 .define('G', Items.GLASS).define('B', ItemTags.BEDS).define('I', Items.IRON_INGOT).define('R', Items.REDSTONE)
                 .unlockedBy("has_redstone", has(Items.REDSTONE))
                 .save(output, Mitofus.id("helmet"));
-        // The upgrades (own design): the helmet of the tier below and rare materials. Not
-        // mitofusOnly (they are made in the real world).
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.ADVANCED_HELMET.get())
-                .pattern("DLD").pattern("GCG").pattern("D D")
-                .define('D', Items.DIAMOND).define('L', Items.ENDER_EYE)
-                .define('G', Items.GOLD_BLOCK).define('C', ModItems.HELMET.get())
-                .unlockedBy("has_helmet", has(ModItems.HELMET.get()))
-                .save(output, Mitofus.id("advanced_helmet"));
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.DIAMOND_HELMET.get())
-                .pattern(" S ").pattern("LCN")
-                .define('S', Items.NETHER_STAR).define('L', Items.TOTEM_OF_UNDYING)
-                .define('C', ModItems.ADVANCED_HELMET.get()).define('N', Items.NETHERITE_BLOCK)
-                .unlockedBy("has_advanced_helmet", has(ModItems.ADVANCED_HELMET.get()))
-                .save(output, Mitofus.id("diamond_helmet"));
         // The account terminal and the phone (own design): glass panes for the screen, iron and redstone for the circuits.
         // Not mitofusOnly: they are crafted in the real world, where they work.
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.ACCOUNT_TERMINAL.get())

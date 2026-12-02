@@ -6,7 +6,6 @@ import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.config.VrHelmetBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
-import com.orijua.mitofus.core.config.FatigueBalance;
 import com.orijua.mitofus.core.config.TerminalBalance;
 import com.orijua.mitofus.core.config.TradeBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
@@ -160,27 +159,21 @@ final class TestSupport {
      */
     static void withAllDefaults(Runnable body) {
         Balance.withOverride(Balance.DEFAULT, () ->
-                FatigueBalance.withOverride(FatigueBalance.DEFAULT, () ->
-                        VrHelmetBalance.withOverride(VrHelmetBalance.DEFAULT, () ->
-                                TerminalBalance.withOverride(TerminalBalance.DEFAULT, () ->
-                                        TradeBalance.withOverride(TradeBalance.DEFAULT, () ->
-                                                EquipLevelBalance.withOverride(EquipLevelBalance.DEFAULT, () ->
-                                                        EnhanceBalance.withOverride(EnhanceBalance.DEFAULT, body)))))));
+                VrHelmetBalance.withOverride(VrHelmetBalance.DEFAULT, () ->
+                        TerminalBalance.withOverride(TerminalBalance.DEFAULT, () ->
+                                TradeBalance.withOverride(TradeBalance.DEFAULT, () ->
+                                        EquipLevelBalance.withOverride(EquipLevelBalance.DEFAULT, () ->
+                                                EnhanceBalance.withOverride(EnhanceBalance.DEFAULT, body))))));
     }
 
-    /** Runs {@code body} in Mitofus or the real world, with the default fatigue numbers (a world keeps the numbers of its saved config). */
-    static void inFatigue(GameTestHelper helper, boolean mitofus, Runnable body) {
+    /** Runs {@code body} in Mitofus or the real world, as the world it stands in. */
+    static void inWorld(GameTestHelper helper, boolean mitofus, Runnable body) {
         try {
             MitofusWorld.standIn(mitofus ? helper.getLevel() : null);
-            FatigueBalance.withOverride(FatigueBalance.DEFAULT, body);
+            body.run();
         } finally {
             MitofusWorld.restoreStandIn();
         }
-    }
-
-    /** Like {@link VrHelmetTests#inMitofus}, with the default fatigue numbers (the saved config of the test world keeps its own). */
-    static void inMitofusWithFatigueDefaults(GameTestHelper helper, BlockPos covadonga, Runnable body) {
-        VrHelmetTests.inMitofus(helper, covadonga, () -> FatigueBalance.withOverride(FatigueBalance.DEFAULT, body));
     }
 
     static void assertClose(GameTestHelper helper, double expected, double actual, String what) {
@@ -192,10 +185,10 @@ final class TestSupport {
         player.setData(com.orijua.mitofus.core.registry.ModAttachments.PURSE.get(), new com.orijua.mitofus.feature.economy.Purse(iron));
     }
 
-    /** A sleeping body of {@code tier} lying at {@code relative}, owned by nobody online. */
-    static void lieBody(GameTestHelper helper, BlockPos relative, com.orijua.mitofus.feature.vrhelmet.VrHelmetTier tier) {
+    /** A sleeping body lying at {@code relative}, owned by nobody online. */
+    static void lieBody(GameTestHelper helper, BlockPos relative) {
         removeBody(helper, relative);
-        com.orijua.mitofus.feature.vrhelmet.SleepingBody.spawn(helper.getLevel(), helper.absolutePos(relative), tier, UUID.randomUUID(), 0.0f);
+        com.orijua.mitofus.feature.vrhelmet.SleepingBody.spawn(helper.getLevel(), helper.absolutePos(relative), UUID.randomUUID(), 0.0f);
     }
 
     /** The sleeping bodies lying at {@code relative} are removed. */

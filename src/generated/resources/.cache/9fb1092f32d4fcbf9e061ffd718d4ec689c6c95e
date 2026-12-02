@@ -1,7 +1,5 @@
-// 1.21.1	2026-11-23T08:55:21.684509379	Recipes
+// 1.21.1	2026-12-01T21:36:21.0451611	Recipes
 7be5589f829243aa027f50c0eda0091490cb7ca3 data/mitofus/advancement/recipes/misc/account_terminal.json
-627cbcf1d8871ce8a07e128438dec5aace43f61e data/mitofus/advancement/recipes/misc/advanced_helmet.json
-af5076814c87a9d4b93e1c8b69da1c0e779d95c1 data/mitofus/advancement/recipes/misc/diamond_helmet.json
 6801c67dc9467ca321a4b837ec98ba8c9633ed7e data/mitofus/advancement/recipes/misc/enhancement_stone.json
 d5a42bb8290387014fad330c8ffb44a03f71687e data/mitofus/advancement/recipes/misc/helmet.json
 59b24be4330c58ccc0511427e29ea88c35c6a7a9 data/mitofus/advancement/recipes/misc/phone.json
@@ -17,8 +15,6 @@ c14c34a58c8def349ea2c647fcb6d813c7a0b532 data/mitofus/advancement/recipes/misc/w
 202f7ef66daf83459144139c0ce351d0be96b845 data/mitofus/advancement/recipes/misc/wolfram_ingot_from_smelting_wolfram_ore.json
 2b45eda9a589d90c57ebc2b14c71a1100b9a84cc data/mitofus/advancement/recipes/misc/workshop_ledger.json
 341db0fe2f59f8845c107532f3f74ea7db83f1b7 data/mitofus/recipe/account_terminal.json
-399208f04362245e13e545f4651a4459c8968732 data/mitofus/recipe/advanced_helmet.json
-3c30bdefe8bbb39af01c41fb26f1e88aae362b11 data/mitofus/recipe/diamond_helmet.json
 e9442ca0631b18eeb87bfc7809c4786423593174 data/mitofus/recipe/enhancement_stone.json
 64a9201948cd20edca9c29bf8f7ddeb158a10031 data/mitofus/recipe/forging/diamond_axe.json
 19fbf57e1136011425cb9962975abc284146bd52 data/mitofus/recipe/forging/diamond_boots.json

@@ -3,7 +3,7 @@ package com.orijua.mitofus.gametest;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.StunBalance;
 import com.orijua.mitofus.core.registry.ModEffects;
-import com.orijua.mitofus.feature.fatigue.FatigueRestraint;
+import com.orijua.mitofus.feature.mob.Restraint;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -72,12 +72,12 @@ public final class StunTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void aStunnedPlayerIsHeldStill(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        helper.assertFalse(FatigueRestraint.isRestrained(player), "free before");
+        helper.assertFalse(Restraint.isRestrained(player), "free before");
         // A fake player is invulnerable, so the effect is given directly; the rule that gives it is covered with mobs above.
         player.addEffect(new MobEffectInstance(ModEffects.STUNNED, 40, 0));
-        helper.assertTrue(FatigueRestraint.isRestrained(player), "a stunned player is held like in the grace period");
+        helper.assertTrue(Restraint.isRestrained(player), "a stunned player is held like in the grace period");
         player.removeEffect(ModEffects.STUNNED);
-        helper.assertFalse(FatigueRestraint.isRestrained(player), "free again when it ends");
+        helper.assertFalse(Restraint.isRestrained(player), "free again when it ends");
         helper.succeed();
     }
 
@@ -143,9 +143,9 @@ public final class StunTests {
     public static void aStunnedPlayerIsNotHeldInTheRealWorldAndLosesTheStunWhenLeaving(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         player.addEffect(new MobEffectInstance(ModEffects.STUNNED, 200, 0));
-        helper.assertTrue(FatigueRestraint.isRestrained(player), "held in Mitofus");
+        helper.assertTrue(Restraint.isRestrained(player), "held in Mitofus");
         VrHelmetTests.outsideMitofus(helper, () -> {
-            helper.assertFalse(FatigueRestraint.isRestrained(player), "not held in the real world");
+            helper.assertFalse(Restraint.isRestrained(player), "not held in the real world");
             NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(player, Level.NETHER, Level.OVERWORLD));
             helper.assertFalse(player.hasEffect(ModEffects.STUNNED), "arriving in the real world lifts the stun");
         });

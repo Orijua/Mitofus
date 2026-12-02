@@ -38,14 +38,8 @@ import com.orijua.mitofus.feature.smelting.client.SmelterScreen;
 import com.orijua.mitofus.feature.smithing.client.SmithingAnvilScreen;
 import com.orijua.mitofus.feature.eibar.client.MenciaRenderer;
 import com.orijua.mitofus.feature.eibar.client.LevanteThugRenderer;
-import com.orijua.mitofus.core.config.ClientConfig;
-import com.orijua.mitofus.feature.fatigue.ClientFatigue;
-import com.orijua.mitofus.feature.fatigue.FatigueRestraint;
-import com.orijua.mitofus.feature.fatigue.client.FatigueDebugLayer;
-import com.orijua.mitofus.feature.fatigue.client.FatigueGraceLayer;
-import com.orijua.mitofus.feature.fatigue.client.FatigueHudLayer;
+import com.orijua.mitofus.feature.mob.Restraint;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.network.chat.Component;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.LayeredDraw;
 import net.neoforged.api.distmarker.Dist;
@@ -85,11 +79,8 @@ public class MitofusClient {
     public static final KeyMapping COMBAT_MODE = key("combat_mode", GLFW.GLFW_KEY_R);
     /** Changes the page of skill slots while in combat mode (Tab by default, as decided; it shares the key with the player list). */
     public static final KeyMapping NEXT_PAGE = key("next_page", GLFW.GLFW_KEY_TAB);
-    /** Cycles how the energy bar shows (auto, always, hidden). Unbound by default so it does not take anyone's key; works in both worlds. */
-    public static final KeyMapping FATIGUE_DISPLAY = key("fatigue_display", GLFW.GLFW_KEY_UNKNOWN);
 
     public MitofusClient(IEventBus modEventBus, ModContainer modContainer) {
-        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.orijua.mitofus.core.config.ClientConfig.SPEC);
         // The "Config" button of the mod list: NeoForge's own screen, with the names and help from the lang files
         // (mitofus.configuration.<option> and .tooltip). Server options can be changed there inside a world.
         modContainer.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
@@ -107,8 +98,8 @@ public class MitofusClient {
                 event.setCanceled(true);
             }
         });
-        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.fatigue.client.FatigueRestraintClient::onMovementInput);
-        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.fatigue.client.FatigueRestraintClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.mob.client.RestraintClient::onMovementInput);
+        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.mob.client.RestraintClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(MobLevelNameTags::onRenderNameTag);
         NeoForge.EVENT_BUS.addListener(NpcNameColors::onRenderNameTag);
         NeoForge.EVENT_BUS.addListener(MitofusTooltips::onTooltipColor);
@@ -117,7 +108,6 @@ public class MitofusClient {
         // Definitions a /reload sent belong to that world only.
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.core.registry.DefinitionOverlay.clearClient());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.feature.economy.ClientTerminal.clear());
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientFatigue.debug(com.orijua.mitofus.feature.fatigue.FatigueDebugPayload.HIDDEN));
         // A "Connecting…" wait must not outlive the world it started in.
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientVrHelmet.connecting(0, 0));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> ClientVrHelmet.connecting(0, 0));
@@ -134,7 +124,6 @@ public class MitofusClient {
         event.register(WEAPON_SKILL);
         event.register(COMBAT_MODE);
         event.register(NEXT_PAGE);
-        event.register(FATIGUE_DISPLAY);
     }
 
     private static void onRegisterScreens(RegisterMenuScreensEvent event) {
@@ -161,17 +150,11 @@ public class MitofusClient {
 
     private static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.FOOD_LEVEL, Mitofus.id("mana"), mitofusOnly(new ManaHudLayer()));
-        // The energy bar also shows in the real world, where it refills.
-        event.registerAbove(Mitofus.id("mana"), Mitofus.id("fatigue"), new FatigueHudLayer());
-        event.registerAbove(Mitofus.id("fatigue"), Mitofus.id("xp"), mitofusOnly(new XpHudLayer()));
+        event.registerAbove(Mitofus.id("mana"), Mitofus.id("xp"), mitofusOnly(new XpHudLayer()));
         event.registerAbove(Mitofus.id("xp"), Mitofus.id("form"), mitofusOnly(new FormHudLayer()));
-        event.registerAbove(Mitofus.id("form"), Mitofus.id("fatigue_rested"), FatigueHudLayer::renderRestedLayer);
-        event.registerAboveAll(Mitofus.id("fatigue_debug"), new FatigueDebugLayer());
         event.registerAbove(VanillaGuiLayers.HOTBAR, Mitofus.id("skill_slots"), mitofusOnly(new SkillSlotsHudLayer()));
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, Mitofus.id("quest_tracker"), mitofusOnly(new QuestTrackerHudLayer()));
         event.registerAbove(Mitofus.id("quest_tracker"), Mitofus.id("system_notification"), mitofusOnly(new SystemNotificationHudLayer()));
-        // A layer can only be ordered against one already registered: this one must come after system_notification.
-        event.registerAbove(Mitofus.id("system_notification"), Mitofus.id("fatigue_grace"), new FatigueGraceLayer());
         event.registerAboveAll(Mitofus.id("vrhelmet_connecting"), new VrHelmetConnectingLayer());
     }
 
@@ -211,12 +194,6 @@ public class MitofusClient {
         if (minecraft.player == null) {
             return;
         }
-        // Works in both worlds: the energy also shows in the real world.
-        while (FATIGUE_DISPLAY.consumeClick()) {
-            ClientFatigue.Display next = ClientConfig.fatigueDisplay().next();
-            ClientConfig.setFatigueDisplay(next);
-            minecraft.player.displayClientMessage(Component.translatable("message.mitofus.fatigue_display." + next.name().toLowerCase(java.util.Locale.ROOT)), true);
-        }
         if (!HudVisibility.inMitofus(minecraft)) {
             // In the real world the keys do nothing and say nothing: empty their clicks.
             while (OPEN_STATUS.consumeClick()) {
@@ -240,7 +217,7 @@ public class MitofusClient {
         }
         while (OPEN_STATUS.consumeClick()) {
             // Held still, the screen would be closed in the same tick: do not open it.
-            if (!FatigueRestraint.isRestrained(minecraft.player)) {
+            if (!Restraint.isRestrained(minecraft.player)) {
                 minecraft.setScreen(MitofusTabs.createScreen());
             }
         }

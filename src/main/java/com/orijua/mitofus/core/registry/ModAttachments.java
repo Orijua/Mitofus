@@ -7,7 +7,6 @@ import com.orijua.mitofus.core.save.SaveMigrations;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetState;
 import com.orijua.mitofus.feature.vrhelmet.Residence;
 import com.orijua.mitofus.feature.storage.Storage;
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetTier;
 import com.orijua.mitofus.feature.vrhelmet.MitofusDeaths;
 import com.orijua.mitofus.feature.equipment.RarityPity;
 import com.orijua.mitofus.feature.form.PlayerForms;
@@ -69,31 +68,12 @@ public final class ModAttachments {
             playerData("mana", () -> 20.0f, Codec.FLOAT, ByteBufCodecs.FLOAT, false);
 
     /**
-     * The energy of the player's body, 1 (rested) to 0 (spent): drains in Mitofus, refills in the real world (see
-     * fatigue.FatigueService). One value for the player, not swapped with the characters; kept on death.
-     */
-    public static final Supplier<AttachmentType<Float>> FATIGUE =
-            playerData("fatigue", () -> 1.0f, Codec.FLOAT, ByteBufCodecs.FLOAT, true);
-
-    /**
      * How saturated each category and rating of equipment is for the player's sales (see economy.TradeService). One
      * value for the player, not swapped with the characters and outside their vault; synced to its owner (the Trade
      * tab shows the prices), kept on death and cleared by {@link #resetAll}.
      */
     public static final Supplier<AttachmentType<TradeSaturation>> TRADE_SATURATION =
             playerData("trade_saturation", () -> TradeSaturation.EMPTY, TradeSaturation.CODEC, TradeSaturation.STREAM_CODEC, true);
-
-    /** Seconds left of the grace period after running out of energy, or -1 when it is not running. Saved (quitting does not stretch it) and synced to its owner, for the countdown on screen. */
-    public static final Supplier<AttachmentType<Integer>> FATIGUE_GRACE =
-            playerData("fatigue_grace", () -> -1, Codec.INT, ByteBufCodecs.VAR_INT, true);
-
-    /** The last disconnection was forced by the fatigue: the next connection starts with a few seconds of protection. */
-    public static final Supplier<AttachmentType<Boolean>> FATIGUE_FORCED_OUT =
-            serverData("fatigue_forced_out", () -> false, Codec.BOOL);
-
-    /** Wall-clock milliseconds when the player last left the server, or 0: lets the real world refill the energy while they are away. */
-    public static final Supplier<AttachmentType<Long>> FATIGUE_AWAY_SINCE =
-            serverData("fatigue_away_since", () -> 0L, Codec.LONG);
 
     public static final Supplier<AttachmentType<PlayerIdentity>> PLAYER_IDENTITY =
             playerData("player_identity", () -> PlayerIdentity.DEFAULT, PlayerIdentity.CODEC, PlayerIdentity.STREAM_CODEC, true);
@@ -190,29 +170,6 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<CompoundTag>> UNREADABLE = ATTACHMENT_TYPES.register("unreadable_attachments",
             () -> AttachmentType.builder(() -> new CompoundTag())
                     .serialize(PreservedAttachments.recordSerializer()).copyOnDeath().build());
-
-    /**
-     * The tier of the VR helmet the player last connected with: it sets their session and recovery times (the recovery
-     * in the real world keeps using the last one). Synced for the status tab, kept on death.
-     */
-    public static final Supplier<AttachmentType<VrHelmetTier>> VR_HELMET_TIER =
-            playerData("vrhelmet_tier", () -> VrHelmetTier.BASIC, VrHelmetTier.CODEC, VrHelmetTier.STREAM_CODEC, true);
-
-    /**
-     * Seconds of the "rested" bonus left (diamond VR helmet): +XP of level while they last, counted down in Mitofus.
-     * Synced for the HUD; lost on death, on disconnecting and when the player turns up in the real world still connected.
-     */
-    public static final Supplier<AttachmentType<Integer>> RESTED_SECONDS =
-            playerData("rested_seconds", () -> 0, Codec.INT, ByteBufCodecs.VAR_INT, false);
-
-    /**
-     * Seconds left before connecting with the diamond VR helmet can grant the "rested" bonus again (the config's
-     * {@code restedCooldownMinutes} starts it when a connection grants the bonus). It only counts down inside Mitofus, like the
-     * bonus. Synced for the status tab. Unlike the bonus it is kept on death, on disconnecting and on login: otherwise
-     * dying or reconnecting would be a way around the wait. Only {@link #resetAll} clears it.
-     */
-    public static final Supplier<AttachmentType<Integer>> RESTED_COOLDOWN =
-            playerData("rested_cooldown", () -> 0, Codec.INT, ByteBufCodecs.VAR_INT, true);
 
     /**
      * The level XP the player earned in their last minutes played in Mitofus, for the XP per hour (see

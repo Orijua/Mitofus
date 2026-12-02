@@ -34,7 +34,7 @@ class CharacterRecoveryTest {
         var origin = new CharacterRecovery.Origin(Level.NETHER, new Vec3(1.25, 73.0, -2.75), 120.0f, 40.0f);
         CompoundTag refund = new CompoundTag();
         refund.putString("id", "mitofus:helmet");
-        var recovery = new CharacterRecovery(Optional.of(outgoing), Optional.of(origin), true)
+        var recovery = new CharacterRecovery(Optional.of(outgoing), Optional.of(origin), true, Optional.empty(), false)
                 .withRefund(refund).forOperatorReview();
         CharacterVault original = CharacterVault.of(WorldSide.REAL, inactive);
         CharacterVault pending = original.withRecovery(recovery);
