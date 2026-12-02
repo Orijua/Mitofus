@@ -174,7 +174,8 @@ public class BlacksmithNpc extends AbstractVillager implements PeacefulNpc {
     /**
      * Saved offers keep the price and stock they were made with, so a change in the config would never reach a smith
      * already in the world. Each offer that differs from its catalogue twin takes the new price, payment and stock,
-     * keeping the uses already spent (capped at the new stock).
+     * keeping the uses really spent, even above a smaller stock (the offer is then just sold out), so that restoring the stock gives back
+     * exactly what was left.
      */
     static void followConfig(MerchantOffers offers, List<MerchantOffer> catalogue) {
         for (int i = 0; i < offers.size(); i++) {
@@ -182,7 +183,7 @@ public class BlacksmithNpc extends AbstractVillager implements PeacefulNpc {
             for (MerchantOffer wanted : catalogue) {
                 if (sameDeal(saved, wanted) && !sameTerms(saved, wanted)) {
                     offers.set(i, new MerchantOffer(wanted.getItemCostA(), wanted.getItemCostB(), wanted.getResult().copy(),
-                            Math.min(saved.getUses(), wanted.getMaxUses()), wanted.getMaxUses(), wanted.getXp(),
+                            saved.getUses(), wanted.getMaxUses(), wanted.getXp(),
                             wanted.getPriceMultiplier(), saved.getDemand()));
                     break;
                 }
