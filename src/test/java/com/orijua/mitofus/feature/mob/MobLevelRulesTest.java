@@ -1,6 +1,6 @@
 package com.orijua.mitofus.feature.mob;
 
-import com.orijua.mitofus.core.config.Balance;
+import com.orijua.mitofus.core.config.MobBalance;
 import net.minecraft.util.RandomSource;
 import org.junit.jupiter.api.Test;
 
@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MobLevelRulesTest {
-    private static final Balance B = Balance.DEFAULT;
+    private static final MobBalance B = MobBalance.DEFAULT;
 
     @Test
     void mobLevelStaysNearThePlayer() {

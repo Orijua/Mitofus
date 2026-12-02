@@ -91,6 +91,9 @@ public final class ApprenticeScreen extends Screen implements MitofusStyledScree
 
     private final ApprenticeSmith apprentice;
     private List<FormattedCharSequence> hint = List.of();
+    /** The daily wage in gold and the days ahead this window shows; a pay click sends both, so a reload never charges unseen numbers. */
+    private int shownWage;
+    private int shownMaxDays;
     private Button cancel;
     private Button pay;
     private Button clear;
@@ -149,8 +152,8 @@ public final class ApprenticeScreen extends Screen implements MitofusStyledScree
     }
 
     /** The daily wage in iron, the unit of the balance. */
-    private static long wageIron() {
-        return (long) ApprenticeBalance.current().dailyWage() * Money.IRON_PER_GOLD;
+    private long wageIron() {
+        return (long) shownWage * Money.IRON_PER_GOLD;
     }
 
     private int buttonY(Row row) {
@@ -164,7 +167,9 @@ public final class ApprenticeScreen extends Screen implements MitofusStyledScree
 
     @Override
     protected void init() {
-        hint = font.split(Component.translatable("screen.mitofus.apprentice.hint", Money.format(ApprenticeBalance.current().dailyWage())), WIDTH - 2 * PADDING);
+        shownWage = ApprenticeBalance.current().dailyWage();
+        shownMaxDays = ApprenticeBalance.current().maxPaidDays();
+        hint = font.split(Component.translatable("screen.mitofus.apprentice.hint", Money.format(shownWage)), WIDTH - 2 * PADDING);
         top = 0;
         contentHeight = buttonsY() + 18 + 8 + COIN_LINE + hint.size() * 10 + PADDING;
         // On a small screen the window is as tall as the screen allows and its content scrolls.
@@ -180,7 +185,7 @@ public final class ApprenticeScreen extends Screen implements MitofusStyledScree
                                 : hasShiftDown() ? ApprenticeActionPayload.Action.PAY_5_DAYS : ApprenticeActionPayload.Action.PAY_DAY))
                 .bounds(buttonX(), buttonY(Row.WAGE), BUTTON_WIDTH, BUTTON_HEIGHT).build(MitofusButton::new));
         pay.setTooltip(Tooltip.create(Component.translatable("screen.mitofus.apprentice.pay_tooltip", MoneyText.iron(wageIron()),
-                ApprenticeBalance.current().maxPaidDays())));
+                shownMaxDays)));
         // Assigning closes the window so the next right-click can pick the container.
         addRenderableWidget(Button.builder(Component.translatable("screen.mitofus.apprentice.assign"), b -> assign(ApprenticeActionPayload.Action.ASSIGN_MATERIALS))
                 .bounds(buttonX(), buttonY(Row.MATERIALS), BUTTON_WIDTH, BUTTON_HEIGHT).build(MitofusButton::new));
@@ -206,7 +211,7 @@ public final class ApprenticeScreen extends Screen implements MitofusStyledScree
     }
 
     private void send(ApprenticeActionPayload.Action action) {
-        PacketDistributor.sendToServer(new ApprenticeActionPayload(apprentice.getId(), action));
+        PacketDistributor.sendToServer(new ApprenticeActionPayload(apprentice.getId(), action, shownWage, shownMaxDays));
     }
 
     private void assign(ApprenticeActionPayload.Action action) {
@@ -221,7 +226,7 @@ public final class ApprenticeScreen extends Screen implements MitofusStyledScree
 
     private void updateButtons() {
         cancel.active = !apprentice.shownOrder().isEmpty();
-        pay.active = apprentice.shownDaysPaid() < ApprenticeBalance.current().maxPaidDays()
+        pay.active = apprentice.shownDaysPaid() < shownMaxDays
                 && Wallet.canAfford(minecraft.player, wageIron());
         clear.active = apprentice.assigned(ApprenticeSmith.Slot.MATERIALS).isPresent() || apprentice.assigned(ApprenticeSmith.Slot.OUTPUT).isPresent();
         boolean hasHammer = !apprentice.getMainHandItem().isEmpty();
@@ -234,6 +239,10 @@ public final class ApprenticeScreen extends Screen implements MitofusStyledScree
     public void tick() {
         if (!apprentice.isAlive() || apprentice.distanceToSqr(minecraft.player) > ApprenticeSmith.WINDOW_REACH * ApprenticeSmith.WINDOW_REACH) {
             onClose();
+            return;
+        }
+        if (ApprenticeBalance.current().dailyWage() != shownWage || ApprenticeBalance.current().maxPaidDays() != shownMaxDays) {
+            rebuildWidgets(); // a reload changed the wage or the days ahead: show the new ones
             return;
         }
         updateButtons();

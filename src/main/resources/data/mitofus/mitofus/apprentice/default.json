@@ -1,0 +1,12 @@
+{
+  "first_level": 50,
+  "levels_per_apprentice": 10,
+  "max_apprentices": 5,
+  "daily_wage": 1,
+  "max_paid_days": 14,
+  "contract_price": 21,
+  "slowest_seconds_per_piece": 60,
+  "fastest_seconds_per_piece": 20,
+  "named_chance": 0.01,
+  "semi_named_chance": 0.09
+}

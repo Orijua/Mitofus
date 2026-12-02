@@ -1,6 +1,6 @@
 package com.orijua.mitofus.feature.mob;
 
-import com.orijua.mitofus.core.config.RuleBalance;
+import com.orijua.mitofus.core.config.MobBalance;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModEffects;
 import net.minecraft.ChatFormatting;
@@ -149,7 +149,7 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
     }
 
     private void summonMinions(ServerLevel level) {
-        for (int i = 0; i < RuleBalance.current().boneLordMinions(); i++) {
+        for (int i = 0; i < MobBalance.current().boneLordMinions(); i++) {
             Skeleton minion = EntityType.SKELETON.create(level);
             if (minion == null) {
                 continue;
@@ -200,10 +200,10 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
     }
 
     private void regenerateOutOfCombat() {
-        if (ticksSinceHurt < RuleBalance.current().boneLordOutOfCombatTicks() || getHealth() >= getMaxHealth()) {
+        if (ticksSinceHurt < MobBalance.current().boneLordOutOfCombatTicks() || getHealth() >= getMaxHealth()) {
             return;
         }
-        heal(getMaxHealth() * (float) (RuleBalance.current().boneLordRegenPercent() / 100.0));
+        heal(getMaxHealth() * (float) (MobBalance.current().boneLordRegenPercent() / 100.0));
         if (phaseTwo && getHealth() >= getMaxHealth()) {
             leavePhaseTwo();
         }

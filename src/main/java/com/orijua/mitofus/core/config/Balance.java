@@ -15,29 +15,12 @@ public record Balance(
         float baseMana,
         float manaPerIntelligence,
         float baseManaRegen,
-        float manaRegenPerIntelligence,
-        int mobLevelSpread,
-        double mobHealthPerLevel,
-        double mobDamagePerLevel,
-        double eliteChance,
-        double eliteStatBonus,
-        double eliteXpMultiplier,
-        double eliteEquipmentChance,
-        ContestLoss contestLoss) {
-
-    /**
-     * What losing the contest against Mencia does: {@link #FAIL} closes the quest for good (the Levante keeps the
-     * smithy), {@link #REMATCH} lets the player try again the next game day, and {@link #AUTO} fails it in a
-     * single-player world and gives a rematch in a shared one.
-     */
-    public enum ContestLoss { AUTO, FAIL, REMATCH }
+        float manaRegenPerIntelligence) {
 
     public static final Balance DEFAULT = new Balance(
             // 10 points per level , each worth half of what it was with 5: the same power per level.
             10, 1.0, 2.0, 1.0, 0.25, 50, 25,
-            20.0f, 2.5f, 1.0f, 0.1f,
-            2, 0.08, 0.05, 0.05, 0.5, 3.0, 0.25,
-            ContestLoss.AUTO);
+            20.0f, 2.5f, 1.0f, 0.1f);
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the config. */
     private static volatile Balance override;
@@ -62,19 +45,5 @@ public record Balance(
         } finally {
             override = previous;
         }
-    }
-
-    /** A copy with a different {@link #eliteEquipmentChance}, e.g. 1.0 so a test always gets the drop. */
-    public Balance withEliteEquipmentChance(double chance) {
-        return new Balance(statPointsPerLevel, killXpMultiplier, killXpPerAttackDamage, killXpPerArmor, spawnerXpMultiplier,
-                xpBase, xpPerLevel, baseMana, manaPerIntelligence, baseManaRegen, manaRegenPerIntelligence,
-                mobLevelSpread, mobHealthPerLevel, mobDamagePerLevel, eliteChance, eliteStatBonus, eliteXpMultiplier, chance, contestLoss);
-    }
-
-    /** A copy with a different {@link #contestLoss}, so a test can try each way of losing. */
-    public Balance withContestLoss(ContestLoss loss) {
-        return new Balance(statPointsPerLevel, killXpMultiplier, killXpPerAttackDamage, killXpPerArmor, spawnerXpMultiplier,
-                xpBase, xpPerLevel, baseMana, manaPerIntelligence, baseManaRegen, manaRegenPerIntelligence,
-                mobLevelSpread, mobHealthPerLevel, mobDamagePerLevel, eliteChance, eliteStatBonus, eliteXpMultiplier, eliteEquipmentChance, loss);
     }
 }

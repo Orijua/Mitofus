@@ -1,6 +1,5 @@
 package com.orijua.mitofus.feature.vrhelmet;
 
-import com.orijua.mitofus.core.config.RuleBalance;
 import net.minecraft.core.BlockPos;
 
 import java.util.Optional;

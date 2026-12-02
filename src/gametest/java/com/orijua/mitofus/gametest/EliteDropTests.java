@@ -1,8 +1,7 @@
 package com.orijua.mitofus.gametest;
 
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.core.config.Balance;
-import com.orijua.mitofus.core.config.RuleBalance;
+import com.orijua.mitofus.core.config.MobBalance;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.equipment.LootEvents;
@@ -83,12 +82,12 @@ public final class EliteDropTests {
         int drops = 0;
         for (int i = 0; i < 200; i++) {
             Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
-            MobLevelService.assign(zombie, new MobLevel(300, true), Balance.DEFAULT);
+            MobLevelService.assign(zombie, new MobLevel(300, true), MobBalance.DEFAULT);
             DropRecorder recorder = new DropRecorder(zombie);
             NeoForge.EVENT_BUS.register(recorder);
             try {
-                RuleBalance.withOverride(RuleBalance.DEFAULT, () -> Balance.withOverride(Balance.DEFAULT,
-                        () -> zombie.hurt(player.damageSources().playerAttack(player), 10_000.0f)));
+                MobBalance.withOverride(MobBalance.DEFAULT,
+                        () -> zombie.hurt(player.damageSources().playerAttack(player), 10_000.0f));
             } finally {
                 NeoForge.EVENT_BUS.unregister(recorder);
             }
@@ -132,14 +131,13 @@ public final class EliteDropTests {
 
     private static List<ItemStack> killZombie(GameTestHelper helper, boolean elite, double chance, int mobLevel, Function<Zombie, DamageSource> source) {
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
-        MobLevelService.assign(zombie, new MobLevel(mobLevel, elite), Balance.DEFAULT);
+        MobLevelService.assign(zombie, new MobLevel(mobLevel, elite), MobBalance.DEFAULT);
         DropRecorder recorder = new DropRecorder(zombie);
         NeoForge.EVENT_BUS.register(recorder);
         try {
             // The chance falls with the level: with the floor at the same value and no decay it is flat, so the result never depends on luck.
-            RuleBalance.withOverride(RuleBalance.DEFAULT.withEliteDrop(chance, 1.0), () ->
-                    Balance.withOverride(Balance.DEFAULT.withEliteEquipmentChance(chance),
-                            () -> zombie.hurt(source.apply(zombie), 10_000.0f)));
+            MobBalance.withOverride(MobBalance.DEFAULT.withEliteDrop(chance, chance, 1.0),
+                    () -> zombie.hurt(source.apply(zombie), 10_000.0f));
         } finally {
             NeoForge.EVENT_BUS.unregister(recorder);
         }

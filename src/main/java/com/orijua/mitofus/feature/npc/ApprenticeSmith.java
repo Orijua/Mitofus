@@ -374,15 +374,22 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
 
     /** From his window: one day of wage, taken from what he carries (see {@link CarriedItems}). */
     public boolean payDay(ServerPlayer master) {
-        return payDays(master, 1);
+        return payDays(master, 1, ApprenticeBalance.current().dailyWage(), ApprenticeBalance.current().maxPaidDays());
     }
 
     /**
      * From his window: up to {@code requested} days of wage (a click is 1, Shift 5, Ctrl 10), taken from the balance. If the
-     * balance or the limit of days ahead is short, it pays as many days as it can.
+     * balance or the limit of days ahead is short, it pays as many days as it can. {@code seenWage} and {@code seenMaxDays} are
+     * the daily wage in gold and the days ahead the window showed: if a reload has changed either since, nothing is charged
+     * and the player is told the new numbers.
      */
-    public boolean payDays(ServerPlayer master, int requested) {
+    public boolean payDays(ServerPlayer master, int requested, int seenWage, int seenMaxDays) {
         ApprenticeBalance balance = ApprenticeBalance.current();
+        if (seenWage != balance.dailyWage() || seenMaxDays != balance.maxPaidDays()) {
+            master.displayClientMessage(Component.translatable("message.mitofus.apprentice_wage_changed",
+                    Money.format(balance.dailyWage()), balance.maxPaidDays()), true);
+            return false;
+        }
         if (balance.maxPaidDays() - daysPaid() <= 0) {
             master.displayClientMessage(Component.translatable("message.mitofus.apprentice_paid_enough", getDisplayName()), true);
             return false;

@@ -1,7 +1,7 @@
 package com.orijua.mitofus.feature.eibar;
 
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.core.config.Balance;
+import com.orijua.mitofus.core.config.ContestBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.core.registry.ModItems;
@@ -47,7 +47,7 @@ import java.util.Optional;
  * Winning counts {@link #CONTEST_WON}; claiming the quest at Velasco makes the player his disciple (the
  * {@link #VELASCOS_DISCIPLE} milestone, which earns the title) and rebuilds his smithy for the whole world. Losing, or
  * forging nothing in time, either fails the quest for good (the Levante keeps the smithy and Velasco stops teaching) or allows
- * a rematch the next game day, as the server config's {@code contestLoss} says. In the original story Valmont has Cid arrested
+ * a rematch the next game day, as the story data's {@code contest_loss} says. In the original story Valmont has Cid arrested
  * before the result and the residents rise up; that comes in phases 10-11.
  */
 public final class VelascoContest {
@@ -236,7 +236,7 @@ public final class VelascoContest {
 
     /** Lost: for good or until tomorrow, as the config and the kind of world say. */
     private static void lose(ServerPlayer player) {
-        boolean forGood = ContestRules.failsForGood(Balance.current().contestLoss(), EibarStory.isWholeWorld(player.server));
+        boolean forGood = ContestRules.failsForGood(ContestBalance.current().contestLoss(), EibarStory.isWholeWorld(player.server));
         if (forGood) {
             setState(player, ContestState.NONE);
             QuestDeadlines.fail(player, VELASCOS_CONTEST);

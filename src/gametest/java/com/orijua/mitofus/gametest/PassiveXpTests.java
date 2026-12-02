@@ -83,7 +83,7 @@ public final class PassiveXpTests {
 
 /** The XP a normal kill of this mob gives, from the real entity (its health, attack, armor, spawner and elite flags). */
 private static int baseXp(LivingEntity mob) {
-    return ProgressionRules.killXp(Balance.current(), new ProgressionRules.Victim(
+    return ProgressionRules.killXp(Balance.current(), com.orijua.mitofus.core.config.MobBalance.current(), new ProgressionRules.Victim(
             mob.getMaxHealth(),
             mob.getAttribute(Attributes.ATTACK_DAMAGE) != null ? mob.getAttributeValue(Attributes.ATTACK_DAMAGE) : 0.0,
             mob.getArmorValue(),

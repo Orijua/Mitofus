@@ -1,6 +1,6 @@
 package com.orijua.mitofus.feature.mob;
 
-import com.orijua.mitofus.core.config.Balance;
+import com.orijua.mitofus.core.config.MobBalance;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.world.entity.Mob;
@@ -28,7 +28,7 @@ public final class MobLevelEvents {
         }
         Player nearest = event.getLevel().getNearestPlayer(event.getX(), event.getY(), event.getZ(), PLAYER_RANGE, false);
         int playerLevel = nearest != null ? ProgressionService.get(nearest).level() : 0;
-        Balance balance = Balance.current();
+        MobBalance balance = MobBalance.current();
         MobLevelService.assign(mob, MobLevelRules.roll(balance, playerLevel, mob.getRandom()), balance);
     }
 }

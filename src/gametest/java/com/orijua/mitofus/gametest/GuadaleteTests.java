@@ -1,7 +1,6 @@
 package com.orijua.mitofus.gametest;
 
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModEntities;
@@ -229,7 +228,7 @@ public final class GuadaleteTests {
 
     private static Zombie zombieOfLevel(GameTestHelper helper, int level, int x, int z) {
         Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, x, 1, z);
-        MobLevelService.assign(zombie, new MobLevel(level, false), Balance.DEFAULT);
+        MobLevelService.assign(zombie, new MobLevel(level, false), com.orijua.mitofus.core.config.MobBalance.DEFAULT);
         return zombie;
     }
 

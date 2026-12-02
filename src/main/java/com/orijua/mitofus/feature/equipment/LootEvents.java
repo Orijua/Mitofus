@@ -1,9 +1,8 @@
 package com.orijua.mitofus.feature.equipment;
 
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.core.config.Balance;
+import com.orijua.mitofus.core.config.MobBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
-import com.orijua.mitofus.core.config.RuleBalance;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.mob.BoneLord;
 import com.orijua.mitofus.feature.mob.MobLevelService;
@@ -69,8 +68,8 @@ public final class LootEvents {
             return;
         }
         RandomSource random = mob.getRandom();
-        RuleBalance rules = RuleBalance.current();
-        double chance = EliteDropRules.chance(Balance.current().eliteEquipmentChance(), rules.eliteDropMinChance(),
+        MobBalance rules = MobBalance.current();
+        double chance = EliteDropRules.chance(rules.eliteEquipmentChance(), rules.eliteDropMinChance(),
                 rules.eliteDropDecay(), MobLevelService.get(mob).level());
         if (random.nextDouble() >= chance) {
             return;
