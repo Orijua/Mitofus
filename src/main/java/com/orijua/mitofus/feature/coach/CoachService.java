@@ -75,8 +75,8 @@ public final class CoachService {
         PacketDistributor.sendToPlayer(player, new CoachInfoPayload(coachman.getId(), destinations, fares));
     }
 
-    /** True if the trip was started. Money is taken only on arrival, and only when there is somewhere to land. */
-    public static boolean travel(ServerPlayer player, CoachmanNpc coachman, String destination) {
+    /** True if the trip was started at the fare the player saw. Money is taken only on arrival, and only when there is somewhere to land. */
+    public static boolean travel(ServerPlayer player, CoachmanNpc coachman, String destination, long seenFare) {
         if (!inReach(player, coachman) || TRIPS.containsKey(player.getUUID())) {
             return false;
         }
@@ -92,6 +92,11 @@ public final class CoachService {
             return false;
         }
         long fare = fare(coachman, landing.pos().get());
+        if (fare != seenFare) {
+            player.displayClientMessage(Component.translatable("message.mitofus.coach.stale"), true);
+            sendInfo(player, coachman);
+            return false;
+        }
         if (!Wallet.canAfford(player, fare)) {
             player.displayClientMessage(Component.translatable("message.mitofus.coach.no_money", MoneyText.iron(fare)), true);
             return false;

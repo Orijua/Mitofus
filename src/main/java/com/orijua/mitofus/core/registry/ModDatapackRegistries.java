@@ -16,6 +16,11 @@ import com.orijua.mitofus.feature.skill.SkillDefinition;
 import com.orijua.mitofus.feature.combination.CombinationDefinition;
 import com.orijua.mitofus.feature.synergy.SynergyDefinition;
 import com.orijua.mitofus.feature.talent.TalentDefinition;
+import com.orijua.mitofus.core.config.CoachBalance;
+import com.orijua.mitofus.core.config.OfferBalance;
+import com.orijua.mitofus.core.config.SmithShopBalance;
+import com.orijua.mitofus.core.config.StorageBalance;
+import com.orijua.mitofus.core.config.TradeBalance;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
@@ -42,6 +47,13 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<BonusLimit>> BONUS_LIMIT = key("bonus_limit");
     public static final ResourceKey<Registry<com.orijua.mitofus.feature.economy.WalletLimit>> WALLET_LIMIT = key("wallet_limit");
 
+    // The tunable numbers of the economy: one file each, data/mitofus/mitofus/<name>/default.json (see BalanceData).
+    public static final ResourceKey<Registry<TradeBalance>> TRADE = key("trade");
+    public static final ResourceKey<Registry<OfferBalance>> OFFER = key("offer");
+    public static final ResourceKey<Registry<StorageBalance>> STORAGE = key("storage");
+    public static final ResourceKey<Registry<SmithShopBalance>> SMITH_SHOP = key("smith_shop");
+    public static final ResourceKey<Registry<CoachBalance>> COACH = key("coach");
+
     private ModDatapackRegistries() {
     }
 
@@ -61,6 +73,11 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(FORM, FormDefinition.CODEC, FormDefinition.CODEC);
         event.dataPackRegistry(STATUS, StatusDefinition.CODEC, StatusDefinition.CODEC);
         event.dataPackRegistry(BONUS_LIMIT, BonusLimit.CODEC, BonusLimit.CODEC);
+        event.dataPackRegistry(TRADE, TradeBalance.CODEC, TradeBalance.CODEC);
+        event.dataPackRegistry(OFFER, OfferBalance.CODEC, OfferBalance.CODEC);
+        event.dataPackRegistry(STORAGE, StorageBalance.CODEC, StorageBalance.CODEC);
+        event.dataPackRegistry(SMITH_SHOP, SmithShopBalance.CODEC, SmithShopBalance.CODEC);
+        event.dataPackRegistry(COACH, CoachBalance.CODEC, CoachBalance.CODEC);
         // The limit is only read by the server: it is not sent to the clients.
         event.dataPackRegistry(WALLET_LIMIT, com.orijua.mitofus.feature.economy.WalletLimit.CODEC);
     }

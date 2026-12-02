@@ -744,13 +744,38 @@ public final class EnhanceFailureTests {
         MerchantOffer after = offers.get(indexFor(smith, ModItems.ENHANCEMENT_STONE.get()));
         helper.assertTrue(after.getItemCostA().count() == 40 && after.getMaxUses() == 3, "the stone takes the new price and stock: "
                 + after.getItemCostA().count() + " gold, " + after.getMaxUses() + " uses");
-        helper.assertTrue(after.getUses() == 3, "the 5 uses spent are capped at the new stock of 3: " + after.getUses());
+        helper.assertTrue(after.getUses() == 5 && after.isOutOfStock(), "the 5 uses really spent are kept above the new stock of 3, so it is sold out: " + after.getUses());
         check(helper, offers, ModItems.ARMOR_ENHANCEMENT_STONE.get(), 40, 3);
         check(helper, offers, ModItems.BLESSED_ENHANCEMENT_SCROLL.get(), 1_250, 3);
         MerchantOffer mithril = offers.stream().filter(o -> o.getItemCostA().item().value() == ModItems.MITHRIL_INGOT.get()).findFirst().orElseThrow();
         helper.assertTrue(mithril.getResult().getCount() == 2, "4 mithril ingots now pay 2 gold");
         helper.assertTrue(offers.get(indexFor(smith, ModItems.APPRENTICE_CONTRACT.get())).getItemCostA().count() == 30, "and the contract costs 30");
         helper.assertTrue(offers.stream().filter(o -> o.getResult().is(ModItems.ENHANCEMENT_STONE.get())).count() == 1, "no offer is duplicated");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void loweringTheStockAndRestoringItGivesBackExactlyWhatWasLeft(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        BlacksmithNpc smith = helper.spawn(ModEntities.BLACKSMITH.get(), 1, 1, 1);
+        int stone = indexFor(smith, ModItems.ENHANCEMENT_STONE.get());
+        helper.assertTrue(smith.getOffers().get(stone).getMaxUses() == 16, "the stone starts with a stock of 16");
+        for (int i = 0; i < 10; i++) {
+            smith.getOffers().get(stone).increaseUses();
+        }
+        SmithShopBalance defaults = SmithShopBalance.DEFAULT;
+        SmithShopBalance low = new SmithShopBalance(defaults.stonePrice(), defaults.blessedStonePrice(), defaults.blessedScrollPrice(), 3,
+                defaults.blessedStock(), defaults.respecScrollPrice(), defaults.mithrilSaleGold(), defaults.skillBookPrice(), defaults.eyePrice(),
+                defaults.eyeDailyStock());
+        SmithShopBalance.withOverride(low, smith::followCatalogue);
+        MerchantOffer lowered = smith.getOffers().get(stone);
+        helper.assertTrue(lowered.getMaxUses() == 3 && lowered.getUses() == 10 && lowered.isOutOfStock(),
+                "with a stock of 3 the 10 sold stay counted and it is sold out: " + lowered.getUses() + " of " + lowered.getMaxUses());
+        smith.followCatalogue();
+        MerchantOffer restored = smith.getOffers().get(stone);
+        helper.assertTrue(restored.getMaxUses() == 16 && restored.getUses() == 10 && !restored.isOutOfStock(),
+                "back to 16 the 10 sold are still counted: " + restored.getUses() + " of " + restored.getMaxUses());
+        helper.assertTrue(restored.getMaxUses() - restored.getUses() == 6, "exactly 6 are left");
         helper.succeed();
     }
 

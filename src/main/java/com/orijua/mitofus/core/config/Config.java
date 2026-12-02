@@ -274,145 +274,6 @@ public final class Config {
     private static final RuleBalance RULE = RuleBalance.DEFAULT;
 
     static {
-        BUILDER.push("coach");
-    }
-
-    private static final ModConfigSpec.IntValue COACH_BASE = BUILDER
-            .comment("The coachman's base fare in iron (100 iron = 1 gold). gold on a safe road, so 500.")
-            .defineInRange("coachBaseIron", CoachBalance.DEFAULT.baseIron(), 1, CoachBalance.MAX_IRON);
-    private static final ModConfigSpec.IntValue COACH_SURCHARGE = BUILDER
-            .comment("Iron the surcharge for risk adds for every 100 blocks of road. The mod's own design.")
-            .defineInRange("coachSurchargeIron", CoachBalance.DEFAULT.surchargePer100Blocks(), 0, CoachBalance.MAX_IRON);
-    private static final ModConfigSpec.IntValue COACH_MAX_SURCHARGE = BUILDER
-            .comment("The most the surcharge can add to the fare, in iron.")
-            .defineInRange("coachMaxSurchargeIron", CoachBalance.DEFAULT.maxSurchargeIron(), 0, CoachBalance.MAX_IRON);
-    private static final ModConfigSpec.IntValue COACH_TRAVEL_SECONDS = BUILDER
-            .comment("Seconds the trip lasts: you go blind and cannot move, then you arrive. 0 = you arrive at once.")
-            .defineInRange("coachTravelSeconds", CoachBalance.DEFAULT.travelSeconds(), 0, CoachBalance.MAX_SECONDS);
-
-    static {
-        BUILDER.pop().push("storage");
-    }
-
-    private static final ModConfigSpec.IntValue STORAGE_OPEN = BUILDER
-            .comment("What opening a storage costs in iron. It comes with 2 rows (18 slots).")
-            .defineInRange("storageOpenIron", StorageBalance.DEFAULT.openIron(), 0, StorageBalance.MAX_IRON);
-    private static final ModConfigSpec.IntValue STORAGE_ROW3 = BUILDER
-            .comment("What the third row costs, in iron. The rows are the mod's own design.")
-            .defineInRange("storageRow3Iron", StorageBalance.DEFAULT.row3Iron(), 0, StorageBalance.MAX_IRON);
-    private static final ModConfigSpec.IntValue STORAGE_ROW4 = BUILDER
-            .comment("What the fourth row costs, in iron.")
-            .defineInRange("storageRow4Iron", StorageBalance.DEFAULT.row4Iron(), 0, StorageBalance.MAX_IRON);
-    private static final ModConfigSpec.IntValue STORAGE_ROW5 = BUILDER
-            .comment("What the fifth row costs, in iron.")
-            .defineInRange("storageRow5Iron", StorageBalance.DEFAULT.row5Iron(), 0, StorageBalance.MAX_IRON);
-    private static final ModConfigSpec.IntValue STORAGE_ROW6 = BUILDER
-            .comment("What the sixth row costs, in iron (54 slots in all).")
-            .defineInRange("storageRow6Iron", StorageBalance.DEFAULT.row6Iron(), 0, StorageBalance.MAX_IRON);
-
-    static {
-        BUILDER.pop().push("trade");
-    }
-
-    private static final TradeBalance T = TradeBalance.DEFAULT;
-    private static final ModConfigSpec.IntValue TRADE_BASE_NORMAL = BUILDER
-            .comment("Trade: selling equipment for gold. These numbers are.",
-                    "Reference price in gold of a piece of each rating; the price is this x material x level x options x enhancement x durability (this one: normal).")
-            .defineInRange("basePriceGoldNormal", T.basePrice().get(ItemRating.NORMAL), 1, 1_000_000);
-    private static final ModConfigSpec.IntValue TRADE_BASE_RARE = BUILDER
-            .comment("Reference price of a rare piece.")
-            .defineInRange("basePriceGoldRare", T.basePrice().get(ItemRating.RARE), 1, 1_000_000);
-    private static final ModConfigSpec.IntValue TRADE_BASE_EPIC = BUILDER
-            .comment("Reference price of a epic piece.")
-            .defineInRange("basePriceGoldEpic", T.basePrice().get(ItemRating.EPIC), 1, 1_000_000);
-    private static final ModConfigSpec.IntValue TRADE_BASE_UNIQUE = BUILDER
-            .comment("Reference price of a unique piece.")
-            .defineInRange("basePriceGoldUnique", T.basePrice().get(ItemRating.UNIQUE), 1, 1_000_000);
-    private static final ModConfigSpec.IntValue TRADE_BASE_LEGENDARY = BUILDER
-            .comment("Reference price of a legendary piece.")
-            .defineInRange("basePriceGoldLegendary", T.basePrice().get(ItemRating.LEGENDARY), 1, 1_000_000);
-    private static final ModConfigSpec.IntValue TRADE_BASE_ANCESTRAL = BUILDER
-            .comment("Reference price of a ancestral piece.")
-            .defineInRange("basePriceGoldAncestral", T.basePrice().get(ItemRating.ANCESTRAL), 1, 1_000_000);
-    private static final ModConfigSpec.DoubleValue TRADE_MATERIAL_WOOD = BUILDER
-            .comment("Price multiplier of wood equipment.")
-            .defineInRange("materialWood", T.materialMultiplier().get("wood"), 0.0, 100.0);
-    private static final ModConfigSpec.DoubleValue TRADE_MATERIAL_STONE = BUILDER
-            .comment("Price multiplier of stone equipment.")
-            .defineInRange("materialStone", T.materialMultiplier().get("stone"), 0.0, 100.0);
-    private static final ModConfigSpec.DoubleValue TRADE_MATERIAL_IRON = BUILDER
-            .comment("Price multiplier of iron equipment.")
-            .defineInRange("materialIron", T.materialMultiplier().get("iron"), 0.0, 100.0);
-    private static final ModConfigSpec.DoubleValue TRADE_MATERIAL_GOLD = BUILDER
-            .comment("Price multiplier of gold equipment.")
-            .defineInRange("materialGold", T.materialMultiplier().get("gold"), 0.0, 100.0);
-    private static final ModConfigSpec.DoubleValue TRADE_MATERIAL_DIAMOND = BUILDER
-            .comment("Price multiplier of diamond equipment.")
-            .defineInRange("materialDiamond", T.materialMultiplier().get("diamond"), 0.0, 100.0);
-    private static final ModConfigSpec.DoubleValue TRADE_MATERIAL_NETHERITE = BUILDER
-            .comment("Price multiplier of netherite equipment.")
-            .defineInRange("materialNetherite", T.materialMultiplier().get("netherite"), 0.0, 100.0);
-    private static final ModConfigSpec.DoubleValue TRADE_MATERIAL_LEATHER = BUILDER
-            .comment("Price multiplier of leather equipment.")
-            .defineInRange("materialLeather", T.materialMultiplier().get("leather"), 0.0, 100.0);
-    private static final ModConfigSpec.DoubleValue TRADE_MATERIAL_CHAINMAIL = BUILDER
-            .comment("Price multiplier of chainmail equipment.")
-            .defineInRange("materialChainmail", T.materialMultiplier().get("chainmail"), 0.0, 100.0);
-    private static final ModConfigSpec.DoubleValue TRADE_OTHER_MATERIAL = BUILDER
-            .comment("Price multiplier of any other material.")
-            .defineInRange("otherMaterial", T.otherMaterial(), 0.0, 100.0);
-    private static final ModConfigSpec.DoubleValue TRADE_ENHANCEMENT_BONUS = BUILDER
-            .comment("Share of the reference price added per enhancement level (every piece).")
-            .defineInRange("enhancementBonus", T.enhancementBonus(), 0.0, 10.0);
-    private static final ModConfigSpec.DoubleValue TRADE_LEVEL_BONUS = BUILDER
-            .comment("Share of the reference price added per level of the piece's required level above 1.")
-            .defineInRange("levelBonus", T.levelBonus(), 0.0, 10.0);
-    private static final ModConfigSpec.DoubleValue TRADE_OPTION_BONUS = BUILDER
-            .comment("Share of the reference price added per option the piece carries.")
-            .defineInRange("optionBonus", T.optionBonus(), 0.0, 10.0);
-    private static final ModConfigSpec.IntValue TRADE_IMPOSSIBLE_MARGIN = BUILDER
-            .comment("A piece whose recipe asks for a level more than this many levels above the one its material and rating justify is \"impossible\".")
-            .defineInRange("impossibleMargin", T.impossibleMargin(), 0, 1000);
-    private static final ModConfigSpec.DoubleValue TRADE_IMPOSSIBLE_FACTOR = BUILDER
-            .comment("Price factor of an impossible piece (0 to 1).")
-            .defineInRange("impossibleFactor", T.impossibleFactor(), 0.0, 1.0);
-    private static final ModConfigSpec.DoubleValue TRADE_SELL_SHARE = BUILDER
-            .comment("Share of the reference price paid in gold when selling (0 to 1: selling never pays more than the reference).")
-            .defineInRange("sellShare", T.sellShare(), 0.0, 1.0);
-    private static final ModConfigSpec.DoubleValue TRADE_SATURATION_STEP = BUILDER
-            .comment("Price factor for each point of pressure (each piece sold of the same category and rating).")
-            .defineInRange("saturationStep", T.saturationStep(), 0.0, 1.0);
-    private static final ModConfigSpec.DoubleValue TRADE_SATURATION_FLOOR = BUILDER
-            .comment("The saturation factor never goes below this.")
-            .defineInRange("saturationFloor", T.saturationFloor(), 0.0, 1.0);
-    private static final ModConfigSpec.IntValue TRADE_RECOVERY_PER_DAY = BUILDER
-            .comment("Points of pressure that go away each whole game day.")
-            .defineInRange("recoveryPerDay", T.recoveryPerDay(), 0, 10_000);
-    private static final ModConfigSpec.IntValue TRADE_PRESSURE_CAP = BUILDER
-            .comment("Pressure never grows beyond this.")
-            .defineInRange("pressureCap", T.pressureCap(), 1, 10_000);
-    private static final ModConfigSpec.LongValue TRADE_MAX_SELL_GOLD = BUILDER
-            .comment("A sale that would pay more gold than this is refused without touching the piece.")
-            .defineInRange("maxSellGold", T.maxSellGold(), 21L, 33_333L);
-    private static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> TRADE_ITEM_MULTIPLIERS = BUILDER
-            .comment("Price multiplier of single objects, \"ns:path=N\" (N from 0 to 100). It replaces the one of the material, so a unique object",
-                    "(Guadalete, the Wolfram sword, the smithing hammers) does not weigh as iron or netherite just for its tier. A wrong line is",
-                    "dropped when NeoForge corrects the file (and if no line is left, the default list comes back); if an item repeats, the first line wins.")
-            .defineListAllowEmpty("itemMultipliers",
-                    T.itemMultiplier().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey())
-                            .map(entry -> new com.orijua.mitofus.feature.economy.TradeRules.ItemMultiplier(entry.getKey(), entry.getValue()).asString())
-                            .toList(),
-                    () -> "minecraft:iron_sword=1.0",
-                    value -> value instanceof String text && com.orijua.mitofus.feature.economy.TradeRules.parseItemMultiplier(text).isPresent());
-    private static final ModConfigSpec.DoubleValue TRADE_MIN_DURABILITY_FACTOR = BUILDER
-            .comment("Price factor of a piece with no durability left (0 to 1). A new piece pays the full price; in between it is linear.")
-            .defineInRange("minDurabilityFactor", T.minDurabilityFactor(), 0.0, 1.0);
-
-    static {
-        BUILDER.pop();
-    }
-
-    static {
         BUILDER.push("equipLevel");
     }
 
@@ -478,32 +339,6 @@ public final class Config {
     }
 
     static {
-        BUILDER.push("offer");
-    }
-
-    private static final OfferBalance OFFER = OfferBalance.DEFAULT;
-    private static final ModConfigSpec.DoubleValue OFFER_BUY_MULTIPLIER = BUILDER
-            .comment("The daily offer in the shop tab of the character menu, paid with the coins of the purse. These numbers are the mod's own design.",
-                    "How many times its reference value a piece of the daily offer costs (price = reference x this, in gold, at least 1 gold of reference).")
-            .defineInRange("buyMultiplier", OFFER.buyMultiplier(), 1.0, 1000.0);
-    private static final ModConfigSpec.IntValue OFFER_OFFER_PER_RANK = BUILDER
-            .comment("Pieces of the daily offer for each rating, from normal up to offerMaxRating. 0 turns the offer off.")
-            .defineInRange("offerPerRank", OFFER.offerPerRank(), 0, OfferBalance.MAX_OFFER_PER_RANK);
-    private static final ModConfigSpec.EnumValue<ItemRating> OFFER_OFFER_MAX_RATING = BUILDER
-            .comment("The highest rating the daily offer reaches.")
-            .defineEnum("offerMaxRating", OFFER.offerMaxRating());
-    private static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> OFFER_OFFER_ITEMS = BUILDER
-            .comment("The item types the daily offer draws from (equipment only: unknown ids and non-equipment are skipped with a warning).",
-                    "The list cannot be empty (the config rejects it); to turn the offer off use offerPerRank = 0.")
-            .defineList("offerItems", OFFER.offerItems().stream().map(net.minecraft.resources.ResourceLocation::toString).toList(),
-                    () -> "minecraft:iron_sword",
-                    value -> value instanceof String text && net.minecraft.resources.ResourceLocation.tryParse(text) != null);
-
-    static {
-        BUILDER.pop();
-    }
-
-    static {
         BUILDER.push("appraisal");
     }
 
@@ -558,43 +393,6 @@ public final class Config {
     private static final ModConfigSpec.DoubleValue APPRENTICE_SEMI_NAMED_CHANCE = BUILDER
             .comment("Chance (0 to 1) that a hired apprentice is semi-named (grows further than a normal one). If namedChance + this passes 1, this is cut.")
             .defineInRange("semiNamedChance", RuleBalance.DEFAULT.semiNamedChance(), 0.0, 1.0);
-
-    static {
-        BUILDER.pop().push("smithShop");
-    }
-
-    private static final SmithShopBalance SHOP = SmithShopBalance.DEFAULT;
-    private static final ModConfigSpec.IntValue SHOP_STONE_PRICE = BUILDER
-            .comment("Smith's shop, prices in gold. A smith already in the world takes the new numbers the next time his shop opens,",
-                    "keeping what was already bought. Weapon or armor enhancement stone.")
-            .defineInRange("stonePrice", SHOP.stonePrice(), 1, SmithShopBalance.MAX_PRICE);
-    private static final ModConfigSpec.IntValue SHOP_BLESSED_STONE_PRICE = BUILDER
-            .comment("Blessed weapon or armor enhancement stone.")
-            .defineInRange("blessedStonePrice", SHOP.blessedStonePrice(), 1, SmithShopBalance.MAX_PRICE);
-    private static final ModConfigSpec.IntValue SHOP_BLESSED_SCROLL_PRICE = BUILDER
-            .comment("Blessed enhancement scroll (the mod's own design).")
-            .defineInRange("blessedScrollPrice", SHOP.blessedScrollPrice(), 1, SmithShopBalance.MAX_PRICE);
-    private static final ModConfigSpec.IntValue SHOP_STONE_STOCK = BUILDER
-            .comment("Normal stones of each kind he has until he restocks.")
-            .defineInRange("stoneStock", SHOP.stoneStock(), 1, SmithShopBalance.MAX_STOCK);
-    private static final ModConfigSpec.IntValue SHOP_BLESSED_STOCK = BUILDER
-            .comment("Blessed stones of each kind, and blessed scrolls, he has until he restocks.")
-            .defineInRange("blessedStock", SHOP.blessedStock(), 1, SmithShopBalance.MAX_STOCK);
-    private static final ModConfigSpec.IntValue SHOP_RESPEC_SCROLL_PRICE = BUILDER
-            .comment("Stat reset scroll.")
-            .defineInRange("respecScrollPrice", SHOP.respecScrollPrice(), 1, SmithShopBalance.MAX_PRICE);
-    private static final ModConfigSpec.IntValue SHOP_MITHRIL_SALE_GOLD = BUILDER
-            .comment("Gold he pays for 4 mithril ingots.")
-            .defineInRange("mithrilSaleGold", SHOP.mithrilSaleGold(), 1, SmithShopBalance.MAX_MITHRIL_SALE);
-    private static final ModConfigSpec.IntValue SHOP_SKILL_BOOK_PRICE = BUILDER
-            .comment("Each skill book.")
-            .defineInRange("skillBookPrice", SHOP.skillBookPrice(), 1, SmithShopBalance.MAX_PRICE);
-    private static final ModConfigSpec.IntValue SHOP_EYE_PRICE = BUILDER
-            .comment("Appraiser Eye (it also asks for 2 diamonds).")
-            .defineInRange("eyePrice", SHOP.eyePrice(), 1, SmithShopBalance.MAX_PRICE);
-    private static final ModConfigSpec.IntValue SHOP_EYE_DAILY_STOCK = BUILDER
-            .comment("Appraiser Eyes on sale each Minecraft day.")
-            .defineInRange("eyeDailyStock", SHOP.eyeDailyStock(), 1, SmithShopBalance.MAX_STOCK);
 
     static {
         BUILDER.pop();
@@ -660,9 +458,7 @@ public final class Config {
         }
     }
 
-    private static final Cached<TradeBalance> TRADE_BALANCE_CACHE = cache(Config::buildTradeBalance);
     private static final Cached<EquipLevelBalance> EQUIP_LEVEL_BALANCE_CACHE = cache(Config::buildEquipLevelBalance);
-    private static final Cached<OfferBalance> OFFER_BALANCE_CACHE = cache(Config::buildOfferBalance);
     private static final Cached<AppraisalBalance> APPRAISAL_BALANCE_CACHE = cache(Config::buildAppraisalBalance);
     private static final Cached<EnhanceBalance> ENHANCE_BALANCE_CACHE = cache(Config::buildEnhanceBalance);
     private static final Cached<RuleBalance> RULE_BALANCE_CACHE = cache(Config::buildRuleBalance);
@@ -670,26 +466,14 @@ public final class Config {
     private static final Cached<RarityBalance> RARITY_BALANCE_CACHE = cache(() -> new RarityBalance(RARITY_NORMAL.get(), RARITY_RARE.get(),
             RARITY_EPIC.get(), RARITY_UNIQUE.get(), RARITY_LEGENDARY.get(), RARITY_ANCESTRAL.get(), RARITY_SKILL_SCALE.get(),
             RARITY_PITY_ENABLED.get(), RARITY_PITY_START.get(), RARITY_PITY_PER_ROLL.get(), RARITY_PITY_CAP.get()));
-    private static final Cached<CoachBalance> COACH_BALANCE_CACHE = cache(() -> new CoachBalance(COACH_BASE.get(), COACH_SURCHARGE.get(), COACH_MAX_SURCHARGE.get(), COACH_TRAVEL_SECONDS.get()));
-    private static final Cached<StorageBalance> STORAGE_BALANCE_CACHE = cache(() -> new StorageBalance(STORAGE_OPEN.get(), STORAGE_ROW3.get(),
-            STORAGE_ROW4.get(), STORAGE_ROW5.get(), STORAGE_ROW6.get()));
     private static final Cached<StunBalance> STUN_BALANCE_CACHE = cache(Config::buildStunBalance);
     private static final Cached<SkillBalance> SKILL_BALANCE_CACHE = cache(() -> new SkillBalance(SKILL_GLOBAL_COOLDOWN_TICKS.get()));
     private static final Cached<ApprenticeBalance> APPRENTICE_BALANCE_CACHE = cache(Config::buildApprenticeBalance);
-    private static final Cached<SmithShopBalance> SMITH_SHOP_BALANCE_CACHE = cache(Config::buildSmithShopBalance);
     private static final Cached<ContestBalance> CONTEST_BALANCE_CACHE = cache(Config::buildContestBalance);
     private static final Cached<Balance> BALANCE_CACHE = cache(Config::buildBalance);
 
-    static TradeBalance tradeBalance() {
-        return TRADE_BALANCE_CACHE.get();
-    }
-
     static EquipLevelBalance equipLevelBalance() {
         return EQUIP_LEVEL_BALANCE_CACHE.get();
-    }
-
-    static OfferBalance offerBalance() {
-        return OFFER_BALANCE_CACHE.get();
     }
 
     static AppraisalBalance appraisalBalance() {
@@ -713,14 +497,6 @@ public final class Config {
         return RARITY_BALANCE_CACHE.get();
     }
 
-    static CoachBalance coachBalance() {
-        return COACH_BALANCE_CACHE.get();
-    }
-
-    static StorageBalance storageBalance() {
-        return STORAGE_BALANCE_CACHE.get();
-    }
-
     static SkillBalance skillBalance() {
         return SKILL_BALANCE_CACHE.get();
     }
@@ -733,10 +509,6 @@ public final class Config {
         return APPRENTICE_BALANCE_CACHE.get();
     }
 
-    static SmithShopBalance smithShopBalance() {
-        return SMITH_SHOP_BALANCE_CACHE.get();
-    }
-
     static ContestBalance contestBalance() {
         return CONTEST_BALANCE_CACHE.get();
     }
@@ -747,31 +519,6 @@ public final class Config {
 
     static boolean isLoaded() {
         return SPEC.isLoaded();
-    }
-
-    private static TradeBalance buildTradeBalance() {
-        java.util.Map<ItemRating, Integer> prices = new java.util.EnumMap<>(ItemRating.class);
-        prices.put(ItemRating.NORMAL, TRADE_BASE_NORMAL.get());
-        prices.put(ItemRating.RARE, TRADE_BASE_RARE.get());
-        prices.put(ItemRating.EPIC, TRADE_BASE_EPIC.get());
-        prices.put(ItemRating.UNIQUE, TRADE_BASE_UNIQUE.get());
-        prices.put(ItemRating.LEGENDARY, TRADE_BASE_LEGENDARY.get());
-        prices.put(ItemRating.ANCESTRAL, TRADE_BASE_ANCESTRAL.get());
-        java.util.Map<String, Double> materials = new java.util.HashMap<>();
-        materials.put("wood", TRADE_MATERIAL_WOOD.get());
-        materials.put("stone", TRADE_MATERIAL_STONE.get());
-        materials.put("iron", TRADE_MATERIAL_IRON.get());
-        materials.put("gold", TRADE_MATERIAL_GOLD.get());
-        materials.put("diamond", TRADE_MATERIAL_DIAMOND.get());
-        materials.put("netherite", TRADE_MATERIAL_NETHERITE.get());
-        materials.put("leather", TRADE_MATERIAL_LEATHER.get());
-        materials.put("chainmail", TRADE_MATERIAL_CHAINMAIL.get());
-        return new TradeBalance(prices, materials, TRADE_OTHER_MATERIAL.get(), TRADE_ENHANCEMENT_BONUS.get(),
-                TRADE_LEVEL_BONUS.get(), TRADE_OPTION_BONUS.get(), TRADE_IMPOSSIBLE_MARGIN.get(), TRADE_IMPOSSIBLE_FACTOR.get(),
-                TRADE_SELL_SHARE.get(),
-                TRADE_SATURATION_STEP.get(), TRADE_SATURATION_FLOOR.get(),
-                TRADE_RECOVERY_PER_DAY.get(), TRADE_PRESSURE_CAP.get(), TRADE_MAX_SELL_GOLD.get(), TRADE_MIN_DURABILITY_FACTOR.get(),
-                com.orijua.mitofus.feature.economy.TradeRules.itemMultipliers(TRADE_ITEM_MULTIPLIERS.get()));
     }
 
     private static EquipLevelBalance buildEquipLevelBalance() {
@@ -793,14 +540,6 @@ public final class Config {
         extras.put(ItemRating.ANCESTRAL, EL_EXTRA_ANCESTRAL.get());
         return new EquipLevelBalance(materials, EL_OTHER.get(), extras,
                 com.orijua.mitofus.feature.equipment.EquipLevelRules.itemLevels(EL_ITEM_LEVELS.get()));
-    }
-
-    private static OfferBalance buildOfferBalance() {
-        java.util.List<net.minecraft.resources.ResourceLocation> offerItems = OFFER_OFFER_ITEMS.get().stream()
-                .map(net.minecraft.resources.ResourceLocation::tryParse)
-                .filter(java.util.Objects::nonNull)
-                .toList();
-        return new OfferBalance(OFFER_BUY_MULTIPLIER.get(), OFFER_OFFER_PER_RANK.get(), OFFER_OFFER_MAX_RATING.get(), offerItems);
     }
 
     private static AppraisalBalance buildAppraisalBalance() {
@@ -846,12 +585,6 @@ public final class Config {
         return new ApprenticeBalance(APPRENTICE_FIRST_LEVEL.get(), APPRENTICE_LEVELS_PER.get(), APPRENTICE_MAX.get(),
                 APPRENTICE_DAILY_WAGE.get(), APPRENTICE_MAX_PAID_DAYS.get(), APPRENTICE_CONTRACT_PRICE.get(),
                 APPRENTICE_SLOWEST_SECONDS.get(), APPRENTICE_FASTEST_SECONDS.get());
-    }
-
-    private static SmithShopBalance buildSmithShopBalance() {
-        return new SmithShopBalance(SHOP_STONE_PRICE.get(), SHOP_BLESSED_STONE_PRICE.get(), SHOP_BLESSED_SCROLL_PRICE.get(),
-                SHOP_STONE_STOCK.get(), SHOP_BLESSED_STOCK.get(), SHOP_RESPEC_SCROLL_PRICE.get(), SHOP_MITHRIL_SALE_GOLD.get(),
-                SHOP_SKILL_BOOK_PRICE.get(), SHOP_EYE_PRICE.get(), SHOP_EYE_DAILY_STOCK.get());
     }
 
     private static ContestBalance buildContestBalance() {

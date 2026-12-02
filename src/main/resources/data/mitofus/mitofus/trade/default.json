@@ -1,0 +1,38 @@
+{
+  "base_price": {
+    "normal": 1,
+    "rare": 3,
+    "epic": 7,
+    "unique": 30,
+    "legendary": 150,
+    "ancestral": 600
+  },
+  "material_multiplier": {
+    "wood": 0.5,
+    "gold": 0.5,
+    "leather": 0.5,
+    "stone": 1.0,
+    "iron": 1.0,
+    "chainmail": 1.0,
+    "diamond": 2.0,
+    "netherite": 3.0
+  },
+  "other_material": 1.0,
+  "enhancement_bonus": 0.1,
+  "level_bonus": 0.02,
+  "option_bonus": 0.1,
+  "impossible_margin": 50,
+  "impossible_factor": 0.25,
+  "sell_share": 0.4,
+  "saturation_step": 0.95,
+  "saturation_floor": 0.15,
+  "recovery_per_day": 2,
+  "pressure_cap": 37,
+  "max_sell_gold": 3333,
+  "min_durability_factor": 0.25,
+  "item_multiplier": {
+    "mitofus:wolfram_sword": 2.0,
+    "mitofus:wolfram_smithing_hammer": 2.0,
+    "mitofus:mithril_smithing_hammer": 3.0
+  }
+}

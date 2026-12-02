@@ -81,7 +81,7 @@ public final class CoachScreen extends Screen implements MitofusStyledScreen {
         minecraft.setScreen(new MitofusConfirmScreen(this, Component.translatable("screen.mitofus.coach_confirm_title", place),
                 Component.translatable("screen.mitofus.coach_confirm", place, MoneyText.iron(fare), MoneyText.iron(Wallet.balance(minecraft.player))),
                 () -> {
-                    PacketDistributor.sendToServer(new CoachTripPayload(info.npc(), destination));
+                    PacketDistributor.sendToServer(new CoachTripPayload(info.npc(), destination, fare));
                     minecraft.tell(() -> minecraft.setScreen(null));
                 }));
     }

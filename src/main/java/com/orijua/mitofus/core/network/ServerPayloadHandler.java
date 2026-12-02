@@ -132,7 +132,7 @@ final class ServerPayloadHandler {
     /** From the coachman's window: a trip to another village (CoachService checks reach, destination and fare). */
     static void coachTrip(CoachTripPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player && player.level().getEntity(payload.npc()) instanceof CoachmanNpc coachman) {
-            CoachService.travel(player, coachman, payload.destination());
+            CoachService.travel(player, coachman, payload.destination(), payload.seenFare());
         }
     }
 
@@ -140,9 +140,9 @@ final class ServerPayloadHandler {
     static void storage(StoragePayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player && player.level().getEntity(payload.npc()) instanceof StorekeeperNpc keeper) {
             if (payload.expand()) {
-                StorageService.expand(player, keeper, payload.rows());
+                StorageService.expand(player, keeper, payload.rows(), payload.seenCost());
             } else {
-                StorageService.open(player, keeper);
+                StorageService.open(player, keeper, payload.seenCost());
             }
         }
     }

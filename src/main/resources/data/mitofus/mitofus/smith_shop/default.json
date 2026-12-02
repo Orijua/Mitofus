@@ -1,0 +1,12 @@
+{
+  "stone_price": 90,
+  "blessed_stone_price": 1250,
+  "blessed_scroll_price": 1250,
+  "stone_stock": 16,
+  "blessed_stock": 3,
+  "respec_scroll_price": 4,
+  "mithril_sale_gold": 1,
+  "skill_book_price": 5,
+  "eye_price": 10,
+  "eye_daily_stock": 4
+}

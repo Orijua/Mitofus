@@ -1,5 +1,11 @@
 package com.orijua.mitofus.core.registry;
 
+import com.orijua.mitofus.core.config.BalanceData;
+import com.orijua.mitofus.core.config.CoachBalance;
+import com.orijua.mitofus.core.config.OfferBalance;
+import com.orijua.mitofus.core.config.SmithShopBalance;
+import com.orijua.mitofus.core.config.StorageBalance;
+import com.orijua.mitofus.core.config.TradeBalance;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonParser;
@@ -50,12 +56,22 @@ import java.util.Optional;
  * a skill whose JSON was removed stays learned and simply cannot be cast until it is defined again.
  */
 public final class ReloadableDefinitions {
-    private record Kind<T>(ResourceKey<Registry<T>> key, Codec<T> codec) {
+    /** A {@code required} kind has one entry that must always exist (the balance files): if a reload lacks it, the last good one stays. */
+    private record Kind<T>(ResourceKey<Registry<T>> key, Codec<T> codec, boolean required) {
+        Kind(ResourceKey<Registry<T>> key, Codec<T> codec) {
+            this(key, codec, false);
+        }
+
     }
 
     private static final List<Kind<?>> KINDS = List.of(
             new Kind<>(ModDatapackRegistries.SKILL, SkillDefinition.CODEC),
-            new Kind<>(ModDatapackRegistries.PASSIVE, PassiveDefinition.CODEC));
+            new Kind<>(ModDatapackRegistries.PASSIVE, PassiveDefinition.CODEC),
+            new Kind<>(ModDatapackRegistries.TRADE, TradeBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.OFFER, OfferBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.STORAGE, StorageBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.SMITH_SHOP, SmithShopBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.COACH, CoachBalance.CODEC, true));
 
     private ReloadableDefinitions() {
     }
@@ -163,6 +179,11 @@ public final class ReloadableDefinitions {
                 parsed.result().flatMap(value -> value).ifPresent(value -> definitions.put(id, value));
             }
         });
+        if (kind.required() && !definitions.containsKey(BalanceData.ID) && before.containsKey(BalanceData.ID)) {
+            // The one file is gone from this reload: the last good numbers stay, they are not replaced by the code's defaults.
+            Mitofus.LOGGER.error("The {} file is missing from the reload; the last good one stays", kind.key().location().getPath());
+            definitions.put(BalanceData.ID, before.get(BalanceData.ID));
+        }
         return definitions;
     }
 

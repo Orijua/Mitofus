@@ -56,6 +56,9 @@ public final class SmithShop {
         if (smith.getTradingPlayer() != player) {
             return Result.NOT_TRADING;
         }
+        // A reload may have changed the catalogue while the window was open: the offers follow it first (keeping the stock already bought),
+        // so what the player saw is compared with what is really on sale.
+        smith.followCatalogueIfChanged();
         MerchantOffers offers = smith.getOffers();
         if (index < 0 || index >= offers.size()) {
             return Result.STALE;

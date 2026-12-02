@@ -1,5 +1,8 @@
 package com.orijua.mitofus.core.config;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 /**
  * Prices (in gold) and stocks of Smith's shop, apart from {@link Balance}. The enhancement stones follow the reference prices
  * (180 and 2.500, halved); the rest is the mod's own design. A smith already in the world takes the new numbers the
@@ -45,18 +48,32 @@ public record SmithShopBalance(int stonePrice, int blessedStonePrice, int blesse
         }
     }
 
-    /** Set only inside {@link #withOverride}; read by {@link #current()} before the config. */
+    /** The shape of {@code data/mitofus/mitofus/smith_shop/default.json}. */
+    public static final Codec<SmithShopBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
+            BalanceData.WHOLE.fieldOf("stone_price").forGetter(SmithShopBalance::stonePrice),
+            BalanceData.WHOLE.fieldOf("blessed_stone_price").forGetter(SmithShopBalance::blessedStonePrice),
+            BalanceData.WHOLE.fieldOf("blessed_scroll_price").forGetter(SmithShopBalance::blessedScrollPrice),
+            BalanceData.WHOLE.fieldOf("stone_stock").forGetter(SmithShopBalance::stoneStock),
+            BalanceData.WHOLE.fieldOf("blessed_stock").forGetter(SmithShopBalance::blessedStock),
+            BalanceData.WHOLE.fieldOf("respec_scroll_price").forGetter(SmithShopBalance::respecScrollPrice),
+            BalanceData.WHOLE.fieldOf("mithril_sale_gold").forGetter(SmithShopBalance::mithrilSaleGold),
+            BalanceData.WHOLE.fieldOf("skill_book_price").forGetter(SmithShopBalance::skillBookPrice),
+            BalanceData.WHOLE.fieldOf("eye_price").forGetter(SmithShopBalance::eyePrice),
+            BalanceData.WHOLE.fieldOf("eye_daily_stock").forGetter(SmithShopBalance::eyeDailyStock)
+    ).apply(instance, SmithShopBalance::new)));
+
+    /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */
     private static volatile SmithShopBalance override;
 
-    /** The active server config, or the defaults before a world is loaded. */
+    /** The numbers in force (see {@link BalanceData}), or the defaults before a world is loaded. */
     public static SmithShopBalance current() {
         if (override != null) {
             return override;
         }
-        return Config.isLoaded() ? Config.smithShopBalance() : DEFAULT;
+        return BalanceData.current(ModDatapackRegistries.SMITH_SHOP, DEFAULT);
     }
 
-    /** For game tests: {@link #current()} returns {@code balance} while {@code action} runs, then the config again. */
+    /** For game tests: {@link #current()} returns {@code balance} while {@code action} runs, then the data again. */
     public static void withOverride(SmithShopBalance balance, Runnable action) {
         SmithShopBalance previous = override;
         override = balance;

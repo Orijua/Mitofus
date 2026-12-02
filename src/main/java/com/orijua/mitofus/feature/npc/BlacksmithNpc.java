@@ -149,14 +149,33 @@ public class BlacksmithNpc extends AbstractVillager implements PeacefulNpc {
         if (offers.stream().noneMatch(offer -> offer.getResult().is(ModItems.APPRENTICE_CONTRACT.get()))) {
             offers.add(apprenticeContract(ApprenticeBalance.current()));
         }
-        followConfig(offers, catalogue(SmithShopBalance.current(), ApprenticeBalance.current()));
+        followCatalogue();
         refillEyeEachDay(offers);
+    }
+
+    /** The numbers the saved offers were last brought to (see {@link #followCatalogue}). */
+    private List<Object> followed = List.of();
+
+    /** Brings the saved offers to the catalogue in force now, keeping the uses already spent. */
+    public void followCatalogue() {
+        SmithShopBalance shop = SmithShopBalance.current();
+        ApprenticeBalance apprentices = ApprenticeBalance.current();
+        followConfig(getOffers(), catalogue(shop, apprentices));
+        followed = List.of(shop, apprentices);
+    }
+
+    /** The same, but only when the numbers changed since the offers last followed them (a reload with the window open). */
+    public void followCatalogueIfChanged() {
+        if (!followed.equals(List.of(SmithShopBalance.current(), ApprenticeBalance.current()))) {
+            followCatalogue();
+        }
     }
 
     /**
      * Saved offers keep the price and stock they were made with, so a change in the config would never reach a smith
      * already in the world. Each offer that differs from its catalogue twin takes the new price, payment and stock,
-     * keeping the uses already spent (capped at the new stock).
+     * keeping the uses really spent, even above a smaller stock (the offer is then just sold out), so that restoring the stock gives back
+     * exactly what was left.
      */
     static void followConfig(MerchantOffers offers, List<MerchantOffer> catalogue) {
         for (int i = 0; i < offers.size(); i++) {
@@ -164,7 +183,7 @@ public class BlacksmithNpc extends AbstractVillager implements PeacefulNpc {
             for (MerchantOffer wanted : catalogue) {
                 if (sameDeal(saved, wanted) && !sameTerms(saved, wanted)) {
                     offers.set(i, new MerchantOffer(wanted.getItemCostA(), wanted.getItemCostB(), wanted.getResult().copy(),
-                            Math.min(saved.getUses(), wanted.getMaxUses()), wanted.getMaxUses(), wanted.getXp(),
+                            saved.getUses(), wanted.getMaxUses(), wanted.getXp(),
                             wanted.getPriceMultiplier(), saved.getDemand()));
                     break;
                 }

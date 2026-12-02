@@ -82,7 +82,7 @@ public final class StorageScreen extends Screen implements MitofusStyledScreen {
         Component openLabel = opened() ? Component.translatable("screen.mitofus.storage_open")
                 : Component.translatable("screen.mitofus.storage_buy", MoneyText.iron(info.openCost()));
         Button open = addRenderableWidget(Button.builder(openLabel, b -> {
-            PacketDistributor.sendToServer(new StoragePayload(info.npc(), false, info.rows()));
+            PacketDistributor.sendToServer(new StoragePayload(info.npc(), false, info.rows(), info.openCost()));
             onClose();
         }).bounds(left + PADDING, y, WIDTH - 2 * PADDING, BUTTON_HEIGHT).build(MitofusButton::new));
         if (!opened()) {
@@ -95,7 +95,7 @@ public final class StorageScreen extends Screen implements MitofusStyledScreen {
             y += BUTTON_HEIGHT + 4;
             // The window stays open after buying, so the next price and the free slots update in front of the player.
             Button expand = addRenderableWidget(Button.builder(Component.translatable("screen.mitofus.storage_expand", MoneyText.iron(info.nextRowCost())),
-                            b -> PacketDistributor.sendToServer(new StoragePayload(info.npc(), true, info.rows())))
+                            b -> PacketDistributor.sendToServer(new StoragePayload(info.npc(), true, info.rows(), info.nextRowCost())))
                     .bounds(left + PADDING, y, WIDTH - 2 * PADDING, BUTTON_HEIGHT).build(MitofusButton::new));
             expand.active = Wallet.canAfford(Minecraft.getInstance().player, info.nextRowCost());
             if (!expand.active) {

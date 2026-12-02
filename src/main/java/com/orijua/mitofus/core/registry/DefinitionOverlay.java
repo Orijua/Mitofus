@@ -4,7 +4,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.fml.util.thread.EffectiveSide;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -51,9 +51,12 @@ public final class DefinitionOverlay {
         return Optional.ofNullable((Map<ResourceLocation, T>) (Map<?, ?>) found);
     }
 
-    /** For code with no level to ask (tooltips): the side this game instance is running as. */
+    /**
+     * For code with no level to ask (tooltips, balances): the logical side of the calling thread. In an integrated server the server
+     * thread reads the server's set and the render thread the client's, so a server rule never sees what only the client holds.
+     */
     public static <T> Optional<Map<ResourceLocation, T>> ofRunningSide(ResourceKey<Registry<T>> registry) {
-        return of(FMLEnvironment.dist.isClient(), registry);
+        return of(EffectiveSide.get().isClient(), registry);
     }
 
     /** What the server uses right now for {@code registry}: the reloaded set if there is one, else the registry itself. */

@@ -1,5 +1,8 @@
 package com.orijua.mitofus.core.config;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 /**
  * What a character's storage costs, in iron. It
  * opens with 2 rows (18 slots) and grows one row at a time up to 6 (54 slots).
@@ -29,18 +32,27 @@ public record StorageBalance(int openIron, int row3Iron, int row4Iron, int row5I
         }
     }
 
-    /** Set only inside {@link #withOverride}; read by {@link #current()} before the config. */
+    /** The shape of {@code data/mitofus/mitofus/storage/default.json}. */
+    public static final Codec<StorageBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
+            BalanceData.WHOLE.fieldOf("open_iron").forGetter(StorageBalance::openIron),
+            BalanceData.WHOLE.fieldOf("row3_iron").forGetter(StorageBalance::row3Iron),
+            BalanceData.WHOLE.fieldOf("row4_iron").forGetter(StorageBalance::row4Iron),
+            BalanceData.WHOLE.fieldOf("row5_iron").forGetter(StorageBalance::row5Iron),
+            BalanceData.WHOLE.fieldOf("row6_iron").forGetter(StorageBalance::row6Iron)
+    ).apply(instance, StorageBalance::new)));
+
+    /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */
     private static volatile StorageBalance override;
 
-    /** The active server config, or the defaults before a world is loaded. */
+    /** The numbers in force (see {@link BalanceData}), or the defaults before a world is loaded. */
     public static StorageBalance current() {
         if (override != null) {
             return override;
         }
-        return Config.isLoaded() ? Config.storageBalance() : DEFAULT;
+        return BalanceData.current(ModDatapackRegistries.STORAGE, DEFAULT);
     }
 
-    /** For game tests: {@link #current()} returns {@code balance} while {@code action} runs, then the config again. */
+    /** For game tests: {@link #current()} returns {@code balance} while {@code action} runs, then the data again. */
     public static void withOverride(StorageBalance balance, Runnable action) {
         StorageBalance previous = override;
         override = balance;

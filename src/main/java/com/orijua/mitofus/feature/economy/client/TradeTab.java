@@ -61,6 +61,8 @@ public class TradeTab extends MitofusTab {
     private final Map<Integer, Long> batchPrices = new java.util.HashMap<>();
     private TradeSaturation shownSaturation = TradeSaturation.EMPTY;
     private boolean dirty;
+    /** The numbers the prices on screen were worked out with: a /reload that changes them refreshes the tab and a sale is not sent with prices nobody saw. */
+    private TradeBalance shownBalance;
 
     public TradeTab() {
         super(Component.translatable("tab.mitofus.trade"));
@@ -122,6 +124,7 @@ public class TradeTab extends MitofusTab {
         dirty = false;
         shownSaturation = TradeService.saturation(player());
         TradeBalance balance = TradeBalance.current();
+        shownBalance = balance;
         long[] prices = TradeGoods.salePrices(stacksOf(chosen), shownSaturation, today(), balance);
         batchPrices.clear();
         int n = 0;
@@ -165,6 +168,10 @@ public class TradeTab extends MitofusTab {
         }
         // The prices of this moment (live saturation), not the ones the tab was built with: the server rejects any other.
         TradeBalance balance = TradeBalance.current();
+        if (!balance.equals(shownBalance)) {
+            dirty = true; // the prices changed under the player's eyes: show the new ones first
+            return;
+        }
         long[] prices = TradeGoods.salePrices(stacksOf(chosen), TradeService.saturation(player()), today(), balance);
         if (!allPayable(prices, balance)) {
             return;
@@ -237,7 +244,7 @@ public class TradeTab extends MitofusTab {
     /** Rebuild (the button) when the choice or a chosen piece changed, or the saturation did. */
     @Override
     public boolean needsRebuild() {
-        return prune() || dirty || !TradeService.saturation(player()).equals(shownSaturation);
+        return prune() || dirty || !TradeService.saturation(player()).equals(shownSaturation) || !TradeBalance.current().equals(shownBalance);
     }
 
     /** Page Up / Page Down scroll the list a page at a time. */
