@@ -7,12 +7,17 @@ import com.orijua.mitofus.core.config.BalanceData;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
 import com.orijua.mitofus.core.config.RarityBalance;
+import com.orijua.mitofus.core.config.TradeBalance;
 import com.orijua.mitofus.core.registry.DefinitionOverlay;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.core.registry.ReloadableDefinitions;
+import com.orijua.mitofus.feature.economy.TradeGoods;
+import com.orijua.mitofus.feature.economy.TradeRules;
+import com.orijua.mitofus.feature.economy.TradeService;
+import com.orijua.mitofus.feature.economy.Wallet;
 import com.orijua.mitofus.feature.equipment.EquipLevels;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.equipment.RarityPity;
@@ -171,6 +176,42 @@ public final class EquipmentBalanceReloadTests {
             int requiredAfter = EquipLevels.requirements(worn).orElseThrow().level();
             helper.assertTrue(requiredBefore == 5 + 2 && requiredAfter == 7 + 2,
                     "the level needed follows the new iron level: " + requiredBefore + " -> " + requiredAfter);
+            helper.succeed();
+        } finally {
+            DefinitionOverlay.clearServer();
+            DefinitionOverlay.clearClient();
+        }
+    }
+
+    /**
+     * The sale price of a piece also depends on its equipment level. A reload of equip_level alone changes it under an open trade
+     * tab: the button's price no longer matches, so nothing is sent; the piece and the purse stay, and the new price is the one shown next.
+     */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aSalePriceShownBeforeAnEquipLevelReloadIsNotSent(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        player.getInventory().clearContent();
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.set(ModDataComponents.ITEM_RATING, ItemRating.RARE);
+        player.getInventory().setItem(0, sword.copy());
+        TestSupport.setIron(player, 0L);
+        try {
+            long shown = TradeGoods.salePrices(List.of(sword), TradeService.saturation(player), 7L, TradeBalance.current())[0];
+            Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files = shipped(helper);
+            edit(files, ModDatapackRegistries.EQUIP_LEVEL, json -> json.getAsJsonObject("material_level").addProperty("iron", 60));
+            reload(helper, files);
+            helper.assertTrue(TradeBalance.current().equals(TradeBalance.DEFAULT), "only the equipment levels changed");
+
+            long now = TradeGoods.salePrices(List.of(sword), TradeService.saturation(player), 7L, TradeBalance.current())[0];
+            helper.assertTrue(now != shown, "the new iron level changes the price: " + shown + " -> " + now);
+            helper.assertFalse(TradeRules.sameAsShown(Map.of(0, shown), List.of(0), new long[]{now}), "the first click sends nothing");
+            helper.assertTrue(ItemStack.matches(player.getInventory().getItem(0), sword) && Wallet.purse(player).iron() == 0L,
+                    "the piece stays and nothing is paid");
+
+            helper.assertTrue(TradeRules.sameAsShown(Map.of(0, now), List.of(0), new long[]{now}), "the refreshed tab shows the new price");
+            helper.assertTrue(TradeService.sell(player, 0, 7L, new TradeService.Expected(sword.copy(), now)).result() == TradeService.Result.SOLD,
+                    "and a click at that price sells");
+            helper.assertTrue(Wallet.purse(player).iron() == now, "for exactly the price shown");
             helper.succeed();
         } finally {
             DefinitionOverlay.clearServer();

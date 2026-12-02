@@ -688,4 +688,14 @@ class TradeRulesTest {
         assertEquals(1, both.pressure(sword, 7, B));
         assertEquals(1, both.pressure(axe, 7, B));
     }
+
+    @org.junit.jupiter.api.Test
+    void aSaleGoesOnlyAtThePricesTheButtonShowed() {
+        java.util.Map<Integer, Long> shown = java.util.Map.of(3, 100L, 7, 250L);
+        org.junit.jupiter.api.Assertions.assertTrue(TradeRules.sameAsShown(shown, java.util.List.of(3, 7), new long[]{100L, 250L}));
+        org.junit.jupiter.api.Assertions.assertFalse(TradeRules.sameAsShown(shown, java.util.List.of(3, 7), new long[]{100L, 240L}), "one price changed");
+        org.junit.jupiter.api.Assertions.assertFalse(TradeRules.sameAsShown(shown, java.util.List.of(3, 8), new long[]{100L, 250L}), "another slot");
+        org.junit.jupiter.api.Assertions.assertFalse(TradeRules.sameAsShown(shown, java.util.List.of(3), new long[]{100L}), "a piece fewer");
+        org.junit.jupiter.api.Assertions.assertTrue(TradeRules.sameAsShown(java.util.Map.of(), java.util.List.of(), new long[]{}), "nothing chosen");
+    }
 }
