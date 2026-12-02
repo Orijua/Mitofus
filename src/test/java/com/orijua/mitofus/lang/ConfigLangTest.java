@@ -52,7 +52,7 @@ class ConfigLangTest {
                 }
             });
         }
-        assertTrue(seen.size() > 100, "The walk found only " + seen.size() + " options and sections: it is not reading the specs");
+        assertTrue(seen.size() > 40, "The walk found only " + seen.size() + " options and sections: it is not reading the specs");
         assertTrue(repeated.isEmpty(), "These names would share one translation on the config screen: " + repeated);
     }
 

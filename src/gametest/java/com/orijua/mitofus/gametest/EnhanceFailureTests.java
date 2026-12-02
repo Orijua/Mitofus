@@ -3,7 +3,6 @@ package com.orijua.mitofus.gametest;
 import com.orijua.mitofus.core.config.ApprenticeBalance;
 import com.orijua.mitofus.core.config.SmithShopBalance;
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDataComponents;
@@ -88,7 +87,7 @@ public final class EnhanceFailureTests {
         return stack.getOrDefault(ModDataComponents.ENHANCEMENT, 0);
     }
 
-    private static SmithingAnvilMenu anvil(GameTestHelper helper, ServerPlayer player, ItemStack piece, ItemStack material) {
+    static SmithingAnvilMenu anvil(GameTestHelper helper, ServerPlayer player, ItemStack piece, ItemStack material) {
         SmithingAnvilMenu menu = new SmithingAnvilMenu(1, player.getInventory(),
                 ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 1))));
         menu.getSlot(SmithingAnvilMenu.TOP_SLOT).set(piece);
@@ -260,7 +259,7 @@ public final class EnhanceFailureTests {
             }
 
             // The real rank counts: a Legendary hammer has half the chance.
-            double normal = EquipmentRules.enhancementChance(Balance.DEFAULT, 0, ProgressionService.effectiveStats(smith).dexterity());
+            double normal = EquipmentRules.enhancementChance(EnhanceBalance.DEFAULT, 0, ProgressionService.effectiveStats(smith).dexterity());
             helper.assertTrue(EquipmentService.enhanceWith(smith, hammer(0, ItemRating.LEGENDARY), EnhanceMaterial.WEAPON_STONE, normal * 0.49, 0.0).result()
                     == EnhanceResult.SUCCESS, "Legendary hammer just under x0.5 succeeds");
             helper.assertTrue(EquipmentService.enhanceWith(smith, hammer(0, ItemRating.LEGENDARY), EnhanceMaterial.WEAPON_STONE, normal * 0.51, 0.0).result()
@@ -280,7 +279,7 @@ public final class EnhanceFailureTests {
             helper.assertTrue(wrong.getSlot(SmithingAnvilMenu.BOTTOM_SLOT).getItem().getCount() == 2
                     && level(wrong.getSlot(SmithingAnvilMenu.TOP_SLOT).getItem()) == 5, "nothing is spent or changed");
 
-            Balance.withOverride(Balance.DEFAULT.withEnhanceChances(1e-12, 1e-12), () -> {
+            EnhanceBalance.withOverride(EnhanceBalance.DEFAULT.withChances(1e-12, 1e-12), () -> {
                 SmithingAnvilMenu menu = anvil(helper, player, hammer(5, null), new ItemStack(ModItems.ENHANCEMENT_STONE.get(), 1));
                 helper.assertTrue(menu.clickMenuButton(player, SmithingAnvilMenu.ENHANCE_BUTTON), "the click enhances (and fails)");
                 helper.assertTrue(level(menu.getSlot(SmithingAnvilMenu.TOP_SLOT).getItem()) == 2, "+5 hammer falls to +2");
@@ -367,7 +366,7 @@ public final class EnhanceFailureTests {
         TestSupport.withAllDefaults(() -> {
             ServerPlayer smith = TestSupport.fakePlayer(helper);
             // With the default factor the chance is a tenth: a roll that passes a normal piece fails a Ancestral one.
-            double normal = EquipmentRules.enhancementChance(Balance.DEFAULT, 0, com.orijua.mitofus.feature.progression.ProgressionService.effectiveStats(smith).dexterity());
+            double normal = EquipmentRules.enhancementChance(EnhanceBalance.DEFAULT, 0, com.orijua.mitofus.feature.progression.ProgressionService.effectiveStats(smith).dexterity());
             double roll = normal * 0.5;
             helper.assertTrue(EquipmentService.enhanceWith(smith, sword(0), EnhanceMaterial.WEAPON_STONE, roll, 0.0).result() == EnhanceResult.SUCCESS,
                     "a plain piece succeeds with roll " + roll);
@@ -404,7 +403,7 @@ public final class EnhanceFailureTests {
     public static void theChanceDependsOnTheRealRankEvenIfUnappraised(GameTestHelper helper) {
         TestSupport.withAllDefaults(() -> {
             ServerPlayer smith = TestSupport.fakePlayer(helper);
-            double normal = EquipmentRules.enhancementChance(Balance.DEFAULT, 0, com.orijua.mitofus.feature.progression.ProgressionService.effectiveStats(smith).dexterity());
+            double normal = EquipmentRules.enhancementChance(EnhanceBalance.DEFAULT, 0, com.orijua.mitofus.feature.progression.ProgressionService.effectiveStats(smith).dexterity());
             double low = normal * 0.6;
             helper.assertTrue(enhanceRated(smith, null, false, low) == EnhanceResult.SUCCESS, "no rank at x0.6 succeeds");
             helper.assertTrue(enhanceRated(smith, ItemRating.UNIQUE, false, low) == EnhanceResult.SUCCESS, "Unique (x0.7) at x0.6 succeeds");
@@ -441,7 +440,7 @@ public final class EnhanceFailureTests {
 
     /** The success roll has to land under {@code normal * factor}: just under succeeds, just over fails (both sides of the factor). */
     private static void assertFactor(GameTestHelper helper, ServerPlayer smith, ItemRating rating, double factor) {
-        double normal = EquipmentRules.enhancementChance(Balance.DEFAULT, 0, ProgressionService.effectiveStats(smith).dexterity());
+        double normal = EquipmentRules.enhancementChance(EnhanceBalance.DEFAULT, 0, ProgressionService.effectiveStats(smith).dexterity());
         // With the default balance normal is 0.95: a margin of 0.001 on a factor of 1 keeps the roll under 1 (guard below).
         helper.assertTrue(normal < 1, "the guard: the normal chance is under 1, got " + normal);
         double margin = factor >= 1.0 ? 0.001 : 0.01;
@@ -465,7 +464,7 @@ public final class EnhanceFailureTests {
             assertFactor(helper, smith, ItemRating.ANCESTRAL, 0.1);
 
             // The real rank counts while the piece is unappraised.
-            double normal = EquipmentRules.enhancementChance(Balance.DEFAULT, 0, ProgressionService.effectiveStats(smith).dexterity());
+            double normal = EquipmentRules.enhancementChance(EnhanceBalance.DEFAULT, 0, ProgressionService.effectiveStats(smith).dexterity());
             helper.assertTrue(enhanceRated(smith, ItemRating.LEGENDARY, true, normal * 0.49) == EnhanceResult.SUCCESS, "unappraised Legendary succeeds at x0.49");
             helper.assertTrue(enhanceRated(smith, ItemRating.LEGENDARY, true, normal * 0.51) == EnhanceResult.FAILURE, "unappraised Legendary fails at x0.51");
             helper.assertTrue(enhanceRated(smith, ItemRating.ANCESTRAL, true, normal * 0.09) == EnhanceResult.SUCCESS, "unappraised Ancestral succeeds at x0.09");
@@ -512,7 +511,7 @@ public final class EnhanceFailureTests {
             zeroed = zeroed.withChanceFactor(rating, 0);
         }
         // The ancient scroll always gains exactly one level, so the menu case below has an exact result.
-        EnhanceBalance none = new EnhanceBalance(zeroed.normalStoneFailLoss(), zeroed.blessedStoneFailLoss(), zeroed.blessedScrollFailLoss(),
+        EnhanceBalance none = new EnhanceBalance(zeroed.baseChance(), zeroed.chanceLossPerLevel(), zeroed.chancePerDexterity(), zeroed.minChance(), zeroed.normalStoneFailLoss(), zeroed.blessedStoneFailLoss(), zeroed.blessedScrollFailLoss(),
                 zeroed.bonusPerLevel(), zeroed.bonusPerLevelHigh(), zeroed.bonusHighFromLevel(), zeroed.chanceFactors(), 1, 1,
                 zeroed.boneLordAncientScrollChance());
         TestSupport.withAllDefaults(() -> EnhanceBalance.withOverride(none, () -> {
@@ -544,7 +543,7 @@ public final class EnhanceFailureTests {
         TestSupport.withAllDefaults(() -> {
             ServerPlayer player = TestSupport.fakePlayer(helper);
             // A tiny chance (not 0: that would be "no chance") so the random roll always fails.
-            Balance.withOverride(Balance.DEFAULT.withEnhanceChances(1e-12, 1e-12), () -> {
+            EnhanceBalance.withOverride(EnhanceBalance.DEFAULT.withChances(1e-12, 1e-12), () -> {
                 SmithingAnvilMenu menu = anvil(helper, player, sword(5), new ItemStack(ModItems.ENHANCEMENT_STONE.get(), 1));
                 helper.assertTrue(menu.enhanceState() == SmithingAnvilMenu.EnhanceState.READY, "ready");
                 helper.assertTrue(menu.clickMenuButton(player, SmithingAnvilMenu.ENHANCE_BUTTON), "the first click enhances (and fails)");
@@ -567,7 +566,7 @@ public final class EnhanceFailureTests {
     public static void theBlessedMaterialsLoseLessInTheAnvilThatFails(GameTestHelper helper) {
         TestSupport.withAllDefaults(() -> {
             ServerPlayer player = TestSupport.fakePlayer(helper);
-            Balance.withOverride(Balance.DEFAULT.withEnhanceChances(1e-12, 1e-12), () -> {
+            EnhanceBalance.withOverride(EnhanceBalance.DEFAULT.withChances(1e-12, 1e-12), () -> {
                 SmithingAnvilMenu scroll = anvil(helper, player, sword(5), new ItemStack(ModItems.BLESSED_ENHANCEMENT_SCROLL.get()));
                 helper.assertTrue(scroll.clickMenuButton(player, SmithingAnvilMenu.ENHANCE_BUTTON), "the blessed scroll is used");
                 helper.assertTrue(level(scroll.getSlot(SmithingAnvilMenu.TOP_SLOT).getItem()) == 5, "the piece stays +5");

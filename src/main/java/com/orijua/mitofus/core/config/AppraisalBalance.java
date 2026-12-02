@@ -1,8 +1,12 @@
 package com.orijua.mitofus.core.config;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+
 /**
  * The tunable numbers of the appraisal of equipment with the Appraiser Eye. Rules take it as a parameter so they stay
- * pure; the game passes {@link #current()} (the server config), tests pass {@link #DEFAULT}. Revealing 6 to 10 data per use
+ * pure; the game passes {@link #current()} (the data, see {@link BalanceData}), tests pass {@link #DEFAULT}. Revealing 6 to 10 data per use
  *; the cooldown of the Eye is the mod's own design.
  *
  * @param minData          fewest data one use of the Eye reveals
@@ -31,18 +35,25 @@ public record AppraisalBalance(int minData, int maxData, int eyeCooldownTicks) {
         }
     }
 
-    /** Set only inside {@link #withOverride}; read by {@link #current()} before the config. */
+    /** The shape of {@code data/mitofus/mitofus/appraisal/default.json}. */
+    public static final Codec<AppraisalBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
+            BalanceData.WHOLE.fieldOf("min_data").forGetter(AppraisalBalance::minData),
+            BalanceData.WHOLE.fieldOf("max_data").forGetter(AppraisalBalance::maxData),
+            BalanceData.WHOLE.fieldOf("eye_cooldown_ticks").forGetter(AppraisalBalance::eyeCooldownTicks)
+    ).apply(instance, AppraisalBalance::new)));
+
+    /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */
     private static volatile AppraisalBalance override;
 
-    /** The active server config, or the defaults before a world is loaded (e.g. on the title screen). */
+    /** The numbers in force (see {@link BalanceData}), or the defaults before a world is loaded. */
     public static AppraisalBalance current() {
         if (override != null) {
             return override;
         }
-        return Config.isLoaded() ? Config.appraisalBalance() : DEFAULT;
+        return BalanceData.current(ModDatapackRegistries.APPRAISAL, DEFAULT);
     }
 
-    /** For game tests: {@link #current()} returns {@code balance} while {@code action} runs, then the config again. */
+    /** For game tests: {@link #current()} returns {@code balance} while {@code action} runs, then the data again. */
     public static void withOverride(AppraisalBalance balance, Runnable action) {
         AppraisalBalance previous = override;
         override = balance;

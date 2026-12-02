@@ -17,7 +17,7 @@ class EnhanceBalanceTest {
 
     private static EnhanceBalance make(int a, int b, int c, double bonus, double high, int from, Map<ItemRating, Double> factors,
                                        int min, int max, double drop) {
-        return new EnhanceBalance(a, b, c, bonus, high, from, factors, min, max, drop);
+        return new EnhanceBalance(0.95, 0.09, 0.0025, 0.05, a, b, c, bonus, high, from, factors, min, max, drop);
     }
 
     private static EnhanceBalance withBonus(double bonus, double high, int from) {
@@ -34,6 +34,10 @@ class EnhanceBalanceTest {
     @Test
     void defaultsAreTheDesignedNumbers() {
         EnhanceBalance d = EnhanceBalance.DEFAULT;
+        assertEquals(0.95, d.baseChance());
+        assertEquals(0.09, d.chanceLossPerLevel());
+        assertEquals(0.0025, d.chancePerDexterity());
+        assertEquals(0.05, d.minChance());
         assertEquals(3, d.normalStoneFailLoss());
         assertEquals(1, d.blessedStoneFailLoss());
         assertEquals(0, d.blessedScrollFailLoss());
@@ -161,7 +165,7 @@ class EnhanceBalanceTest {
         // The default factor stays 0.5 on the original, and the copy keeps every other field.
         assertEquals(0.5, EnhanceBalance.DEFAULT.chanceFactor(ItemRating.LEGENDARY));
         EnhanceBalance d = EnhanceBalance.DEFAULT;
-        assertEquals(new EnhanceBalance(d.normalStoneFailLoss(), d.blessedStoneFailLoss(), d.blessedScrollFailLoss(), d.bonusPerLevel(),
+        assertEquals(new EnhanceBalance(d.baseChance(), d.chanceLossPerLevel(), d.chancePerDexterity(), d.minChance(), d.normalStoneFailLoss(), d.blessedStoneFailLoss(), d.blessedScrollFailLoss(), d.bonusPerLevel(),
                         d.bonusPerLevelHigh(), d.bonusHighFromLevel(), d.chanceFactors(), d.ancientMinGain(), d.ancientMaxGain(), 1.0),
                 d.withBoneLordAncientScrollChance(1.0));
     }

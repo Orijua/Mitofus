@@ -1,6 +1,5 @@
 package com.orijua.mitofus.core.config;
 
-import com.orijua.mitofus.feature.equipment.ItemRating;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -63,112 +62,6 @@ public final class Config {
     private static final ModConfigSpec.DoubleValue MANA_REGEN_PER_INTELLIGENCE = BUILDER
             .comment("See baseManaRegen: mana per second added by each point of intelligence.")
             .defineInRange("manaRegenPerIntelligence", (double) D.manaRegenPerIntelligence(), 0.0, 100.0);
-
-    static {
-        BUILDER.pop().push("enhancement");
-    }
-
-    private static final ModConfigSpec.DoubleValue ENHANCE_BASE_CHANCE = BUILDER
-            .comment("Success chance = baseChance - chanceLossPerLevel * current level + chancePerDexterity * DEX,",
-                    "clamped between minChance and baseChance.")
-            .defineInRange("baseChance", D.enhanceBaseChance(), 0.0, 1.0);
-    private static final ModConfigSpec.DoubleValue ENHANCE_LOSS_PER_LEVEL = BUILDER
-            .comment("Success chance lost for each enhancement level the piece already has (see baseChance for the formula).")
-            .defineInRange("chanceLossPerLevel", D.enhanceChanceLossPerLevel(), 0.0, 1.0);
-    private static final ModConfigSpec.DoubleValue ENHANCE_PER_DEXTERITY = BUILDER
-            .comment("Success chance gained for each point of dexterity (see baseChance for the formula).")
-            .defineInRange("chancePerDexterity", D.enhanceChancePerDexterity(), 0.0, 1.0);
-    private static final ModConfigSpec.DoubleValue ENHANCE_MIN_CHANCE = BUILDER
-            .comment("The success chance of an enhancement never goes below this, however high the level (see baseChance).")
-            .defineInRange("minChance", D.enhanceMinChance(), 0.0, 1.0);
-
-    private static final EnhanceBalance ENH = EnhanceBalance.DEFAULT;
-    private static final ModConfigSpec.IntValue ENHANCE_NORMAL_STONE_FAIL_LOSS = BUILDER
-            .comment("Levels a piece loses when an enhancement with a normal stone fails (never below +0). 3.")
-            .defineInRange("normalStoneFailLoss", ENH.normalStoneFailLoss(), 0, EnhanceBalance.MAX_LEVELS);
-    private static final ModConfigSpec.IntValue ENHANCE_BLESSED_STONE_FAIL_LOSS = BUILDER
-            .comment("Levels lost when an enhancement with a blessed stone fails. 1.")
-            .defineInRange("blessedStoneFailLoss", ENH.blessedStoneFailLoss(), 0, EnhanceBalance.MAX_LEVELS);
-    private static final ModConfigSpec.IntValue ENHANCE_BLESSED_SCROLL_FAIL_LOSS = BUILDER
-            .comment("Levels lost when an enhancement with the blessed scroll fails. 0.")
-            .defineInRange("blessedScrollFailLoss", ENH.blessedScrollFailLoss(), 0, EnhanceBalance.MAX_LEVELS);
-    private static final ModConfigSpec.DoubleValue ENHANCE_BONUS_PER_LEVEL = BUILDER
-            .comment("Each enhancement level below bonusHighFromLevel raises the item's base attack (weapons) or base armor (armor) by this fraction,",
-                    "compounding (0.05 = 5%).")
-            .defineInRange("bonusPerLevel", ENH.bonusPerLevel(), 0.0, 1.0);
-    private static final ModConfigSpec.DoubleValue ENHANCE_BONUS_PER_LEVEL_HIGH = BUILDER
-            .comment("The same for each level from bonusHighFromLevel on (0.07 = 7%).")
-            .defineInRange("bonusPerLevelHigh", ENH.bonusPerLevelHigh(), 0.0, 1.0);
-    private static final ModConfigSpec.IntValue ENHANCE_BONUS_HIGH_FROM_LEVEL = BUILDER
-            .comment("First enhancement level that uses bonusPerLevelHigh.")
-            .defineInRange("bonusHighFromLevel", ENH.bonusHighFromLevel(), 1, EnhanceBalance.MAX_LEVELS);
-    private static final ModConfigSpec.DoubleValue ENHANCE_CHANCE_FACTOR_NORMAL = BUILDER
-            .comment("Success chance of stones and the blessed scroll is multiplied by the factor of the piece's rank (the mod's own design).",
-                    "0 in a rank = only the ancient scroll works on it.")
-            .defineInRange("chanceFactorNormal", ENH.chanceFactor(ItemRating.NORMAL), 0.0, 1.0);
-    private static final ModConfigSpec.DoubleValue ENHANCE_CHANCE_FACTOR_RARE = BUILDER
-            .comment("Success chance factor for a rare piece (see chanceFactorNormal).")
-            .defineInRange("chanceFactorRare", ENH.chanceFactor(ItemRating.RARE), 0.0, 1.0);
-    private static final ModConfigSpec.DoubleValue ENHANCE_CHANCE_FACTOR_EPIC = BUILDER
-            .comment("Success chance factor for an epic piece (see chanceFactorNormal).")
-            .defineInRange("chanceFactorEpic", ENH.chanceFactor(ItemRating.EPIC), 0.0, 1.0);
-    private static final ModConfigSpec.DoubleValue ENHANCE_CHANCE_FACTOR_UNIQUE = BUILDER
-            .comment("Success chance factor for a unique piece (see chanceFactorNormal).")
-            .defineInRange("chanceFactorUnique", ENH.chanceFactor(ItemRating.UNIQUE), 0.0, 1.0);
-    private static final ModConfigSpec.DoubleValue ENHANCE_CHANCE_FACTOR_LEGENDARY = BUILDER
-            .comment("Success chance factor for a legendary piece (see chanceFactorNormal).")
-            .defineInRange("chanceFactorLegendary", ENH.chanceFactor(ItemRating.LEGENDARY), 0.0, 1.0);
-    private static final ModConfigSpec.DoubleValue ENHANCE_CHANCE_FACTOR_ANCESTRAL = BUILDER
-            .comment("Success chance factor for a ancestral piece (see chanceFactorNormal).")
-            .defineInRange("chanceFactorAncestral", ENH.chanceFactor(ItemRating.ANCESTRAL), 0.0, 1.0);
-    private static final ModConfigSpec.IntValue ENHANCE_ANCIENT_MIN_GAIN = BUILDER
-            .comment("Fewest levels an ancient scroll adds (it never fails; the mod's own design). If min is above max, the two swap.")
-            .defineInRange("ancientScrollMinGain", ENH.ancientMinGain(), 1, EnhanceBalance.MAX_LEVELS);
-    private static final ModConfigSpec.IntValue ENHANCE_ANCIENT_MAX_GAIN = BUILDER
-            .comment("Most levels an ancient scroll adds.")
-            .defineInRange("ancientScrollMaxGain", ENH.ancientMaxGain(), 1, EnhanceBalance.MAX_LEVELS);
-    private static final ModConfigSpec.DoubleValue ENHANCE_BONE_LORD_SCROLL_CHANCE = BUILDER
-            .comment("Chance the Bone Lord drops an ancient scroll when a player kills it (the mod's own design).")
-            .defineInRange("boneLordAncientScrollChance", ENH.boneLordAncientScrollChance(), 0.0, 1.0);
-
-    static {
-        BUILDER.pop().push("rarity");
-    }
-
-    private static final RarityBalance RARITY = RarityBalance.DEFAULT;
-    private static final ModConfigSpec.DoubleValue RARITY_NORMAL = BUILDER
-            .comment("Base weight of Normal when forging or finding equipment (the six weights are relative: 86 means 86 % when they add up to 100).")
-            .defineInRange("weightNormal", RARITY.normal(), 0.0, RarityBalance.MAX_WEIGHT);
-    private static final ModConfigSpec.DoubleValue RARITY_RARE = BUILDER
-            .comment("Base weight of Rare.")
-            .defineInRange("weightRare", RARITY.rare(), 0.0, RarityBalance.MAX_WEIGHT);
-    private static final ModConfigSpec.DoubleValue RARITY_EPIC = BUILDER
-            .comment("Base weight of Epic.")
-            .defineInRange("weightEpic", RARITY.epic(), 0.0, RarityBalance.MAX_WEIGHT);
-    private static final ModConfigSpec.DoubleValue RARITY_UNIQUE = BUILDER
-            .comment("Base weight of Unique.")
-            .defineInRange("weightUnique", RARITY.unique(), 0.0, RarityBalance.MAX_WEIGHT);
-    private static final ModConfigSpec.DoubleValue RARITY_LEGENDARY = BUILDER
-            .comment("Base weight of Legendary.")
-            .defineInRange("weightLegendary", RARITY.legendary(), 0.0, RarityBalance.MAX_WEIGHT);
-    private static final ModConfigSpec.DoubleValue RARITY_ANCESTRAL = BUILDER
-            .comment("Base weight of Ancestral.")
-            .defineInRange("weightAncestral", RARITY.ancestral(), 0.0, RarityBalance.MAX_WEIGHT);
-    private static final ModConfigSpec.DoubleValue RARITY_SKILL_SCALE = BUILDER
-            .comment("Skill points (dexterity + 3 x smithing level) that double the odds of each step up in rating. Higher = skill matters less.")
-            .defineInRange("skillScale", RARITY.skillScale(), 1.0, 1000.0);
-    private static final ModConfigSpec.BooleanValue RARITY_PITY_ENABLED = BUILDER
-            .comment("Anti-bad-luck: after pityStart forges (or finds) in a row without an Epic or better, each next one gets pitySkillPerRoll extra virtual skill, up to pityCap. Counted per player and per way (forging or loot); an Epic or better resets it. It only lifts the odds up to Unique: Legendary and Ancestral never come out of it. It is meant to be a quiet nudge, not something the player notices.")
-            .define("pityEnabled", RARITY.pityEnabled());
-    private static final ModConfigSpec.IntValue RARITY_PITY_START = BUILDER
-            .comment("How many forges (or finds) in a row without an Epic or better before the anti-bad-luck bonus starts.")
-            .defineInRange("pityStart", RARITY.pityStart(), 0, 10_000);
-    private static final ModConfigSpec.DoubleValue RARITY_PITY_PER_ROLL = BUILDER
-            .comment("Virtual skill added for each forge (or find) once the bonus has started.")
-            .defineInRange("pitySkillPerRoll", RARITY.pitySkillPerRoll(), 0.0, 1000.0);
-    private static final ModConfigSpec.DoubleValue RARITY_PITY_CAP = BUILDER
-            .comment("The most virtual skill the anti-bad-luck bonus can add.")
-            .defineInRange("pityCap", RARITY.pityCap(), 0.0, 10_000.0);
 
     static {
         BUILDER.pop().push("stun");
@@ -274,89 +167,7 @@ public final class Config {
     private static final RuleBalance RULE = RuleBalance.DEFAULT;
 
     static {
-        BUILDER.push("equipLevel");
-    }
-
-    private static final EquipLevelBalance EL = EquipLevelBalance.DEFAULT;
-    private static final ModConfigSpec.IntValue EL_WOOD = BUILDER
-            .comment("The level a rated piece needs to be used, unless its recipe asks for more: the level of its material plus the extra of its rating.",
-                    "These numbers are. Level of wood equipment.")
-            .defineInRange("levelWood", EL.materialLevel().get("wood"), 1, EquipLevelBalance.MAX_LEVEL);
-    private static final ModConfigSpec.IntValue EL_STONE = BUILDER
-            .comment("Level of stone equipment.")
-            .defineInRange("levelStone", EL.materialLevel().get("stone"), 1, EquipLevelBalance.MAX_LEVEL);
-    private static final ModConfigSpec.IntValue EL_IRON = BUILDER
-            .comment("Level of iron equipment.")
-            .defineInRange("levelIron", EL.materialLevel().get("iron"), 1, EquipLevelBalance.MAX_LEVEL);
-    private static final ModConfigSpec.IntValue EL_GOLD = BUILDER
-            .comment("Level of gold equipment.")
-            .defineInRange("levelGold", EL.materialLevel().get("gold"), 1, EquipLevelBalance.MAX_LEVEL);
-    private static final ModConfigSpec.IntValue EL_DIAMOND = BUILDER
-            .comment("Level of diamond equipment.")
-            .defineInRange("levelDiamond", EL.materialLevel().get("diamond"), 1, EquipLevelBalance.MAX_LEVEL);
-    private static final ModConfigSpec.IntValue EL_NETHERITE = BUILDER
-            .comment("Level of netherite equipment.")
-            .defineInRange("levelNetherite", EL.materialLevel().get("netherite"), 1, EquipLevelBalance.MAX_LEVEL);
-    private static final ModConfigSpec.IntValue EL_LEATHER = BUILDER
-            .comment("Level of leather equipment.")
-            .defineInRange("levelLeather", EL.materialLevel().get("leather"), 1, EquipLevelBalance.MAX_LEVEL);
-    private static final ModConfigSpec.IntValue EL_CHAINMAIL = BUILDER
-            .comment("Level of chainmail equipment.")
-            .defineInRange("levelChainmail", EL.materialLevel().get("chainmail"), 1, EquipLevelBalance.MAX_LEVEL);
-    private static final ModConfigSpec.IntValue EL_OTHER = BUILDER
-            .comment("Level of any other material.")
-            .defineInRange("levelOtherMaterial", EL.otherMaterialLevel(), 1, EquipLevelBalance.MAX_LEVEL);
-    private static final ModConfigSpec.IntValue EL_EXTRA_NORMAL = BUILDER
-            .comment("Levels a rating adds on top of the material's (this one: normal).")
-            .defineInRange("extraNormal", EL.ratingExtra().get(ItemRating.NORMAL), 0, EquipLevelBalance.MAX_LEVEL);
-    private static final ModConfigSpec.IntValue EL_EXTRA_RARE = BUILDER
-            .comment("Levels a rare piece adds.")
-            .defineInRange("extraRare", EL.ratingExtra().get(ItemRating.RARE), 0, EquipLevelBalance.MAX_LEVEL);
-    private static final ModConfigSpec.IntValue EL_EXTRA_EPIC = BUILDER
-            .comment("Levels an epic piece adds.")
-            .defineInRange("extraEpic", EL.ratingExtra().get(ItemRating.EPIC), 0, EquipLevelBalance.MAX_LEVEL);
-    private static final ModConfigSpec.IntValue EL_EXTRA_UNIQUE = BUILDER
-            .comment("Levels a unique piece adds.")
-            .defineInRange("extraUnique", EL.ratingExtra().get(ItemRating.UNIQUE), 0, EquipLevelBalance.MAX_LEVEL);
-    private static final ModConfigSpec.IntValue EL_EXTRA_LEGENDARY = BUILDER
-            .comment("Levels a legendary piece adds.")
-            .defineInRange("extraLegendary", EL.ratingExtra().get(ItemRating.LEGENDARY), 0, EquipLevelBalance.MAX_LEVEL);
-    private static final ModConfigSpec.IntValue EL_EXTRA_ANCESTRAL = BUILDER
-            .comment("Levels a ancestral piece adds.")
-            .defineInRange("extraAncestral", EL.ratingExtra().get(ItemRating.ANCESTRAL), 0, EquipLevelBalance.MAX_LEVEL);
-    private static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> EL_ITEM_LEVELS = BUILDER
-            .comment("Level of single objects, \"ns:path=N\" (N from 1 to " + EquipLevelBalance.MAX_LEVEL + "). It replaces the one of the material (the rating still adds its extra).",
-                    "A wrong line is dropped when NeoForge corrects the file (and if no line is left, the default list comes back); if an item repeats, the first line wins.")
-            .defineListAllowEmpty("itemLevels",
-                    EL.itemLevel().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey())
-                            .map(entry -> new com.orijua.mitofus.feature.equipment.EquipLevelRules.ItemLevel(entry.getKey(), entry.getValue()).asString())
-                            .toList(),
-                    () -> "minecraft:iron_sword=5",
-                    value -> value instanceof String text && com.orijua.mitofus.feature.equipment.EquipLevelRules.parseItemLevel(text).isPresent());
-
-    static {
-        BUILDER.pop();
-    }
-
-    static {
-        BUILDER.push("appraisal");
-    }
-
-    private static final AppraisalBalance APPRAISAL = AppraisalBalance.DEFAULT;
-    private static final ModConfigSpec.IntValue APPRAISAL_MIN_DATA = BUILDER
-            .comment("Appraisal of equipment with the Appraiser Eye. Loot, the daily offer and apprentices' pieces come unappraised; each use of the Eye reveals some of their data.",
-                    "Revealing 6 to 10 data per use; the cooldown is the mod's own design.",
-                    "Fewest data one use of the Eye reveals (if min is above max, the two swap).")
-            .defineInRange("minData", APPRAISAL.minData(), 1, AppraisalBalance.MAX_DATA);
-    private static final ModConfigSpec.IntValue APPRAISAL_MAX_DATA = BUILDER
-            .comment("Most data one use of the Eye reveals.")
-            .defineInRange("maxData", APPRAISAL.maxData(), 1, AppraisalBalance.MAX_DATA);
-    private static final ModConfigSpec.IntValue APPRAISAL_EYE_COOLDOWN_TICKS = BUILDER
-            .comment("Ticks before the Appraiser Eye can be used again (20 ticks = 1 second).")
-            .defineInRange("eyeCooldownTicks", APPRAISAL.eyeCooldownTicks(), 0, AppraisalBalance.MAX_COOLDOWN_TICKS);
-
-    static {
-        BUILDER.pop().push("apprentices");
+        BUILDER.push("apprentices");
     }
 
     private static final ApprenticeBalance APPRENTICE = ApprenticeBalance.DEFAULT;
@@ -458,31 +269,13 @@ public final class Config {
         }
     }
 
-    private static final Cached<EquipLevelBalance> EQUIP_LEVEL_BALANCE_CACHE = cache(Config::buildEquipLevelBalance);
-    private static final Cached<AppraisalBalance> APPRAISAL_BALANCE_CACHE = cache(Config::buildAppraisalBalance);
-    private static final Cached<EnhanceBalance> ENHANCE_BALANCE_CACHE = cache(Config::buildEnhanceBalance);
     private static final Cached<RuleBalance> RULE_BALANCE_CACHE = cache(Config::buildRuleBalance);
     private static final Cached<PassiveXpBalance> PASSIVE_XP_BALANCE_CACHE = cache(Config::buildPassiveXpBalance);
-    private static final Cached<RarityBalance> RARITY_BALANCE_CACHE = cache(() -> new RarityBalance(RARITY_NORMAL.get(), RARITY_RARE.get(),
-            RARITY_EPIC.get(), RARITY_UNIQUE.get(), RARITY_LEGENDARY.get(), RARITY_ANCESTRAL.get(), RARITY_SKILL_SCALE.get(),
-            RARITY_PITY_ENABLED.get(), RARITY_PITY_START.get(), RARITY_PITY_PER_ROLL.get(), RARITY_PITY_CAP.get()));
     private static final Cached<StunBalance> STUN_BALANCE_CACHE = cache(Config::buildStunBalance);
     private static final Cached<SkillBalance> SKILL_BALANCE_CACHE = cache(() -> new SkillBalance(SKILL_GLOBAL_COOLDOWN_TICKS.get()));
     private static final Cached<ApprenticeBalance> APPRENTICE_BALANCE_CACHE = cache(Config::buildApprenticeBalance);
     private static final Cached<ContestBalance> CONTEST_BALANCE_CACHE = cache(Config::buildContestBalance);
     private static final Cached<Balance> BALANCE_CACHE = cache(Config::buildBalance);
-
-    static EquipLevelBalance equipLevelBalance() {
-        return EQUIP_LEVEL_BALANCE_CACHE.get();
-    }
-
-    static AppraisalBalance appraisalBalance() {
-        return APPRAISAL_BALANCE_CACHE.get();
-    }
-
-    static EnhanceBalance enhanceBalance() {
-        return ENHANCE_BALANCE_CACHE.get();
-    }
 
     static RuleBalance ruleBalance() {
         return RULE_BALANCE_CACHE.get();
@@ -491,10 +284,6 @@ public final class Config {
 
     static PassiveXpBalance passiveXpBalance() {
         return PASSIVE_XP_BALANCE_CACHE.get();
-    }
-
-    static RarityBalance rarityBalance() {
-        return RARITY_BALANCE_CACHE.get();
     }
 
     static SkillBalance skillBalance() {
@@ -519,49 +308,6 @@ public final class Config {
 
     static boolean isLoaded() {
         return SPEC.isLoaded();
-    }
-
-    private static EquipLevelBalance buildEquipLevelBalance() {
-        java.util.Map<String, Integer> materials = new java.util.HashMap<>();
-        materials.put("wood", EL_WOOD.get());
-        materials.put("stone", EL_STONE.get());
-        materials.put("iron", EL_IRON.get());
-        materials.put("gold", EL_GOLD.get());
-        materials.put("diamond", EL_DIAMOND.get());
-        materials.put("netherite", EL_NETHERITE.get());
-        materials.put("leather", EL_LEATHER.get());
-        materials.put("chainmail", EL_CHAINMAIL.get());
-        java.util.Map<ItemRating, Integer> extras = new java.util.EnumMap<>(ItemRating.class);
-        extras.put(ItemRating.NORMAL, EL_EXTRA_NORMAL.get());
-        extras.put(ItemRating.RARE, EL_EXTRA_RARE.get());
-        extras.put(ItemRating.EPIC, EL_EXTRA_EPIC.get());
-        extras.put(ItemRating.UNIQUE, EL_EXTRA_UNIQUE.get());
-        extras.put(ItemRating.LEGENDARY, EL_EXTRA_LEGENDARY.get());
-        extras.put(ItemRating.ANCESTRAL, EL_EXTRA_ANCESTRAL.get());
-        return new EquipLevelBalance(materials, EL_OTHER.get(), extras,
-                com.orijua.mitofus.feature.equipment.EquipLevelRules.itemLevels(EL_ITEM_LEVELS.get()));
-    }
-
-    private static AppraisalBalance buildAppraisalBalance() {
-        int a = APPRAISAL_MIN_DATA.get();
-        int b = APPRAISAL_MAX_DATA.get();
-        return new AppraisalBalance(Math.min(a, b), Math.max(a, b), APPRAISAL_EYE_COOLDOWN_TICKS.get());
-    }
-
-    private static EnhanceBalance buildEnhanceBalance() {
-        int a = ENHANCE_ANCIENT_MIN_GAIN.get();
-        int b = ENHANCE_ANCIENT_MAX_GAIN.get();
-        java.util.Map<ItemRating, Double> factors = new java.util.EnumMap<>(ItemRating.class);
-        factors.put(ItemRating.NORMAL, ENHANCE_CHANCE_FACTOR_NORMAL.get());
-        factors.put(ItemRating.RARE, ENHANCE_CHANCE_FACTOR_RARE.get());
-        factors.put(ItemRating.EPIC, ENHANCE_CHANCE_FACTOR_EPIC.get());
-        factors.put(ItemRating.UNIQUE, ENHANCE_CHANCE_FACTOR_UNIQUE.get());
-        factors.put(ItemRating.LEGENDARY, ENHANCE_CHANCE_FACTOR_LEGENDARY.get());
-        factors.put(ItemRating.ANCESTRAL, ENHANCE_CHANCE_FACTOR_ANCESTRAL.get());
-        return new EnhanceBalance(ENHANCE_NORMAL_STONE_FAIL_LOSS.get(), ENHANCE_BLESSED_STONE_FAIL_LOSS.get(),
-                ENHANCE_BLESSED_SCROLL_FAIL_LOSS.get(), ENHANCE_BONUS_PER_LEVEL.get(), ENHANCE_BONUS_PER_LEVEL_HIGH.get(),
-                ENHANCE_BONUS_HIGH_FROM_LEVEL.get(), factors,
-                Math.min(a, b), Math.max(a, b), ENHANCE_BONE_LORD_SCROLL_CHANCE.get());
     }
 
     private static RuleBalance buildRuleBalance() {
@@ -597,7 +343,6 @@ public final class Config {
                 SPAWNER_XP_MULTIPLIER.get(), XP_BASE.get(), XP_PER_LEVEL.get(),
                 BASE_MANA.get().floatValue(), MANA_PER_INTELLIGENCE.get().floatValue(),
                 BASE_MANA_REGEN.get().floatValue(), MANA_REGEN_PER_INTELLIGENCE.get().floatValue(),
-                ENHANCE_BASE_CHANCE.get(), ENHANCE_LOSS_PER_LEVEL.get(), ENHANCE_PER_DEXTERITY.get(), ENHANCE_MIN_CHANCE.get(),
                 MOB_LEVEL_SPREAD.get(), MOB_HEALTH_PER_LEVEL.get(), MOB_DAMAGE_PER_LEVEL.get(),
                 ELITE_CHANCE.get(), ELITE_STAT_BONUS.get(), ELITE_XP_MULTIPLIER.get(), ELITE_EQUIPMENT_CHANCE.get(),
                 CONTEST_LOSS.get());

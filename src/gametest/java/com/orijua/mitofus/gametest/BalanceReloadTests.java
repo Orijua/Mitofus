@@ -4,7 +4,11 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.BalanceData;
+import com.orijua.mitofus.core.config.AppraisalBalance;
 import com.orijua.mitofus.core.config.CoachBalance;
+import com.orijua.mitofus.core.config.EnhanceBalance;
+import com.orijua.mitofus.core.config.EquipLevelBalance;
+import com.orijua.mitofus.core.config.RarityBalance;
 import com.orijua.mitofus.core.config.OfferBalance;
 import com.orijua.mitofus.core.config.SmithShopBalance;
 import com.orijua.mitofus.core.config.StorageBalance;
@@ -62,20 +66,20 @@ public final class BalanceReloadTests {
     private BalanceReloadTests() {
     }
 
-    private static Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> shipped(GameTestHelper helper) {
+    static Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> shipped(GameTestHelper helper) {
         Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files = new HashMap<>();
         ReloadableDefinitions.read(helper.getLevel().getServer().getResourceManager()).forEach((key, map) -> files.put(key, new HashMap<>(map)));
         return files;
     }
 
     /** Edits the one file of a registry, as a datapack on top of the mod would. */
-    private static void edit(Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files, ResourceKey<?> registry, Consumer<JsonObject> change) {
+    static void edit(Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files, ResourceKey<?> registry, Consumer<JsonObject> change) {
         JsonObject json = files.get(registry).get(BalanceData.ID).deepCopy().getAsJsonObject();
         change.accept(json);
         files.get(registry).put(BalanceData.ID, json);
     }
 
-    private static void reload(GameTestHelper helper, Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files) {
+    static void reload(GameTestHelper helper, Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files) {
         ReloadableDefinitions.apply(files, helper.getLevel().registryAccess());
     }
 
@@ -86,6 +90,10 @@ public final class BalanceReloadTests {
         helper.assertTrue(StorageBalance.current().equals(StorageBalance.DEFAULT), "storage");
         helper.assertTrue(SmithShopBalance.current().equals(SmithShopBalance.DEFAULT), "smith shop");
         helper.assertTrue(CoachBalance.current().equals(CoachBalance.DEFAULT), "coach");
+        helper.assertTrue(EnhanceBalance.current().equals(EnhanceBalance.DEFAULT), "enhancement");
+        helper.assertTrue(RarityBalance.current().equals(RarityBalance.DEFAULT), "rarity");
+        helper.assertTrue(EquipLevelBalance.current().equals(EquipLevelBalance.DEFAULT), "equip level");
+        helper.assertTrue(AppraisalBalance.current().equals(AppraisalBalance.DEFAULT), "appraisal");
         helper.succeed();
     }
 
@@ -127,12 +135,12 @@ public final class BalanceReloadTests {
     }
 
     @SuppressWarnings("unchecked")
-    private static Object serverEntry(ResourceKey<?> registry) {
+    static Object serverEntry(ResourceKey<?> registry) {
         return DefinitionOverlay.of(false, (ResourceKey<net.minecraft.core.Registry<Object>>) registry).orElseThrow().get(BalanceData.ID);
     }
 
     @SuppressWarnings("unchecked")
-    private static Object clientEntry(ResourceKey<?> registry) {
+    static Object clientEntry(ResourceKey<?> registry) {
         return DefinitionOverlay.of(true, (ResourceKey<net.minecraft.core.Registry<Object>>) registry).orElseThrow().get(BalanceData.ID);
     }
 

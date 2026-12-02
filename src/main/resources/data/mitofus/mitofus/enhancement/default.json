@@ -1,0 +1,23 @@
+{
+  "base_chance": 0.95,
+  "chance_loss_per_level": 0.09,
+  "chance_per_dexterity": 0.0025,
+  "min_chance": 0.05,
+  "normal_stone_fail_loss": 3,
+  "blessed_stone_fail_loss": 1,
+  "blessed_scroll_fail_loss": 0,
+  "bonus_per_level": 0.05,
+  "bonus_per_level_high": 0.07,
+  "bonus_high_from_level": 6,
+  "chance_factors": {
+    "normal": 1.0,
+    "rare": 0.95,
+    "epic": 0.85,
+    "unique": 0.7,
+    "legendary": 0.5,
+    "ancestral": 0.1
+  },
+  "ancient_scroll_min_gain": 1,
+  "ancient_scroll_max_gain": 3,
+  "bone_lord_ancient_scroll_chance": 0.05
+}

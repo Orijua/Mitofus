@@ -16,7 +16,11 @@ import com.orijua.mitofus.feature.skill.SkillDefinition;
 import com.orijua.mitofus.feature.combination.CombinationDefinition;
 import com.orijua.mitofus.feature.synergy.SynergyDefinition;
 import com.orijua.mitofus.feature.talent.TalentDefinition;
+import com.orijua.mitofus.core.config.AppraisalBalance;
 import com.orijua.mitofus.core.config.CoachBalance;
+import com.orijua.mitofus.core.config.EnhanceBalance;
+import com.orijua.mitofus.core.config.EquipLevelBalance;
+import com.orijua.mitofus.core.config.RarityBalance;
 import com.orijua.mitofus.core.config.OfferBalance;
 import com.orijua.mitofus.core.config.SmithShopBalance;
 import com.orijua.mitofus.core.config.StorageBalance;
@@ -53,6 +57,11 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<StorageBalance>> STORAGE = key("storage");
     public static final ResourceKey<Registry<SmithShopBalance>> SMITH_SHOP = key("smith_shop");
     public static final ResourceKey<Registry<CoachBalance>> COACH = key("coach");
+    // The tunable numbers of equipment, in the same way.
+    public static final ResourceKey<Registry<EnhanceBalance>> ENHANCEMENT = key("enhancement");
+    public static final ResourceKey<Registry<RarityBalance>> RARITY = key("rarity");
+    public static final ResourceKey<Registry<EquipLevelBalance>> EQUIP_LEVEL = key("equip_level");
+    public static final ResourceKey<Registry<AppraisalBalance>> APPRAISAL = key("appraisal");
 
     private ModDatapackRegistries() {
     }
@@ -78,6 +87,10 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(STORAGE, StorageBalance.CODEC, StorageBalance.CODEC);
         event.dataPackRegistry(SMITH_SHOP, SmithShopBalance.CODEC, SmithShopBalance.CODEC);
         event.dataPackRegistry(COACH, CoachBalance.CODEC, CoachBalance.CODEC);
+        event.dataPackRegistry(ENHANCEMENT, EnhanceBalance.CODEC, EnhanceBalance.CODEC);
+        event.dataPackRegistry(RARITY, RarityBalance.CODEC, RarityBalance.CODEC);
+        event.dataPackRegistry(EQUIP_LEVEL, EquipLevelBalance.CODEC, EquipLevelBalance.CODEC);
+        event.dataPackRegistry(APPRAISAL, AppraisalBalance.CODEC, AppraisalBalance.CODEC);
         // The limit is only read by the server: it is not sent to the clients.
         event.dataPackRegistry(WALLET_LIMIT, com.orijua.mitofus.feature.economy.WalletLimit.CODEC);
     }

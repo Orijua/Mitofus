@@ -1,0 +1,180 @@
+package com.orijua.mitofus.gametest;
+
+import com.google.gson.JsonElement;
+import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.AppraisalBalance;
+import com.orijua.mitofus.core.config.BalanceData;
+import com.orijua.mitofus.core.config.EnhanceBalance;
+import com.orijua.mitofus.core.config.EquipLevelBalance;
+import com.orijua.mitofus.core.config.RarityBalance;
+import com.orijua.mitofus.core.registry.DefinitionOverlay;
+import com.orijua.mitofus.core.registry.ModAttachments;
+import com.orijua.mitofus.core.registry.ModDataComponents;
+import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import com.orijua.mitofus.core.registry.ModItems;
+import com.orijua.mitofus.core.registry.ReloadableDefinitions;
+import com.orijua.mitofus.feature.equipment.EquipLevels;
+import com.orijua.mitofus.feature.equipment.ItemRating;
+import com.orijua.mitofus.feature.equipment.RarityPity;
+import com.orijua.mitofus.feature.smithing.SmithingAnvilMenu;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.Map;
+
+import static com.orijua.mitofus.gametest.BalanceReloadTests.clientEntry;
+import static com.orijua.mitofus.gametest.BalanceReloadTests.edit;
+import static com.orijua.mitofus.gametest.BalanceReloadTests.reload;
+import static com.orijua.mitofus.gametest.BalanceReloadTests.serverEntry;
+import static com.orijua.mitofus.gametest.BalanceReloadTests.shipped;
+
+/**
+ * The equipment numbers (enhancement, rarity, equipment level, appraisal) after a {@code /reload}: both sides read the new ones,
+ * a broken or missing file keeps the last good ones, and what a player already has (an anvil open, pity, worn or appraised
+ * pieces) is never changed behind their back.
+ */
+@GameTestHolder(Mitofus.MODID)
+@PrefixGameTestTemplate(false)
+public final class EquipmentBalanceReloadTests {
+    private static final List<ResourceKey<?>> EQUIPMENT = List.of(ModDatapackRegistries.ENHANCEMENT, ModDatapackRegistries.RARITY,
+            ModDatapackRegistries.EQUIP_LEVEL, ModDatapackRegistries.APPRAISAL);
+
+    private EquipmentBalanceReloadTests() {
+    }
+
+    private static Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> changed(GameTestHelper helper) {
+        Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files = shipped(helper);
+        edit(files, ModDatapackRegistries.ENHANCEMENT, json -> json.addProperty("base_chance", 0.8));
+        edit(files, ModDatapackRegistries.RARITY, json -> json.addProperty("pity_start", 10));
+        edit(files, ModDatapackRegistries.EQUIP_LEVEL, json -> json.getAsJsonObject("material_level").addProperty("iron", 7));
+        edit(files, ModDatapackRegistries.APPRAISAL, json -> json.addProperty("min_data", 4));
+        return files;
+    }
+
+    private static void assertChanged(GameTestHelper helper, String when) {
+        helper.assertTrue(EnhanceBalance.current().baseChance() == 0.8, "enhancement " + when);
+        helper.assertTrue(RarityBalance.current().pityStart() == 10, "rarity " + when);
+        helper.assertTrue(EquipLevelBalance.current().materialLevel().get("iron") == 7, "equip level " + when);
+        helper.assertTrue(AppraisalBalance.current().minData() == 4, "appraisal " + when);
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aReloadChangesTheEquipmentNumbersAndTheClientReceivesThem(GameTestHelper helper) {
+        try {
+            reload(helper, changed(helper));
+            assertChanged(helper, "changed");
+            helper.assertTrue(EnhanceBalance.current().chanceFactors().equals(EnhanceBalance.DEFAULT.chanceFactors()), "what was not edited stays");
+
+            RegistryAccess access = helper.getLevel().registryAccess();
+            CompoundTag sent = ReloadableDefinitions.encode(RegistryOps.create(NbtOps.INSTANCE, access));
+            ReloadableDefinitions.receive(sent, access);
+            for (ResourceKey<?> registry : EQUIPMENT) {
+                helper.assertTrue(clientEntry(registry).equals(serverEntry(registry)), registry.location().getPath() + ": the client holds what the server uses");
+            }
+            helper.succeed();
+        } finally {
+            DefinitionOverlay.clearServer();
+            DefinitionOverlay.clearClient();
+        }
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aBrokenOrMissingEquipmentFileKeepsTheLastGoodNumbers(GameTestHelper helper) {
+        try {
+            reload(helper, changed(helper));
+
+            Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> bad = shipped(helper);
+            edit(bad, ModDatapackRegistries.ENHANCEMENT, json -> json.getAsJsonObject("chance_factors").remove("rare"));
+            edit(bad, ModDatapackRegistries.RARITY, json -> json.addProperty("pity_start", 2.5));
+            edit(bad, ModDatapackRegistries.EQUIP_LEVEL, json -> json.getAsJsonObject("item_level").addProperty("Not An Id", 3));
+            edit(bad, ModDatapackRegistries.APPRAISAL, json -> {
+                json.addProperty("min_data", 9);
+                json.addProperty("max_data", 3);
+            });
+            reload(helper, bad);
+            assertChanged(helper, "kept after a broken file");
+
+            Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> missing = shipped(helper);
+            EQUIPMENT.forEach(registry -> missing.get(registry).remove(BalanceData.ID));
+            reload(helper, missing);
+            assertChanged(helper, "kept after a missing file");
+            helper.succeed();
+        } finally {
+            DefinitionOverlay.clearServer();
+            DefinitionOverlay.clearClient();
+        }
+    }
+
+    /** The anvil showed the old chance and losses: the first click after the reload uses nothing up; the next one plays by the new numbers. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void anAnvilOpenAcrossAReloadRefusesOnceAndSpendsNothing(GameTestHelper helper) {
+        try {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            ItemStack sword = new ItemStack(Items.IRON_SWORD);
+            sword.set(ModDataComponents.ENHANCEMENT, 5);
+            SmithingAnvilMenu menu = EnhanceFailureTests.anvil(helper, player, sword, new ItemStack(ModItems.ENHANCEMENT_STONE.get(), 1));
+
+            // A tiny chance (not 0: that would be "no chance") so the attempt after the refusal always fails.
+            Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files = shipped(helper);
+            edit(files, ModDatapackRegistries.ENHANCEMENT, json -> {
+                json.addProperty("base_chance", 1e-12);
+                json.addProperty("min_chance", 1e-12);
+                json.addProperty("normal_stone_fail_loss", 1);
+            });
+            reload(helper, files);
+
+            helper.assertFalse(menu.clickMenuButton(player, SmithingAnvilMenu.ENHANCE_BUTTON), "the click with the old numbers is refused");
+            helper.assertTrue(menu.getSlot(SmithingAnvilMenu.BOTTOM_SLOT).getItem().getCount() == 1, "the stone is kept");
+            helper.assertTrue(menu.getSlot(SmithingAnvilMenu.TOP_SLOT).getItem().getOrDefault(ModDataComponents.ENHANCEMENT, 0) == 5, "the level is kept");
+
+            helper.assertTrue(menu.clickMenuButton(player, SmithingAnvilMenu.ENHANCE_BUTTON), "the next click enhances (and fails)");
+            helper.assertTrue(menu.getSlot(SmithingAnvilMenu.TOP_SLOT).getItem().getOrDefault(ModDataComponents.ENHANCEMENT, 0) == 4,
+                    "with the new loss of one level");
+            helper.assertTrue(menu.getSlot(SmithingAnvilMenu.BOTTOM_SLOT).getItem().isEmpty(), "and the stone is spent");
+            helper.succeed();
+        } finally {
+            DefinitionOverlay.clearServer();
+            DefinitionOverlay.clearClient();
+        }
+    }
+
+    /** Pity counts, appraised data and enhancement levels live on the player and the item: a reload only changes how they are read. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aReloadKeepsPityAndPiecesAndRequirementsFollowTheNewNumbers(GameTestHelper helper) {
+        try {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            RarityPity pity = new RarityPity(12, 3);
+            player.setData(ModAttachments.RARITY_PITY.get(), pity);
+            ItemStack worn = new ItemStack(Items.IRON_CHESTPLATE);
+            worn.set(ModDataComponents.ITEM_RATING, ItemRating.RARE);
+            worn.set(ModDataComponents.ENHANCEMENT, 3);
+            ItemStack before = worn.copy();
+            int requiredBefore = EquipLevels.requirements(worn).orElseThrow().level();
+
+            reload(helper, changed(helper));
+
+            helper.assertTrue(player.getData(ModAttachments.RARITY_PITY.get()).equals(pity), "the pity counts are kept");
+            helper.assertTrue(RarityPity.bonus(RarityBalance.current(), pity.forge()) > 0, "and read with the new start (10)");
+            helper.assertTrue(ItemStack.isSameItemSameComponents(before, worn), "the piece itself is not touched");
+            int requiredAfter = EquipLevels.requirements(worn).orElseThrow().level();
+            helper.assertTrue(requiredBefore == 5 + 2 && requiredAfter == 7 + 2,
+                    "the level needed follows the new iron level: " + requiredBefore + " -> " + requiredAfter);
+            helper.succeed();
+        } finally {
+            DefinitionOverlay.clearServer();
+            DefinitionOverlay.clearClient();
+        }
+    }
+}

@@ -3,7 +3,6 @@ package com.orijua.mitofus.feature.smithing.client;
 import com.orijua.mitofus.core.client.MitofusButton;
 import com.orijua.mitofus.core.client.MitofusStyledScreen;
 import com.orijua.mitofus.core.client.UiStyle;
-import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.equipment.EquipLevelRules;
@@ -220,7 +219,7 @@ public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMe
                 EnhanceMaterial.Kind kind = material.kind();
                 // The real chance is only shown for a piece whose rank is known: an unappraised one shows "?".
                 ItemRating visible = AppraisalService.visibleRating(piece).orElse(null);
-                double shown = EnhanceRules.chance(Balance.current(), enhance, kind, level, stats.dexterity(), visible);
+                double shown = EnhanceRules.chance(enhance, kind, level, stats.dexterity(), visible);
                 // Enabled by what is seen, so a hidden rank is not given away; the server decides with the real one.
                 enabled = EnhanceRules.hasChance(shown);
                 int lost = EnhanceRules.levelsLost(enhance, kind);

@@ -1,0 +1,13 @@
+{
+  "weight_normal": 86.0,
+  "weight_rare": 10.5,
+  "weight_epic": 3.0,
+  "weight_unique": 0.45,
+  "weight_legendary": 0.045,
+  "weight_ancestral": 0.005,
+  "skill_scale": 60.0,
+  "pity_enabled": true,
+  "pity_start": 30,
+  "pity_skill_per_roll": 1.0,
+  "pity_cap": 20.0
+}

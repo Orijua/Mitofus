@@ -1,6 +1,5 @@
 package com.orijua.mitofus.feature.equipment;
 
-import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDataComponents;
@@ -280,7 +279,7 @@ public final class EquipmentService {
         }
         EnhanceBalance enhance = EnhanceBalance.current();
         ItemRating rating = equipment.get(ModDataComponents.ITEM_RATING);
-        double chance = EnhanceRules.chance(Balance.current(), enhance, material.kind(), level,
+        double chance = EnhanceRules.chance(enhance, material.kind(), level,
                 ProgressionService.effectiveStats(smith).dexterity(), rating);
         if (!EnhanceRules.hasChance(chance)) {
             smith.displayClientMessage(Component.translatable("message.mitofus.enhance_no_chance"), true);

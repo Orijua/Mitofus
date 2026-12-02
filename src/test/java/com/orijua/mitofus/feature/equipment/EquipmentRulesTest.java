@@ -1,6 +1,6 @@
 package com.orijua.mitofus.feature.equipment;
 
-import com.orijua.mitofus.core.config.Balance;
+import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.StatType;
 import org.junit.jupiter.api.Test;
@@ -14,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EquipmentRulesTest {
-    private static final Balance B = Balance.DEFAULT;
 
     @Test
     void betterRatingsRollMoreOptions() {
@@ -50,11 +49,11 @@ class EquipmentRulesTest {
 
     @Test
     void enhancementChanceDropsPerLevelAndIsClamped() {
-        assertEquals(0.95, EquipmentRules.enhancementChance(B, 0, 0), 1e-9);
-        assertEquals(0.86, EquipmentRules.enhancementChance(B, 1, 0), 1e-9);
-        assertTrue(EquipmentRules.enhancementChance(B, 5, 20) > EquipmentRules.enhancementChance(B, 5, 0), "DEX helps");
-        assertEquals(0.05, EquipmentRules.enhancementChance(B, 10, 0), 1e-9, "never below the minimum");
-        assertEquals(0.95, EquipmentRules.enhancementChance(B, 0, 1000), 1e-9, "never above the base");
+        assertEquals(0.95, EquipmentRules.enhancementChance(EnhanceBalance.DEFAULT, 0, 0), 1e-9);
+        assertEquals(0.86, EquipmentRules.enhancementChance(EnhanceBalance.DEFAULT, 1, 0), 1e-9);
+        assertTrue(EquipmentRules.enhancementChance(EnhanceBalance.DEFAULT, 5, 20) > EquipmentRules.enhancementChance(EnhanceBalance.DEFAULT, 5, 0), "DEX helps");
+        assertEquals(0.05, EquipmentRules.enhancementChance(EnhanceBalance.DEFAULT, 10, 0), 1e-9, "never below the minimum");
+        assertEquals(0.95, EquipmentRules.enhancementChance(EnhanceBalance.DEFAULT, 0, 1000), 1e-9, "never above the base");
     }
 
     @Test

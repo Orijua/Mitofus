@@ -92,46 +92,26 @@ class EquipLevelRulesTest {
         // a recipe level in the middle only lifts the low end
         assertEquals(new EquipLevelRules.Range(20, 45), EquipLevelRules.effectiveRange(5, ItemRating.NORMAL, ItemRating.ANCESTRAL, 20, B));
     }
-    @Test
-    void parseItemLevelReadsAnIdAndAWholeNumber() {
-        EquipLevelRules.ItemLevel entry = EquipLevelRules.parseItemLevel("mitofus:wolfram_sword=8").orElseThrow();
-        assertEquals(id("wolfram_sword"), entry.id());
-        assertEquals(8, entry.level());
-        assertEquals("mitofus:wolfram_sword=8", entry.asString());
-        assertEquals(3, EquipLevelRules.parseItemLevel(" minecraft:iron_sword = 3 ").orElseThrow().level());
-    }
-
-    @Test
-    void parseItemLevelRejectsWrongLines() {
-        assertTrue(EquipLevelRules.parseItemLevel(null).isEmpty());
-        assertTrue(EquipLevelRules.parseItemLevel("").isEmpty());
-        assertTrue(EquipLevelRules.parseItemLevel("=5").isEmpty());
-        assertTrue(EquipLevelRules.parseItemLevel("minecraft:iron_sword").isEmpty());
-        assertTrue(EquipLevelRules.parseItemLevel("minecraft:iron_sword=x").isEmpty());
-        assertTrue(EquipLevelRules.parseItemLevel("minecraft:iron_sword=2.5").isEmpty());
-        assertTrue(EquipLevelRules.parseItemLevel("minecraft:iron_sword=0").isEmpty());
-        assertTrue(EquipLevelRules.parseItemLevel("minecraft:iron_sword=501").isEmpty());
-        assertTrue(EquipLevelRules.parseItemLevel("#minecraft:swords=5").isEmpty(), "a tag is not an item");
-        assertFalse(EquipLevelRules.parseItemLevel("minecraft:iron_sword=500").isEmpty());
-        assertFalse(EquipLevelRules.parseItemLevel("minecraft:iron_sword=1").isEmpty());
-    }
-
-    @Test
-    void itemLevelsSkipsWrongLinesAndTheFirstOfARepeatedIdWins() {
-        Map<ResourceLocation, Integer> levels = EquipLevelRules.itemLevels(
-                List.of("minecraft:iron_sword=3", "bad", "minecraft:iron_sword=9", "minecraft:bow=4"));
-        assertEquals(Map.of(ResourceLocation.withDefaultNamespace("iron_sword"), 3, ResourceLocation.withDefaultNamespace("bow"), 4), levels);
-    }
 
     @Test
     void theBalanceRejectsLevelsOutOfRange() {
         Map<ItemRating, Integer> extra = B.ratingExtra();
         assertThrows(IllegalArgumentException.class, () -> new EquipLevelBalance(B.materialLevel(), 0, extra, B.itemLevel()));
         assertThrows(IllegalArgumentException.class, () -> new EquipLevelBalance(Map.of("iron", 0), 5, extra, B.itemLevel()));
-        assertThrows(IllegalArgumentException.class, () -> new EquipLevelBalance(B.materialLevel(), 5, Map.of(ItemRating.RARE, -1), B.itemLevel()));
+        assertThrows(IllegalArgumentException.class, () -> new EquipLevelBalance(B.materialLevel(), 5, withExtra(ItemRating.RARE, -1), B.itemLevel()));
+        assertThrows(IllegalArgumentException.class, () -> new EquipLevelBalance(B.materialLevel(), 5, Map.of(ItemRating.RARE, 2), B.itemLevel()),
+                "every rank needs its extra");
+        assertThrows(IllegalArgumentException.class, () -> new EquipLevelBalance(Map.of("Iron Ore", 5), 5, extra, B.itemLevel()),
+                "a material name is checked");
         assertThrows(IllegalArgumentException.class, () -> new EquipLevelBalance(B.materialLevel(), 5, extra,
                 Map.of(id("wolfram_sword"), EquipLevelBalance.MAX_LEVEL + 1)));
-        assertEquals(0, new EquipLevelBalance(B.materialLevel(), 5, Map.of(ItemRating.RARE, 0), B.itemLevel()).ratingExtra().get(ItemRating.RARE));
+        assertEquals(0, new EquipLevelBalance(B.materialLevel(), 5, withExtra(ItemRating.RARE, 0), B.itemLevel()).ratingExtra().get(ItemRating.RARE));
+    }
+
+    private static Map<ItemRating, Integer> withExtra(ItemRating rating, int extra) {
+        Map<ItemRating, Integer> copy = new java.util.EnumMap<>(B.ratingExtra());
+        copy.put(rating, extra);
+        return copy;
     }
 
     @Test

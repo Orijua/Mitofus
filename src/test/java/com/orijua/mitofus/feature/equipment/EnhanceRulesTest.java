@@ -1,6 +1,5 @@
 package com.orijua.mitofus.feature.equipment;
 
-import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.feature.equipment.EnhanceMaterial.Kind;
 import com.orijua.mitofus.feature.equipment.EnhanceMaterial.Target;
@@ -13,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EnhanceRulesTest {
     private static final EnhanceBalance E = EnhanceBalance.DEFAULT;
-    private static final Balance B = Balance.DEFAULT;
 
     @Test
     void levelsLostByKind() {
@@ -39,7 +37,7 @@ class EnhanceRulesTest {
         assertEquals(3, EnhanceRules.ancientGain(E, 0.67));
         assertEquals(3, EnhanceRules.ancientGain(E, 0.9999));
         assertEquals(3, EnhanceRules.ancientGain(E, 1.0));
-        EnhanceBalance fixed = new EnhanceBalance(3, 1, 0, 0.05, 0.07, 6, E.chanceFactors(), 2, 2, 0.05);
+        EnhanceBalance fixed = new EnhanceBalance(0.95, 0.09, 0.0025, 0.05, 3, 1, 0, 0.05, 0.07, 6, E.chanceFactors(), 2, 2, 0.05);
         assertEquals(2, EnhanceRules.ancientGain(fixed, 0.0));
         assertEquals(2, EnhanceRules.ancientGain(fixed, 0.99));
     }
@@ -54,31 +52,31 @@ class EnhanceRulesTest {
     @Test
     void chanceOfEachMaterial() {
         for (int level = 0; level < 10; level++) {
-            double normal = EquipmentRules.enhancementChance(B, level, 5);
+            double normal = EquipmentRules.enhancementChance(E, level, 5);
             // No rank counts as Normal; the ancient scroll is 1.0 with any rank.
-            assertEquals(normal, EnhanceRules.chance(B, E, Kind.STONE, level, 5, null));
-            assertEquals(normal, EnhanceRules.chance(B, E, Kind.BLESSED_STONE, level, 5, null));
-            assertEquals(1.0, EnhanceRules.chance(B, E, Kind.ANCIENT_SCROLL, level, 0, null));
+            assertEquals(normal, EnhanceRules.chance(E, Kind.STONE, level, 5, null));
+            assertEquals(normal, EnhanceRules.chance(E, Kind.BLESSED_STONE, level, 5, null));
+            assertEquals(1.0, EnhanceRules.chance(E, Kind.ANCIENT_SCROLL, level, 0, null));
             for (ItemRating rating : ItemRating.values()) {
                 double factor = E.chanceFactor(rating);
-                assertEquals(1.0, EnhanceRules.chance(B, E, Kind.ANCIENT_SCROLL, level, 0, rating));
-                assertEquals(normal * factor, EnhanceRules.chance(B, E, Kind.STONE, level, 5, rating), 1e-12);
-                assertEquals(normal * factor, EnhanceRules.chance(B, E, Kind.BLESSED_STONE, level, 5, rating), 1e-12);
-                assertEquals(normal * factor, EnhanceRules.chance(B, E, Kind.BLESSED_SCROLL, level, 5, rating), 1e-12);
+                assertEquals(1.0, EnhanceRules.chance(E, Kind.ANCIENT_SCROLL, level, 0, rating));
+                assertEquals(normal * factor, EnhanceRules.chance(E, Kind.STONE, level, 5, rating), 1e-12);
+                assertEquals(normal * factor, EnhanceRules.chance(E, Kind.BLESSED_STONE, level, 5, rating), 1e-12);
+                assertEquals(normal * factor, EnhanceRules.chance(E, Kind.BLESSED_SCROLL, level, 5, rating), 1e-12);
             }
             EnhanceBalance noLegend = E.withChanceFactor(ItemRating.LEGENDARY, 0);
-            assertEquals(0.0, EnhanceRules.chance(B, noLegend, Kind.STONE, level, 5, ItemRating.LEGENDARY));
-            assertEquals(0.0, EnhanceRules.chance(B, noLegend, Kind.BLESSED_SCROLL, level, 5, ItemRating.LEGENDARY));
+            assertEquals(0.0, EnhanceRules.chance(noLegend, Kind.STONE, level, 5, ItemRating.LEGENDARY));
+            assertEquals(0.0, EnhanceRules.chance(noLegend, Kind.BLESSED_SCROLL, level, 5, ItemRating.LEGENDARY));
             // With a factor of 0 only the ancient scroll still has a chance.
-            assertEquals(1.0, EnhanceRules.chance(B, noLegend, Kind.ANCIENT_SCROLL, level, 0, ItemRating.LEGENDARY));
-            assertEquals(0.0, EnhanceRules.chance(B, noLegend, Kind.BLESSED_STONE, level, 5, ItemRating.LEGENDARY));
+            assertEquals(1.0, EnhanceRules.chance(noLegend, Kind.ANCIENT_SCROLL, level, 0, ItemRating.LEGENDARY));
+            assertEquals(0.0, EnhanceRules.chance(noLegend, Kind.BLESSED_STONE, level, 5, ItemRating.LEGENDARY));
         }
         // A factor of 0 on a Ancestral piece: only the ancient scroll still has a chance.
         EnhanceBalance noAncestral = E.withChanceFactor(ItemRating.ANCESTRAL, 0);
-        assertEquals(0.0, EnhanceRules.chance(B, noAncestral, Kind.STONE, 0, 5, ItemRating.ANCESTRAL));
-        assertEquals(0.0, EnhanceRules.chance(B, noAncestral, Kind.BLESSED_STONE, 0, 5, ItemRating.ANCESTRAL));
-        assertEquals(0.0, EnhanceRules.chance(B, noAncestral, Kind.BLESSED_SCROLL, 0, 5, ItemRating.ANCESTRAL));
-        assertEquals(1.0, EnhanceRules.chance(B, noAncestral, Kind.ANCIENT_SCROLL, 0, 5, ItemRating.ANCESTRAL));
+        assertEquals(0.0, EnhanceRules.chance(noAncestral, Kind.STONE, 0, 5, ItemRating.ANCESTRAL));
+        assertEquals(0.0, EnhanceRules.chance(noAncestral, Kind.BLESSED_STONE, 0, 5, ItemRating.ANCESTRAL));
+        assertEquals(0.0, EnhanceRules.chance(noAncestral, Kind.BLESSED_SCROLL, 0, 5, ItemRating.ANCESTRAL));
+        assertEquals(1.0, EnhanceRules.chance(noAncestral, Kind.ANCIENT_SCROLL, 0, 5, ItemRating.ANCESTRAL));
     }
 
     @Test
@@ -86,35 +84,35 @@ class EnhanceRulesTest {
         // Level 0, DEX 5: 0.95 - 0 + 0.025 = 0.975, capped at the base chance 0.95. Literals, not the production formula.
         Kind[] kinds = {Kind.STONE, Kind.BLESSED_STONE, Kind.BLESSED_SCROLL};
         for (Kind kind : kinds) {
-            assertEquals(0.95, EnhanceRules.chance(B, E, kind, 0, 5, null), 1e-12);
-            assertEquals(0.95, EnhanceRules.chance(B, E, kind, 0, 5, ItemRating.NORMAL), 1e-12);
-            assertEquals(0.9025, EnhanceRules.chance(B, E, kind, 0, 5, ItemRating.RARE), 1e-12);
-            assertEquals(0.8075, EnhanceRules.chance(B, E, kind, 0, 5, ItemRating.EPIC), 1e-12);
-            assertEquals(0.665, EnhanceRules.chance(B, E, kind, 0, 5, ItemRating.UNIQUE), 1e-12);
-            assertEquals(0.475, EnhanceRules.chance(B, E, kind, 0, 5, ItemRating.LEGENDARY), 1e-12);
-            assertEquals(0.095, EnhanceRules.chance(B, E, kind, 0, 5, ItemRating.ANCESTRAL), 1e-12);
+            assertEquals(0.95, EnhanceRules.chance(E, kind, 0, 5, null), 1e-12);
+            assertEquals(0.95, EnhanceRules.chance(E, kind, 0, 5, ItemRating.NORMAL), 1e-12);
+            assertEquals(0.9025, EnhanceRules.chance(E, kind, 0, 5, ItemRating.RARE), 1e-12);
+            assertEquals(0.8075, EnhanceRules.chance(E, kind, 0, 5, ItemRating.EPIC), 1e-12);
+            assertEquals(0.665, EnhanceRules.chance(E, kind, 0, 5, ItemRating.UNIQUE), 1e-12);
+            assertEquals(0.475, EnhanceRules.chance(E, kind, 0, 5, ItemRating.LEGENDARY), 1e-12);
+            assertEquals(0.095, EnhanceRules.chance(E, kind, 0, 5, ItemRating.ANCESTRAL), 1e-12);
             // Level 3, DEX 5: 0.95 - 0.27 + 0.0125 = 0.6925.
-            assertEquals(0.6925, EnhanceRules.chance(B, E, kind, 3, 5, null), 1e-12);
-            assertEquals(0.06925, EnhanceRules.chance(B, E, kind, 3, 5, ItemRating.ANCESTRAL), 1e-12);
+            assertEquals(0.6925, EnhanceRules.chance(E, kind, 3, 5, null), 1e-12);
+            assertEquals(0.06925, EnhanceRules.chance(E, kind, 3, 5, ItemRating.ANCESTRAL), 1e-12);
         }
     }
 
     @Test
     void theFactorIsAppliedAfterTheMinimumAndTheCap() {
-        Balance low = B.withEnhanceChances(0.5, 0.2);
+        EnhanceBalance low = E.withChances(0.5, 0.2);
         // Level 9, DEX 0: 0.5 - 0.81 is under the minimum, so the minimum 0.2 is used and then the factor.
         assertEquals(0.2, EquipmentRules.enhancementChance(low, 9, 0), 1e-12);
-        assertEquals(0.2, EnhanceRules.chance(low, E, Kind.STONE, 9, 0, ItemRating.NORMAL), 1e-12);
-        assertEquals(0.1, EnhanceRules.chance(low, E, Kind.STONE, 9, 0, ItemRating.LEGENDARY), 1e-12);
-        assertEquals(0.02, EnhanceRules.chance(low, E, Kind.STONE, 9, 0, ItemRating.ANCESTRAL), 1e-12);
+        assertEquals(0.2, EnhanceRules.chance(low, Kind.STONE, 9, 0, ItemRating.NORMAL), 1e-12);
+        assertEquals(0.1, EnhanceRules.chance(low, Kind.STONE, 9, 0, ItemRating.LEGENDARY), 1e-12);
+        assertEquals(0.02, EnhanceRules.chance(low, Kind.STONE, 9, 0, ItemRating.ANCESTRAL), 1e-12);
         // The cap: a lot of DEX never goes above the base chance.
-        assertEquals(0.95, EnhanceRules.chance(B, E, Kind.STONE, 0, 100, ItemRating.NORMAL), 1e-12);
-        assertEquals(0.475, EnhanceRules.chance(B, E, Kind.STONE, 0, 100, ItemRating.LEGENDARY), 1e-12);
-        assertEquals(0.5, EnhanceRules.chance(low, E, Kind.STONE, 0, 100, ItemRating.NORMAL), 1e-12);
-        assertEquals(0.25, EnhanceRules.chance(low, E, Kind.STONE, 0, 100, ItemRating.LEGENDARY), 1e-12);
+        assertEquals(0.95, EnhanceRules.chance(E, Kind.STONE, 0, 100, ItemRating.NORMAL), 1e-12);
+        assertEquals(0.475, EnhanceRules.chance(E, Kind.STONE, 0, 100, ItemRating.LEGENDARY), 1e-12);
+        assertEquals(0.5, EnhanceRules.chance(low, Kind.STONE, 0, 100, ItemRating.NORMAL), 1e-12);
+        assertEquals(0.25, EnhanceRules.chance(low, Kind.STONE, 0, 100, ItemRating.LEGENDARY), 1e-12);
         // No DEX at level 0 is already the base chance.
-        assertEquals(0.95, EnhanceRules.chance(B, E, Kind.STONE, 0, 0, ItemRating.NORMAL), 1e-12);
-        assertEquals(0.095, EnhanceRules.chance(B, E, Kind.STONE, 0, 0, ItemRating.ANCESTRAL), 1e-12);
+        assertEquals(0.95, EnhanceRules.chance(E, Kind.STONE, 0, 0, ItemRating.NORMAL), 1e-12);
+        assertEquals(0.095, EnhanceRules.chance(E, Kind.STONE, 0, 0, ItemRating.ANCESTRAL), 1e-12);
     }
 
     @Test
@@ -138,13 +136,13 @@ class EnhanceRulesTest {
 
     @Test
     void bonusFactorWithOtherConfigs() {
-        EnhanceBalance all7 = new EnhanceBalance(3, 1, 0, 0.05, 0.07, 1, E.chanceFactors(), 1, 3, 0.05);
+        EnhanceBalance all7 = new EnhanceBalance(0.95, 0.09, 0.0025, 0.05, 3, 1, 0, 0.05, 0.07, 1, E.chanceFactors(), 1, 3, 0.05);
         assertEquals(Math.pow(1.07, 4), EnhanceRules.bonusFactor(all7, 4), 1e-12);
         assertEquals(Math.pow(1.07, 10), EnhanceRules.bonusFactor(all7, 10), 1e-12);
-        EnhanceBalance only10 = new EnhanceBalance(3, 1, 0, 0.05, 0.07, 10, E.chanceFactors(), 1, 3, 0.05);
+        EnhanceBalance only10 = new EnhanceBalance(0.95, 0.09, 0.0025, 0.05, 3, 1, 0, 0.05, 0.07, 10, E.chanceFactors(), 1, 3, 0.05);
         assertEquals(Math.pow(1.05, 9), EnhanceRules.bonusFactor(only10, 9), 1e-12);
         assertEquals(Math.pow(1.05, 9) * 1.07, EnhanceRules.bonusFactor(only10, 10), 1e-12);
-        EnhanceBalance none = new EnhanceBalance(3, 1, 0, 0, 0, 6, E.chanceFactors(), 1, 3, 0.05);
+        EnhanceBalance none = new EnhanceBalance(0.95, 0.09, 0.0025, 0.05, 3, 1, 0, 0, 0, 6, E.chanceFactors(), 1, 3, 0.05);
         assertEquals(1.0, EnhanceRules.bonusFactor(none, 10));
         // The same as literals.
         assertEquals(1.31079601, EnhanceRules.bonusFactor(all7, 4), 1e-9);

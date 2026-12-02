@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The economy numbers live in {@code data/mitofus/mitofus/<group>/default.json}. The file that ships must say what the record's
+ * The economy and equipment numbers live in {@code data/mitofus/mitofus/<group>/default.json}. The file that ships must say what the record's
  * DEFAULT says (the game uses DEFAULT before a world is open and in tests), and a file with a number out of range must be refused.
  */
 class BalanceDataTest {
@@ -53,6 +53,73 @@ class BalanceDataTest {
         assertShippedIsDefault("storage", StorageBalance.CODEC, StorageBalance.DEFAULT);
         assertShippedIsDefault("smith_shop", SmithShopBalance.CODEC, SmithShopBalance.DEFAULT);
         assertShippedIsDefault("coach", CoachBalance.CODEC, CoachBalance.DEFAULT);
+        assertShippedIsDefault("enhancement", EnhanceBalance.CODEC, EnhanceBalance.DEFAULT);
+        assertShippedIsDefault("rarity", RarityBalance.CODEC, RarityBalance.DEFAULT);
+        assertShippedIsDefault("equip_level", EquipLevelBalance.CODEC, EquipLevelBalance.DEFAULT);
+        assertShippedIsDefault("appraisal", AppraisalBalance.CODEC, AppraisalBalance.DEFAULT);
+    }
+
+    @Test
+    void enhancementRefusesBadNumbersAndAMissingRank() throws IOException {
+        Codec<EnhanceBalance> c = EnhanceBalance.CODEC;
+        assertRefused("enhancement", c, "a chance above 1", j -> j.addProperty("base_chance", 1.5));
+        assertRefused("enhancement", c, "a negative minimum chance", j -> j.addProperty("min_chance", -0.1));
+        assertRefused("enhancement", c, "a fractional level loss", j -> j.addProperty("normal_stone_fail_loss", 2.5));
+        assertRefused("enhancement", c, "a level loss above the top level", j -> j.addProperty("normal_stone_fail_loss", 11));
+        assertRefused("enhancement", c, "a high bonus from level 0", j -> j.addProperty("bonus_high_from_level", 0));
+        assertRefused("enhancement", c, "a missing rank", j -> j.getAsJsonObject("chance_factors").remove("ancestral"));
+        assertRefused("enhancement", c, "an unknown rank", j -> j.getAsJsonObject("chance_factors").addProperty("mythic", 0.5));
+        assertRefused("enhancement", c, "a minimum gain above the maximum", j -> {
+            j.addProperty("ancient_scroll_min_gain", 3);
+            j.addProperty("ancient_scroll_max_gain", 2);
+        });
+        assertRefused("enhancement", c, "a missing field", j -> j.remove("chance_per_dexterity"));
+    }
+
+    @Test
+    void rarityRefusesBadNumbers() throws IOException {
+        Codec<RarityBalance> c = RarityBalance.CODEC;
+        assertRefused("rarity", c, "a negative weight", j -> j.addProperty("weight_rare", -1));
+        assertRefused("rarity", c, "all weights at 0", j -> {
+            for (String r : new String[]{"normal", "rare", "epic", "unique", "legendary", "ancestral"}) {
+                j.addProperty("weight_" + r, 0);
+            }
+        });
+        assertRefused("rarity", c, "a skill scale below 1", j -> j.addProperty("skill_scale", 0.5));
+        assertRefused("rarity", c, "a fractional pity start", j -> j.addProperty("pity_start", 30.5));
+        assertRefused("rarity", c, "a pity start out of range", j -> j.addProperty("pity_start", 10_001));
+        assertRefused("rarity", c, "a pity switch that is not true or false", j -> j.addProperty("pity_enabled", "yes"));
+        assertRefused("rarity", c, "a pity cap out of range", j -> j.addProperty("pity_cap", 10_001));
+    }
+
+    @Test
+    void equipLevelRefusesBadLevelsAndIds() throws IOException {
+        Codec<EquipLevelBalance> c = EquipLevelBalance.CODEC;
+        assertRefused("equip_level", c, "a material level of 0", j -> j.getAsJsonObject("material_level").addProperty("iron", 0));
+        assertRefused("equip_level", c, "a level above the top", j -> j.addProperty("other_material_level", 501));
+        assertRefused("equip_level", c, "a fractional level", j -> j.getAsJsonObject("rating_extra").addProperty("rare", 2.5));
+        assertRefused("equip_level", c, "a missing rank", j -> j.getAsJsonObject("rating_extra").remove("epic"));
+        assertRefused("equip_level", c, "an invalid item id", j -> j.getAsJsonObject("item_level").addProperty("Mitofus:Bad Sword", 8));
+        assertRefused("equip_level", c, "an invalid material name", j -> j.getAsJsonObject("material_level").addProperty("Iron Ore", 5));
+        // A material not in the map still uses other_material_level, so a new one can be added freely.
+        JsonObject json = shipped("equip_level");
+        json.getAsJsonObject("material_level").addProperty("copper", 4);
+        EquipLevelBalance parsed = parse(c, json).getOrThrow();
+        assertEquals(4, parsed.materialLevel().get("copper"));
+        assertEquals(5, parsed.otherMaterialLevel());
+    }
+
+    @Test
+    void appraisalRefusesBadNumbers() throws IOException {
+        Codec<AppraisalBalance> c = AppraisalBalance.CODEC;
+        assertRefused("appraisal", c, "a minimum above the maximum (no longer swapped)", j -> {
+            j.addProperty("min_data", 10);
+            j.addProperty("max_data", 6);
+        });
+        assertRefused("appraisal", c, "no data at all", j -> j.addProperty("min_data", 0));
+        assertRefused("appraisal", c, "more data than a piece has", j -> j.addProperty("max_data", 65));
+        assertRefused("appraisal", c, "a fractional cooldown", j -> j.addProperty("eye_cooldown_ticks", 20.5));
+        assertRefused("appraisal", c, "a cooldown over a minute", j -> j.addProperty("eye_cooldown_ticks", 1201));
     }
 
     @Test

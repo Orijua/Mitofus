@@ -1,6 +1,6 @@
 package com.orijua.mitofus.feature.equipment;
 
-import com.orijua.mitofus.core.config.Balance;
+import com.orijua.mitofus.core.config.EnhanceBalance;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -70,9 +70,9 @@ public final class EquipmentRules {
     }
 
     /** Drops with each level already reached, rises a little with DEX; never above the base chance. */
-    public static double enhancementChance(Balance balance, int currentLevel, int dexterity) {
-        double chance = balance.enhanceBaseChance() - balance.enhanceChanceLossPerLevel() * currentLevel
-                + balance.enhanceChancePerDexterity() * dexterity;
-        return Math.clamp(chance, balance.enhanceMinChance(), Math.max(balance.enhanceMinChance(), balance.enhanceBaseChance()));
+    public static double enhancementChance(EnhanceBalance balance, int currentLevel, int dexterity) {
+        double chance = balance.baseChance() - balance.chanceLossPerLevel() * currentLevel
+                + balance.chancePerDexterity() * dexterity;
+        return Math.clamp(chance, balance.minChance(), Math.max(balance.minChance(), balance.baseChance()));
     }
 }

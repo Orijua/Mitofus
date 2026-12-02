@@ -3,56 +3,10 @@ package com.orijua.mitofus.feature.equipment;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
 import net.minecraft.resources.ResourceLocation;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
 /** The level a rated piece needs, pure: the material's level plus the extra of its rating, never below what a recipe stored. */
 public final class EquipLevelRules {
     private EquipLevelRules() {
-    }
-
-    /** A level of a single object, as the config writes it: {@code ns:path=N}. */
-    public record ItemLevel(ResourceLocation id, int level) {
-        public String asString() {
-            return id + "=" + level;
-        }
-    }
-
-    /** Reads {@code ns:path=N}; empty if the id is not a valid item id (a tag is not) or N is not a whole number from 1 to the maximum. */
-    public static Optional<ItemLevel> parseItemLevel(String text) {
-        if (text == null) {
-            return Optional.empty();
-        }
-        int equals = text.lastIndexOf('=');
-        if (equals < 1) {
-            return Optional.empty();
-        }
-        String idText = text.substring(0, equals).trim();
-        if (idText.startsWith("#")) {
-            return Optional.empty();
-        }
-        ResourceLocation id = ResourceLocation.tryParse(idText);
-        if (id == null || id.getPath().isEmpty()) {
-            return Optional.empty();
-        }
-        int level;
-        try {
-            level = Integer.parseInt(text.substring(equals + 1).trim());
-        } catch (NumberFormatException e) {
-            return Optional.empty();
-        }
-        return level >= 1 && level <= EquipLevelBalance.MAX_LEVEL ? Optional.of(new ItemLevel(id, level)) : Optional.empty();
-    }
-
-    /** The levels of a config list: the invalid lines are skipped and, if an id repeats, the first one wins. */
-    public static Map<ResourceLocation, Integer> itemLevels(List<? extends String> lines) {
-        Map<ResourceLocation, Integer> levels = new LinkedHashMap<>();
-        for (String line : lines) {
-            parseItemLevel(line).ifPresent(entry -> levels.putIfAbsent(entry.id(), entry.level()));
-        }
-        return levels;
     }
 
     /**
