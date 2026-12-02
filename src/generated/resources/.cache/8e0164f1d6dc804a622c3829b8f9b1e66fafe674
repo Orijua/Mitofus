@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-01T21:36:21.0431567	Item Models: mitofus
+// 1.21.1	2026-12-01T22:53:15.2310292	Item Models: mitofus
 57ffd2e361f8337c2f2a475cd61f960e7224f63c assets/mitofus/models/item/ancient_armor_enhancement_scroll.json
 63b322429b89bb25154838ec61077b9d6f66f88f assets/mitofus/models/item/ancient_weapon_enhancement_scroll.json
 a5de0f9ea3cebdc9526edf77c195e9c40c032078 assets/mitofus/models/item/appraiser_eye.json
@@ -25,7 +25,6 @@ f5558074d8389335930c1aabb8e2ac426be7b5c5 assets/mitofus/models/item/iron_smithin
 a7252638303f5a830668f47793e3fbba0a43cbd5 assets/mitofus/models/item/mithril_ingot.json
 a15b91e543e98cfc6a29b230bc413822ec19e08c assets/mitofus/models/item/mithril_smithing_hammer.json
 a2c8067bbc9d8bda76b9afa006a3d28a02a6ae0c assets/mitofus/models/item/orbe_aurifero.json
-6bde4740eb16c60cfdc54c05dbff2d23e1d079a8 assets/mitofus/models/item/phone.json
 dc13446f64708c6f3982a2208845e02f84e91742 assets/mitofus/models/item/raw_azurite.json
 16b43a2aaa6ee2dba19b54453f64a007c3fe6da1 assets/mitofus/models/item/raw_mithril.json
 ce83be5312dbf12888e2b89a158bf5b3ef0df507 assets/mitofus/models/item/raw_wolfram.json

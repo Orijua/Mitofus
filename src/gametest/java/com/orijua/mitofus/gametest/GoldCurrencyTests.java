@@ -3,7 +3,7 @@ package com.orijua.mitofus.gametest;
 import com.orijua.mitofus.core.config.ApprenticeBalance;
 import com.orijua.mitofus.core.config.SmithShopBalance;
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.core.config.TerminalBalance;
+import com.orijua.mitofus.core.config.OfferBalance;
 import com.orijua.mitofus.core.config.TradeBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDataComponents;
@@ -14,9 +14,8 @@ import com.orijua.mitofus.feature.character.CharacterVault;
 import com.orijua.mitofus.feature.character.WorldSide;
 import com.orijua.mitofus.feature.economy.Money;
 import com.orijua.mitofus.feature.economy.OfferEntry;
-import com.orijua.mitofus.feature.economy.TerminalRules;
-import com.orijua.mitofus.feature.economy.TerminalService;
-import com.orijua.mitofus.feature.economy.TerminalShop;
+import com.orijua.mitofus.feature.economy.OfferService;
+import com.orijua.mitofus.feature.economy.OfferShop;
 import com.orijua.mitofus.feature.economy.TradeGoods;
 import com.orijua.mitofus.feature.economy.TradeService;
 import com.orijua.mitofus.feature.economy.Wallet;
@@ -52,12 +51,12 @@ import java.util.Optional;
 
 /**
  * Mitofus's money is gold: the old id of the money still loads, Smith's old shops are restocked in gold, a price above one stack
- * (or paid in many stacks) works, and the prices of the terminal, the Trade tab and the offer follow the gold scale.
+ * (or paid in many stacks) works, and the prices of the daily offer, the Trade tab and the offer follow the gold scale.
  */
 @GameTestHolder(Mitofus.MODID)
 @PrefixGameTestTemplate(false)
 public final class GoldCurrencyTests {
-    private static final TerminalBalance D = TerminalBalance.DEFAULT;
+    private static final OfferBalance D = OfferBalance.DEFAULT;
     private static final TradeBalance TRADE = TradeBalance.DEFAULT;
 
     private GoldCurrencyTests() {
@@ -370,7 +369,7 @@ public final class GoldCurrencyTests {
                 && smith.getOffers().get(scroll).getUses() == 0, "nothing moved in any refusal");
 
         // The handler: only the open menu of the sender counts.
-        // A fake player cannot open a window, so the menu is mounted by hand, as the terminal tests do.
+        // A fake player cannot open a window, so the menu is mounted by hand, as the shop tests do.
         player.containerMenu = new SmithShopMenu(7, player.getInventory(), smith);
         invokeSmithBuy(new SmithBuyPayload(8, scroll, seenScroll, 4, 0), player);
         helper.assertTrue(carried(player) == 10, "another container id does nothing");
@@ -438,7 +437,7 @@ public final class GoldCurrencyTests {
     public static void theOfferPricesAreInIronAndNeverBelowFourGold(GameTestHelper helper) {
         int checked = 0;
         for (long day : new long[]{0L, 1L, 7L, 100L, 1234L}) {
-            for (OfferEntry entry : TerminalShop.offer(helper.getLevel(), day, D, TRADE)) {
+            for (OfferEntry entry : OfferShop.offer(helper.getLevel(), day, D, TRADE)) {
                 double v = TradeGoods.trueReferenceValue(entry.stack(), TRADE);
                 long expected = Math.max(1L, Money.floor(Math.max(1.0, v) * D.buyMultiplier() * Money.IRON_PER_GOLD));
                 helper.assertTrue(entry.price() == expected && entry.price() >= 4L * Money.IRON_PER_GOLD,

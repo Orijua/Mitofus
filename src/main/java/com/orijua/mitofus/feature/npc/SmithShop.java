@@ -19,7 +19,7 @@ import java.util.Optional;
 
 /**
  * Smith's shop, on the server: opens the window and closes deals. The payment is counted over the whole inventory (slots 0
- * to 35 and the offhand, not armor, like the terminal's work order), so a price is not limited to one stack. It always reads
+ * to 35 and the offhand, not armor), so a price is not limited to one stack. It always reads
  * the real cost from {@code getItemCostA()} / {@code getItemCostB()}: {@code getCostA()} and {@code satisfiedBy()} cap a cost at
  * the stack size, which would let a price above 64 be paid with less. Nothing moves before everything is checked.
  */

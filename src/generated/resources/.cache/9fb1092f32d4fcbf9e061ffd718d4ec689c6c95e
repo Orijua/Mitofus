@@ -1,8 +1,6 @@
-// 1.21.1	2026-12-01T21:36:21.0451611	Recipes
-7be5589f829243aa027f50c0eda0091490cb7ca3 data/mitofus/advancement/recipes/misc/account_terminal.json
+// 1.21.1	2026-12-01T22:53:15.2330573	Recipes
 6801c67dc9467ca321a4b837ec98ba8c9633ed7e data/mitofus/advancement/recipes/misc/enhancement_stone.json
 d5a42bb8290387014fad330c8ffb44a03f71687e data/mitofus/advancement/recipes/misc/helmet.json
-59b24be4330c58ccc0511427e29ea88c35c6a7a9 data/mitofus/advancement/recipes/misc/phone.json
 9064691001cf63ef30932c406e4f2ded17dc4dfc data/mitofus/advancement/recipes/misc/respec_scroll.json
 289091ce4f22e3856e058f8e20a35c01e45c38aa data/mitofus/advancement/recipes/misc/smelter.json
 53a360a18b9cc2d1e9d617f38a52ffb47f8644a4 data/mitofus/advancement/recipes/misc/smithing_anvil.json
@@ -14,7 +12,6 @@ d1448d602605c92fda28a2e476bf242887d8fc44 data/mitofus/advancement/recipes/misc/w
 c14c34a58c8def349ea2c647fcb6d813c7a0b532 data/mitofus/advancement/recipes/misc/wolfram_ingot_from_smelting_raw_wolfram.json
 202f7ef66daf83459144139c0ce351d0be96b845 data/mitofus/advancement/recipes/misc/wolfram_ingot_from_smelting_wolfram_ore.json
 2b45eda9a589d90c57ebc2b14c71a1100b9a84cc data/mitofus/advancement/recipes/misc/workshop_ledger.json
-341db0fe2f59f8845c107532f3f74ea7db83f1b7 data/mitofus/recipe/account_terminal.json
 e9442ca0631b18eeb87bfc7809c4786423593174 data/mitofus/recipe/enhancement_stone.json
 64a9201948cd20edca9c29bf8f7ddeb158a10031 data/mitofus/recipe/forging/diamond_axe.json
 19fbf57e1136011425cb9962975abc284146bd52 data/mitofus/recipe/forging/diamond_boots.json
@@ -73,7 +70,6 @@ e6500cd7621f841d6a93c7b99d9ec85185aab8e6 data/mitofus/recipe/melting/mithril_ing
 3a61b7bed38b7d123cc43c598a33e8b6e9d3a29c data/mitofus/recipe/melting/wolfram_ingot_from_deepslate_wolfram_ore.json
 b195b4fef161eb0c8ddea061998a76c21b2f7cd6 data/mitofus/recipe/melting/wolfram_ingot_from_raw_wolfram.json
 99bd30ce74cd9c5cfe565e1dd2d7ebedd156f7fe data/mitofus/recipe/melting/wolfram_ingot_from_wolfram_ore.json
-d5ab3116ba2b6020a962474ba4edfd08b920520b data/mitofus/recipe/phone.json
 95beb84304a4bc48fa663f477897549f82e1908b data/mitofus/recipe/respec_scroll.json
 22f7396a66e3e7339f74dc27bc92832a65620f50 data/mitofus/recipe/smelter.json
 3c8f3d2a1b7f8abcfc36fdcbce81a951bac897d9 data/mitofus/recipe/smithing_anvil.json

@@ -1,7 +1,7 @@
 package com.orijua.mitofus.gametest;
 
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.feature.economy.TerminalShop;
+import com.orijua.mitofus.feature.economy.OfferShop;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -14,7 +14,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.Optional;
 
 /**
- * The message of the terminal's shop writes the price as coins ("123 gold 45 iron") with the thousands separator in each
+ * The message of the daily offer writes the price as coins ("123 gold 45 iron") with the thousands separator in each
  * part. Money.format and MoneyText have their own unit tests; this checks the service really uses them in its argument
  * (the sale notification is checked in {@link TradeTests}).
  */
@@ -36,9 +36,9 @@ public final class AmountFormatTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void theTerminalShopMessageWritesThePriceInCoins(GameTestHelper helper) {
-        TranslatableContents piece = translatable(helper, TerminalShop.message(
-                new TerminalShop.Outcome(TerminalShop.Result.OK, 1_234_545L, new ItemStack(Items.DIAMOND_SWORD))), "message.mitofus.terminal.bought_piece");
+    public static void theOfferShopMessageWritesThePriceInCoins(GameTestHelper helper) {
+        TranslatableContents piece = translatable(helper, OfferShop.message(
+                new OfferShop.Outcome(OfferShop.Result.OK, 1_234_545L, new ItemStack(Items.DIAMOND_SWORD))), "message.mitofus.shop.bought_piece");
         helper.assertTrue(piece.getArgs()[1] instanceof Component price && price.getSiblings().stream().filter(c -> c.getContents() instanceof TranslatableContents).count() == 3
                         && part(price, 0).getKey().equals("money.mitofus.diamond") && "123".equals(part(price, 0).getArgs()[0])
                         && part(price, 1).getKey().equals("money.mitofus.gold") && "45".equals(part(price, 1).getArgs()[0])

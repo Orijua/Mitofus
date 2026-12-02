@@ -128,7 +128,7 @@ public final class EquipmentService {
 
     /**
      * Rates a piece as if forged at exactly {@code rating} (no extra options): rating, rolled options and name. With the same
-     * seed in {@code random} it gives the same options for as long as the datapack does not change (the terminal's daily
+     * seed in {@code random} it gives the same options for as long as the datapack does not change (the daily
      * offer relies on that).
      */
     public static void rateAs(Level level, ItemStack stack, ItemRating rating, RandomSource random) {

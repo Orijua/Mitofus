@@ -8,7 +8,7 @@ import java.util.function.Predicate;
 
 /**
  * The single rule for "what the player carries" when paying with it: inventory slots 0 to 35 and the offhand, not armor and not
- * the crafting grid. Smith's shop, the apprentice's wage and the gold shown on screen all use it. The terminal (work order) has
+ * the crafting grid. Smith's shop, the apprentice's wage and the gold shown on screen all use it. The shop has
  * its own rule over the saved inventory and does not use this.
  */
 public final class CarriedItems {

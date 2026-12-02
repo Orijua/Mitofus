@@ -1,6 +1,6 @@
 package com.orijua.mitofus.feature.economy;
 
-import com.orijua.mitofus.core.config.TerminalBalance;
+import com.orijua.mitofus.core.config.OfferBalance;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
@@ -11,10 +11,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-class TerminalBalanceTest {
+class OfferBalanceTest {
     @Test
     void defaultsAreTheApprovedNumbers() {
-        TerminalBalance b = TerminalBalance.DEFAULT;
+        OfferBalance b = OfferBalance.DEFAULT;
         assertEquals(4.0, b.buyMultiplier());
         assertEquals(6, b.offerPerRank());
         assertEquals(ItemRating.RARE, b.offerMaxRating());
@@ -27,11 +27,11 @@ class TerminalBalanceTest {
 
     @Test
     void badNumbersAreRejected() {
-        TerminalBalance d = TerminalBalance.DEFAULT;
-        assertEquals(1.0, new TerminalBalance(1.0, 6, ItemRating.RARE, d.offerItems()).buyMultiplier());
-        assertEquals(OfferBought.MAX_POSITIONS, TerminalBalance.MAX_OFFER_PER_RANK * ItemRating.values().length);
+        OfferBalance d = OfferBalance.DEFAULT;
+        assertEquals(1.0, new OfferBalance(1.0, 6, ItemRating.RARE, d.offerItems()).buyMultiplier());
+        assertEquals(OfferBought.MAX_POSITIONS, OfferBalance.MAX_OFFER_PER_RANK * ItemRating.values().length);
         for (double bad : new double[]{0.5, Double.NaN, Double.POSITIVE_INFINITY}) {
-            assertThrows(IllegalArgumentException.class, () -> new TerminalBalance(bad, 6, ItemRating.RARE, d.offerItems()));
+            assertThrows(IllegalArgumentException.class, () -> new OfferBalance(bad, 6, ItemRating.RARE, d.offerItems()));
         }
         assertThrows(IllegalArgumentException.class, () -> d.withOffer(-1, ItemRating.RARE, d.offerItems()));
         assertThrows(IllegalArgumentException.class, () -> d.withOffer(13, ItemRating.RARE, d.offerItems()));

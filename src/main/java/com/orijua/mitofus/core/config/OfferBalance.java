@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * The tunable numbers of the account terminal, apart from {@link Balance}. Rules take it as a parameter so they stay pure;
+ * The tunable numbers of the daily offer, apart from {@link Balance}. Rules take it as a parameter so they stay pure;
  * the game passes {@link #current()} (the server config), tests pass {@link #DEFAULT}. Every number is the mod's own
  * design.
  *
@@ -18,13 +18,13 @@ import java.util.Objects;
  * @param offerItems       the item types the daily offer draws from (equipment only; the config does not accept an empty list: to turn the offer off use {@code offerPerRank} 0; the
  *                         record itself tolerates an empty list, which gives an empty offer)
  */
-public record TerminalBalance(double buyMultiplier, int offerPerRank, ItemRating offerMaxRating, List<ResourceLocation> offerItems) {
+public record OfferBalance(double buyMultiplier, int offerPerRank, ItemRating offerMaxRating, List<ResourceLocation> offerItems) {
     /** The most pieces per rating the offer can have (the bought-today set is sized for it). */
     public static final int MAX_OFFER_PER_RANK = 12;
 
     private static final List<ResourceLocation> DEFAULT_OFFER_ITEMS = defaultOfferItems();
 
-    public static final TerminalBalance DEFAULT = new TerminalBalance(4.0, 6, ItemRating.RARE, DEFAULT_OFFER_ITEMS);
+    public static final OfferBalance DEFAULT = new OfferBalance(4.0, 6, ItemRating.RARE, DEFAULT_OFFER_ITEMS);
 
     private static List<ResourceLocation> defaultOfferItems() {
         List<ResourceLocation> items = new ArrayList<>();
@@ -41,7 +41,7 @@ public record TerminalBalance(double buyMultiplier, int offerPerRank, ItemRating
         return List.copyOf(items);
     }
 
-    public TerminalBalance {
+    public OfferBalance {
         if (!Double.isFinite(buyMultiplier) || buyMultiplier < 1.0) {
             throw new IllegalArgumentException("buyMultiplier must be a finite number of at least 1: " + buyMultiplier);
         }
@@ -53,24 +53,24 @@ public record TerminalBalance(double buyMultiplier, int offerPerRank, ItemRating
     }
 
     /** This balance with another daily offer (for tests). */
-    public TerminalBalance withOffer(int offerPerRank, ItemRating offerMaxRating, List<ResourceLocation> offerItems) {
-        return new TerminalBalance(buyMultiplier, offerPerRank, offerMaxRating, offerItems);
+    public OfferBalance withOffer(int offerPerRank, ItemRating offerMaxRating, List<ResourceLocation> offerItems) {
+        return new OfferBalance(buyMultiplier, offerPerRank, offerMaxRating, offerItems);
     }
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the config. */
-    private static volatile TerminalBalance override;
+    private static volatile OfferBalance override;
 
     /** The active server config, or the defaults before a world is loaded (e.g. on the title screen). */
-    public static TerminalBalance current() {
+    public static OfferBalance current() {
         if (override != null) {
             return override;
         }
-        return Config.isLoaded() ? Config.terminalBalance() : DEFAULT;
+        return Config.isLoaded() ? Config.offerBalance() : DEFAULT;
     }
 
     /** For game tests: {@link #current()} returns {@code balance} while {@code action} runs, then the config again. */
-    public static void withOverride(TerminalBalance balance, Runnable action) {
-        TerminalBalance previous = override;
+    public static void withOverride(OfferBalance balance, Runnable action) {
+        OfferBalance previous = override;
         override = balance;
         try {
             action.run();

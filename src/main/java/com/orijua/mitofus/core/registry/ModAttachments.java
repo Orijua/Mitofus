@@ -154,19 +154,12 @@ public final class ModAttachments {
             serverData("starter_vrhelmet_given", () -> false, Codec.BOOL);
 
     /**
-     * The pieces of the terminal's daily offer the player already bought today (see economy.TerminalShop): one unit per
-     * piece, player and day. Server-only (the terminal's state carries it to the screen), outside the character vault,
+     * The pieces of the daily offer the player already bought today (see economy.OfferShop): one unit per
+     * piece, player and day. Server-only (the offer state carries it to the shop tab), outside the character vault,
      * kept on death and cleared by {@link #resetAll}.
      */
     public static final Supplier<AttachmentType<OfferBought>> OFFER_BOUGHT =
             serverData("offer_bought", () -> OfferBought.EMPTY, OfferBought.CODEC);
-
-    /**
-     * Whether the player already got their phone (see economy.TerminalService#giveIfMissing). Server-only, kept on death
-     * and cleared by {@link #resetAll}.
-     */
-    public static final Supplier<AttachmentType<Boolean>> PHONE_GIVEN =
-            serverData("phone_given", () -> false, Codec.BOOL);
 
     /**
      * The two characters: which world's things the player carries and the snapshot of the other's (see

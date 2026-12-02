@@ -4,7 +4,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.AppraisalBalance;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
-import com.orijua.mitofus.core.config.TerminalBalance;
+import com.orijua.mitofus.core.config.OfferBalance;
 import com.orijua.mitofus.core.config.TradeBalance;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModAttachments;
@@ -16,7 +16,7 @@ import com.orijua.mitofus.feature.character.CharacterSnapshot;
 import com.orijua.mitofus.feature.economy.MoneyText;
 import com.orijua.mitofus.feature.economy.OfferEntry;
 import com.orijua.mitofus.feature.economy.OfferRules;
-import com.orijua.mitofus.feature.economy.TerminalShop;
+import com.orijua.mitofus.feature.economy.OfferShop;
 import com.orijua.mitofus.feature.economy.TradeGoods;
 import com.orijua.mitofus.feature.economy.TradeRules;
 import com.orijua.mitofus.feature.economy.TradeSaturation;
@@ -84,7 +84,7 @@ import java.util.Optional;
 public final class AppraisalTests {
     private static final TradeBalance TB = TradeBalance.DEFAULT;
     private static final EquipLevelBalance EL = EquipLevelBalance.DEFAULT;
-    private static final TerminalBalance D = TerminalBalance.DEFAULT;
+    private static final OfferBalance D = OfferBalance.DEFAULT;
     private static final BlockPos ANVIL = new BlockPos(1, 1, 1);
     private static final BlockPos CHEST = new BlockPos(0, 1, 1);
     private static final BlockPos BARREL = new BlockPos(2, 1, 1);
@@ -248,12 +248,12 @@ public final class AppraisalTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void theTerminalOffersTheSameUnappraisedPieceWithItsRealPrice(GameTestHelper helper) {
+    public static void theOfferGivesTheSameUnappraisedPieceWithItsRealPrice(GameTestHelper helper) {
         defaults(() -> {
             int size = D.offerPerRank() * (D.offerMaxRating().ordinal() + 1);
             for (int position = 0; position < size; position++) {
-                OfferEntry first = TerminalShop.offerEntry(helper.getLevel(), 7L, position, D, TB).orElseThrow();
-                OfferEntry second = TerminalShop.offerEntry(helper.getLevel(), 7L, position, D, TB).orElseThrow();
+                OfferEntry first = OfferShop.offerEntry(helper.getLevel(), 7L, position, D, TB).orElseThrow();
+                OfferEntry second = OfferShop.offerEntry(helper.getLevel(), 7L, position, D, TB).orElseThrow();
                 helper.assertTrue(ItemStack.matches(first.stack(), second.stack()), "the same piece twice at " + position);
                 helper.assertTrue(first.stack().has(ModDataComponents.APPRAISAL), "unappraised at " + position);
                 long real = OfferRules.price(TradeGoods.trueReferenceValue(first.stack(), TB), D.buyMultiplier(), com.orijua.mitofus.feature.economy.Money.IRON_PER_GOLD);

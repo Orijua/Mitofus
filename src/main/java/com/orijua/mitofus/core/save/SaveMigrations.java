@@ -40,7 +40,7 @@ public final class SaveMigrations {
     public static final int BASELINE = 1;
 
     /** The version this build of the mod writes. */
-    public static final int CURRENT = 3;
+    public static final int CURRENT = 4;
 
     /** Brings a player from version {@code to - 1} to {@code to}; {@code what} is a short description for the log. */
     public record Step(int to, String what, Consumer<ServerPlayer> migrate) {
@@ -55,6 +55,10 @@ public final class SaveMigrations {
             // Death became vanilla and the residence went: the death counter, the kept items and the residence are no longer
             // registered, so the old data is simply not read and nothing has to move.
             new Step(3, "Mitofus death rules and the residence removed", player -> {
+            }),
+            // The phone and the account terminal went: the phone flag is no longer registered, so the old data is simply not read
+            // and nothing has to move.
+            new Step(4, "phone and account terminal removed", player -> {
             }));
 
     static {

@@ -15,7 +15,7 @@ class RuleBalanceTest {
         RuleBalance d = RuleBalance.DEFAULT;
         return new RuleBalance(connect, d.logoutSeconds(), danger, d.maxDistance(), d.stillTolerance(), named, semi,
                 d.boneLordMinions(), d.boneLordRegenPercent(), d.boneLordOutOfCombatSeconds(),
-                d.terminalRange(), d.eliteDropMinChance(), d.eliteDropDecay(),
+                d.eliteDropMinChance(), d.eliteDropDecay(),
                 d.smithLevel(), d.chiefLevel(), d.velascoLevel(), d.menciaLevel());
     }
 
@@ -31,7 +31,6 @@ class RuleBalanceTest {
         assertEquals(0.09, d.semiNamedChance());
         assertEquals(2, d.boneLordMinions());
         assertEquals(200, d.boneLordOutOfCombatTicks());
-        assertEquals(64.0, d.terminalRange() * d.terminalRange(), 1e-12);
         assertEquals(0.00005, d.eliteDropMinChance());
         assertEquals(0.92, d.eliteDropDecay());
         assertEquals(15, d.smithLevel());

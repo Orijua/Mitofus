@@ -1,7 +1,7 @@
 package com.orijua.mitofus.feature.economy;
 
 /**
- * How the economy rounds money: the one place for it, so the Trade tab and the terminal never disagree by one iron coin.
+ * How the economy rounds money: the one place for it, so the Trade tab and the shop never disagree by one iron coin.
  * Money always rounds down (the player never gets a unit the site did not pay). Pure, no Minecraft.
  */
 public final class Money {

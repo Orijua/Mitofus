@@ -4,7 +4,7 @@ import com.orijua.mitofus.feature.equipment.ItemRating;
 import net.minecraft.util.Mth;
 
 /**
- * The daily offer of the terminal, pure: how many pieces it has, which rating each position has, the seed of a position
+ * The daily offer of the shop tab, pure: how many pieces it has, which rating each position has, the seed of a position
  * and the price. The offer is a function of (day, rating, position) only, so every player sees the same one and nothing
  * is saved. The prices and the seed are the mod's own design.
  */

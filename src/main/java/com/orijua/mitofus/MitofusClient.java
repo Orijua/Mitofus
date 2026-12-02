@@ -107,7 +107,7 @@ public class MitofusClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientNotifications.QUEUE.clear());
         // Definitions a /reload sent belong to that world only.
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.core.registry.DefinitionOverlay.clearClient());
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.feature.economy.ClientTerminal.clear());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.feature.economy.ClientOffer.clear());
         // A "Connecting…" wait must not outlive the world it started in.
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientVrHelmet.connecting(0, 0));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> ClientVrHelmet.connecting(0, 0));
@@ -129,7 +129,6 @@ public class MitofusClient {
     private static void onRegisterScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenus.SMITHING_ANVIL.get(), SmithingAnvilScreen::new);
         event.register(ModMenus.SMELTER.get(), SmelterScreen::new);
-        event.register(ModMenus.TERMINAL.get(), com.orijua.mitofus.feature.economy.client.TerminalScreen::new);
         event.register(ModMenus.SMITH_SHOP.get(), com.orijua.mitofus.feature.npc.client.SmithShopScreen::new);
     }
 
@@ -194,11 +193,15 @@ public class MitofusClient {
         if (minecraft.player == null) {
             return;
         }
-        if (!HudVisibility.inMitofus(minecraft)) {
-            // In the real world the keys do nothing and say nothing: empty their clicks.
-            while (OPEN_STATUS.consumeClick()) {
-                // nothing
+        // The character menu opens in every world: the account, the shop and the helmet are reached from anywhere.
+        while (OPEN_STATUS.consumeClick()) {
+            // Held still, the screen would be closed in the same tick: do not open it.
+            if (!Restraint.isRestrained(minecraft.player)) {
+                minecraft.setScreen(MitofusTabs.createScreen());
             }
+        }
+        if (!HudVisibility.inMitofus(minecraft)) {
+            // In the real world the other keys do nothing and say nothing: empty their clicks.
             for (KeyMapping skillKey : SKILL_KEYS) {
                 while (skillKey.consumeClick()) {
                     // nothing
@@ -214,12 +217,6 @@ public class MitofusClient {
                 // nothing
             }
             return;
-        }
-        while (OPEN_STATUS.consumeClick()) {
-            // Held still, the screen would be closed in the same tick: do not open it.
-            if (!Restraint.isRestrained(minecraft.player)) {
-                minecraft.setScreen(MitofusTabs.createScreen());
-            }
         }
         for (int slot = 0; slot < PlayerSkills.SLOT_COUNT; slot++) {
             while (SKILL_KEYS.get(slot).consumeClick()) {

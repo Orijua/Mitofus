@@ -14,7 +14,7 @@ The overworld is the real world. With a VR helmet you connect to Mitofus, which 
 - **Classes and professions:** class slots that unlock with your level, and jobs on their own track.
 - **Blacksmithing:** smelting and forging minigames, hammers, new metals (wolfram, mithril, blue azurite) and equipment with ratings from Normal to Ancestral and rolled options.
 - **Covadonga and Eibar:** the starting village and its quests, the smithy and the production contest.
-- **Economy:** a coin purse with four steps (copper, iron, gold, diamond), a terminal and phone, trading and apprentice blacksmiths.
+- **Economy:** a coin purse with four steps (copper, iron, gold, diamond), a shop with a daily offer, trading and apprentice blacksmiths.
 - **Leveled mobs and elites** with rated loot.
 
 ## Requirements

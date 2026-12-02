@@ -6,12 +6,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
-/** Unbinding a bound VR helmet at the terminal: it costs a percent of its price and leaves it without an owner. */
+/** Unbinding a bound VR helmet from the character menu, in any world: it costs a percent of its price and leaves it without an owner. */
 public final class VrHelmetUnbind {
     private VrHelmetUnbind() {
     }
 
-    public enum Result { UNBOUND, NOT_BOUND, IN_MITOFUS, NOT_ENOUGH }
+    public enum Result { UNBOUND, NOT_BOUND, NOT_ENOUGH }
 
     /** Iron it costs to unbind a VR helmet (what the confirmation window shows). */
     public static long price(VrHelmetBalance balance) {
@@ -21,10 +21,6 @@ public final class VrHelmetUnbind {
     public static Result unbind(ServerPlayer player, ItemStack stack, VrHelmetBalance balance) {
         if (!stack.has(ModDataComponents.VR_HELMET_OWNER.get())) {
             return Result.NOT_BOUND;
-        }
-        if (!TerminalService.carriesRealWorld(player)) {
-            player.displayClientMessage(Component.translatable("message.mitofus.terminal.no_signal"), true);
-            return Result.IN_MITOFUS;
         }
         long price = balance.unbindPrice();
         if (Wallet.frozen(player) || !Wallet.canAfford(player, price)) {

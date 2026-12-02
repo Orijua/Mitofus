@@ -1,7 +1,6 @@
 package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.feature.economy.AccountTerminalBlock;
 import com.orijua.mitofus.feature.sancho.GoldenTableBlock;
 import com.orijua.mitofus.feature.smelting.SmelterBlock;
 import com.orijua.mitofus.feature.smithing.SmithingAnvilBlock;
@@ -34,14 +33,6 @@ public final class ModBlocks {
                     .sound(SoundType.STONE)
                     .lightLevel(state -> state.getValue(SmelterBlock.LIT) ? 13 : 0));
 
-    // The account terminal: shows the account and the work (feature/economy); works in the real world, like the VR helmet.
-    public static final DeferredBlock<AccountTerminalBlock> ACCOUNT_TERMINAL = BLOCKS.registerBlock("account_terminal",
-            AccountTerminalBlock::new,
-            BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.METAL)
-                    .strength(3.0f, 6.0f)
-                    .requiresCorrectToolForDrops()
-                    .sound(SoundType.METAL));
 
     // Wolfram ore. Iron tier: around iron height, a bit rarer, plus
     // guaranteed veins in Covadonga's mine (worldgen/placed_feature/ore_wolfram.json + neoforge/biome_modifier).

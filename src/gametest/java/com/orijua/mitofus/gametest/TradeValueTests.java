@@ -2,17 +2,14 @@ package com.orijua.mitofus.gametest;
 
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
-import com.orijua.mitofus.core.config.TerminalBalance;
+import com.orijua.mitofus.core.config.OfferBalance;
 import com.orijua.mitofus.core.config.TradeBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModItems;
-import com.orijua.mitofus.feature.character.CharacterSnapshot;
-import com.orijua.mitofus.feature.character.CharacterVault;
-import com.orijua.mitofus.feature.character.WorldSide;
 import com.orijua.mitofus.feature.economy.OfferEntry;
 import com.orijua.mitofus.feature.economy.OfferRules;
-import com.orijua.mitofus.feature.economy.TerminalShop;
+import com.orijua.mitofus.feature.economy.OfferShop;
 import com.orijua.mitofus.feature.economy.TradeGoods;
 import com.orijua.mitofus.feature.economy.TradeRules;
 import com.orijua.mitofus.feature.economy.TradeSaturation;
@@ -248,13 +245,11 @@ public final class TradeValueTests {
 
     private static final Map<ResourceLocation, Double> DOUBLE_IRON_SWORD = Map.of(ResourceLocation.withDefaultNamespace("iron_sword"), 2.0);
 
-    /** The real world's player with a stored Mitofus character (one piece of dirt in its inventory) and a lot of iron. */
-    private static ServerPlayer playerWithStoredCharacter(GameTestHelper helper, long won) {
+    /** A player with an empty inventory (one piece of dirt in it) and a lot of iron. */
+    private static ServerPlayer playerWithRoom(GameTestHelper helper, long won) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         player.getInventory().clearContent();
         player.getInventory().setItem(0, new ItemStack(Items.DIRT));
-        player.setData(ModAttachments.CHARACTER_VAULT.get(), CharacterVault.of(WorldSide.REAL, CharacterSnapshot.capture(player)));
-        player.getInventory().clearContent();
         TestSupport.setIron(player, won);
         return player;
     }
@@ -273,14 +268,14 @@ public final class TradeValueTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void anExceptionRegeneratesTheOfferAtTheNewPriceAndTheOldPriceIsStale(GameTestHelper helper) {
-        TerminalBalance ironSwords = TerminalBalance.DEFAULT.withOffer(6, ItemRating.RARE, List.of(ResourceLocation.withDefaultNamespace("iron_sword")));
+        OfferBalance ironSwords = OfferBalance.DEFAULT.withOffer(6, ItemRating.RARE, List.of(ResourceLocation.withDefaultNamespace("iron_sword")));
         TradeBalance exception = TradeBalances.withItemMultipliers(DOUBLE_IRON_SWORD);
         long startingWon = 10_000_000L;
-        ServerPlayer player = playerWithStoredCharacter(helper, startingWon);
-        CharacterVault vaultBefore = player.getData(ModAttachments.CHARACTER_VAULT.get());
+        ServerPlayer player = playerWithRoom(helper, startingWon);
+        int freeBefore = OfferShop.freeSlots(player.getInventory());
         VrHelmetTests.outsideMitofus(helper, () -> {
-            List<OfferEntry> offerBefore = TerminalShop.offer(helper.getLevel(), 7L, ironSwords, B);
-            List<OfferEntry> offerAfter = TerminalShop.offer(helper.getLevel(), 7L, ironSwords, exception);
+            List<OfferEntry> offerBefore = OfferShop.offer(helper.getLevel(), 7L, ironSwords, B);
+            List<OfferEntry> offerAfter = OfferShop.offer(helper.getLevel(), 7L, ironSwords, exception);
             int position = ironSwordPosition(helper, offerBefore);
             OfferEntry before = offerBefore.get(position);
             OfferEntry after = offerAfter.get(position);
@@ -290,13 +285,13 @@ public final class TradeValueTests {
             helper.assertTrue(after.price() == OfferRules.price(TradeGoods.trueReferenceValue(after.stack(), exception),
                     ironSwords.buyMultiplier(), com.orijua.mitofus.feature.economy.Money.IRON_PER_GOLD), "the price comes from the one reference");
 
-            helper.assertTrue(TerminalShop.buyOffer(player, position, before.stack(), before.price(), 7L, ironSwords, exception).result()
-                    == TerminalShop.Result.STALE, "the price seen before the change is stale");
+            helper.assertTrue(OfferShop.buyOffer(player, position, before.stack(), before.price(), 7L, ironSwords, exception).result()
+                    == OfferShop.Result.STALE, "the price seen before the change is stale");
             helper.assertTrue(com.orijua.mitofus.feature.economy.Wallet.purse(player).iron() == startingWon, "the stale attempt charged nothing: " + com.orijua.mitofus.feature.economy.Wallet.purse(player).iron());
-            helper.assertTrue(player.getData(ModAttachments.CHARACTER_VAULT.get()).equals(vaultBefore), "and the stored character is intact");
+            helper.assertTrue(OfferShop.freeSlots(player.getInventory()) == freeBefore, "and the inventory is intact");
 
-            TerminalShop.Outcome bought = TerminalShop.buyOffer(player, position, after.stack(), after.price(), 7L, ironSwords, exception);
-            helper.assertTrue(bought.result() == TerminalShop.Result.OK, "the new price buys: " + bought);
+            OfferShop.Outcome bought = OfferShop.buyOffer(player, position, after.stack(), after.price(), 7L, ironSwords, exception);
+            helper.assertTrue(bought.result() == OfferShop.Result.OK, "the new price buys: " + bought);
             helper.assertTrue(bought.price() == after.price() && com.orijua.mitofus.feature.economy.Wallet.purse(player).iron() == startingWon - after.price(),
                     "exactly the new price is charged: " + com.orijua.mitofus.feature.economy.Wallet.purse(player).iron());
         });
@@ -304,19 +299,19 @@ public final class TradeValueTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void aFrozenPurseRefusesATerminalPurchaseWithoutMarkingIt(GameTestHelper helper) {
-        TerminalBalance ironSwords = TerminalBalance.DEFAULT.withOffer(6, ItemRating.RARE, List.of(ResourceLocation.withDefaultNamespace("iron_sword")));
-        ServerPlayer player = playerWithStoredCharacter(helper, 10_000_000L);
+    public static void aFrozenPurseRefusesAnOfferPurchaseWithoutMarkingIt(GameTestHelper helper) {
+        OfferBalance ironSwords = OfferBalance.DEFAULT.withOffer(6, ItemRating.RARE, List.of(ResourceLocation.withDefaultNamespace("iron_sword")));
+        ServerPlayer player = playerWithRoom(helper, 10_000_000L);
         PreservedAttachmentTests.freezePurse(player);
-        CharacterVault vaultBefore = player.getData(ModAttachments.CHARACTER_VAULT.get());
+        int freeBefore = OfferShop.freeSlots(player.getInventory());
         VrHelmetTests.outsideMitofus(helper, () -> {
-            List<OfferEntry> offer = TerminalShop.offer(helper.getLevel(), 7L, ironSwords, B);
+            List<OfferEntry> offer = OfferShop.offer(helper.getLevel(), 7L, ironSwords, B);
             int position = ironSwordPosition(helper, offer);
             OfferEntry entry = offer.get(position);
-            TerminalShop.Outcome outcome = TerminalShop.buyOffer(player, position, entry.stack(), entry.price(), 7L, ironSwords, B);
-            helper.assertTrue(outcome.result() == TerminalShop.Result.NOT_ENOUGH, "refused: " + outcome);
+            OfferShop.Outcome outcome = OfferShop.buyOffer(player, position, entry.stack(), entry.price(), 7L, ironSwords, B);
+            helper.assertTrue(outcome.result() == OfferShop.Result.NOT_ENOUGH, "refused: " + outcome);
             helper.assertTrue(!player.getData(ModAttachments.OFFER_BOUGHT.get()).has(position, 7L), "the offer is not marked as bought");
-            helper.assertTrue(player.getData(ModAttachments.CHARACTER_VAULT.get()).equals(vaultBefore), "and the stored character is untouched");
+            helper.assertTrue(OfferShop.freeSlots(player.getInventory()) == freeBefore, "and the inventory is untouched");
         });
         helper.succeed();
     }
@@ -325,7 +320,7 @@ public final class TradeValueTests {
     public static void theDefaultOfferDoesNotChangeWithTheExceptions(GameTestHelper helper) {
         TradeBalance plain = TradeBalances.withItemMultipliers(Map.of());
         for (long day : new long[]{0L, 3L, 77L}) {
-            for (OfferEntry entry : TerminalShop.offer(helper.getLevel(), day, TerminalBalance.DEFAULT, B)) {
+            for (OfferEntry entry : OfferShop.offer(helper.getLevel(), day, OfferBalance.DEFAULT, B)) {
                 ItemStack stack = entry.stack();
                 helper.assertTrue(stack.getDamageValue() == 0, "an offered piece is new: " + stack);
                 ItemRating rating = stack.get(ModDataComponents.ITEM_RATING);
@@ -334,7 +329,7 @@ public final class TradeValueTests {
                 double reference = TradeRules.referenceValue(rating, TradeGoods.material(stack, plain), EquipLevelRules.effectiveLevel(stored, derived),
                         stack.getOrDefault(ModDataComponents.ITEM_OPTIONS, List.<RolledOption>of()).size(),
                         stack.getOrDefault(ModDataComponents.ENHANCEMENT, 0), TradeRules.impossible(stored, derived, plain), 1.0, plain);
-                helper.assertTrue(entry.price() == OfferRules.price(reference, TerminalBalance.DEFAULT.buyMultiplier(),
+                helper.assertTrue(entry.price() == OfferRules.price(reference, OfferBalance.DEFAULT.buyMultiplier(),
                         com.orijua.mitofus.feature.economy.Money.IRON_PER_GOLD), "price of " + stack + " on day " + day + ": " + entry.price());
             }
         }

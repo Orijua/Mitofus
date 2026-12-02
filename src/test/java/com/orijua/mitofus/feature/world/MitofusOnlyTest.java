@@ -24,12 +24,10 @@ class MitofusOnlyTest {
     }
 
     @Test
-    void theTerminalAndThePhoneAreNotMitofusItemsAndOnlyTheTerminalCanBePlaced() {
-        assertFalse(MitofusOnly.isMitofusItem(mod("account_terminal")));
-        assertFalse(MitofusOnly.isMitofusItem(mod("phone")));
-        assertFalse(MitofusOnly.blocksPlacement(mod("account_terminal")));
-        // The phone is only an item: it is not in the list of blocks that can be placed in the real world.
-        assertTrue(MitofusOnly.blocksPlacement(mod("phone")));
+    void theTerminalAndThePhoneAreGoneAndInertLikeAnyOtherMitofusObject() {
+        assertTrue(MitofusOnly.isMitofusItem(mod("account_terminal")));
+        assertTrue(MitofusOnly.isMitofusItem(mod("phone")));
+        assertTrue(MitofusOnly.blocksPlacement(mod("account_terminal")));
     }
 
     @Test

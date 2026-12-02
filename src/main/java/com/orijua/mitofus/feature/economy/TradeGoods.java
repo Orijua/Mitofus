@@ -75,7 +75,7 @@ public final class TradeGoods {
                 stack.getOrDefault(ModDataComponents.ENHANCEMENT, 0), false, durability(stack, balance), balance);
     }
 
-    /** What the piece is really worth, whether it is appraised or not (the price of the terminal's offer and the value datum). */
+    /** What the piece is really worth, whether it is appraised or not (the price of the daily offer and the value datum). */
     public static long trueReference(ItemStack stack, TradeBalance balance) {
         return trueReference(stack, balance, EquipLevelBalance.current());
     }
@@ -93,7 +93,7 @@ public final class TradeGoods {
                 durability(stack, balance), balance);
     }
 
-    /** The true reference before rounding, in gold (the price of the terminal offer is made from it). */
+    /** The true reference before rounding, in gold (the price of the daily offer is made from it). */
     public static double trueReferenceValue(ItemStack stack, TradeBalance balance) {
         return trueReferenceValue(stack, balance, EquipLevelBalance.current());
     }

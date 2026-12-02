@@ -200,36 +200,6 @@ public final class TradeTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void outsideMitofusChecksBeforeTheSlot(GameTestHelper helper) {
-        run(() -> {
-            ServerPlayer player = TestSupport.fakePlayer(helper);
-            VrHelmetTests.outsideMitofus(helper, () -> {
-                for (int slot : new int[]{99, 3}) {
-                    TradeService.Outcome outcome = TradeService.sell(player, slot, 0);
-                    helper.assertTrue(outcome.result() == Result.OUTSIDE_MITOFUS, "slot " + slot + " (empty or invalid): expected OUTSIDE_MITOFUS, got " + outcome);
-                }
-            });
-        });
-        helper.succeed();
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
-    public static void nothingSellsOutsideMitofus(GameTestHelper helper) {
-        run(() -> {
-            ServerPlayer player = TestSupport.fakePlayer(helper);
-            ItemStack sword = epic(Items.IRON_SWORD);
-            player.getInventory().setItem(3, sword.copy());
-            VrHelmetTests.outsideMitofus(helper, () -> {
-                TradeService.Outcome outcome = TradeService.sell(player, 3, 0);
-                helper.assertTrue(outcome.result() == Result.OUTSIDE_MITOFUS, "outside Mitofus: " + outcome);
-            });
-            helper.assertTrue(ItemStack.matches(player.getInventory().getItem(3), sword), "the sword stays");
-            helper.assertTrue(gold(player) == 0 && TradeService.saturation(player).equals(TradeSaturation.EMPTY), "nothing paid or counted");
-        });
-        helper.succeed();
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
     public static void sendingTheSameSlotTwiceSellsOnce(GameTestHelper helper) {
         run(() -> {
             ServerPlayer player = TestSupport.fakePlayer(helper);
@@ -1034,24 +1004,6 @@ public final class TradeTests {
         helper.succeed();
     }
 
-    @GameTest(template = TestSupport.EMPTY)
-    public static void sellAllOutsideMitofusTouchesNothing(GameTestHelper helper) {
-        run(() -> {
-            ServerPlayer player = TestSupport.fakePlayer(helper);
-            ItemStack sword = epic(Items.IRON_SWORD);
-            player.getInventory().setItem(3, sword.copy());
-            List<TradeSellPayload.Entry> entries = entriesFor(player, 3);
-            VrHelmetTests.outsideMitofus(helper, () -> {
-                TradeService.Batch batch = TradeService.sellAll(player, entries, 0, TradeTests::pay);
-                helper.assertTrue(batch.sold() == 0 && batch.skipped() == 1 && batch.first() == Result.OUTSIDE_MITOFUS, "outside Mitofus: " + batch);
-                helper.assertTrue("message.mitofus.trade_outside".equals(keyOf(TradeService.message(batch))), "the outside message");
-            });
-            helper.assertTrue(ItemStack.matches(player.getInventory().getItem(3), sword), "the sword stays");
-            helper.assertTrue(gold(player) == 0 && TradeService.saturation(player).equals(TradeSaturation.EMPTY), "nothing paid or counted");
-        });
-        helper.succeed();
-    }
-
     /** Swaps the connection of a fake player for one that keeps the system notifications it is sent. */
     private static List<SystemNotification> recordNotifications(ServerPlayer player) {
         List<SystemNotification> sent = new ArrayList<>();
@@ -1276,6 +1228,20 @@ public final class TradeTests {
             helper.assertTrue(sold.result() == Result.SOLD, "sold with room: " + sold);
             helper.assertTrue(Wallet.balance(player) == 100L + sold.paid(), "the whole price arrived: " + Wallet.balance(player));
         }));
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void sellsOutsideMitofusToo(GameTestHelper helper) {
+        run(() -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            player.getInventory().setItem(3, epic(Items.IRON_SWORD));
+            VrHelmetTests.outsideMitofus(helper, () -> {
+                TradeService.Outcome outcome = TradeService.sell(player, 3, 0);
+                helper.assertTrue(outcome.result() == Result.SOLD, "the character menu sells in every world: " + outcome);
+            });
+            helper.assertTrue(player.getInventory().getItem(3).isEmpty(), "the sword was sold");
+        });
         helper.succeed();
     }
 }

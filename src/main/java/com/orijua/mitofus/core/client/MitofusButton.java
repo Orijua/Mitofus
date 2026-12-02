@@ -7,8 +7,8 @@ import net.minecraft.util.Mth;
 
 /**
  * A button drawn as a small Mitofus window instead of vanilla's grey one.
- * Use it with {@code Button.builder(...).build(MitofusButton::new)}; for another palette (the terminal's device
- * colors) {@code build(builder -> new MitofusButton(builder, UiStyle.DEVICE))}.
+ * Use it with {@code Button.builder(...).build(MitofusButton::new)}; for another palette,
+ * {@code build(builder -> new MitofusButton(builder, palette))}.
  */
 public final class MitofusButton extends Button {
     private static final int HOVER = 0x40FFFFFF;
