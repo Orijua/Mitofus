@@ -12,7 +12,7 @@ final class StatusLayout {
     static final int STATS_TOP = 52;
     static final int MAX_STAT_ROW = 18;
     static final int MIN_STAT_ROW = 12;
-    /** Space kept under the stats for the logout row. */
+    /** Space kept under the stats. */
     static final int BOTTOM = 16;
 
     private StatusLayout() {

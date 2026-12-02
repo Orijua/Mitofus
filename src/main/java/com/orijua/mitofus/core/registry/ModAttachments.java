@@ -30,7 +30,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import com.orijua.mitofus.feature.character.CharacterVault;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -162,14 +161,6 @@ public final class ModAttachments {
             serverData("offer_bought", () -> OfferBought.EMPTY, OfferBought.CODEC);
 
     /**
-     * The two characters: which world's things the player carries and the snapshot of the other's (see
-     * character.CharacterVault). Server-only, kept on death, and NOT cleared by {@link #resetAll}: they are the
-     * player's belongings, not progress.
-     */
-    public static final Supplier<AttachmentType<CharacterVault>> CHARACTER_VAULT =
-            serverData("character_vault", () -> CharacterVault.EMPTY, CharacterVault.CODEC);
-
-    /**
      * The version of the mod's saved data this player was last saved with (see save.SaveMigrations). Server-only, kept
      * on death and NOT cleared by {@link #resetAll}: after a reset the data is the current version's defaults.
      */
@@ -190,7 +181,7 @@ public final class ModAttachments {
     /** Back to defaults for every system (used by /mitofus reset all). */
     public static void resetAll(Player player) {
         ATTACHMENT_TYPES.getEntries().stream()
-                .filter(type -> type.get() != CHARACTER_VAULT.get() && type.get() != SAVE_VERSION.get() && type.get() != UNREADABLE.get())
+                .filter(type -> type.get() != SAVE_VERSION.get() && type.get() != UNREADABLE.get())
                 .forEach(type -> player.removeData(type.get()));
     }
 

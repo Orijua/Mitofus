@@ -6,24 +6,13 @@ import net.minecraft.core.BlockPos;
 import java.util.Optional;
 
 /**
- * The pure rules of the VR helmet (own design: the helmet is how Mitofus is entered and left; the
- * waiting time and the spawn rules below are the mod's adaptation to Minecraft).
+ * The pure rules of the VR helmet (own design: the helmet is how Mitofus is entered and left for now).
  */
 public final class VrHelmetRules {
-    /** Lying down and connecting takes 3 seconds (the default of {@code RuleBalance.connectSeconds}). */
-    public static final int CONNECT_TICKS = 60;
-    /** How far the player may get from the VR helmet while connecting before it is cancelled. */
-    public static final double MAX_DISTANCE = 3.0;
-    /**
-     * How far the player may move (3D, measured from where the wait or countdown began, not tick to tick) and still
-     * count as standing still.
-     */
-    public static final double STILL_TOLERANCE = 0.5;
-
     private VrHelmetRules() {
     }
 
-    /** Where a connection lands. */
+    /** Where a trip into Mitofus lands. */
     public enum Source { LAST_SAVE, COVADONGA }
 
     public record Spawn(BlockPos pos, Source source) {
@@ -40,37 +29,11 @@ public final class VrHelmetRules {
         return covadonga.map(pos -> new Spawn(pos, Source.COVADONGA));
     }
 
-    /** Whether the saved state agrees with where the player is. */
-    public enum Coherence { OK, CONNECTED_OUTSIDE, DISCONNECTED_INSIDE }
-
-    /** OK: connected and in Mitofus, or disconnected and outside it. */
-    public static Coherence coherence(VrHelmetState state, boolean inMitofus) {
-        if (state.isConnected()) {
-            return inMitofus ? Coherence.OK : Coherence.CONNECTED_OUTSIDE;
-        }
-        return inMitofus ? Coherence.DISCONNECTED_INSIDE : Coherence.OK;
-    }
-
     /**
      * Whether a trip between dimensions is cancelled: the real world and Mitofus are separate worlds, and the only ways
-     * across are the VR helmet (connect/disconnect) and the debug goto, which are {@code allowed}.
+     * across are the helmet and the debug goto, which are {@code allowed}.
      */
     public static boolean crossingBlocked(boolean fromMitofus, boolean toMitofus, boolean allowed) {
         return fromMitofus != toMitofus && !allowed;
-    }
-
-    /** Whether the player is still close enough to the VR helmet to keep connecting. */
-    public static boolean inReach(double distanceSquared) {
-        double max = RuleBalance.current().maxDistance();
-        return distanceSquared <= max * max;
-    }
-
-    /**
-     * Whether the player stayed still: the squared 3D distance from where they started is within {@link #STILL_TOLERANCE}.
-     * Turning the camera does not count as moving; NaN counts as moved.
-     */
-    public static boolean stayedStill(double distanceSquared) {
-        double tolerance = RuleBalance.current().stillTolerance();
-        return distanceSquared <= tolerance * tolerance;
     }
 }

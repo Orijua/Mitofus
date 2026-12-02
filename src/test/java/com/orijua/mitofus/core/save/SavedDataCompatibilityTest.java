@@ -6,9 +6,6 @@ import com.orijua.mitofus.feature.vrhelmet.VrHelmetState;
 import com.orijua.mitofus.feature.economy.Purse;
 import com.orijua.mitofus.feature.storage.Storage;
 import com.orijua.mitofus.feature.equipment.RarityPity;
-import com.orijua.mitofus.feature.character.CharacterSnapshot;
-import com.orijua.mitofus.feature.character.CharacterVault;
-import com.orijua.mitofus.feature.character.WorldSide;
 import com.orijua.mitofus.feature.economy.OfferBought;
 import com.orijua.mitofus.feature.economy.TradeSaturation;
 import com.orijua.mitofus.feature.view.LearnedToday;
@@ -84,7 +81,6 @@ class SavedDataCompatibilityTest {
             Map.entry("xp_rate", XpRate.CODEC),
             Map.entry("starter_vrhelmet_given", Codec.BOOL),
             Map.entry("offer_bought", OfferBought.CODEC),
-            Map.entry("character_vault", CharacterVault.CODEC),
             Map.entry("save_version", Codec.INT),
             Map.entry("from_spawner", Codec.BOOL),
             Map.entry("mob_level", MobLevel.CODEC),
@@ -96,7 +92,7 @@ class SavedDataCompatibilityTest {
      * Removing one needs a migration step if its data must move somewhere.
      */
     private static final Set<String> REMOVED = Set.of("fatigue", "fatigue_grace", "fatigue_forced_out", "fatigue_away_since",
-            "vrhelmet_tier", "rested_seconds", "rested_cooldown", "mitofus_deaths", "mitofus_death_kept", "residence", "phone_given");
+            "character_vault", "vrhelmet_tier", "rested_seconds", "rested_cooldown", "mitofus_deaths", "mitofus_death_kept", "residence", "phone_given");
 
     @Test
     void thereIsAFixtureForEverySaveVersion() {
@@ -183,80 +179,24 @@ class SavedDataCompatibilityTest {
     }
 
     @Test
-    void aVrHelmetStateWithAVrHelmetButNoExitLoads() throws Exception {
-        CompoundTag state = new CompoundTag();
-        state.put("vrhelmet", fixture(SaveMigrations.CURRENT).getCompound("vrhelmet").get("vrhelmet").copy());
+    void aVrHelmetStateFromAnOlderSaveLoadsAndKeepsItsSpots() throws Exception {
+        // Older saves also hold the body (vrhelmet) and its yaw: they are ignored, the exit and the last save stay.
+        VrHelmetState loaded = VrHelmetState.CODEC.parse(NbtOps.INSTANCE, fixture(SaveMigrations.CURRENT).getCompound("vrhelmet")).getOrThrow();
 
-        VrHelmetState loaded = VrHelmetState.CODEC.parse(NbtOps.INSTANCE, state).getOrThrow();
-
-        assertTrue(loaded.isConnected());
-        assertTrue(loaded.exit().isEmpty());
+        assertTrue(loaded.exit().isPresent());
+        assertTrue(loaded.lastSave().isPresent());
     }
 
     @Test
     void aVrHelmetStateInAnUnknownDimensionStillLoads() throws Exception {
         CompoundTag state = fixture(SaveMigrations.CURRENT).getCompound("vrhelmet").copy();
-        CompoundTag vrhelmet = state.getCompound("vrhelmet").copy();
-        vrhelmet.putString("dimension", "some_removed_mod:nowhere");
-        state.put("vrhelmet", vrhelmet);
+        CompoundTag exit = state.getCompound("exit").copy();
+        exit.putString("dimension", "some_removed_mod:nowhere");
+        state.put("exit", exit);
 
         VrHelmetState loaded = VrHelmetState.CODEC.parse(NbtOps.INSTANCE, state).getOrThrow();
 
-        assertEquals("some_removed_mod:nowhere", loaded.vrhelmet().orElseThrow().dimension().location().toString());
-        assertEquals(state, roundTrip(VrHelmetState.CODEC, state));
-    }
-
-    @Test
-    void aVaultWithAFullStoredInventoryRoundTrips() {
-        ListTag inventory = new ListTag();
-        for (int index = 0; index < 41; index++) {
-            // Vanilla saves main, armor and offhand under separate slot ranges.
-            int slot = index < 36 ? index : index < 40 ? 100 + index - 36 : 150;
-            CompoundTag item = new CompoundTag();
-            item.putByte("Slot", (byte) slot);
-            item.putString("id", "minecraft:iron_sword");
-            item.putInt("count", 1);
-            CompoundTag components = new CompoundTag();
-            components.putString("minecraft:custom_name", "\"Sword " + slot + "\"");
-            item.put("components", components);
-            inventory.add(item);
-        }
-        CompoundTag stored = new CompoundTag();
-        stored.put("ender_chest", new ListTag());
-        stored = CharacterSnapshot.withInventory(stored, inventory);
-        CharacterVault vault = CharacterVault.of(WorldSide.REAL, stored);
-
-        Tag saved = CharacterVault.CODEC.encodeStart(NbtOps.INSTANCE, vault).getOrThrow();
-        CharacterVault loaded = CharacterVault.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
-
-        assertEquals(vault, loaded);
-        assertEquals(inventory, CharacterSnapshot.inventory(loaded.stored().orElseThrow()));
-    }
-
-    // ---- The sample of a real vault (the v1 fixture's stored character is not one) ----
-
-    /**
-     * The {@code stored} of the v1 fixture only has a few loose values: it has no inventory or Ender chest, so it is
-     * NOT a readable snapshot (a swap would be refused). That is fine for what v1 guards (the shape of the vault), and
-     * v1 is never edited; the readable sample is saves/samples/character_vault_full.snbt.
-     */
-    @Test
-    void theStoredCharacterOfV1IsOnlyAnAttachmentFixture() throws Exception {
-        CharacterVault v1 = CharacterVault.CODEC.parse(NbtOps.INSTANCE, fixture(1).get("character_vault")).getOrThrow();
-
-        CompoundTag stored = v1.stored().orElseThrow();
-        assertFalse(stored.contains("inventory"));
-        assertFalse(stored.contains("ender_chest"));
-    }
-
-    @Test
-    void theFullVaultSampleKeepsItsSavedSlots() throws Exception {
-        CharacterVault vault = CharacterVault.CODEC.parse(NbtOps.INSTANCE, sample("character_vault_full")).getOrThrow();
-
-        assertEquals(java.util.Optional.of(WorldSide.MITOFUS), vault.live());
-        ListTag inventory = CharacterSnapshot.inventory(vault.stored().orElseThrow());
-        assertEquals(List.of(0, 1, 100, 150), inventory.stream()
-                .map(tag -> Byte.toUnsignedInt(((CompoundTag) tag).getByte("Slot"))).toList());
+        assertEquals("some_removed_mod:nowhere", loaded.exit().orElseThrow().dimension().location().toString());
     }
 
     private static Tag sample(String name) throws Exception {

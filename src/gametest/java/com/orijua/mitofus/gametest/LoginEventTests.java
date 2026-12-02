@@ -5,7 +5,6 @@ import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.save.SaveMigrations;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetState;
-import com.orijua.mitofus.feature.vrhelmet.LogoutService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -70,67 +69,16 @@ public final class LoginEventTests {
         helper.succeed();
     }
 
-    /** Logging in outside Mitofus still "connected" (the server went down in there): the body is released. */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void aLoginOutsideMitofusReleasesTheBody(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        GlobalPos vrhelmet = vrhelmet(helper);
-        player.setData(ModAttachments.VR_HELMET.get(), VrHelmetState.EMPTY.connected(vrhelmet, vrhelmet));
-        VrHelmetTests.outsideMitofus(helper, () -> {
-            logIn(player);
-            helper.assertFalse(VrHelmetService.state(player).isConnected(), "the body leaves the vrhelmet");
-        });
-        helper.succeed();
-    }
-
-    /** Leaving the server cancels the connection and the logout countdown of that player, and of nobody else. */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void aLogoutClearsOnlyThatPlayersPendingThings(GameTestHelper helper) {
-        ServerPlayer leaving = TestSupport.fakePlayer(helper);
-        ServerPlayer staying = TestSupport.fakePlayer(helper);
-        VrHelmetTests.inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
-            try {
-                VrHelmetService.start(leaving, vrhelmet(helper));
-                VrHelmetService.start(staying, vrhelmet(helper));
-                helper.assertTrue(LogoutService.start(leaving) == LogoutService.Start.STARTED, "the countdown of the one who leaves");
-                helper.assertTrue(LogoutService.start(staying) == LogoutService.Start.STARTED, "the countdown of the other");
-
-                logOut(leaving);
-
-                helper.assertFalse(VrHelmetService.isConnecting(leaving), "his connection is gone");
-                helper.assertFalse(LogoutService.isCountingDown(leaving), "and his countdown");
-                helper.assertTrue(VrHelmetService.isConnecting(staying), "the other one is still connecting");
-                helper.assertTrue(LogoutService.isCountingDown(staying), "and still counting down");
-            } finally {
-                VrHelmetService.cancel(leaving, false);
-                VrHelmetService.cancel(staying, false);
-                LogoutService.forget(leaving);
-                LogoutService.forget(staying);
-            }
-        });
-        helper.succeed();
-    }
-
     /** Dropping out in Mitofus and coming back: the state is the same, nothing is lost and nobody is moved. */
     @GameTest(template = TestSupport.EMPTY)
     public static void anAbruptExitInMitofusLeavesAConsistentState(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         VrHelmetTests.inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
-            try {
-                helper.assertTrue(VrHelmetService.connect(player, vrhelmet(helper)), "connects");
-                VrHelmetState connected = VrHelmetService.state(player);
-                logOut(player);
-                logIn(player);
-                helper.assertTrue(VrHelmetService.state(player).equals(connected), "connected in Mitofus: the body stays in its vrhelmet");
-
-                player.setData(ModAttachments.VR_HELMET.get(), VrHelmetState.EMPTY);
-                logOut(player);
-                logIn(player);
-                helper.assertTrue(VrHelmetService.state(player).equals(VrHelmetState.EMPTY), "without a body in Mitofus it is only reported, nothing changes");
-            } finally {
-                LogoutService.forget(player);
-                VrHelmetService.cancel(player, false);
-            }
+            helper.assertTrue(VrHelmetService.connect(player), "connects");
+            VrHelmetState inside = VrHelmetService.state(player);
+            logOut(player);
+            logIn(player);
+            helper.assertTrue(VrHelmetService.state(player).equals(inside), "in Mitofus: logging out and in changes nothing");
         });
         helper.succeed();
     }

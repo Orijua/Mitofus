@@ -1,13 +1,10 @@
 package com.orijua.mitofus.core.network;
 
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetConnectingPayload;
 import com.orijua.mitofus.feature.economy.ClientOffer;
-import com.orijua.mitofus.feature.economy.VrHelmetUnbindPayload;
 import com.orijua.mitofus.feature.economy.OfferBuyPayload;
 import com.orijua.mitofus.feature.economy.OfferRequestPayload;
 import com.orijua.mitofus.feature.economy.OfferStatePayload;
 import com.orijua.mitofus.feature.economy.TradeSellPayload;
-import com.orijua.mitofus.feature.vrhelmet.ClientVrHelmet;
 import com.orijua.mitofus.feature.notification.ClientNotifications;
 import net.minecraft.Util;
 import com.orijua.mitofus.feature.notification.SystemNotificationPayload;
@@ -22,7 +19,6 @@ import com.orijua.mitofus.feature.talent.BuyTalentPayload;
 import com.orijua.mitofus.feature.progression.ChooseJobPayload;
 import com.orijua.mitofus.feature.quest.NpcQuestPayload;
 import com.orijua.mitofus.feature.quest.QuestActionPayload;
-import com.orijua.mitofus.feature.vrhelmet.LogoutRequestPayload;
 import com.orijua.mitofus.feature.coach.CoachTripPayload;
 import com.orijua.mitofus.feature.storage.StorageInfoPayload;
 import com.orijua.mitofus.feature.storage.StoragePayload;
@@ -62,7 +58,6 @@ public final class ModNetwork {
         registrar.playToServer(ChangeBranchPayload.TYPE, ChangeBranchPayload.STREAM_CODEC, ServerPayloadHandler::changeBranch);
         registrar.playToServer(ChooseJobPayload.TYPE, ChooseJobPayload.STREAM_CODEC, ServerPayloadHandler::chooseJob);
         registrar.playToServer(QuestActionPayload.TYPE, QuestActionPayload.STREAM_CODEC, ServerPayloadHandler::questAction);
-        registrar.playToServer(LogoutRequestPayload.TYPE, LogoutRequestPayload.STREAM_CODEC, ServerPayloadHandler::logoutRequest);
         registrar.playToServer(CoachTripPayload.TYPE, CoachTripPayload.STREAM_CODEC, ServerPayloadHandler::coachTrip);
         registrar.playToServer(StoragePayload.TYPE, StoragePayload.STREAM_CODEC, ServerPayloadHandler::storage);
         registrar.playToServer(QuestsSeenPayload.TYPE, QuestsSeenPayload.STREAM_CODEC, ServerPayloadHandler::questsSeen);
@@ -74,7 +69,6 @@ public final class ModNetwork {
         registrar.playToServer(ApprenticeActionPayload.TYPE, ApprenticeActionPayload.STREAM_CODEC, ServerPayloadHandler::apprenticeAction);
         registrar.playToServer(TradeSellPayload.TYPE, TradeSellPayload.STREAM_CODEC, ServerPayloadHandler::tradeSell);
         registrar.playToServer(StartContestPayload.TYPE, StartContestPayload.STREAM_CODEC, ServerPayloadHandler::startContest);
-        registrar.playToServer(VrHelmetUnbindPayload.TYPE, VrHelmetUnbindPayload.STREAM_CODEC, ServerPayloadHandler::vrHelmetUnbind);
         registrar.playToServer(OfferBuyPayload.TYPE, OfferBuyPayload.STREAM_CODEC, ServerPayloadHandler::offerBuy);
         registrar.playToServer(OfferRequestPayload.TYPE, OfferRequestPayload.STREAM_CODEC, ServerPayloadHandler::offerRequest);
         registrar.playToServer(SmithBuyPayload.TYPE, SmithBuyPayload.STREAM_CODEC, ServerPayloadHandler::smithBuy);
@@ -89,9 +83,6 @@ public final class ModNetwork {
                 (payload, context) -> com.orijua.mitofus.feature.storage.client.StorageScreen.show(payload));
         registrar.playToClient(CoachInfoPayload.TYPE, CoachInfoPayload.STREAM_CODEC,
                 (payload, context) -> com.orijua.mitofus.feature.coach.client.CoachScreen.show(payload));
-        // Like the one below, the handler only touches a client-state class with no client imports.
-        registrar.playToClient(VrHelmetConnectingPayload.TYPE, VrHelmetConnectingPayload.STREAM_CODEC,
-                (payload, context) -> ClientVrHelmet.connecting(payload.ticks(), Util.getMillis()));
         // The handler only touches ClientOffer (no client classes), so this is safe on a dedicated server.
         registrar.playToClient(OfferStatePayload.TYPE, OfferStatePayload.STREAM_CODEC,
                 (payload, context) -> ClientOffer.update(payload.state()));

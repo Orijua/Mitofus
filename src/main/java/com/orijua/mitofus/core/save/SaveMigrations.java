@@ -40,7 +40,7 @@ public final class SaveMigrations {
     public static final int BASELINE = 1;
 
     /** The version this build of the mod writes. */
-    public static final int CURRENT = 4;
+    public static final int CURRENT = 5;
 
     /** Brings a player from version {@code to - 1} to {@code to}; {@code what} is a short description for the log. */
     public record Step(int to, String what, Consumer<ServerPlayer> migrate) {
@@ -59,6 +59,10 @@ public final class SaveMigrations {
             // The phone and the account terminal went: the phone flag is no longer registered, so the old data is simply not read
             // and nothing has to move.
             new Step(4, "phone and account terminal removed", player -> {
+            }),
+            // The two characters went (one inventory, one Ender chest): the character vault is no longer registered, so the old
+            // data is simply not read, and the helmet state lost its body fields, which are ignored when read.
+            new Step(5, "character vault and sleeping body removed", player -> {
             }));
 
     static {

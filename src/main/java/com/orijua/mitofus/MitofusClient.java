@@ -17,8 +17,6 @@ import com.orijua.mitofus.core.client.MitofusTooltips;
 import com.orijua.mitofus.feature.npc.client.MitofusShop;
 import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.core.registry.ModMenus;
-import com.orijua.mitofus.feature.vrhelmet.ClientVrHelmet;
-import com.orijua.mitofus.feature.vrhelmet.client.VrHelmetConnectingLayer;
 import com.orijua.mitofus.feature.mob.client.BoneLordRenderer;
 import com.orijua.mitofus.feature.mob.client.MobLevelNameTags;
 import com.orijua.mitofus.feature.npc.client.NpcNameColors;
@@ -108,9 +106,6 @@ public class MitofusClient {
         // Definitions a /reload sent belong to that world only.
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.core.registry.DefinitionOverlay.clearClient());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.feature.economy.ClientOffer.clear());
-        // A "Connecting…" wait must not outlive the world it started in.
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientVrHelmet.connecting(0, 0));
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> ClientVrHelmet.connecting(0, 0));
     }
 
     private static KeyMapping key(String name, int defaultKey) {
@@ -144,7 +139,6 @@ public class MitofusClient {
         event.registerEntityRenderer(ModEntities.VELASCO.get(), context -> new NpcRenderer<>(context, NpcRenderer.VELASCO));
         event.registerEntityRenderer(ModEntities.LEVANTE_THUG.get(), LevanteThugRenderer::new);
         event.registerEntityRenderer(ModEntities.MENCIA.get(), MenciaRenderer::new);
-        event.registerEntityRenderer(ModEntities.SLEEPING_BODY.get(), com.orijua.mitofus.feature.vrhelmet.client.SleepingBodyRenderer::new);
     }
 
     private static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
@@ -154,7 +148,6 @@ public class MitofusClient {
         event.registerAbove(VanillaGuiLayers.HOTBAR, Mitofus.id("skill_slots"), mitofusOnly(new SkillSlotsHudLayer()));
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, Mitofus.id("quest_tracker"), mitofusOnly(new QuestTrackerHudLayer()));
         event.registerAbove(Mitofus.id("quest_tracker"), Mitofus.id("system_notification"), mitofusOnly(new SystemNotificationHudLayer()));
-        event.registerAboveAll(Mitofus.id("vrhelmet_connecting"), new VrHelmetConnectingLayer());
     }
 
     /** Draws the layer only while the player is in Mitofus. */

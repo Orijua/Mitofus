@@ -2,7 +2,6 @@ package com.orijua.mitofus.gametest;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.core.config.VrHelmetBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionRules;

@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Test helpers under /mitofus (op only; the rest of /mitofus, like logout, is open to everyone), so titles and quests can be tried without grinding:
+ * Test helpers under /mitofus (op only; only help is open to everyone), so titles and quests can be tried without grinding:
  * <ul>
  *   <li>{@code /mitofus simulate kill <entity> [amount]}: counts kills as if they happened.</li>
  *   <li>{@code /mitofus simulate forge <rating> [amount]}: counts forges of that rating.</li>
@@ -38,7 +38,7 @@ import java.util.List;
  *   <li>{@code /mitofus give quest <quest>}: marks it and the quests before it in its chain done; only the named
  *   quest, and only if it was not done yet, gives its item and XP rewards (not its class reward nor its loans; the ones before it give nothing).</li>
  * </ul>
- * Every subcommand is operator-only (permission level 2) except {@code help} and {@code logout}; {@code /mitofus <subcommand>} still works
+ * Every subcommand is operator-only (permission level 2) except {@code help}; {@code /mitofus <subcommand>} still works
  * as an alias of {@code /mitofus <subcommand>}. The commands live in the topic classes ({@link ProgressionDebugCommands},
  * {@link EconomyDebugCommands}, {@link EquipmentDebugCommands}, {@link WorldDebugCommands}, {@link SkillDebugCommands}); {@link HelpCommand} lists them.
  * Simulations post the same domain events as real play, so every listener (counters, titles,

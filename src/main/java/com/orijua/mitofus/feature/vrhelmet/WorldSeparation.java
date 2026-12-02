@@ -1,7 +1,5 @@
 package com.orijua.mitofus.feature.vrhelmet;
 
-import com.orijua.mitofus.feature.character.Characters;
-import com.orijua.mitofus.feature.character.WorldSide;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -16,7 +14,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent;
 
 /**
  * The real world (overworld, Nether, End, any other dimension) and Mitofus are separate worlds: whatever tries to go
- * from one to the other is cancelled, except while the VR helmet connects/disconnects or the debug goto teleports.
+ * from one to the other is cancelled, except through the helmet or the debug goto.
  * Inside the same category nothing changes.
  */
 public final class WorldSeparation {
@@ -28,25 +26,6 @@ public final class WorldSeparation {
     public static void register(IEventBus gameBus) {
         gameBus.addListener(WorldSeparation::onTravel);
         gameBus.addListener(WorldSeparation::onSetSpawn);
-    }
-
-    /** Only the validated crossing and its return trip can bypass the world boundary. */
-    public static Characters.Result cross(ServerPlayer player, ServerLevel target, Vec3 landing, float yaw, float pitch) {
-        ServerLevel origin = player.serverLevel();
-        Vec3 position = player.position();
-        float originYaw = player.getYRot();
-        float originPitch = player.getXRot();
-        if (origin != target && !Characters.unsettled(player) && Characters.canCross(player, WorldSide.of(target))) {
-            // Return any helmet from an unrelated pending connection before staging the outgoing character.
-            VrHelmetService.cancel(player, true);
-        }
-        Characters.Result result = Characters.cross(player, target,
-                () -> travel(player, target, landing, yaw, pitch),
-                () -> travel(player, origin, position, originYaw, originPitch));
-        if (!Characters.unsettled(player)) {
-            Characters.syncInventory(player);
-        }
-        return result;
     }
 
     public static void travel(ServerPlayer player, ServerLevel target, Vec3 position, float yaw, float pitch) {

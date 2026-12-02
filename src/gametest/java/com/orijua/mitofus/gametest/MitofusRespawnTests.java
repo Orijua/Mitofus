@@ -55,7 +55,7 @@ public final class MitofusRespawnTests {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         VrHelmetTests.inMitofus(helper, covadonga(helper), () -> {
             BlockPos saved = helper.absolutePos(new BlockPos(2, 1, 2));
-            player.setData(ModAttachments.VR_HELMET.get(), VrHelmetState.EMPTY.disconnected(saved));
+            player.setData(ModAttachments.VR_HELMET.get(), VrHelmetState.EMPTY.left(saved));
             DimensionTransition plaza = MitofusRespawn.transition(player).orElseThrow();
             helper.assertTrue(plaza.newLevel() == helper.getLevel(), "in Mitofus");
             BlockPos landing = WorldSites.landingFor(helper.getLevel().getSeed()).orElseThrow();
