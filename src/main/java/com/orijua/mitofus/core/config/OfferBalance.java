@@ -64,7 +64,7 @@ public record OfferBalance(double buyMultiplier, int offerPerRank, ItemRating of
     /** The shape of {@code data/mitofus/mitofus/offer/default.json}. */
     public static final Codec<OfferBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
             Codec.doubleRange(1.0, 1000.0).fieldOf("buy_multiplier").forGetter(OfferBalance::buyMultiplier),
-            Codec.intRange(0, MAX_OFFER_PER_RANK).fieldOf("offer_per_rank").forGetter(OfferBalance::offerPerRank),
+            BalanceData.whole(0, MAX_OFFER_PER_RANK).fieldOf("offer_per_rank").forGetter(OfferBalance::offerPerRank),
             ItemRating.CODEC.fieldOf("offer_max_rating").forGetter(OfferBalance::offerMaxRating),
             ExtraCodecs.nonEmptyList(ResourceLocation.CODEC.listOf()).fieldOf("offer_items").forGetter(OfferBalance::offerItems)
     ).apply(instance, OfferBalance::new)));

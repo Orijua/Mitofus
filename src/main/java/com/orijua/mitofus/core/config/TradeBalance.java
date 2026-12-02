@@ -1,7 +1,6 @@
 package com.orijua.mitofus.core.config;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.equipment.ItemRating;
@@ -93,21 +92,20 @@ public record TradeBalance(
 
     /** The shape of {@code data/mitofus/mitofus/trade/default.json}. */
     public static final Codec<TradeBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
-            Codec.unboundedMap(ItemRating.CODEC, Codec.intRange(1, 1_000_000)).fieldOf("base_price").forGetter(TradeBalance::basePrice),
+            Codec.unboundedMap(ItemRating.CODEC, BalanceData.whole(1, 1_000_000)).fieldOf("base_price").forGetter(TradeBalance::basePrice),
             Codec.unboundedMap(Codec.STRING, MULTIPLIER).fieldOf("material_multiplier").forGetter(TradeBalance::materialMultiplier),
             MULTIPLIER.fieldOf("other_material").forGetter(TradeBalance::otherMaterial),
             Codec.doubleRange(0.0, 10.0).fieldOf("enhancement_bonus").forGetter(TradeBalance::enhancementBonus),
             Codec.doubleRange(0.0, 10.0).fieldOf("level_bonus").forGetter(TradeBalance::levelBonus),
             Codec.doubleRange(0.0, 10.0).fieldOf("option_bonus").forGetter(TradeBalance::optionBonus),
-            Codec.intRange(0, 1000).fieldOf("impossible_margin").forGetter(TradeBalance::impossibleMargin),
+            BalanceData.whole(0, 1000).fieldOf("impossible_margin").forGetter(TradeBalance::impossibleMargin),
             FRACTION.fieldOf("impossible_factor").forGetter(TradeBalance::impossibleFactor),
             FRACTION.fieldOf("sell_share").forGetter(TradeBalance::sellShare),
             FRACTION.fieldOf("saturation_step").forGetter(TradeBalance::saturationStep),
             FRACTION.fieldOf("saturation_floor").forGetter(TradeBalance::saturationFloor),
-            Codec.intRange(0, 10_000).fieldOf("recovery_per_day").forGetter(TradeBalance::recoveryPerDay),
-            Codec.intRange(1, 10_000).fieldOf("pressure_cap").forGetter(TradeBalance::pressureCap),
-            Codec.LONG.validate(gold -> gold >= 21L && gold <= 33_333L
-                    ? DataResult.success(gold) : DataResult.error(() -> "max_sell_gold must be between 21 and 33333: " + gold)).fieldOf("max_sell_gold").forGetter(TradeBalance::maxSellGold),
+            BalanceData.whole(0, 10_000).fieldOf("recovery_per_day").forGetter(TradeBalance::recoveryPerDay),
+            BalanceData.whole(1, 10_000).fieldOf("pressure_cap").forGetter(TradeBalance::pressureCap),
+            BalanceData.wholeLong(21L, 33_333L).fieldOf("max_sell_gold").forGetter(TradeBalance::maxSellGold),
             FRACTION.fieldOf("min_durability_factor").forGetter(TradeBalance::minDurabilityFactor),
             Codec.unboundedMap(ResourceLocation.CODEC, MULTIPLIER).fieldOf("item_multiplier").forGetter(TradeBalance::itemMultiplier)
     ).apply(instance, TradeBalance::new)));

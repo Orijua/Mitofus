@@ -35,10 +35,10 @@ public record CoachBalance(int baseIron, int surchargePer100Blocks, int maxSurch
 
     /** The shape of {@code data/mitofus/mitofus/coach/default.json}. */
     public static final Codec<CoachBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
-            Codec.INT.fieldOf("base_iron").forGetter(CoachBalance::baseIron),
-            Codec.INT.fieldOf("surcharge_per_100_blocks").forGetter(CoachBalance::surchargePer100Blocks),
-            Codec.INT.fieldOf("max_surcharge_iron").forGetter(CoachBalance::maxSurchargeIron),
-            Codec.INT.fieldOf("travel_seconds").forGetter(CoachBalance::travelSeconds)
+            BalanceData.WHOLE.fieldOf("base_iron").forGetter(CoachBalance::baseIron),
+            BalanceData.WHOLE.fieldOf("surcharge_per_100_blocks").forGetter(CoachBalance::surchargePer100Blocks),
+            BalanceData.WHOLE.fieldOf("max_surcharge_iron").forGetter(CoachBalance::maxSurchargeIron),
+            BalanceData.WHOLE.fieldOf("travel_seconds").forGetter(CoachBalance::travelSeconds)
     ).apply(instance, CoachBalance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */

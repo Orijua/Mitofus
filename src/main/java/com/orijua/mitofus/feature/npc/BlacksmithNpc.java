@@ -149,8 +149,26 @@ public class BlacksmithNpc extends AbstractVillager implements PeacefulNpc {
         if (offers.stream().noneMatch(offer -> offer.getResult().is(ModItems.APPRENTICE_CONTRACT.get()))) {
             offers.add(apprenticeContract(ApprenticeBalance.current()));
         }
-        followConfig(offers, catalogue(SmithShopBalance.current(), ApprenticeBalance.current()));
+        followCatalogue();
         refillEyeEachDay(offers);
+    }
+
+    /** The numbers the saved offers were last brought to (see {@link #followCatalogue}). */
+    private List<Object> followed = List.of();
+
+    /** Brings the saved offers to the catalogue in force now, keeping the uses already spent. */
+    public void followCatalogue() {
+        SmithShopBalance shop = SmithShopBalance.current();
+        ApprenticeBalance apprentices = ApprenticeBalance.current();
+        followConfig(getOffers(), catalogue(shop, apprentices));
+        followed = List.of(shop, apprentices);
+    }
+
+    /** The same, but only when the numbers changed since the offers last followed them (a reload with the window open). */
+    public void followCatalogueIfChanged() {
+        if (!followed.equals(List.of(SmithShopBalance.current(), ApprenticeBalance.current()))) {
+            followCatalogue();
+        }
     }
 
     /**

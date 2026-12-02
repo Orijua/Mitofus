@@ -51,8 +51,11 @@ public final class StorageService {
                 StorageRules.openCost(), storage.opened() ? StorageRules.nextRowCost(storage.rows()) : -1L));
     }
 
-    /** Opens the storage, buying it first if the player has none. Returns true if the window opened. */
-    public static boolean open(ServerPlayer player, StorekeeperNpc keeper) {
+    /**
+     * Opens the storage, buying it first if the player has none, at the price they saw ({@code seenCost}, which only matters while
+     * it is not bought yet). Returns true if the window opened.
+     */
+    public static boolean open(ServerPlayer player, StorekeeperNpc keeper, long seenCost) {
         if (!inReach(player, keeper) || PreservedAttachments.blocked(player, "storage")) {
             return false;
         }
@@ -61,6 +64,11 @@ public final class StorageService {
             return false;
         }
         if (!storage.opened()) {
+            if (seenCost != StorageRules.openCost()) {
+                player.displayClientMessage(Component.translatable("message.mitofus.storage.stale"), true);
+                sendInfo(player, keeper);
+                return false;
+            }
             if (!CoinPurse.pay(player, StorageRules.openCost())) {
                 player.displayClientMessage(Component.translatable("message.mitofus.storage.no_money",
                         MoneyText.iron(StorageRules.openCost())), true);
@@ -75,8 +83,8 @@ public final class StorageService {
         return true;
     }
 
-    /** Buys one more row, if the player still sees the current row count. Returns true if it was bought. */
-    public static boolean expand(ServerPlayer player, StorekeeperNpc keeper, int seenRows) {
+    /** Buys one more row, if the player still sees the current row count and price. Returns true if it was bought. */
+    public static boolean expand(ServerPlayer player, StorekeeperNpc keeper, int seenRows, long seenCost) {
         if (!inReach(player, keeper) || PreservedAttachments.blocked(player, "storage")) {
             return false;
         }
@@ -96,6 +104,11 @@ public final class StorageService {
         long cost = StorageRules.nextRowCost(storage.rows());
         if (cost < 0L) {
             player.displayClientMessage(Component.translatable("message.mitofus.storage.full"), true);
+            return false;
+        }
+        if (seenCost != cost) {
+            player.displayClientMessage(Component.translatable("message.mitofus.storage.stale"), true);
+            sendInfo(player, keeper);
             return false;
         }
         if (!CoinPurse.pay(player, cost)) {

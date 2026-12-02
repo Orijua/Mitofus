@@ -34,11 +34,11 @@ public record StorageBalance(int openIron, int row3Iron, int row4Iron, int row5I
 
     /** The shape of {@code data/mitofus/mitofus/storage/default.json}. */
     public static final Codec<StorageBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
-            Codec.INT.fieldOf("open_iron").forGetter(StorageBalance::openIron),
-            Codec.INT.fieldOf("row3_iron").forGetter(StorageBalance::row3Iron),
-            Codec.INT.fieldOf("row4_iron").forGetter(StorageBalance::row4Iron),
-            Codec.INT.fieldOf("row5_iron").forGetter(StorageBalance::row5Iron),
-            Codec.INT.fieldOf("row6_iron").forGetter(StorageBalance::row6Iron)
+            BalanceData.WHOLE.fieldOf("open_iron").forGetter(StorageBalance::openIron),
+            BalanceData.WHOLE.fieldOf("row3_iron").forGetter(StorageBalance::row3Iron),
+            BalanceData.WHOLE.fieldOf("row4_iron").forGetter(StorageBalance::row4Iron),
+            BalanceData.WHOLE.fieldOf("row5_iron").forGetter(StorageBalance::row5Iron),
+            BalanceData.WHOLE.fieldOf("row6_iron").forGetter(StorageBalance::row6Iron)
     ).apply(instance, StorageBalance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */

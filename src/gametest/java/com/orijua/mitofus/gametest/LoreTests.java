@@ -10,6 +10,7 @@ import com.orijua.mitofus.feature.economy.Purse;
 import com.orijua.mitofus.feature.economy.Wallet;
 import com.orijua.mitofus.feature.npc.VillageChiefNpc;
 import com.orijua.mitofus.feature.storage.Storage;
+import com.orijua.mitofus.feature.storage.StorageRules;
 import com.orijua.mitofus.feature.storage.StorageService;
 import com.orijua.mitofus.feature.storage.StorekeeperNpc;
 import net.minecraft.gametest.framework.GameTest;
@@ -116,8 +117,8 @@ public final class LoreTests {
         CoachmanNpc coachman = helper.spawn(ModEntities.COACHMAN.get(), 1, 1, 1);
         player.moveTo(coachman.getX(), coachman.getY(), coachman.getZ());
         Wallet.add(player, 5000);
-        helper.assertFalse(CoachService.travel(player, coachman, "nowhere"), "an unknown destination");
-        helper.assertFalse(CoachService.travel(player, coachman, "covadonga"), "the village the coachman is in");
+        helper.assertFalse(CoachService.travel(player, coachman, "nowhere", 0L), "an unknown destination");
+        helper.assertFalse(CoachService.travel(player, coachman, "covadonga", 0L), "the village the coachman is in");
         helper.assertTrue(Wallet.purse(player).iron() == 5000, "nothing was charged");
         helper.succeed();
     }
@@ -130,7 +131,7 @@ public final class LoreTests {
         StorekeeperNpc keeper = helper.spawn(ModEntities.STOREKEEPER.get(), 1, 1, 1);
         player.moveTo(keeper.getX(), keeper.getY(), keeper.getZ());
         Wallet.add(player, 29);
-        helper.assertFalse(StorageService.open(player, keeper), "29 iron do not open it");
+        helper.assertFalse(StorageService.open(player, keeper, StorageRules.openCost()), "29 iron do not open it");
         helper.assertTrue(!StorageService.of(player).opened() && Wallet.purse(player).iron() == 29, "nothing opened, nothing charged");
         helper.succeed();
     }
@@ -140,18 +141,18 @@ public final class LoreTests {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         StorekeeperNpc keeper = helper.spawn(ModEntities.STOREKEEPER.get(), 1, 1, 1);
         player.moveTo(keeper.getX(), keeper.getY(), keeper.getZ());
-        helper.assertFalse(StorageService.expand(player, keeper, 0), "no storage, no rows");
+        helper.assertFalse(StorageService.expand(player, keeper, 0, StorageRules.nextRowCost(0)), "no storage, no rows");
         player.setData(ModAttachments.STORAGE.get(), new Storage(2, 123456, new CompoundTag()));
         long[] costs = {50, 100, 200, 400};
         for (int i = 0; i < costs.length; i++) {
             Wallet.add(player, costs[i] - 1);
-            helper.assertFalse(StorageService.expand(player, keeper, 2 + i), "one iron short for row " + (3 + i));
+            helper.assertFalse(StorageService.expand(player, keeper, 2 + i, StorageRules.nextRowCost(2 + i)), "one iron short for row " + (3 + i));
             Wallet.add(player, 1);
-            helper.assertTrue(StorageService.expand(player, keeper, 2 + i) && StorageService.of(player).rows() == 3 + i, "row " + (3 + i) + " for " + costs[i]);
+            helper.assertTrue(StorageService.expand(player, keeper, 2 + i, StorageRules.nextRowCost(2 + i)) && StorageService.of(player).rows() == 3 + i, "row " + (3 + i) + " for " + costs[i]);
             helper.assertTrue(Wallet.purse(player).iron() == 0, "paid exactly " + costs[i]);
         }
         Wallet.add(player, 10_000);
-        helper.assertFalse(StorageService.expand(player, keeper, 6), "six rows is the most");
+        helper.assertFalse(StorageService.expand(player, keeper, 6, StorageRules.nextRowCost(6)), "six rows is the most");
         helper.assertTrue(StorageService.of(player).rows() == 6 && StorageService.of(player).number() == 123456, "six rows, same number");
         helper.succeed();
     }
@@ -162,7 +163,7 @@ public final class LoreTests {
         StorekeeperNpc keeper = helper.spawn(ModEntities.STOREKEEPER.get(), 1, 1, 1);
         player.moveTo(keeper.getX(), keeper.getY(), keeper.getZ());
         player.setData(ModAttachments.STORAGE.get(), new Storage(2, 123456, new CompoundTag()));
-        helper.assertTrue(StorageService.open(player, keeper), "opens next to the storekeeper");
+        helper.assertTrue(StorageService.open(player, keeper, StorageRules.openCost()), "opens next to the storekeeper");
         helper.assertTrue(StorageService.withinReach(keeper, player), "in reach while close");
         player.moveTo(keeper.getX() + 20, keeper.getY(), keeper.getZ());
         helper.assertFalse(StorageService.withinReach(keeper, player), "out of reach from far away");
@@ -179,8 +180,8 @@ public final class LoreTests {
         player.moveTo(keeper.getX(), keeper.getY(), keeper.getZ());
         player.setData(ModAttachments.STORAGE.get(), new Storage(2, 123456, new CompoundTag()));
         Wallet.add(player, 500);
-        helper.assertTrue(StorageService.expand(player, keeper, 2), "the first request buys row 3");
-        helper.assertFalse(StorageService.expand(player, keeper, 2), "a second request for the same displayed row is stale");
+        helper.assertTrue(StorageService.expand(player, keeper, 2, StorageRules.nextRowCost(2)), "the first request buys row 3");
+        helper.assertFalse(StorageService.expand(player, keeper, 2, StorageRules.nextRowCost(2)), "a second request for the same displayed row is stale");
         helper.assertTrue(StorageService.of(player).rows() == 3 && Wallet.purse(player).iron() == 450, "3 rows, only 50 charged: " + Wallet.purse(player));
         helper.succeed();
     }
@@ -194,7 +195,7 @@ public final class LoreTests {
         Wallet.add(player, 500);
         Container oldWindow = StorageService.savedContainer(player, StorageService.of(player)); // the 2-row window
         oldWindow.setItem(0, new ItemStack(Items.IRON_INGOT, 2)); // saved while the size is current
-        helper.assertTrue(StorageService.expand(player, keeper, 2), "row 3 bought");
+        helper.assertTrue(StorageService.expand(player, keeper, 2, StorageRules.nextRowCost(2)), "row 3 bought");
         oldWindow.setItem(1, new ItemStack(Items.DIAMOND, 3)); // a late change through the old window
         Storage after = StorageService.of(player);
         helper.assertTrue(after.rows() == 3 && after.number() == 123456, "still 3 rows: " + after.rows());
@@ -217,8 +218,8 @@ public final class LoreTests {
         for (int badRows : new int[]{-3, 99, 0}) {
             Storage corrupt = new Storage(badRows, 123456, items);
             player.setData(ModAttachments.STORAGE.get(), corrupt);
-            helper.assertFalse(StorageService.open(player, keeper), "no window for " + badRows + " rows");
-            helper.assertFalse(StorageService.expand(player, keeper, badRows), "no expansion for " + badRows + " rows");
+            helper.assertFalse(StorageService.open(player, keeper, StorageRules.openCost()), "no window for " + badRows + " rows");
+            helper.assertFalse(StorageService.expand(player, keeper, badRows, StorageRules.nextRowCost(badRows)), "no expansion for " + badRows + " rows");
             helper.assertTrue(StorageService.of(player) == corrupt && Wallet.purse(player).iron() == 1000, "untouched and uncharged");
         }
         helper.succeed();

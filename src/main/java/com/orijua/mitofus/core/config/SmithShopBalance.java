@@ -50,16 +50,16 @@ public record SmithShopBalance(int stonePrice, int blessedStonePrice, int blesse
 
     /** The shape of {@code data/mitofus/mitofus/smith_shop/default.json}. */
     public static final Codec<SmithShopBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
-            Codec.INT.fieldOf("stone_price").forGetter(SmithShopBalance::stonePrice),
-            Codec.INT.fieldOf("blessed_stone_price").forGetter(SmithShopBalance::blessedStonePrice),
-            Codec.INT.fieldOf("blessed_scroll_price").forGetter(SmithShopBalance::blessedScrollPrice),
-            Codec.INT.fieldOf("stone_stock").forGetter(SmithShopBalance::stoneStock),
-            Codec.INT.fieldOf("blessed_stock").forGetter(SmithShopBalance::blessedStock),
-            Codec.INT.fieldOf("respec_scroll_price").forGetter(SmithShopBalance::respecScrollPrice),
-            Codec.INT.fieldOf("mithril_sale_gold").forGetter(SmithShopBalance::mithrilSaleGold),
-            Codec.INT.fieldOf("skill_book_price").forGetter(SmithShopBalance::skillBookPrice),
-            Codec.INT.fieldOf("eye_price").forGetter(SmithShopBalance::eyePrice),
-            Codec.INT.fieldOf("eye_daily_stock").forGetter(SmithShopBalance::eyeDailyStock)
+            BalanceData.WHOLE.fieldOf("stone_price").forGetter(SmithShopBalance::stonePrice),
+            BalanceData.WHOLE.fieldOf("blessed_stone_price").forGetter(SmithShopBalance::blessedStonePrice),
+            BalanceData.WHOLE.fieldOf("blessed_scroll_price").forGetter(SmithShopBalance::blessedScrollPrice),
+            BalanceData.WHOLE.fieldOf("stone_stock").forGetter(SmithShopBalance::stoneStock),
+            BalanceData.WHOLE.fieldOf("blessed_stock").forGetter(SmithShopBalance::blessedStock),
+            BalanceData.WHOLE.fieldOf("respec_scroll_price").forGetter(SmithShopBalance::respecScrollPrice),
+            BalanceData.WHOLE.fieldOf("mithril_sale_gold").forGetter(SmithShopBalance::mithrilSaleGold),
+            BalanceData.WHOLE.fieldOf("skill_book_price").forGetter(SmithShopBalance::skillBookPrice),
+            BalanceData.WHOLE.fieldOf("eye_price").forGetter(SmithShopBalance::eyePrice),
+            BalanceData.WHOLE.fieldOf("eye_daily_stock").forGetter(SmithShopBalance::eyeDailyStock)
     ).apply(instance, SmithShopBalance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */

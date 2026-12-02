@@ -90,4 +90,28 @@ class BalanceDataTest {
         assertRefused("coach", CoachBalance.CODEC, "a trip longer than a minute", j -> j.addProperty("travel_seconds", 61));
         assertRefused("coach", CoachBalance.CODEC, "a fare of 0", j -> j.addProperty("base_iron", 0));
     }
+
+    @Test
+    void wholeNumbersOnlyInEveryIntegerField() throws IOException {
+        // 3.7 would have been cut down to 3 by a plain int codec.
+        assertRefused("trade", TradeBalance.CODEC, "a fractional price", j -> j.getAsJsonObject("base_price").addProperty("rare", 3.7));
+        assertRefused("trade", TradeBalance.CODEC, "a fractional margin", j -> j.addProperty("impossible_margin", 50.5));
+        assertRefused("trade", TradeBalance.CODEC, "a fractional recovery", j -> j.addProperty("recovery_per_day", 2.2));
+        assertRefused("trade", TradeBalance.CODEC, "a fractional pressure cap", j -> j.addProperty("pressure_cap", 37.1));
+        assertRefused("trade", TradeBalance.CODEC, "a fractional sale limit", j -> j.addProperty("max_sell_gold", 3333.5));
+        assertRefused("offer", OfferBalance.CODEC, "a fractional offer size", j -> j.addProperty("offer_per_rank", 6.5));
+        assertRefused("storage", StorageBalance.CODEC, "a fractional cost", j -> j.addProperty("row4_iron", 100.25));
+        assertRefused("smith_shop", SmithShopBalance.CODEC, "a fractional stock", j -> j.addProperty("blessed_stock", 3.5));
+        assertRefused("smith_shop", SmithShopBalance.CODEC, "a fractional price", j -> j.addProperty("eye_price", 9.99));
+        assertRefused("coach", CoachBalance.CODEC, "a fractional fare", j -> j.addProperty("base_iron", 500.5));
+        assertRefused("coach", CoachBalance.CODEC, "a number beyond an int", j -> j.addProperty("surcharge_per_100_blocks", 3_000_000_000L));
+        assertRefused("storage", StorageBalance.CODEC, "a text", j -> j.addProperty("open_iron", "thirty"));
+    }
+
+    @Test
+    void aWholeNumberWrittenWithADecimalPointIsStillAccepted() throws IOException {
+        JsonObject json = shipped("coach");
+        json.addProperty("base_iron", 600.0);
+        assertEquals(600, parse(CoachBalance.CODEC, json).getOrThrow().baseIron());
+    }
 }

@@ -1089,6 +1089,7 @@
   "screen.mitofus.coach_info": "Viajes entre los pueblos. Cada botón muestra la tarifa total y el camino dura %s.",
   "screen.mitofus.coach_travel": "Viajar a %s · %s",
   "message.mitofus.coach.here": "El cochero no puede llevarte allí desde aquí.",
+  "message.mitofus.coach.stale": "Las tarifas han cambiado: vuelve a mirarlas antes de viajar.",
   "message.mitofus.coach.no_road": "No hay camino a ese pueblo en este mundo.",
   "message.mitofus.coach.no_money": "El viaje cuesta %s y no llevas suficiente.",
   "message.mitofus.coach.travelling": "Viajando a %s…",

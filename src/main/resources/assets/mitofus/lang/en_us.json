@@ -1089,6 +1089,7 @@
   "screen.mitofus.coach_info": "Trips between the villages. Each button shows the total fare, and the road takes %s.",
   "screen.mitofus.coach_travel": "Travel to %s · %s",
   "message.mitofus.coach.here": "The coachman cannot take you there from here.",
+  "message.mitofus.coach.stale": "The fares changed: look again before travelling.",
   "message.mitofus.coach.no_road": "There is no road to that village in this world.",
   "message.mitofus.coach.no_money": "The trip costs %s and you do not carry enough.",
   "message.mitofus.coach.travelling": "Travelling to %s...",
