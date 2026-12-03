@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /** Pure: which forms a player owns, from the class slots and what they were granted. */
 public final class FormCatalogue {
@@ -32,12 +33,18 @@ public final class FormCatalogue {
      * of a class is missing, every later form of that class stays locked, whatever the class level.
      */
     public static List<Visible> visible(List<Definitions.Entry<FormDefinition>> all, List<ClassSlot> slots, PlayerForms forms) {
+        return visible(all, slots, forms, Set.of());
+    }
+
+    /** As above; {@code finalClassForms} are the {@code final_class} forms the player's current final class gives ({@link FinalClassAccess}). */
+    public static List<Visible> visible(List<Definitions.Entry<FormDefinition>> all, List<ClassSlot> slots, PlayerForms forms,
+                                        Set<ResourceLocation> finalClassForms) {
         List<Visible> result = new ArrayList<>();
         java.util.Map<ResourceLocation, Integer> index = new java.util.HashMap<>();
         for (int slotIndex = 0; slotIndex < slots.size(); slotIndex++) {
             ClassSlot slot = slots.get(slotIndex);
             for (Definitions.Entry<FormDefinition> entry : all) {
-                Visible found = visibleIn(entry.id(), entry.value(), all, slot, slotIndex, forms);
+                Visible found = visibleIn(entry.id(), entry.value(), all, slot, slotIndex, forms, finalClassForms);
                 if (found == null) {
                     continue;
                 }
@@ -69,11 +76,11 @@ public final class FormCatalogue {
 
     /** {@code form} as the slot sees it, or null when the slot's class does not give it. */
     private static Visible visibleIn(ResourceLocation id, FormDefinition form, List<Definitions.Entry<FormDefinition>> all, ClassSlot slot,
-                                     int slotIndex, PlayerForms forms) {
+                                     int slotIndex, PlayerForms forms, Set<ResourceLocation> finalClassForms) {
         if (!form.playerClass().equals(slot.classId())) {
             return null;
         }
-        boolean unlocked = FormRules.unlocked(form, slot.classLevel(), forms.isGranted(id));
+        boolean unlocked = FormRules.unlocked(form, slot.classLevel(), forms.isGranted(id), finalClassForms.contains(id));
         Optional<ResourceLocation> blockedBy = Optional.empty();
         if (unlocked) {
             blockedBy = missingQuestForm(all, form.playerClass(), forms)
@@ -85,15 +92,25 @@ public final class FormCatalogue {
 
     /** The forms unlocked by the player's classes. */
     public static List<Owned> owned(List<Definitions.Entry<FormDefinition>> all, List<ClassSlot> slots, PlayerForms forms) {
-        return visible(all, slots, forms).stream().filter(Visible::unlocked)
+        return owned(all, slots, forms, Set.of());
+    }
+
+    public static List<Owned> owned(List<Definitions.Entry<FormDefinition>> all, List<ClassSlot> slots, PlayerForms forms,
+                                    Set<ResourceLocation> finalClassForms) {
+        return visible(all, slots, forms, finalClassForms).stream().filter(Visible::unlocked)
                 .map(v -> new Owned(v.id(), v.form(), v.level())).toList();
     }
 
     /** Whether the player owns this one form, without building the whole catalogue. */
     public static Optional<Owned> ownedForm(ResourceLocation id, FormDefinition form, List<Definitions.Entry<FormDefinition>> all,
                                             List<ClassSlot> slots, PlayerForms forms) {
+        return ownedForm(id, form, all, slots, forms, Set.of());
+    }
+
+    public static Optional<Owned> ownedForm(ResourceLocation id, FormDefinition form, List<Definitions.Entry<FormDefinition>> all,
+                                            List<ClassSlot> slots, PlayerForms forms, Set<ResourceLocation> finalClassForms) {
         for (int i = 0; i < slots.size(); i++) {
-            Visible found = visibleIn(id, form, all, slots.get(i), i, forms);
+            Visible found = visibleIn(id, form, all, slots.get(i), i, forms, finalClassForms);
             if (found != null && found.unlocked()) {
                 return Optional.of(new Owned(id, form, found.level()));
             }

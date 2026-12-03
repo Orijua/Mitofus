@@ -22,6 +22,9 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
+import com.orijua.mitofus.feature.quest.QuestService;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
@@ -86,8 +89,18 @@ public class BranchChangeScreen extends Screen implements MitofusStyledScreen {
     private void confirm(ClassSlot slot, Definitions.Entry<PlayerClassDefinition> option) {
         int cost = ClassSlotRules.swapCost(classes(), slot.slot(), option.value().changeCost());
         Component price = cost == 0 ? Component.translatable("screen.mitofus.branch_free") : MoneyText.iron(Money.iron(cost));
-        Component message = Component.translatable("screen.mitofus.branch_confirm", SynergyText.className(minecraft.level, slot.classId()),
+        MutableComponent message = Component.translatable("screen.mitofus.branch_confirm", SynergyText.className(minecraft.level, slot.classId()),
                 option.value().name(), price);
+        // A final-class quest in progress restarts when the swap leaves its branches: say so before confirming.
+        java.util.Set<ResourceLocation> before = java.util.Set.copyOf(classes().classIds());
+        java.util.Set<ResourceLocation> after = new java.util.HashSet<>(before);
+        after.remove(slot.classId());
+        after.add(option.id());
+        var all = Definitions.all(minecraft.level, ModDatapackRegistries.QUEST);
+        for (ResourceLocation quest : QuestService.restartedByClassChange(all, QuestService.get(minecraft.player), before, after)) {
+            Definitions.get(minecraft.level, ModDatapackRegistries.QUEST, quest).filter(q -> q.fitsClasses(before)).ifPresent(q ->
+                    message.append(" ").append(Component.translatable("screen.mitofus.branch_quest_reset", q.name())));
+        }
         Minecraft.getInstance().setScreen(new MitofusConfirmScreen(this, Component.translatable("screen.mitofus.branch_confirm_title"), message,
                 () -> PacketDistributor.sendToServer(new ChangeBranchPayload(npc, slot.slot(), option.id()))));
     }

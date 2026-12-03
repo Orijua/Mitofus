@@ -37,6 +37,10 @@ public final class GoalTracker {
         PlayerCounters counters = counters(event.player())
                 .increment(KillGoal.counterKey(Optional.empty()))
                 .increment(KillGoal.counterKey(victim));
+        if (com.orijua.mitofus.feature.progression.ProgressionEvents.kindOf(event.victim())
+                == com.orijua.mitofus.feature.progression.ProgressionEvents.KillKind.FULL) {
+            counters = counters.increment(KillGoal.HOSTILE_KEY);
+        }
         if (event.player().level().isNight()) {
             counters = counters
                     .increment(KillGoal.counterKey(Optional.empty(), true))
@@ -46,6 +50,11 @@ public final class GoalTracker {
     }
 
     /** A forge of rating R also counts for every "at least X" goal with X ≤ R, for any item and for this item. */
+    /** A hostile kill outside the Mitofus world: it gives no Mitofus XP and fires no kill event, but counts for hostile kill goals. */
+    public static void hostileKillOutside(ServerPlayer player) {
+        update(player, counters(player).increment(KillGoal.HOSTILE_KEY));
+    }
+
     private static void onForged(ItemForgedEvent event) {
         PlayerCounters counters = counters(event.player());
         for (Optional<Item> item : List.of(Optional.<Item>empty(), Optional.of(event.forged().getItem()))) {

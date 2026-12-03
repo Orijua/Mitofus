@@ -47,10 +47,16 @@ public final class ProgressionEvents {
     private static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity victim = event.getEntity();
         ServerPlayer killer = creditedKiller(victim, event.getSource());
-        if (victim instanceof Player || killer == null || !MitofusWorld.is(victim.level())) {
+        if (victim instanceof Player || killer == null) {
             return;
         }
         KillKind kind = kindOf(victim);
+        if (!MitofusWorld.is(victim.level())) {
+            if (kind == KillKind.FULL) {
+                com.orijua.mitofus.feature.quest.goal.GoalTracker.hostileKillOutside(killer);
+            }
+            return;
+        }
         if (kind == KillKind.NO_XP) {
             return;
         }
@@ -100,6 +106,8 @@ public final class ProgressionEvents {
     private static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             ProgressionService.refreshEffects(player);
+            // A form the player no longer has access to (e.g. after a rule change) comes off on login.
+            com.orijua.mitofus.feature.form.FormService.equipped(player);
         }
     }
 

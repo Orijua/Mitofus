@@ -10,16 +10,28 @@ import net.minecraft.world.entity.EntityType;
 
 import java.util.Optional;
 
-/** Kill {@code count} mobs, optionally of one {@code entity} type, and optionally only kills made at night. */
-public record KillGoal(Optional<EntityType<?>> entity, int count, boolean atNight) implements Goal {
+/**
+ * Kill {@code count} mobs, optionally of one {@code entity} type, and optionally only kills made at night. {@code hostile}
+ * counts only kills worth full XP (monsters, neutral mobs and bosses; see ProgressionEvents.kindOf) in any world, and
+ * ignores the other two filters.
+ */
+public record KillGoal(Optional<EntityType<?>> entity, int count, boolean atNight, boolean hostile) implements Goal {
+    /** The counter of hostile kills, in any world. */
+    public static final String HOSTILE_KEY = "kill_hostile";
+
     public static final MapCodec<KillGoal> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             BuiltInRegistries.ENTITY_TYPE.byNameCodec().optionalFieldOf("entity").forGetter(KillGoal::entity),
             Codec.intRange(1, 100_000).fieldOf("count").forGetter(KillGoal::count),
-            Codec.BOOL.optionalFieldOf("at_night", false).forGetter(KillGoal::atNight)
+            Codec.BOOL.optionalFieldOf("at_night", false).forGetter(KillGoal::atNight),
+            Codec.BOOL.optionalFieldOf("hostile", false).forGetter(KillGoal::hostile)
     ).apply(instance, KillGoal::new));
 
     public KillGoal(Optional<EntityType<?>> entity, int count) {
         this(entity, count, false);
+    }
+
+    public KillGoal(Optional<EntityType<?>> entity, int count, boolean atNight) {
+        this(entity, count, atNight, false);
     }
 
     public static String counterKey(Optional<EntityType<?>> entity) {
@@ -44,11 +56,14 @@ public record KillGoal(Optional<EntityType<?>> entity, int count, boolean atNigh
 
     @Override
     public int progress(PlayerCounters counters, PlayerStats stats) {
-        return counters.get(counterKey(entity, atNight));
+        return counters.get(hostile ? HOSTILE_KEY : counterKey(entity, atNight));
     }
 
     @Override
     public Component describe() {
+        if (hostile) {
+            return Component.translatable("goal.mitofus.kill_hostile", count);
+        }
         String suffix = atNight ? "_night" : "";
         return entity.map(type -> Component.translatable("goal.mitofus.kill_entity" + suffix, count, type.getDescription()))
                 .orElse(Component.translatable("goal.mitofus.kill" + suffix, count));

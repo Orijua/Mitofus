@@ -14,14 +14,29 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.Optional;
+import com.orijua.mitofus.core.registry.Definitions;
+import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import com.orijua.mitofus.feature.form.ElementRules;
+import com.orijua.mitofus.feature.form.FormService;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * Hits every enemy in a cone in front of the player that it can see (a solid block in between protects), scaling the weapon's damage with STR/DEX.
  * Optional {@code target_effects} are given to each enemy hit, e.g. {"id": "mitofus:bleeding", "duration": 100}.
+ * Optional {@code element} types the damage: each target's damage is multiplied once by the elemental matchup against the
+ * target's element (a player's equipped form; a target with no element is neutral, 1.0). See form.ElementRules.
  */
 public record AreaDamageEffect(double range, double coneDegrees, double damageMultiplier,
                                double strengthScaling, double dexterityScaling,
-                               List<MobEffectInstance> targetEffects, double damageMultiplierPerLevel) implements Effect {
+                               List<MobEffectInstance> targetEffects, double damageMultiplierPerLevel,
+                               Optional<ResourceLocation> element) implements Effect {
+
+    public AreaDamageEffect(double range, double coneDegrees, double damageMultiplier, double strengthScaling,
+                            double dexterityScaling, List<MobEffectInstance> targetEffects, double damageMultiplierPerLevel) {
+        this(range, coneDegrees, damageMultiplier, strengthScaling, dexterityScaling, targetEffects, damageMultiplierPerLevel, Optional.empty());
+    }
 
     public AreaDamageEffect(double range, double coneDegrees, double damageMultiplier, double strengthScaling,
                             double dexterityScaling, List<MobEffectInstance> targetEffects) {
@@ -36,7 +51,8 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
             Codec.DOUBLE.optionalFieldOf("dexterity_scaling", 0.0).forGetter(AreaDamageEffect::dexterityScaling),
             MobEffectInstance.CODEC.listOf().optionalFieldOf("target_effects", List.of()).forGetter(AreaDamageEffect::targetEffects),
             // Mastery: the multiplier grows by this much for every skill level above the first.
-            Codec.doubleRange(0, 10).optionalFieldOf("damage_multiplier_per_level", 0.0).forGetter(AreaDamageEffect::damageMultiplierPerLevel)
+            Codec.doubleRange(0, 10).optionalFieldOf("damage_multiplier_per_level", 0.0).forGetter(AreaDamageEffect::damageMultiplierPerLevel),
+            ResourceLocation.CODEC.optionalFieldOf("element").forGetter(AreaDamageEffect::element)
     ).apply(instance, AreaDamageEffect::new));
 
     @Override
@@ -59,7 +75,7 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
         List<LivingEntity> hit = level.getEntitiesOfClass(LivingEntity.class, new AABB(eye, eye).inflate(range),
                 target -> EffectTargets.canAffect(caster, target) && inCone(eye, look, target, minDot) && EffectTargets.canSee(caster, target));
         hit.forEach(target -> {
-                    target.hurt(EffectTargets.attackSource(caster), damage);
+                    target.hurt(EffectTargets.attackSource(caster), (float) (damage * elementMultiplier(level, target)));
                     target.knockback(0.5, -look.x, -look.z);
                     targetEffects.forEach(effect -> target.addEffect(new MobEffectInstance(effect), caster));
                 });
@@ -70,6 +86,16 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
         }
         level.playSound(null, caster.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 0.8f);
         return !hit.isEmpty();
+    }
+
+    /** The elemental matchup of this effect's {@code element} against the target's element, applied once per target. */
+    public double elementMultiplier(ServerLevel level, LivingEntity target) {
+        if (element.isEmpty()) {
+            return 1.0;
+        }
+        Optional<ResourceLocation> defender = target instanceof Player player ? FormService.defenseElement(player) : Optional.empty();
+        return ElementRules.multiplier(element, Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, element.get()),
+                defender, defender.flatMap(id -> Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, id)));
     }
 
     private boolean inCone(Vec3 eye, Vec3 look, LivingEntity target, double minDot) {

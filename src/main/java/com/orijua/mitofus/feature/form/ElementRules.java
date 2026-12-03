@@ -5,8 +5,8 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.Optional;
 
 /**
- * Pure rules of how elemental types hit each other. Not used in play yet: it waits for mobs with a type (design:
- * mob types). Until then a form only adds its own type bonus.
+ * Pure rules of how elemental types hit each other. A typed skill effect (area_damage {@code element}) uses it against the
+ * target's element: a player's equipped form. Mobs have no element yet, so they are neutral.
  */
 public final class ElementRules {
     private ElementRules() {

@@ -23,7 +23,8 @@
           "amplifier": 0,
           "duration": 60
         }
-      ]
+      ],
+      "element": "mitofus:fire"
     }
   ]
 }

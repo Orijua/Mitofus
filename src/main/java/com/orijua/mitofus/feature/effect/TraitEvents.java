@@ -65,13 +65,16 @@ public final class TraitEvents {
         if (multiplier != 1) {
             event.setAmount((float) (event.getAmount() * multiplier));
         }
-        FormService.addUse(attacker);
     }
 
     /** After a hit lands: the life it gives back and the statuses the attacker's passives give the target. */
     private static void onDamaged(LivingDamageEvent.Post event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer attacker) || event.getNewDamage() <= 0) {
             return;
+        }
+        // Damage the player actually dealt (damage over time has no attacker, so it never counts): one form credit per action.
+        if (attacker != event.getEntity()) {
+            FormService.creditAction(attacker);
         }
         List<Bonus> bonuses = ActiveTraits.snapshot(attacker);
         int level = ProgressionService.get(attacker).level();

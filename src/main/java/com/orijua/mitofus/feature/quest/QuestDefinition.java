@@ -30,6 +30,9 @@ import java.util.Set;
  * {@code fail_level_penalty} is how many levels failing it costs; never below level 1.
  * {@code grade_quest} makes it a class grade quest: it needs {@code required_class} and raises that class's grade when claimed.
  * {@code accept_skill} is a skill learned on accepting it.
+ * {@code required_classes} limits it to players holding all those branches (in any slot order): with a full trio this is
+ * a final class. {@code required_level} is the character level needed to accept and claim it. A quest with both
+ * {@code required_classes} and {@code form_reward} is the unlock quest of that final class's form (see form.FinalClassAccess).
  */
 public record QuestDefinition(
         Component name,
@@ -49,7 +52,9 @@ public record QuestDefinition(
         Optional<ResourceLocation> acceptSkill,
         int failLevelPenalty,
         Optional<GradeQuest> gradeQuest,
-        Optional<ResourceLocation> formReward) {
+        Optional<ResourceLocation> formReward,
+        List<ResourceLocation> requiredClasses,
+        int requiredLevel) {
 
     /** One Minecraft day, in ticks of day time. */
     public static final long DAY_TICKS = 24_000L;
@@ -69,26 +74,47 @@ public record QuestDefinition(
             BuiltInRegistries.ENTITY_TYPE.byNameCodec().optionalFieldOf("giver").forGetter(QuestDefinition::giver),
             ItemStack.CODEC.listOf().optionalFieldOf("loaned_items", List.of()).forGetter(QuestDefinition::loanedItems),
             Codec.intRange(1, 365).optionalFieldOf("time_limit_days").forGetter(QuestDefinition::timeLimitDays),
-            Extras.CODEC.forGetter(quest -> new Extras(quest.acceptSkill(), quest.failLevelPenalty(), quest.gradeQuest(), quest.formReward()))
+            Extras.CODEC.forGetter(quest -> new Extras(quest.acceptSkill(), quest.failLevelPenalty(), quest.gradeQuest(), quest.formReward(),
+                    quest.requiredClasses(), quest.requiredLevel()))
     ).apply(instance, (name, description, goal, requiredClass, requiresQuest, discoverWhen, xpReward, itemRewards, classReward,
                        jobReward, repeatable, giver, loanedItems, timeLimitDays, extras) -> new QuestDefinition(name, description, goal,
             requiredClass, requiresQuest, discoverWhen, xpReward, itemRewards, classReward, jobReward, repeatable, giver, loanedItems,
-            timeLimitDays, extras.acceptSkill(), extras.failLevelPenalty(), extras.gradeQuest(), extras.formReward())));
+            timeLimitDays, extras.acceptSkill(), extras.failLevelPenalty(), extras.gradeQuest(), extras.formReward(),
+            extras.requiredClasses(), extras.requiredLevel())));
 
     /** The last fields of the JSON, grouped only because a codec takes at most 16 fields; they stay flat in the file. */
     private record Extras(Optional<ResourceLocation> acceptSkill, int failLevelPenalty, Optional<GradeQuest> gradeQuest,
-                          Optional<ResourceLocation> formReward) {
+                          Optional<ResourceLocation> formReward,
+        List<ResourceLocation> requiredClasses,
+        int requiredLevel) {
         static final MapCodec<Extras> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.optionalFieldOf("accept_skill").forGetter(Extras::acceptSkill),
                 Codec.intRange(0, 100).optionalFieldOf("fail_level_penalty", 0).forGetter(Extras::failLevelPenalty),
                 GradeQuest.CODEC.optionalFieldOf("grade_quest").forGetter(Extras::gradeQuest),
-                ResourceLocation.CODEC.optionalFieldOf("form_reward").forGetter(Extras::formReward)
+                ResourceLocation.CODEC.optionalFieldOf("form_reward").forGetter(Extras::formReward),
+                ResourceLocation.CODEC.listOf().optionalFieldOf("required_classes", List.of()).forGetter(Extras::requiredClasses),
+                Codec.intRange(0, 100_000).optionalFieldOf("required_level", 0).forGetter(Extras::requiredLevel)
         ).apply(instance, Extras::new));
     }
 
     /** No class required, or the player has it in any of their slots ({@code playerClasses}). */
     public boolean allowsClass(Set<ResourceLocation> playerClasses) {
         return requiredClass.isEmpty() || playerClasses.contains(requiredClass.get());
+    }
+
+    /** No required branches, or the player holds every one of them ({@code playerClasses}), in any slot order. */
+    public boolean fitsClasses(Set<ResourceLocation> playerClasses) {
+        return playerClasses.containsAll(requiredClasses);
+    }
+
+    /** The class and level requirements of {@code required_classes} and {@code required_level}. */
+    public boolean fitsFinalClass(Set<ResourceLocation> playerClasses, int level) {
+        return fitsClasses(playerClasses) && level >= requiredLevel;
+    }
+
+    /** The unlock quest of a final class's form: it needs a set of branches and gives a form. */
+    public boolean isFormUnlock() {
+        return !requiredClasses.isEmpty() && formReward.isPresent();
     }
 
     /** No previous quest in the chain, or the player has completed it. */

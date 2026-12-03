@@ -83,6 +83,7 @@ public final class QuestService {
                 && !quests.isFailed(id)
                 && (quest.repeatable() || !quests.isCompleted(id))
                 && quest.allowsClass(Set.copyOf(player.getData(ModAttachments.PLAYER_CLASSES).classIds()))
+                && fitsFinalClass(player, quest)
                 && quest.isUnlockedBy(quests)
                 && gradeCheck(player, quest).map(check -> check == GradeQuestRules.Check.OK).orElse(true);
     }
@@ -107,11 +108,23 @@ public final class QuestService {
         return Optional.of(GradeQuestRules.check(grade, slot, treeComplete, classes.job(), variant));
     }
 
-    /** Whether the Quests tab lists the quest: any quest that is not a grade quest, or one that is the player's own variant (even if not open yet). */
+    /** The player holds the quest's {@code required_classes} and has its {@code required_level}. */
+    public static boolean fitsFinalClass(Player player, QuestDefinition quest) {
+        return quest.fitsFinalClass(Set.copyOf(player.getData(ModAttachments.PLAYER_CLASSES).classIds()),
+                ProgressionService.get(player).level());
+    }
+
+    /**
+     * Whether the Quests tab lists the quest: any quest that is not a grade quest, or one that is the player's own variant (even if not open yet).
+     * A final-class quest is only listed once the player holds that final class (or has it in the journal).
+     */
     public static boolean listedFor(Player player, ResourceLocation id, QuestDefinition quest) {
         PlayerQuests quests = get(player);
         if (quests.isActive(id) || quests.isCompleted(id)) {
             return true;
+        }
+        if (!fitsFinalClass(player, quest)) {
+            return false;
         }
         return gradeCheck(player, quest).map(GradeQuestRules::isForPlayer).orElse(true);
     }
@@ -386,6 +399,9 @@ public final class QuestService {
         if (progress(player, quest, quests.active().get(id)) < quest.goal().target()) {
             return Result.NOT_DONE;
         }
+        if (!fitsFinalClass(player, quest)) {
+            return Result.NOT_AVAILABLE;
+        }
         if (!atGiver(quest, player, at)) {
             return Result.TALK_TO_GIVER;
         }
@@ -403,5 +419,33 @@ public final class QuestService {
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.5f);
         NeoForge.EVENT_BUS.post(new QuestCompletedEvent(player, id));
         return Result.SUCCESS;
+    }
+
+    /** The active quests that {@link #restartOnClassChange} would restart if the held branches went from {@code before} to {@code after}. */
+    public static List<ResourceLocation> restartedByClassChange(List<Definitions.Entry<QuestDefinition>> all, PlayerQuests quests,
+                                                                Set<ResourceLocation> before, Set<ResourceLocation> after) {
+        return all.stream()
+                .filter(entry -> quests.isActive(entry.id()) && !entry.value().requiredClasses().isEmpty()
+                        && entry.value().fitsClasses(before) != entry.value().fitsClasses(after))
+                .map(Definitions.Entry::id).toList();
+    }
+
+    /**
+     * After a branch change: an active quest that needs a set of branches starts its progress again from zero when the player
+     * leaves that set and again when they come back, so only progress made while holding it counts. The quest stays in the journal.
+     */
+    public static void restartOnClassChange(ServerPlayer player, Set<ResourceLocation> before, Set<ResourceLocation> after) {
+        PlayerQuests quests = get(player);
+        List<ResourceLocation> restart = restartedByClassChange(Definitions.all(player.level(), ModDatapackRegistries.QUEST), quests, before, after);
+        for (ResourceLocation id : restart) {
+            QuestDefinition quest = Definitions.get(player.level(), ModDatapackRegistries.QUEST, id).orElseThrow();
+            quests = quests.accept(id, quest.goal().startingValue(player.getData(ModAttachments.PLAYER_COUNTERS), ProgressionService.get(player)));
+            if (!quest.fitsClasses(after)) {
+                player.displayClientMessage(Component.translatable("message.mitofus.quest_class_reset", quest.name()), false);
+            }
+        }
+        if (!restart.isEmpty()) {
+            player.setData(ModAttachments.PLAYER_QUESTS, quests);
+        }
     }
 }
