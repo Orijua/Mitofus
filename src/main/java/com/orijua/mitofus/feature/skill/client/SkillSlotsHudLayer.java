@@ -65,7 +65,7 @@ public final class SkillSlotsHudLayer implements LayeredDraw.Layer {
     /**
      * The 9 slots of the current page where the hotbar normally is (the hotbar is hidden meanwhile, see
      * {@code MitofusClient}): numbered like the keys that cast them, an iron sword to the left marks the mode,
-     * the page is above and locked slots show empty.
+     * the page is to the right (see {@link CombatPageLabel}) and locked slots show empty.
      */
     private static void renderCombatPage(GuiGraphics graphics, Minecraft minecraft, LocalPlayer player, PlayerSkills skills) {
         int level = ProgressionService.get(player).level();
@@ -82,7 +82,11 @@ public final class SkillSlotsHudLayer implements LayeredDraw.Layer {
         }
         if (SlotRules.pages(level) > 1) {
             Component label = Component.translatable("screen.mitofus.skill_page", page + 1, SlotRules.pages(level));
-            graphics.drawCenteredString(minecraft.font, label, graphics.guiWidth() / 2, y - 12, UiStyle.HEADING);
+            CombatPageLabel place = CombatPageLabel.place(graphics.guiWidth(), y, left + totalWidth, minecraft.font.width(label));
+            if (place.compact()) {
+                label = Component.translatable("screen.mitofus.skill_page_short", page + 1, SlotRules.pages(level));
+            }
+            graphics.drawString(minecraft.font, label, place.x(), place.y(), UiStyle.HEADING, true);
         }
     }
 
