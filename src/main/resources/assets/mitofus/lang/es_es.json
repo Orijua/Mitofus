@@ -1216,5 +1216,9 @@
   "message.mitofus.form_in_combat": "No puedes cambiar de forma en combate",
   "hud.mitofus.form": "%1$s · Nv %2$s",
   "tab.mitofus.shop": "Tienda",
-  "screen.mitofus.shop.loading": "Cargando la oferta de hoy..."
+  "screen.mitofus.shop.loading": "Cargando la oferta de hoy...",
+  "screen.mitofus.quest_tracker_move": "Mover panel de misiones",
+  "screen.mitofus.quest_tracker_hint": "Arrastra el panel y pulsa Hecho.",
+  "screen.mitofus.quest_tracker_reset": "Restablecer",
+  "screen.mitofus.quest_tracker_sample": "Misión seguida 1/3"
 }

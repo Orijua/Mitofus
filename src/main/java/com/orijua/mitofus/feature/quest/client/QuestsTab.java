@@ -63,6 +63,7 @@ public class QuestsTab extends MitofusTab {
     private static final int SECTION_WIDTH = 78;
     private static final int LIST_TOP = 17;
     private static final int LIST_WIDTH = 150;
+    private static final int MOVE_BUTTON_HEIGHT = 16;
     private static final int ROW = 11;
     /** How far each branch of a chain is indented. */
     private static final int INDENT = 8;
@@ -163,6 +164,11 @@ public class QuestsTab extends MitofusTab {
             button.active = each != section;
             addWidget.accept(button);
         }
+        // Below the list: opens the screen where the on-screen quest panel is dragged to a new place.
+        addWidget.accept(Button.builder(Component.translatable("screen.mitofus.quest_tracker_move"),
+                        b -> Minecraft.getInstance().setScreen(new QuestTrackerMoveScreen(Minecraft.getInstance().screen)))
+                .bounds(left, top + height - MOVE_BUTTON_HEIGHT, LIST_WIDTH, MOVE_BUTTON_HEIGHT)
+                .build(MitofusButton::new));
         addDetailButtons(addWidget);
     }
 
@@ -687,7 +693,7 @@ public class QuestsTab extends MitofusTab {
     }
 
     private int visibleRows() {
-        return (height - LIST_TOP) / ROW;
+        return (height - LIST_TOP - MOVE_BUTTON_HEIGHT - 2) / ROW;
     }
 
     private int detailX() {
