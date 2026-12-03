@@ -661,8 +661,7 @@ public final class CommandTests {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         var ember = Mitofus.id("ember_blade");
         helper.assertTrue(execute(helper, player, "mitofus set form mitofus:ember_blade") == 0, "a form the classes do not give is refused");
-        com.orijua.mitofus.feature.progression.ClassService.chooseClass(player, 0, Mitofus.id("swordsman"));
-        com.orijua.mitofus.feature.progression.ClassService.setClassLevel(player, 0, 50);
+        player = TestSupport.arcaneDuelist(helper, true);
         execute(helper, player, "mitofus list forms");
         helper.assertTrue(execute(helper, player, "mitofus set form mitofus:ember_blade") == 1, "equipped");
         helper.assertTrue(com.orijua.mitofus.feature.form.FormService.forms(player).equipped().equals(java.util.Optional.of(ember)), "worn");

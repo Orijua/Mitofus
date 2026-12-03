@@ -100,6 +100,28 @@ final class TestSupport {
         return helper.spawn(ModEntities.VILLAGE_CHIEF.get(), 1, 1, 2);
     }
 
+    /** Sets the character level (XP back to 0, free points kept). */
+    static void characterLevel(ServerPlayer player, int level) {
+        var stats = com.orijua.mitofus.feature.progression.ProgressionService.get(player);
+        com.orijua.mitofus.feature.progression.ProgressionService.set(player, stats.withProgress(level, 0, stats.freePoints()));
+    }
+
+    /**
+     * A character level 50 Arcane Duelist (swordsman, archer and mage). With {@code unlocked}, its Fire form unlock quest is
+     * already completed, so Ember Blade is theirs.
+     */
+    static ServerPlayer arcaneDuelist(GameTestHelper helper, boolean unlocked) {
+        ServerPlayer player = fakePlayer(helper);
+        characterLevel(player, 50);
+        com.orijua.mitofus.feature.progression.ClassService.forceClass(player, 0, Mitofus.id("swordsman"));
+        com.orijua.mitofus.feature.progression.ClassService.forceClass(player, 1, Mitofus.id("archer"));
+        com.orijua.mitofus.feature.progression.ClassService.forceClass(player, 2, Mitofus.id("mage"));
+        if (unlocked) {
+            completed(player, "arcane_duelist_fire_unlock");
+        }
+        return player;
+    }
+
     /** Marks quests as already completed, to start a test further along a chain. */
     static void completed(ServerPlayer player, String... quests) {
         PlayerQuests state = QuestService.get(player);
