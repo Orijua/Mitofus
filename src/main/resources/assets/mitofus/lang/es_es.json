@@ -335,6 +335,7 @@
   "screen.mitofus.skill_slot": "Hueco %s-%s",
   "screen.mitofus.skill_slot_none": "Sin hueco",
   "screen.mitofus.skill_page": "Página %s de %s",
+  "screen.mitofus.skill_page_short": "%s/%s",
   "screen.mitofus.skill_cost": "%s maná · %ss",
   "screen.mitofus.skill_cost_wear": "%s maná · %ss · %s de durabilidad",
   "screen.mitofus.enhance": "Mejorar +%s (%s)",

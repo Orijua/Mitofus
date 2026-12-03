@@ -335,6 +335,7 @@
   "screen.mitofus.skill_slot": "Slot %s-%s",
   "screen.mitofus.skill_slot_none": "No slot",
   "screen.mitofus.skill_page": "Page %s of %s",
+  "screen.mitofus.skill_page_short": "%s/%s",
   "screen.mitofus.skill_cost": "%s mana · %ss",
   "screen.mitofus.skill_cost_wear": "%s mana · %ss · %s durability",
   "screen.mitofus.enhance": "Enhance +%s (%s)",
