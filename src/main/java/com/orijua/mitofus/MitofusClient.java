@@ -77,6 +77,7 @@ public class MitofusClient {
     public static final KeyMapping NEXT_PAGE = key("next_page", GLFW.GLFW_KEY_TAB);
 
     public MitofusClient(IEventBus modEventBus, ModContainer modContainer) {
+        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.orijua.mitofus.feature.quest.client.QuestTrackerPosition.SPEC);
         modEventBus.addListener(MitofusClient::onRegisterKeys);
         modEventBus.addListener(MitofusClient::onRegisterScreens);
         modEventBus.addListener(MitofusClient::onRegisterGuiLayers);
