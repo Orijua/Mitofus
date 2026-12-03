@@ -6,13 +6,43 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.List;
 
 public final class ModCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Mitofus.MODID);
+
+    /** Every Mitofus item except the skill book, grouped in display order. */
+    public static final List<DeferredItem<? extends Item>> TAB_ITEMS = List.of(
+            // Workstations and placeable blocks
+            ModItems.SMITHING_ANVIL, ModItems.SMELTER, ModItems.GOLDEN_TABLE, ModItems.HELMET,
+            // Ores and materials
+            ModItems.WOLFRAM_ORE, ModItems.DEEPSLATE_WOLFRAM_ORE, ModItems.RAW_WOLFRAM, ModItems.WOLFRAM_INGOT,
+            ModItems.AZURITE_ORE, ModItems.DEEPSLATE_AZURITE_ORE, ModItems.RAW_AZURITE, ModItems.AZURITE_INGOT,
+            ModItems.MITHRIL_ORE, ModItems.DEEPSLATE_MITHRIL_ORE, ModItems.RAW_MITHRIL, ModItems.MITHRIL_INGOT,
+            // Smithing tools
+            ModItems.IRON_SMITHING_HAMMER, ModItems.WOLFRAM_SMITHING_HAMMER, ModItems.MITHRIL_SMITHING_HAMMER,
+            // Weapons and blueprints
+            ModItems.WOLFRAM_SWORD, ModItems.COMMANDERS_SWORD, ModItems.RULERS_SWORD, ModItems.DURANDARTE,
+            ModItems.GUADALETE_SWORD, ModItems.GUADALETE_BLUEPRINT,
+            // Enhancement
+            ModItems.ENHANCEMENT_STONE, ModItems.ARMOR_ENHANCEMENT_STONE, ModItems.BLESSED_WEAPON_ENHANCEMENT_STONE,
+            ModItems.BLESSED_ARMOR_ENHANCEMENT_STONE, ModItems.BLESSED_ENHANCEMENT_SCROLL,
+            ModItems.ANCIENT_WEAPON_ENHANCEMENT_SCROLL, ModItems.ANCIENT_ARMOR_ENHANCEMENT_SCROLL,
+            // Appraisal, progression and workshop items
+            ModItems.UNAPPRAISED_BOOK, ModItems.APPRAISER_EYE, ModItems.ORBE_AURIFERO, ModItems.RESPEC_SCROLL,
+            ModItems.TALENT_SCROLL, ModItems.TRANSFER_CONTRACT, ModItems.APPRENTICE_CONTRACT, ModItems.WORKSHOP_LEDGER,
+            // Coins
+            ModItems.COPPER_COIN, ModItems.IRON_COIN, ModItems.GOLD_COIN, ModItems.DIAMOND_COIN,
+            // Spawn eggs
+            ModItems.BLACKSMITH_SPAWN_EGG, ModItems.VILLAGE_CHIEF_SPAWN_EGG, ModItems.COACHMAN_SPAWN_EGG,
+            ModItems.STOREKEEPER_SPAWN_EGG, ModItems.VELASCO_SPAWN_EGG, ModItems.BONE_LORD_SPAWN_EGG);
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MITOFUS_TAB = CREATIVE_MODE_TABS.register("mitofus",
             () -> CreativeModeTab.builder()
@@ -21,55 +51,7 @@ public final class ModCreativeTabs {
                     // Lambda: the stack is built lazily, never during class init.
                     .icon(() -> ModItems.SMITHING_ANVIL.get().getDefaultInstance())
                     .displayItems((parameters, output) -> {
-                        output.accept(ModItems.SMITHING_ANVIL);
-                        output.accept(ModItems.SMELTER);
-                        output.accept(ModItems.HELMET);
-                        output.accept(ModItems.WOLFRAM_ORE);
-                        output.accept(ModItems.DEEPSLATE_WOLFRAM_ORE);
-                        output.accept(ModItems.RAW_WOLFRAM);
-                        output.accept(ModItems.WOLFRAM_INGOT);
-                        output.accept(ModItems.AZURITE_ORE);
-                        output.accept(ModItems.DEEPSLATE_AZURITE_ORE);
-                        output.accept(ModItems.RAW_AZURITE);
-                        output.accept(ModItems.AZURITE_INGOT);
-                        output.accept(ModItems.MITHRIL_ORE);
-                        output.accept(ModItems.DEEPSLATE_MITHRIL_ORE);
-                        output.accept(ModItems.RAW_MITHRIL);
-                        output.accept(ModItems.MITHRIL_INGOT);
-                        output.accept(ModItems.WOLFRAM_SWORD);
-                        output.accept(ModItems.DURANDARTE);
-                        output.accept(ModItems.GUADALETE_SWORD);
-                        output.accept(ModItems.GUADALETE_BLUEPRINT);
-                        output.accept(ModItems.UNAPPRAISED_BOOK);
-                        output.accept(ModItems.APPRAISER_EYE);
-                        output.accept(ModItems.ORBE_AURIFERO);
-                        output.accept(ModItems.TRANSFER_CONTRACT);
-                        output.accept(ModItems.APPRENTICE_CONTRACT);
-                        output.accept(ModItems.WORKSHOP_LEDGER);
-                        output.accept(ModItems.IRON_SMITHING_HAMMER);
-                        output.accept(ModItems.WOLFRAM_SMITHING_HAMMER);
-                        output.accept(ModItems.MITHRIL_SMITHING_HAMMER);
-                        output.accept(ModItems.COMMANDERS_SWORD);
-                        output.accept(ModItems.RULERS_SWORD);
-                        output.accept(ModItems.ENHANCEMENT_STONE);
-                        output.accept(ModItems.ARMOR_ENHANCEMENT_STONE);
-                        output.accept(ModItems.BLESSED_WEAPON_ENHANCEMENT_STONE);
-                        output.accept(ModItems.BLESSED_ARMOR_ENHANCEMENT_STONE);
-                        output.accept(ModItems.BLESSED_ENHANCEMENT_SCROLL);
-                        output.accept(ModItems.ANCIENT_WEAPON_ENHANCEMENT_SCROLL);
-                        output.accept(ModItems.ANCIENT_ARMOR_ENHANCEMENT_SCROLL);
-                        output.accept(ModItems.DIAMOND_COIN);
-                        output.accept(ModItems.GOLD_COIN);
-                        output.accept(ModItems.IRON_COIN);
-                        output.accept(ModItems.COPPER_COIN);
-                        output.accept(ModItems.RESPEC_SCROLL);
-                        output.accept(ModItems.TALENT_SCROLL);
-                        output.accept(ModItems.BLACKSMITH_SPAWN_EGG);
-                        output.accept(ModItems.VILLAGE_CHIEF_SPAWN_EGG);
-                        output.accept(ModItems.COACHMAN_SPAWN_EGG);
-                        output.accept(ModItems.STOREKEEPER_SPAWN_EGG);
-                        output.accept(ModItems.BONE_LORD_SPAWN_EGG);
-                        output.accept(ModItems.VELASCO_SPAWN_EGG);
+                        TAB_ITEMS.forEach(output::accept);
                         // One book per skill defined in the loaded datapacks.
                         parameters.holders().lookup(ModDatapackRegistries.SKILL).ifPresent(skills -> skills.listElementIds()
                                 .forEach(key -> output.accept(SkillBookItem.forSkill(ModItems.SKILL_BOOK.get(), key.location()))));
