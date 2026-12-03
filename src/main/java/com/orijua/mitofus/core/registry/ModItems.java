@@ -142,18 +142,21 @@ public final class ModItems {
     public static final DeferredItem<SkillBookItem> SKILL_BOOK = ITEMS.registerItem("skill_book",
             SkillBookItem::new, new Item.Properties().stacksTo(1));
 
+    /** White egg colors: the spawn eggs have drawn textures, and the egg tint would recolor them. */
+    private static final int UNTINTED = 0xFFFFFF;
+
     public static final DeferredItem<DeferredSpawnEggItem> BLACKSMITH_SPAWN_EGG = ITEMS.register("blacksmith_spawn_egg",
-            () -> new DeferredSpawnEggItem(ModEntities.BLACKSMITH, 0x4A3222, 0x9EE6F5, new Item.Properties()));
+            () -> new DeferredSpawnEggItem(ModEntities.BLACKSMITH, UNTINTED, UNTINTED, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> VILLAGE_CHIEF_SPAWN_EGG = ITEMS.register("village_chief_spawn_egg",
-            () -> new DeferredSpawnEggItem(ModEntities.VILLAGE_CHIEF, 0x6B4A2B, 0xC9A64B, new Item.Properties()));
+            () -> new DeferredSpawnEggItem(ModEntities.VILLAGE_CHIEF, UNTINTED, UNTINTED, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> COACHMAN_SPAWN_EGG = ITEMS.register("coachman_spawn_egg",
-            () -> new DeferredSpawnEggItem(ModEntities.COACHMAN, 0x5A3E24, 0x3E6B8A, new Item.Properties()));
+            () -> new DeferredSpawnEggItem(ModEntities.COACHMAN, UNTINTED, UNTINTED, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> STOREKEEPER_SPAWN_EGG = ITEMS.register("storekeeper_spawn_egg",
-            () -> new DeferredSpawnEggItem(ModEntities.STOREKEEPER, 0x5A3E24, 0x7A7A7A, new Item.Properties()));
+            () -> new DeferredSpawnEggItem(ModEntities.STOREKEEPER, UNTINTED, UNTINTED, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> BONE_LORD_SPAWN_EGG = ITEMS.register("bone_lord_spawn_egg",
-            () -> new DeferredSpawnEggItem(ModEntities.BONE_LORD, 0x1E1E1E, 0xD9D3C1, new Item.Properties()));
+            () -> new DeferredSpawnEggItem(ModEntities.BONE_LORD, UNTINTED, UNTINTED, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> VELASCO_SPAWN_EGG = ITEMS.register("velasco_spawn_egg",
-            () -> new DeferredSpawnEggItem(ModEntities.VELASCO, 0x4A3A2A, 0x8C8C8C, new Item.Properties()));
+            () -> new DeferredSpawnEggItem(ModEntities.VELASCO, UNTINTED, UNTINTED, new Item.Properties()));
 
     public static final DeferredItem<TransferContractItem> TRANSFER_CONTRACT = ITEMS.registerItem("transfer_contract",
             TransferContractItem::new, new Item.Properties().stacksTo(1));

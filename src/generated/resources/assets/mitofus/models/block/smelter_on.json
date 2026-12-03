@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/orientable",
   "textures": {
-    "front": "minecraft:block/blast_furnace_front_on",
-    "side": "minecraft:block/blast_furnace_side",
-    "top": "minecraft:block/blast_furnace_top"
+    "front": "mitofus:block/smelter_front_on",
+    "side": "mitofus:block/smelter_side",
+    "top": "mitofus:block/smelter_top"
   }
 }

@@ -30,19 +30,21 @@ final class ModBlockStateProvider extends BlockStateProvider {
         cubeAllWithItem(ModBlocks.AZURITE_ORE.get());
         cubeAllWithItem(ModBlocks.DEEPSLATE_AZURITE_ORE.get());
 
-        // The smithing anvil reuses vanilla's anvil model.
-        ModelFile anvil = models().getExistingFile(mcLoc("block/anvil"));
+        // The smithing anvil uses vanilla's anvil shape with its own body and top textures.
+        ModelFile anvil = models().withExistingParent("smithing_anvil", mcLoc("block/template_anvil"))
+                .texture("particle", modLoc("block/smithing_anvil")).texture("body", modLoc("block/smithing_anvil"))
+                .texture("top", modLoc("block/smithing_anvil_top"));
         simpleBlockWithItem(ModBlocks.SMITHING_ANVIL.get(), anvil);
 
-        // The smelter looks like vanilla's blast furnace, its front lit while the fuel burns, until it has its own art.
-        ModelFile smelter = models().orientable("smelter", mcLoc("block/blast_furnace_side"), mcLoc("block/blast_furnace_front"),
-                mcLoc("block/blast_furnace_top"));
-        ModelFile smelterLit = models().orientable("smelter_on", mcLoc("block/blast_furnace_side"), mcLoc("block/blast_furnace_front_on"),
-                mcLoc("block/blast_furnace_top"));
+        // The smelter: an orientable block, its front lit while the fuel burns.
+        ModelFile smelter = models().orientable("smelter", modLoc("block/smelter_side"), modLoc("block/smelter_front"),
+                modLoc("block/smelter_top"));
+        ModelFile smelterLit = models().orientable("smelter_on", modLoc("block/smelter_side"), modLoc("block/smelter_front_on"),
+                modLoc("block/smelter_top"));
         horizontalBlock(ModBlocks.SMELTER.get(), state -> state.getValue(SmelterBlock.LIT) ? smelterLit : smelter);
         simpleBlockItem(ModBlocks.SMELTER.get(), smelter);
 
-        // The golden table: a gold-block table, with Sancho's book (vanilla's enchanted book) lying on it until taken.
+        // The golden table: a gold table, with Sancho's book (vanilla's enchanted book) lying on it until taken.
         ModelFile table = goldenTable("golden_table", false);
         ModelFile tableWithBook = goldenTable("golden_table_book", true);
         getVariantBuilder(ModBlocks.GOLDEN_TABLE.get()).forAllStates(state -> ConfiguredModel.builder()
@@ -52,7 +54,7 @@ final class ModBlockStateProvider extends BlockStateProvider {
 
     private ModelFile goldenTable(String name, boolean book) {
         BlockModelBuilder model = models().getBuilder(name).renderType("cutout")
-                .texture("gold", mcLoc("block/gold_block")).texture("particle", mcLoc("block/gold_block"));
+                .texture("gold", modLoc("block/golden_table")).texture("particle", modLoc("block/golden_table"));
         model.element().from(0, 12, 0).to(16, 14, 16).allFaces((side, face) -> face.texture("#gold")).end();
         for (int[] leg : new int[][]{{1, 1}, {13, 1}, {1, 13}, {13, 13}}) {
             model.element().from(leg[0], 0, leg[1]).to(leg[0] + 2, 12, leg[1] + 2).allFaces((side, face) -> face.texture("#gold")).end();
