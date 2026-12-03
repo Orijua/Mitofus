@@ -638,7 +638,7 @@ public class QuestsTab extends MitofusTab {
         y += 10;
         int rewardX = x;
         if (quest.xpReward() > 0) {
-            Component xp = Component.literal("+" + quest.xpReward() + " XP");
+            Component xp = Component.translatable("hud.mitofus.xp_gain", quest.xpReward());
             graphics.drawString(font(), xp, rewardX, y + 5, UiStyle.GOOD);
             rewardX += font().width(xp) + 4;
         }
