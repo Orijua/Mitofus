@@ -181,7 +181,7 @@
   "render_type": "minecraft:cutout",
   "textures": {
     "book": "minecraft:item/enchanted_book",
-    "gold": "minecraft:block/gold_block",
-    "particle": "minecraft:block/gold_block"
+    "gold": "mitofus:block/golden_table",
+    "particle": "mitofus:block/golden_table"
   }
 }

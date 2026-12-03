@@ -16,14 +16,11 @@ import net.minecraft.world.entity.Mob;
 /** The mod's NPCs, drawn with vanilla's villager model and one texture each. */
 public final class NpcRenderer<T extends Mob> extends MobRenderer<T, VillagerModel<T>> {
     public static final ResourceLocation BLACKSMITH = Mitofus.id("textures/entity/blacksmith.png");
-    /** Provisional: vanilla's plain villager until the chief has its own art. */
-    public static final ResourceLocation VILLAGE_CHIEF = ResourceLocation.withDefaultNamespace("textures/entity/villager/villager.png");
-    /** Provisional: vanilla's plain villager until the coachman has its own art. */
-    public static final ResourceLocation COACHMAN = ResourceLocation.withDefaultNamespace("textures/entity/villager/villager.png");
-    /** Provisional: vanilla's plain villager until the storekeeper has its own art. */
-    public static final ResourceLocation STOREKEEPER = ResourceLocation.withDefaultNamespace("textures/entity/villager/villager.png");
-    /** Provisional: the wandering trader's worn robes until Velasco has his own art. */
-    public static final ResourceLocation VELASCO = ResourceLocation.withDefaultNamespace("textures/entity/wandering_trader.png");
+    public static final ResourceLocation APPRENTICE_SMITH = Mitofus.id("textures/entity/apprentice_smith.png");
+    public static final ResourceLocation VILLAGE_CHIEF = Mitofus.id("textures/entity/village_chief.png");
+    public static final ResourceLocation COACHMAN = Mitofus.id("textures/entity/coachman.png");
+    public static final ResourceLocation STOREKEEPER = Mitofus.id("textures/entity/storekeeper.png");
+    public static final ResourceLocation VELASCO = Mitofus.id("textures/entity/velasco.png");
 
     private static final Component ALERT = Component.literal("!").withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
     /** How far above the name tag the "!" floats. */

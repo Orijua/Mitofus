@@ -12,7 +12,7 @@ import net.minecraft.world.level.Level;
 
 /**
  * One of Conde Nuno's escort knights.
- * In full iron with a sword; it guards the manor's door and comes with Nuno for the book.
+ * An iron helmet and a sword over its tabard; it guards the manor's door and comes with Nuno for the book.
  */
 public class Mesnadero extends Mesnada {
     public static final int STORY_LEVEL = 180;
@@ -21,9 +21,6 @@ public class Mesnadero extends Mesnada {
         super(type, level);
         xpReward = 100;
         setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-        setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-        setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-        setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
         setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             setDropChance(slot, 0.0f);
@@ -34,7 +31,9 @@ public class Mesnadero extends Mesnada {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 120.0)
                 .add(Attributes.ATTACK_DAMAGE, 14.0)
-                .add(Attributes.ARMOR, 8.0)
+                // 8 of its own plus the 13 of the iron chestplate, leggings and boots it no longer wears, so the tabard
+                // shows without making it weaker.
+                .add(Attributes.ARMOR, 21.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.4)
                 .add(Attributes.FOLLOW_RANGE, 32.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.3);

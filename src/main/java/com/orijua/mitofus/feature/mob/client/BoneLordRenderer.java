@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.mob.client;
 
+import com.orijua.mitofus.Mitofus;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.orijua.mitofus.feature.mob.BoneLord;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -7,9 +8,9 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.SkeletonRenderer;
 import net.minecraft.resources.ResourceLocation;
 
-/** Placeholder look: the vanilla wither skeleton (model, armor layers and texture), drawn 1.2x like it. */
+/** The vanilla wither skeleton's model and armor layers with the Bone Lord's own texture, drawn 1.2x like it. */
 public final class BoneLordRenderer extends SkeletonRenderer<BoneLord> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/skeleton/wither_skeleton.png");
+    private static final ResourceLocation TEXTURE = Mitofus.id("textures/entity/bone_lord.png");
 
     public BoneLordRenderer(EntityRendererProvider.Context context) {
         super(context, ModelLayers.WITHER_SKELETON, ModelLayers.WITHER_SKELETON_INNER_ARMOR, ModelLayers.WITHER_SKELETON_OUTER_ARMOR);

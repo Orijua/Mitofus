@@ -32,7 +32,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.AZURITE_INGOT.get());
         basicItem(ModItems.RAW_AZURITE.get());
         basicItem(ModItems.HELMET.get());
-        handheldItem(ModItems.IRON_SMITHING_HAMMER.get());
+        hammer3d(ModItems.IRON_SMITHING_HAMMER.get());
         hammer3d(ModItems.WOLFRAM_SMITHING_HAMMER.get());
         hammer3d(ModItems.MITHRIL_SMITHING_HAMMER.get());
         handheldItem(ModItems.COMMANDERS_SWORD.get());
@@ -45,7 +45,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.ANCIENT_WEAPON_ENHANCEMENT_SCROLL.get());
         basicItem(ModItems.ANCIENT_ARMOR_ENHANCEMENT_SCROLL.get());
 
-        // Placeholders that reuse a vanilla texture until there is an own PNG.
+        // Batch 3: own 32x32 coins and drawn spawn eggs (the eggs are not tinted, see ModItems).
         basicItem(ModItems.DIAMOND_COIN.get());
         basicItem(ModItems.GOLD_COIN.get());
         basicItem(ModItems.IRON_COIN.get());
@@ -63,12 +63,12 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.RESPEC_SCROLL.get());
         basicItem(ModItems.TALENT_SCROLL.get());
 
-        withExistingParent(ModItems.BLACKSMITH_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
-        withExistingParent(ModItems.VILLAGE_CHIEF_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
-        withExistingParent(ModItems.COACHMAN_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
-        withExistingParent(ModItems.STOREKEEPER_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
-        withExistingParent(ModItems.BONE_LORD_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
-        withExistingParent(ModItems.VELASCO_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        basicItem(ModItems.BLACKSMITH_SPAWN_EGG.get());
+        basicItem(ModItems.VILLAGE_CHIEF_SPAWN_EGG.get());
+        basicItem(ModItems.COACHMAN_SPAWN_EGG.get());
+        basicItem(ModItems.STOREKEEPER_SPAWN_EGG.get());
+        basicItem(ModItems.BONE_LORD_SPAWN_EGG.get());
+        basicItem(ModItems.VELASCO_SPAWN_EGG.get());
     }
 
     /**
