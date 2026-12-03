@@ -152,7 +152,7 @@ final class TestSupport {
     }
 
     /**
-     * Runs {@code body} with the factory numbers of every balance ({@code X.DEFAULT}), whatever the config says.
+     * Runs {@code body} with the factory numbers of every balance ({@code X.DEFAULT}), whatever the data says.
      * Use it as the OUTERMOST layer: the specific overrides of a test go inside it (the inner one wins), so never
      * call it inside another override. It only covers what runs synchronously inside {@code body}.
      */

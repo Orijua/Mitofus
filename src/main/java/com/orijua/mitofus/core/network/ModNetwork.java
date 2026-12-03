@@ -40,7 +40,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * attachments in ModAttachments. The exception is one-off events with no state, like system windows.
  */
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "7"; // 7: the reload payload carries the four world balance registries; apprentice pay carries the seen wage
+    private static final String PROTOCOL_VERSION = "8"; // 8: the reload payload carries the three RPG core balance registries (progression, passive_xp, skill_cast)
 
     private ModNetwork() {
     }

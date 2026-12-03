@@ -11,7 +11,6 @@
 package com.orijua.mitofus;
 
 import com.mojang.logging.LogUtils;
-import com.orijua.mitofus.core.config.Config;
 import com.orijua.mitofus.core.debug.DebugCommands;
 import com.orijua.mitofus.core.network.ModNetwork;
 import com.orijua.mitofus.core.registry.ModAttachments;
@@ -65,7 +64,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
@@ -145,8 +143,6 @@ public class Mitofus {
         MitofusOnlyEvents.register(NeoForge.EVENT_BUS);
         MitofusRespawn.register(NeoForge.EVENT_BUS);
 
-        Config.register(modEventBus);
-        modContainer.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
     }
 
     /** Shorthand for {@code mitofus:<path>}. */

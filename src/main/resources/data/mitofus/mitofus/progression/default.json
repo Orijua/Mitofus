@@ -1,0 +1,13 @@
+{
+  "stat_points_per_level": 10,
+  "kill_xp_multiplier": 1.0,
+  "kill_xp_per_attack_damage": 2.0,
+  "kill_xp_per_armor": 1.0,
+  "spawner_xp_multiplier": 0.25,
+  "xp_base": 50,
+  "xp_per_level": 25,
+  "base_mana": 20.0,
+  "mana_per_intelligence": 2.5,
+  "base_mana_regen": 1.0,
+  "mana_regen_per_intelligence": 0.1
+}
