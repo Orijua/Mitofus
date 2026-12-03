@@ -65,6 +65,17 @@ public record Balance(
         }
     }
 
+    /**
+     * A mana number checked as written, before it becomes a float: 10000.0001 would round to 10000 as a float and slip under
+     * the limit, as the old config (which checked doubles) never let it.
+     */
+    private static Codec<Float> mana(double max) {
+        return Codec.DOUBLE.comapFlatMap(value -> value >= 0 && value <= max
+                        ? com.mojang.serialization.DataResult.success(value.floatValue())
+                        : com.mojang.serialization.DataResult.error(() -> "must be between 0 and " + max + ": " + value),
+                Float::doubleValue);
+    }
+
     /** The shape of {@code data/mitofus/mitofus/progression/default.json}. */
     public static final Codec<Balance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
             BalanceData.WHOLE.fieldOf("stat_points_per_level").forGetter(Balance::statPointsPerLevel),
@@ -74,10 +85,10 @@ public record Balance(
             Codec.DOUBLE.fieldOf("spawner_xp_multiplier").forGetter(Balance::spawnerXpMultiplier),
             BalanceData.WHOLE.fieldOf("xp_base").forGetter(Balance::xpBase),
             BalanceData.WHOLE.fieldOf("xp_per_level").forGetter(Balance::xpPerLevel),
-            Codec.FLOAT.fieldOf("base_mana").forGetter(Balance::baseMana),
-            Codec.FLOAT.fieldOf("mana_per_intelligence").forGetter(Balance::manaPerIntelligence),
-            Codec.FLOAT.fieldOf("base_mana_regen").forGetter(Balance::baseManaRegen),
-            Codec.FLOAT.fieldOf("mana_regen_per_intelligence").forGetter(Balance::manaRegenPerIntelligence)
+            mana(10_000).fieldOf("base_mana").forGetter(Balance::baseMana),
+            mana(1_000).fieldOf("mana_per_intelligence").forGetter(Balance::manaPerIntelligence),
+            mana(1_000).fieldOf("base_mana_regen").forGetter(Balance::baseManaRegen),
+            mana(100).fieldOf("mana_regen_per_intelligence").forGetter(Balance::manaRegenPerIntelligence)
     ).apply(instance, Balance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */

@@ -109,6 +109,17 @@ public final class CoreBalanceReloadTests {
             reload(helper, bad);
             assertChanged(helper, "kept after a broken file");
 
+            // A mana number just over its limit (equal to it once rounded to a float) refuses the whole file, XP edits included.
+            Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> overMana = shipped(helper);
+            edit(overMana, ModDatapackRegistries.PROGRESSION, json -> {
+                json.addProperty("base_mana", 10_000.0001);
+                json.addProperty("xp_base", 99);
+            });
+            reload(helper, overMana);
+            helper.assertTrue(Balance.current().xpBase() == 10 && Balance.current().baseMana() == 5f,
+                    "progression kept after a mana number over its limit");
+            reload(helper, changed(helper));
+
             Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> missing = shipped(helper);
             CORE.forEach(registry -> missing.get(registry).remove(BalanceData.ID));
             reload(helper, missing);
