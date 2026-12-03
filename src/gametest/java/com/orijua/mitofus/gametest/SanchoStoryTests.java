@@ -24,6 +24,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -269,6 +270,10 @@ public final class SanchoStoryTests {
         helper.assertTrue(earls.size() == 1 && knights.size() == 2, "Nuno and two knights, got " + earls.size() + " + " + knights.size());
         helper.assertTrue(earls.getFirst().getItemBySlot(EquipmentSlot.HEAD).is(Items.GOLDEN_HELMET), "his crown");
         helper.assertTrue(knights.stream().allMatch(knight -> knight.getItemBySlot(EquipmentSlot.MAINHAND).is(Items.IRON_SWORD)), "armed");
+        helper.assertTrue(knights.stream().allMatch(knight -> knight.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET)
+                && knight.getItemBySlot(EquipmentSlot.CHEST).isEmpty()), "an iron helmet over the tabard");
+        helper.assertTrue(knights.stream().allMatch(knight -> knight.getAttributeBaseValue(Attributes.ARMOR) == 21.0),
+                "the missing iron's 13 armor is in its own");
         helper.assertFalse(earls.getFirst().isSummoned(), "he lives here");
         helper.succeed();
     }
