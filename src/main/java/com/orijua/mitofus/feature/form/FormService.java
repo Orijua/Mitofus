@@ -176,7 +176,7 @@ public final class FormService {
      * worth its use value. Several targets hit in the same tick count once. Returns true if the form gained a level.
      */
     public static boolean creditAction(ServerPlayer player) {
-        if (!MitofusWorld.is(player.level()) || equipped(player).isEmpty()) {
+        if (equipped(player).isEmpty()) {
             return false;
         }
         long tick = player.server.getTickCount();
@@ -187,11 +187,8 @@ public final class FormService {
         return addUse(player);
     }
 
-    /** One use of the equipped form. Returns true if it gained a level. */
+    /** One use of the equipped form, in any world. Returns true if it gained a level. */
     public static boolean addUse(ServerPlayer player) {
-        if (!MitofusWorld.is(player.level())) {
-            return false;
-        }
         Optional<FormCatalogue.Owned> equipped = equipped(player);
         if (equipped.isEmpty() || equipped.get().level() >= FormRules.MAX_LEVEL) {
             return false;

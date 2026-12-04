@@ -198,7 +198,11 @@ public final class FormPilotTests {
             second.invulnerableTime = 0;
             second.hurt(player.damageSources().playerAttack(player), 2);
             helper.assertTrue(FormService.forms(player).xpOf(EMBER_BLADE) == 4, "a later action is a new credit");
-            helper.succeed();
+            helper.runAfterDelay(1, () -> {
+                TestSupport.inWorld(helper, false, () -> FormService.creditAction(player));
+                helper.assertTrue(FormService.forms(player).xpOf(EMBER_BLADE) == 6, "form XP also counts outside the Mitofus world");
+                helper.succeed();
+            });
         });
     }
 
