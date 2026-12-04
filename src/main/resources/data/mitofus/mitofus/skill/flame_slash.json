@@ -19,12 +19,15 @@
       "strength_scaling": 0.03,
       "target_effects": [
         {
-          "id": "minecraft:wither",
+          "id": "mitofus:burning",
           "amplifier": 0,
           "duration": 60
         }
       ],
-      "element": "mitofus:fire"
+      "element": "mitofus:fire",
+      "particle": {
+        "type": "minecraft:flame"
+      }
     }
   ]
 }

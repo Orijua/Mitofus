@@ -207,6 +207,9 @@ public final class FormPilotTests {
         AreaDamageEffect flame = (AreaDamageEffect) Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, Mitofus.id("flame_slash"))
                 .orElseThrow().effects().get(0);
         helper.assertTrue(flame.element().equals(Optional.of(Mitofus.id("fire"))), "Flame Slash is Fire");
+        helper.assertTrue(flame.targetEffects().size() == 1 && flame.targetEffects().get(0).getEffect()
+                .is(Mitofus.id("burning")), "it burns its targets instead of withering them");
+        helper.assertTrue(flame.particle().isPresent(), "it draws flames");
         ServerPlayer target = TestSupport.fakePlayer(helper);
         ClassService.chooseClass(target, 0, SWORD);
         ClassService.setClassLevel(target, 0, 150);

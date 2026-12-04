@@ -3,6 +3,7 @@ package com.orijua.mitofus.feature.effect;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -27,15 +28,18 @@ import net.minecraft.world.entity.player.Player;
  * Optional {@code target_effects} are given to each enemy hit, e.g. {"id": "mitofus:bleeding", "duration": 100}.
  * Optional {@code element} types the damage: each target's damage is multiplied once by the elemental matchup against the
  * target's element (a player's equipped form; a target with no element is neutral, 1.0). See form.ElementRules.
+ * Optional {@code particle} is drawn along the slash on top of the sweep, e.g. {"type": "minecraft:flame"}.
  */
 public record AreaDamageEffect(double range, double coneDegrees, double damageMultiplier,
                                double strengthScaling, double dexterityScaling,
                                List<MobEffectInstance> targetEffects, double damageMultiplierPerLevel,
-                               Optional<ResourceLocation> element) implements Effect {
+                               Optional<ResourceLocation> element,
+                               Optional<ParticleOptions> particle) implements Effect {
 
     public AreaDamageEffect(double range, double coneDegrees, double damageMultiplier, double strengthScaling,
                             double dexterityScaling, List<MobEffectInstance> targetEffects, double damageMultiplierPerLevel) {
-        this(range, coneDegrees, damageMultiplier, strengthScaling, dexterityScaling, targetEffects, damageMultiplierPerLevel, Optional.empty());
+        this(range, coneDegrees, damageMultiplier, strengthScaling, dexterityScaling, targetEffects, damageMultiplierPerLevel,
+                Optional.empty(), Optional.empty());
     }
 
     public AreaDamageEffect(double range, double coneDegrees, double damageMultiplier, double strengthScaling,
@@ -52,7 +56,8 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
             MobEffectInstance.CODEC.listOf().optionalFieldOf("target_effects", List.of()).forGetter(AreaDamageEffect::targetEffects),
             // Mastery: the multiplier grows by this much for every skill level above the first.
             Codec.doubleRange(0, 10).optionalFieldOf("damage_multiplier_per_level", 0.0).forGetter(AreaDamageEffect::damageMultiplierPerLevel),
-            ResourceLocation.CODEC.optionalFieldOf("element").forGetter(AreaDamageEffect::element)
+            ResourceLocation.CODEC.optionalFieldOf("element").forGetter(AreaDamageEffect::element),
+            ParticleTypes.CODEC.optionalFieldOf("particle").forGetter(AreaDamageEffect::particle)
     ).apply(instance, AreaDamageEffect::new));
 
     @Override
@@ -83,6 +88,7 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
         for (int i = 1; i <= 3; i++) {
             Vec3 p = eye.add(look.scale(i * range / 4));
             level.sendParticles(ParticleTypes.SWEEP_ATTACK, p.x, p.y - 0.3, p.z, 1, 0, 0, 0, 0);
+            particle.ifPresent(extra -> level.sendParticles(extra, p.x, p.y - 0.3, p.z, 6, 0.3, 0.2, 0.3, 0.01));
         }
         level.playSound(null, caster.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 0.8f);
         return !hit.isEmpty();
