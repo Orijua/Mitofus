@@ -20,6 +20,7 @@ import com.orijua.mitofus.feature.smithing.SmithingHammers;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -79,31 +80,14 @@ public final class EquipmentTooltip {
         }
 
         if (registries != null) {
-            // A named weapon's own effects: always known and in force, in gold above the rolled options.
+            // Effects: a named piece's own (signature) effects lead the group, in the same format as rolled bonuses and
+            // marked by a label, not by color alone. They need no appraisal: they are part of the item.
             for (RolledOption fixed : SignatureDefinition.optionsOf(stack)) {
-                Definitions.get(registries, ModDatapackRegistries.ITEM_OPTION, fixed.option()).ifPresent(d -> lines.add(
-                        Component.literal("  ").append(d.name()).append(" ").append(d.effect().formatValue(fixed.value()))
-                                .withStyle(ChatFormatting.GOLD)));
+                Definitions.get(registries, ModDatapackRegistries.ITEM_OPTION, fixed.option()).ifPresent(d ->
+                        lines.add(signatureLine(appendEffect(Component.empty(), d.name(), d.effect().formatValue(fixed.value())))));
             }
-            SignatureDefinition.of(stack.getItem()).flatMap(SignatureDefinition::aging).ifPresent(aging -> {
-                com.orijua.mitofus.feature.weapon.AgingState state =
-                        stack.getOrDefault(ModDataComponents.AGING, com.orijua.mitofus.feature.weapon.AgingState.NEW);
-                int stage = aging.stage(state.hits());
-                lines.add(Component.translatable("tooltip.mitofus.aging", Component.translatable("tooltip.mitofus.aging." + stage),
-                        state.hits()).withStyle(ChatFormatting.DARK_AQUA));
-                if (state.waxed()) {
-                    lines.add(Component.translatable("tooltip.mitofus.waxed").withStyle(ChatFormatting.GOLD));
-                }
-            });
-            SignatureDefinition.of(stack.getItem()).ifPresent(signature -> {
-                if (signature.piercing() > 0) {
-                    lines.add(Component.translatable("tooltip.mitofus.signature_piercing", signature.piercing()).withStyle(ChatFormatting.GOLD));
-                }
-                if (signature.extraChargeTicks() != 0) {
-                    lines.add(Component.translatable("tooltip.mitofus.signature_charge",
-                            String.format("%+.2f", signature.extraChargeTicks() / 20.0)).withStyle(ChatFormatting.GOLD));
-                }
-            });
+            SignatureDefinition.of(stack.getItem()).ifPresent(signature -> signatureRuleLines(signature).forEach(text ->
+                    lines.add(signatureLine(text))));
             List<RolledOption> options = stack.getOrDefault(ModDataComponents.ITEM_OPTIONS, List.<RolledOption>of());
             for (int i = 0; i < options.size(); i++) {
                 if (!AppraisalService.isRevealed(stack, AppraisalRules.optionKey(i))) {
@@ -113,11 +97,22 @@ public final class EquipmentTooltip {
                 Optional<ItemOptionDefinition> def =
                         Definitions.get(registries, ModDatapackRegistries.ITEM_OPTION, rolled.option());
                 def.ifPresent(d -> {
-                    Component line = Component.literal("  ").append(d.name()).append(" ").append(d.effect().formatValue(rolled.value()));
+                    Component line = appendEffect(Component.literal("  "), d.name(), d.effect().formatValue(rolled.value()));
                     lines.add(unappraised ? pending(line) : line.copy().withStyle(ChatFormatting.GREEN));
                 });
                 def.flatMap(d -> weaponSkillCostLine(registries, d.effect(), unappraised)).ifPresent(lines::add);
             }
+            // Item state after the effects: the aging stage and the wax.
+            SignatureDefinition.of(stack.getItem()).flatMap(SignatureDefinition::aging).ifPresent(aging -> {
+                com.orijua.mitofus.feature.weapon.AgingState state =
+                        stack.getOrDefault(ModDataComponents.AGING, com.orijua.mitofus.feature.weapon.AgingState.NEW);
+                lines.add(Component.translatable("tooltip.mitofus.aging",
+                        Component.translatable("tooltip.mitofus.aging." + aging.stage(state.hits())), state.hits())
+                        .withStyle(ChatFormatting.GRAY));
+                if (state.waxed()) {
+                    lines.add(Component.translatable("tooltip.mitofus.waxed").withStyle(ChatFormatting.GRAY));
+                }
+            });
         }
 
         if (player != null) {
@@ -206,5 +201,48 @@ public final class EquipmentTooltip {
 
     private static Component requirementLine(Component text, boolean met) {
         return Component.literal("  ").append(text).withStyle(met ? ChatFormatting.GRAY : ChatFormatting.RED);
+    }
+
+    /** An effect's name and value, as both signature and rolled lines show it (no trailing space for value-less effects). */
+    private static MutableComponent appendEffect(MutableComponent line, Component name, Component value) {
+        line.append(name);
+        return value.getString().isEmpty() ? line : line.append(" ").append(value);
+    }
+
+    /** A signature effect line: indented like a rolled bonus and green like any effect in force, led by its label. */
+    private static Component signatureLine(Component effect) {
+        return Component.literal("  ")
+                .append(Component.translatable("tooltip.mitofus.signature").withStyle(ChatFormatting.GOLD))
+                .append(Component.literal(" · ").withStyle(ChatFormatting.GRAY))
+                .append(effect.copy().withStyle(ChatFormatting.GREEN));
+    }
+
+    /** The signature rules that are not item options: crossbow piercing and load time, bow draw, marked and homing arrows. */
+    static List<Component> signatureRuleLines(SignatureDefinition signature) {
+        List<Component> rules = new ArrayList<>();
+        if (signature.piercing() > 0) {
+            rules.add(Component.translatable(signature.piercing() == 1 ? "tooltip.mitofus.signature_piercing.one"
+                    : "tooltip.mitofus.signature_piercing.many", signature.piercing()));
+        }
+        if (signature.extraChargeTicks() != 0) {
+            String seconds = EquipmentRules.formatBonus(Math.abs(signature.extraChargeTicks()) / 20.0);
+            rules.add(Component.translatable(signature.extraChargeTicks() > 0 ? "tooltip.mitofus.signature_charge.slower"
+                    : "tooltip.mitofus.signature_charge.faster", seconds));
+        }
+        signature.bow().ifPresent(bow -> {
+            if (bow.drawSpeed() != 1f) {
+                rules.add(Component.translatable(bow.drawSpeed() > 1f ? "tooltip.mitofus.signature_draw.faster"
+                        : "tooltip.mitofus.signature_draw.slower", EquipmentRules.formatPercent(Math.abs(bow.drawSpeed() - 1f))));
+            }
+            if (bow.markEvery() > 0 && bow.markEffect().isPresent()) {
+                rules.add(Component.translatable("tooltip.mitofus.signature_mark", bow.markEvery(),
+                        Component.translatable(bow.markEffect().get().value().getDescriptionId()),
+                        EquipmentRules.formatBonus(bow.markDuration() / 20.0)));
+            }
+            if (bow.homingTurn() > 0) {
+                rules.add(Component.translatable("tooltip.mitofus.signature_homing", EquipmentRules.formatBonus(bow.homingRange())));
+            }
+        });
+        return rules;
     }
 }
