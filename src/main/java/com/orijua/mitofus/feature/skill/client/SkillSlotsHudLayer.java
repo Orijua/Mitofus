@@ -2,10 +2,9 @@ package com.orijua.mitofus.feature.skill.client;
 
 import com.orijua.mitofus.MitofusClient;
 import com.orijua.mitofus.core.client.UiStyle;
-import com.orijua.mitofus.core.registry.Definitions;
+import com.orijua.mitofus.feature.talent.SkillVariants;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.talent.TalentEffects;
-import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.skill.PlayerSkills;
 import com.orijua.mitofus.feature.skill.SkillDefinition;
@@ -98,7 +97,7 @@ public final class SkillSlotsHudLayer implements LayeredDraw.Layer {
     /** {@code keyInside}: the key label goes in the slot's corner (combat mode, where there is no room above) instead of above it. */
     private static void drawSlot(GuiGraphics graphics, Minecraft minecraft, LocalPlayer player, PlayerSkills skills,
                                  Optional<ResourceLocation> id, Component key, int left, int y, boolean keyInside) {
-        Optional<SkillDefinition> skill = id.flatMap(s -> Definitions.get(player.level(), ModDatapackRegistries.SKILL, s));
+        Optional<SkillDefinition> skill = id.flatMap(s -> SkillVariants.shown(player, s)); // a chosen variant shows its own icon
 
         UiStyle.frame(graphics, left, y, SIZE, SIZE, skill.isPresent() ? 1.0f : EMPTY_ALPHA);
         skill.ifPresent(def -> {

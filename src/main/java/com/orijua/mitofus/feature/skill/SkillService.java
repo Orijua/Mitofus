@@ -1,6 +1,7 @@
 package com.orijua.mitofus.feature.skill;
 
 import com.orijua.mitofus.core.registry.Definitions;
+import com.orijua.mitofus.feature.talent.SkillVariants;
 import com.orijua.mitofus.feature.talent.TalentEffects;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDataComponents;
@@ -115,7 +116,8 @@ public final class SkillService {
 
     /**
      * Checks the item, requirements, cooldown and mana, then casts and wears the held weapon (see {@link WeaponWearRules}).
-     * The skill need not be learned (weapon skills).
+     * The skill need not be learned (weapon skills). A learned skill with a chosen variant (see {@link SkillVariants}) plays the
+     * variant's effects, conditions and name; cost, cooldown, wear, talent boosts and mastery stay those of the base skill.
      */
     private static Result cast(ServerPlayer player, ResourceLocation id, boolean fromWeaponSlot) {
         PlayerSkills skills = get(player);
@@ -124,9 +126,11 @@ public final class SkillService {
             return Result.UNKNOWN_SKILL;
         }
         SkillDefinition skill = found.get();
+        SkillDefinition played = fromWeaponSlot || !skills.knows(id) ? skill
+                : SkillVariants.active(player, id).flatMap(variant -> definition(player, variant)).orElse(skill);
         long now = player.level().getGameTime();
 
-        if (skill.dealsDamage() && Restraint.isRestrained(player)) {
+        if (played.dealsDamage() && Restraint.isRestrained(player)) {
             return fail(player, Result.RESTRAINED, Component.translatable("message.mitofus.restraint.skill_refused"));
         }
         if (!skill.canUseWith(player.getMainHandItem())) {
@@ -151,24 +155,34 @@ public final class SkillService {
             return fail(player, Result.NO_MANA, Component.translatable("message.mitofus.no_mana", skill.name()));
         }
 
-        EffectContext context = EffectContext.of(player, EffectSource.skill(id, skill.name()), ProgressionService.effectiveStats(player));
-        if (skill.needsTarget()) {
+        EffectContext context = EffectContext.of(player, EffectSource.skill(id, played.name()), ProgressionService.effectiveStats(player));
+        if (played.countersBlock()) {
+            // A counter strikes back at the attacker whose blow was blocked, wherever the player is looking.
+            Optional<LivingEntity> attacker = CounterWindow.attacker(player);
+            if (attacker.isPresent()) {
+                context = context.aimedAt(attacker.get());
+            }
+        } else if (played.needsTarget()) {
             Optional<LivingEntity> target = EffectTargets.lookTarget(player, TARGET_RANGE);
             if (target.isPresent()) {
                 context = context.withTarget(target.get());
             }
         }
-        // Conditions are checked before anything is spent: a refused cast costs nothing.
-        if (!EffectEngine.canApply(skill.conditions(), context)) {
-            return fail(player, Result.CONDITION_UNMET, Component.translatable("message.mitofus.condition_unmet", skill.name()));
+        // Conditions are checked before anything is spent: a refused cast costs nothing (and a counter keeps its window).
+        if (!EffectEngine.canApply(played.conditions(), context)) {
+            return fail(player, Result.CONDITION_UNMET, Component.translatable(played.countersBlock()
+                    ? "message.mitofus.counter_unmet" : "message.mitofus.condition_unmet", played.name()));
         }
         // Item skills (Bisection) and skills not learned don't grow.
         boolean grows = !fromWeaponSlot && skills.knows(id);
         SkillMastery mastery = player.getData(ModAttachments.SKILL_MASTERY);
         int level = grows ? mastery.level(id) : 1;
-        EffectEngine.Outcome outcome = EffectEngine.run(skill.effects(), skill.conditions(), context.withSkillLevel(level).withMagnitude((float) tuning.damage()));
+        EffectEngine.Outcome outcome = EffectEngine.run(played.effects(), played.conditions(), context.withSkillLevel(level).withMagnitude((float) tuning.damage()));
         if (grows && outcome == EffectEngine.Outcome.ACTED) {
             recordUse(player, id, skill, mastery, level);
+        }
+        if (played.countersBlock()) {
+            CounterWindow.close(player); // one counter per block
         }
         int wear = WeaponWearRules.wear(skill.requiredItem().isPresent(), fromWeaponSlot, skill.weaponWear(),
                 player.hasInfiniteMaterials());
@@ -179,7 +193,7 @@ public final class SkillService {
         player.setData(ModAttachments.MANA, mana - manaCost);
         player.setData(ModAttachments.PLAYER_SKILLS, skills.withCooldown(id, now + Math.round(tuning.cooldownTicks(skill.cooldownTicks())
                 * Math.max(0, 1 - ActiveTraits.total(player, BonusType.COOLDOWN_REDUCTION)))));
-        player.displayClientMessage(skill.name(), true);
+        player.displayClientMessage(played.name(), true);
         NeoForge.EVENT_BUS.post(new SkillUsedEvent(player, id));
         return Result.SUCCESS;
     }

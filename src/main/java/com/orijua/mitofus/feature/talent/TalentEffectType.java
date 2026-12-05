@@ -10,7 +10,8 @@ public enum TalentEffectType implements StringRepresentable {
     STAT("stat", () -> StatTalentEffect.CODEC),
     SKILL_BOOST("skill_boost", () -> SkillBoostTalentEffect.CODEC),
     PASSIVE_BOOST("passive_boost", () -> PassiveBoostTalentEffect.CODEC),
-    GRANT_SKILL("grant_skill", () -> GrantSkillTalentEffect.CODEC);
+    GRANT_SKILL("grant_skill", () -> GrantSkillTalentEffect.CODEC),
+    SKILL_VARIANT("skill_variant", () -> SkillVariantTalentEffect.CODEC);
 
     public static final Codec<TalentEffectType> CODEC = StringRepresentable.fromEnum(TalentEffectType::values);
 

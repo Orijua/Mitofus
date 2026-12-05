@@ -67,4 +67,14 @@ class PlayerClassesTest {
                 ClassSlot.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, slot).getOrThrow()).getOrThrow();
         assertEquals(slot, read);
     }
+
+    @Test
+    void aSkillVariantChoiceIsSavedAndOlderSavesLoadWithNone() {
+        ResourceLocation sweep = ResourceLocation.parse("mitofus:sweeping_strike");
+        ClassSlot slot = new ClassSlot(0, MAGE, 40, 5, ClassGrade.ADEPT, List.of(sweep), Optional.of(sweep));
+        JsonObject saved = ClassSlot.CODEC.encodeStart(JsonOps.INSTANCE, slot).getOrThrow().getAsJsonObject();
+        assertEquals(slot, ClassSlot.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow());
+        saved.remove("variant");
+        assertEquals(Optional.empty(), ClassSlot.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow().variant(), "an older save has no variant");
+    }
 }

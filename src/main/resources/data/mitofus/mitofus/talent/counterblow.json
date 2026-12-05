@@ -1,0 +1,23 @@
+{
+  "class": "mitofus:swordsman",
+  "branch": "blade",
+  "name": {
+    "translate": "talent_node.mitofus.counterblow"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.counterblow.desc"
+  },
+  "icon": "minecraft:shield",
+  "x": -2,
+  "y": 5,
+  "requires": [
+    "mitofus:heavy_strike_2"
+  ],
+  "effects": [
+    {
+      "type": "skill_variant",
+      "skill": "mitofus:heavy_strike",
+      "variant": "mitofus:heavy_strike_counter"
+    }
+  ]
+}

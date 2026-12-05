@@ -44,6 +44,13 @@ public record EffectContext(ServerLevel level, LivingEntity caster, Optional<Liv
         return new EffectContext(level, caster, Optional.of(newTarget), position, direction, source, magnitude, skillLevel, casterStats);
     }
 
+    /** The same context with {@code newTarget} as target, facing it from where the effect starts (a counter strikes back at the attacker). */
+    public EffectContext aimedAt(LivingEntity newTarget) {
+        Vec3 toTarget = newTarget.getBoundingBox().getCenter().subtract(position);
+        Vec3 facing = toTarget.lengthSqr() < 1.0E-6 ? direction : toTarget.normalize();
+        return new EffectContext(level, caster, Optional.of(newTarget), position, facing, source, magnitude, skillLevel, casterStats);
+    }
+
     public EffectContext withMagnitude(float newMagnitude) {
         return new EffectContext(level, caster, target, position, direction, source, newMagnitude, skillLevel, casterStats);
     }

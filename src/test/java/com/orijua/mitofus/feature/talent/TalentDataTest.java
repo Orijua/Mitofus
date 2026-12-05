@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** The JSON talent nodes are consistent: the tree of each class hangs together, has text in both languages and sane costs. */
 class TalentDataTest {
     private static final Path DATA = Path.of("src/main/resources/data/mitofus/mitofus");
-    private static final Set<String> EFFECT_TYPES = Set.of("stat", "skill_boost", "passive_boost", "grant_skill");
+    private static final Set<String> EFFECT_TYPES = Set.of("stat", "skill_boost", "passive_boost", "grant_skill", "skill_variant");
     private static final Set<String> GRADES = Set.of("apprentice", "adept", "expert", "master", "grand_master");
 
     private static JsonObject read(Path file) throws IOException {
@@ -137,6 +137,9 @@ class TalentDataTest {
                 assertTrue(EFFECT_TYPES.contains(type), id + ": unknown effect " + type);
                 if (effect.has("skill")) {
                     assertTrue(skills.contains(effect.get("skill").getAsString()), id + ": missing skill");
+                }
+                if (effect.has("variant")) {
+                    assertTrue(skills.contains(effect.get("variant").getAsString()), id + ": missing variant skill");
                 }
                 if (effect.has("passive")) {
                     assertTrue(passives.contains(effect.get("passive").getAsString()), id + ": missing passive");

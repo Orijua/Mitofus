@@ -1,0 +1,23 @@
+{
+  "name": {
+    "translate": "skill.mitofus.heavy_strike_sweep"
+  },
+  "description": {
+    "translate": "skill.mitofus.heavy_strike_sweep.desc"
+  },
+  "icon": "minecraft:iron_sword",
+  "mana_cost": 8,
+  "cooldown_ticks": 60,
+  "required_item": "minecraft:swords",
+  "weapon_wear": 1,
+  "effects": [
+    {
+      "type": "area_damage",
+      "range": 3.5,
+      "cone_degrees": 140,
+      "damage_multiplier": 1.0,
+      "strength_scaling": 0.03,
+      "damage_multiplier_per_level": 0.02
+    }
+  ]
+}
