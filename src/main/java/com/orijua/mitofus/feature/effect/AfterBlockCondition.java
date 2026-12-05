@@ -9,7 +9,8 @@ import net.minecraft.world.entity.LivingEntity;
 
 /**
  * A counter: true only while the caster's block window is open (see skill.CounterWindow) and the context's target is the
- * attacker whose blow was blocked, alive, within {@code max_distance} blocks and someone the caster may hit. A real block
+ * attacker whose blow was blocked, alive, in sight (no solid block in between), within {@code max_distance} blocks and
+ * someone the caster may hit. A refused counter costs nothing (conditions are checked before anything is spent). A real block
  * opens the window for {@code window_ticks}, e.g. {"type": "after_block", "window_ticks": 30, "max_distance": 4.5}.
  */
 public record AfterBlockCondition(int windowTicks, double maxDistance) implements Condition {
@@ -31,6 +32,7 @@ public record AfterBlockCondition(int windowTicks, double maxDistance) implement
         LivingEntity target = context.target().get();
         return CounterWindow.attacker(player).filter(attacker -> attacker == target).isPresent()
                 && player.distanceTo(target) <= maxDistance
-                && EffectTargets.canAffect(player, target);
+                && EffectTargets.canAffect(player, target)
+                && EffectTargets.canSee(player, target);
     }
 }

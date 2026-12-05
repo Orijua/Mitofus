@@ -17,6 +17,7 @@ import com.orijua.mitofus.feature.talent.TalentEffects;
 import com.orijua.mitofus.feature.talent.TalentRules;
 import com.orijua.mitofus.feature.talent.TalentService;
 import com.google.gson.JsonElement;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
@@ -29,6 +30,7 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -281,6 +283,44 @@ public final class HeavyStrikeVariantTests {
             helper.assertTrue(CounterWindow.attacker(player).isPresent(), "and the window stays open until it expires");
             attacker.moveTo(attacker.getX(), attacker.getY(), attacker.getZ() - 6);
             helper.assertTrue(cast(player) == SkillService.Result.SUCCESS, "back in reach, the counter lands");
+            helper.succeed();
+        } finally {
+            CounterWindow.close(player);
+        }
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theCounterHitsOnlyTheBlockedAttackerNotTheEnemyBesideIt(GameTestHelper helper) {
+        ServerPlayer player = blocker(helper);
+        try {
+            TalentService.buy(player, 0, COUNTER);
+            Zombie attacker = still(helper, 0.5, 2.0);
+            Zombie beside = still(helper, 0.9, 2.6);
+            helper.assertTrue(hit(player, attacker), "the attacker's blow is blocked");
+            helper.assertTrue(cast(player) == SkillService.Result.SUCCESS, "the counter lands");
+            helper.assertTrue(lost(attacker) > 0, "the attacker is struck");
+            helper.assertTrue(lost(beside) == 0, "the enemy beside it is not");
+            helper.succeed();
+        } finally {
+            CounterWindow.close(player);
+        }
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aCounterOnAnAttackerBehindAWallIsRefusedAndCostsNothing(GameTestHelper helper) {
+        ServerPlayer player = blocker(helper);
+        try {
+            TalentService.buy(player, 0, COUNTER);
+            Zombie attacker = still(helper, 0.5, 2.5);
+            helper.assertTrue(hit(player, attacker), "the attacker's blow is blocked");
+            helper.setBlock(new BlockPos(0, 1, 1), Blocks.STONE);
+            helper.setBlock(new BlockPos(0, 2, 1), Blocks.STONE);
+            helper.setBlock(new BlockPos(0, 3, 1), Blocks.STONE);
+            helper.assertTrue(cast(player) == SkillService.Result.CONDITION_UNMET, "an attacker out of sight cannot be countered");
+            helper.assertTrue(player.getData(ModAttachments.MANA) == MANA, "no mana is spent");
+            helper.assertTrue(SkillService.get(player).cooldownRemaining(HEAVY, player.level().getGameTime()) == 0, "no cooldown starts");
+            helper.assertTrue(lost(attacker) == 0, "the attacker is not hit");
+            helper.assertTrue(CounterWindow.attacker(player).isPresent(), "the window stays open until it expires");
             helper.succeed();
         } finally {
             CounterWindow.close(player);
