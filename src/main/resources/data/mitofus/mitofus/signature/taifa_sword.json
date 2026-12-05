@@ -1,0 +1,5 @@
+{
+  "options": [
+    { "option": "mitofus:night_damage", "value": 0.15 }
+  ]
+}

@@ -22,6 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -45,8 +46,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The named Iberian weapons and armor of block 1 (Mitofus-docs #237): their signature JSON, the effects it gives on hit
- * and while worn, and the Watchtower Crossbow's piercing and longer charge.
+ * The named Iberian weapons and armor (Mitofus-docs #237): their signature JSON, the effects it gives on hit, while worn
+ * and while blocking, aging and waxing, and the bows' and crossbow's own rules.
  */
 @GameTestHolder(Mitofus.MODID)
 @PrefixGameTestTemplate(false)
@@ -65,9 +66,16 @@ public final class NamedWeaponTests {
         Map<Item, RolledOption> expected = new java.util.HashMap<>(Map.of(
                 ModItems.DRY_AMBER_SWORD.get(), new RolledOption(Mitofus.id("slow_on_hit"), 0.25f),
                 ModItems.BLACK_HEATHER_STEEL.get(), new RolledOption(Mitofus.id("burn_on_hit"), 0.2f),
-                ModItems.RIVERBANK_FALCATA.get(), new RolledOption(Mitofus.id("bleeding"), 0.2f),
+                ModItems.RIVERBANK_FALCATA.get(), new RolledOption(Mitofus.id("bleeding"), 0.1f),
                 ModItems.SHEPHERDS_CUDGEL.get(), new RolledOption(Mitofus.id("knockback"), 1.0f)));
         frontierMail().forEach(piece -> expected.put(piece, new RolledOption(Mitofus.id("projectile_protection"), 0.1f)));
+        expected.put(ModItems.TAIFA_SWORD.get(), new RolledOption(Mitofus.id("night_damage"), 0.15f));
+        expected.put(ModItems.PILGRIMS_BLADE.get(), new RolledOption(Mitofus.id("heal_on_kill"), 2f));
+        expected.put(ModItems.BELL_MACE.get(), new RolledOption(Mitofus.id("bell_stun"), 3f));
+        expected.put(ModItems.HERMITAGE_MORNING_STAR.get(), new RolledOption(Mitofus.id("heal_allies"), 1f));
+        expected.put(ModItems.JET_WAND.get(), new RolledOption(Mitofus.id("cleanse"), 30f));
+        expected.put(ModItems.TAIFA_RODELA.get(), new RolledOption(Mitofus.id("night_reflect"), 0.2f));
+        expected.put(ModItems.WALL_PAVISE.get(), new RolledOption(Mitofus.id("block_all_sides"), 1f));
         expected.forEach((item, option) -> {
             List<RolledOption> options = SignatureDefinition.optionsOf(new ItemStack(item));
             helper.assertTrue(options.equals(List.of(option)), item + " signature: " + options);
@@ -196,6 +204,260 @@ public final class NamedWeaponTests {
         helper.assertTrue(bolts.size() == 1, "one bolt fired: " + bolts);
         helper.assertTrue(bolts.get(0).getPierceLevel() == 1, "pierce level " + bolts.get(0).getPierceLevel());
         bolts.forEach(AbstractArrow::discard);
+        helper.succeed();
+    }
+
+    private static ItemOptionDefinition option(GameTestHelper helper, String id) {
+        return Definitions.get(helper.getLevel(), ModDatapackRegistries.ITEM_OPTION, Mitofus.id(id)).orElseThrow();
+    }
+
+    /** Runs {@code body} at {@code dayTime}, then puts the clock back. */
+    private static void at(GameTestHelper helper, long dayTime, Runnable body) {
+        long before = helper.getLevel().getDayTime();
+        try {
+            helper.getLevel().setDayTime(dayTime);
+            helper.getLevel().updateSkyBrightness();
+            body.run();
+        } finally {
+            helper.getLevel().setDayTime(before);
+            helper.getLevel().updateSkyBrightness();
+        }
+    }
+
+    /** The Taifa Sword hits 15% harder at night and normally by day. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void taifaSwordHitsHarderAtNight(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Zombie target = helper.spawn(EntityType.ZOMBIE, 2, 1, 2);
+        var night = option(helper, "night_damage").effect();
+        at(helper, 6000, () -> TestSupport.assertClose(helper, 10, night.outgoingDamage(player, target, 10, 0.15f), "by day"));
+        at(helper, 18000, () -> TestSupport.assertClose(helper, 11.5, night.outgoingDamage(player, target, 10, 0.15f), "at night"));
+        helper.succeed();
+    }
+
+    /** The Pilgrim's Blade heals one heart on a kill, and nothing on a hit that does not kill. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void pilgrimsBladeHealsOnKill(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        player.setHealth(10);
+        Zombie target = helper.spawn(EntityType.ZOMBIE, 2, 1, 2);
+        var heal = option(helper, "heal_on_kill").effect();
+        heal.onHit(player, target, 1, 2f);
+        TestSupport.assertClose(helper, 10, player.getHealth(), "no kill");
+        target.setHealth(0);
+        heal.onHit(player, target, 1, 2f);
+        TestSupport.assertClose(helper, 12, player.getHealth(), "a kill");
+        helper.succeed();
+    }
+
+    /** The Bell Mace stuns the enemies around the target, then rests 8 s before it rings again. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void bellMaceStunsAroundThenRests(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.BELL_MACE.get()));
+        Zombie target = helper.spawn(EntityType.ZOMBIE, 2, 1, 2);
+        Zombie near = helper.spawn(EntityType.ZOMBIE, 3, 1, 2);
+        Zombie far = helper.spawn(EntityType.ZOMBIE, 2, 1, 9);
+        var ring = option(helper, "bell_stun").effect();
+        ring.onHit(player, target, 1, 3f);
+        helper.assertTrue(target.hasEffect(ModEffects.STUNNED) && near.hasEffect(ModEffects.STUNNED), "the target and its neighbour are stunned");
+        helper.assertFalse(far.hasEffect(ModEffects.STUNNED), "a zombie 7 blocks away is not");
+        helper.assertTrue(player.getCooldowns().isOnCooldown(ModItems.BELL_MACE.get()), "the mace rests");
+        Zombie later = helper.spawn(EntityType.ZOMBIE, 2, 1, 3);
+        ring.onHit(player, later, 1, 3f);
+        helper.assertFalse(later.hasEffect(ModEffects.STUNNED), "no ring while resting");
+        helper.succeed();
+    }
+
+    /** The Hermitage Morning Star heals the wielder and the players around, then rests. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void morningStarHealsAllies(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.HERMITAGE_MORNING_STAR.get()));
+        player.setHealth(10);
+        Zombie target = helper.spawn(EntityType.ZOMBIE, 2, 1, 2);
+        var heal = option(helper, "heal_allies").effect();
+        heal.onHit(player, target, 1, 1f);
+        TestSupport.assertClose(helper, 11, player.getHealth(), "healed");
+        heal.onHit(player, target, 1, 1f);
+        TestSupport.assertClose(helper, 11, player.getHealth(), "resting");
+        helper.succeed();
+    }
+
+    /** The Jet Wand removes a harmful effect while held, then rests 30 s. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void jetWandCleansThenRests(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.JET_WAND.get()));
+        player.addEffect(new MobEffectInstance(MobEffects.POISON, 200));
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200));
+        var cleanse = option(helper, "cleanse").effect();
+        cleanse.tickWorn(player, 30f);
+        helper.assertFalse(player.hasEffect(MobEffects.POISON), "poison removed");
+        helper.assertTrue(player.hasEffect(MobEffects.MOVEMENT_SPEED), "good effects stay");
+        player.addEffect(new MobEffectInstance(MobEffects.POISON, 200));
+        cleanse.tickWorn(player, 30f);
+        helper.assertTrue(player.hasEffect(MobEffects.POISON), "resting: the second poison stays");
+        helper.succeed();
+    }
+
+    /** The Pilgrim's Gambeson gives back 20% of new exhaustion and speeds its wearer on path blocks. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void gambesonSavesHungerAndSpeedsOnPaths(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        var hunger = option(helper, "hunger_reduction").effect();
+        player.getFoodData().setExhaustion(0);
+        hunger.tickWorn(player, 0.2f);
+        player.getFoodData().addExhaustion(1.0f);
+        hunger.tickWorn(player, 0.2f);
+        TestSupport.assertClose(helper, 0.8, player.getFoodData().getExhaustionLevel(), "exhaustion after one point");
+        TestSupport.assertClose(helper, 0.5, com.orijua.mitofus.feature.equipment.option.HungerReductionOptionEffect.gained(3.7f, 0.2f),
+                "a spent hunger point is counted");
+
+        var path = option(helper, "path_speed").effect();
+        double base = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        helper.setBlock(new net.minecraft.core.BlockPos(0, 0, 0), net.minecraft.world.level.block.Blocks.DIRT_PATH);
+        path.tickWorn(player, 0.1f);
+        TestSupport.assertClose(helper, base * 1.1, player.getAttributeValue(Attributes.MOVEMENT_SPEED), "faster on a path");
+        helper.setBlock(new net.minecraft.core.BlockPos(0, 0, 0), net.minecraft.world.level.block.Blocks.STONE);
+        path.tickWorn(player, 0.1f);
+        TestSupport.assertClose(helper, base, player.getAttributeValue(Attributes.MOVEMENT_SPEED), "normal off the path");
+        helper.succeed();
+    }
+
+    private static boolean blockWith(GameTestHelper helper, ServerPlayer player, Item shield, Zombie attacker, boolean frontBlocked,
+                                     float damage) {
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(shield));
+        player.startUsingItem(InteractionHand.OFF_HAND);
+        net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent event = new net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent(
+                player, new DamageContainer(player.damageSources().mobAttack(attacker), damage), frontBlocked);
+        NeoForge.EVENT_BUS.post(event);
+        player.stopUsingItem();
+        return event.getBlocked();
+    }
+
+    /** At night the Taifa Rodela sends 20% of a blocked blow back; by day it does not. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void taifaRodelaReflectsAtNight(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Zombie attacker = helper.spawn(EntityType.ZOMBIE, 2, 1, 2);
+        float full = attacker.getHealth();
+        TestSupport.inWorld(helper, true, () -> {
+            at(helper, 6000, () -> blockWith(helper, player, ModItems.TAIFA_RODELA.get(), attacker, true, 10f));
+            TestSupport.assertClose(helper, full, attacker.getHealth(), "nothing back by day");
+            at(helper, 18000, () -> blockWith(helper, player, ModItems.TAIFA_RODELA.get(), attacker, true, 10f));
+        });
+        helper.assertTrue(attacker.getHealth() < full, "part of the blow came back at night: " + attacker.getHealth());
+        helper.succeed();
+    }
+
+    /** The Wall Pavise blocks a blow from behind (a plain shield would not) and roots its holder while raised. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void wallPaviseBlocksEverySideAndRoots(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Zombie attacker = helper.spawn(EntityType.ZOMBIE, 2, 1, 2);
+        TestSupport.inWorld(helper, true, () -> {
+            helper.assertTrue(blockWith(helper, player, ModItems.WALL_PAVISE.get(), attacker, false, 4f), "the pavise blocks from behind");
+            helper.assertFalse(blockWith(helper, player, Items.SHIELD, attacker, false, 4f), "a plain shield does not");
+        });
+        ItemStack pavise = new ItemStack(ModItems.WALL_PAVISE.get());
+        double speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        ModItems.WALL_PAVISE.get().onUseTick(helper.getLevel(), player, pavise, 10);
+        TestSupport.assertClose(helper, 0, player.getAttributeValue(Attributes.MOVEMENT_SPEED), "rooted while raised");
+        ModItems.WALL_PAVISE.get().onStopUsing(pavise, player, 10);
+        TestSupport.assertClose(helper, speed, player.getAttributeValue(Attributes.MOVEMENT_SPEED), "free again");
+        helper.succeed();
+    }
+
+    /** The Falcata ages with the blows it lands (10/20/30% bleeding) and a honeycomb freezes its stage. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void falcataAgesWithBlowsUntilWaxed(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ItemStack falcata = new ItemStack(ModItems.RIVERBANK_FALCATA.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, falcata);
+        Zombie target = helper.spawn(EntityType.ZOMBIE, 2, 1, 2);
+        for (int i = 0; i < 100; i++) {
+            NeoForge.EVENT_BUS.post(new LivingDamageEvent.Post(target, new DamageContainer(player.damageSources().playerAttack(player), 1f)));
+        }
+        helper.assertTrue(SignatureDefinition.agingStage(falcata) == 1, "weathered after 100 blows");
+        helper.assertTrue(SignatureDefinition.optionsOf(falcata).equals(List.of(new RolledOption(Mitofus.id("bleeding"), 0.2f))),
+                "weathered bleeds 20%: " + SignatureDefinition.optionsOf(falcata));
+        ItemStack honeycomb = new ItemStack(Items.HONEYCOMB, 2);
+        helper.assertTrue(com.orijua.mitofus.feature.weapon.Aging.tryWax(falcata, honeycomb, net.minecraft.world.inventory.ClickAction.PRIMARY, player),
+                "a honeycomb waxes it");
+        helper.assertTrue(honeycomb.getCount() == 1, "one honeycomb used");
+        helper.assertFalse(com.orijua.mitofus.feature.weapon.Aging.tryWax(falcata, honeycomb, net.minecraft.world.inventory.ClickAction.PRIMARY, player),
+                "no second waxing");
+        for (int i = 0; i < 300; i++) {
+            com.orijua.mitofus.feature.weapon.Aging.hit(falcata);
+        }
+        helper.assertTrue(SignatureDefinition.agingStage(falcata) == 1, "waxed: the stage stays");
+        helper.succeed();
+    }
+
+    /** The Riverbank Harness ages with blows taken: more armor and its weathered look. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void harnessAgesWithBlowsTaken(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ItemStack chest = new ItemStack(ModItems.RIVERBANK_HARNESS_CHESTPLATE.get());
+        player.setItemSlot(EquipmentSlot.CHEST, chest);
+        Zombie attacker = helper.spawn(EntityType.ZOMBIE, 2, 1, 2);
+        for (int i = 0; i < 300; i++) {
+            NeoForge.EVENT_BUS.post(new LivingDamageEvent.Post(player, new DamageContainer(player.damageSources().mobAttack(attacker), 1f)));
+        }
+        ItemStack worn = player.getItemBySlot(EquipmentSlot.CHEST);
+        helper.assertTrue(SignatureDefinition.agingStage(worn) == 2, "oxidized after 300 blows");
+        helper.assertTrue(SignatureDefinition.optionsOf(worn).equals(List.of(new RolledOption(Mitofus.id("armor_bonus"), 1f))),
+                "oxidized: +1 armor");
+        var texture = ModItems.RIVERBANK_HARNESS_CHESTPLATE.get().getArmorTexture(worn, player, EquipmentSlot.CHEST, null, false);
+        helper.assertTrue(texture.getPath().equals("textures/models/armor/riverbank_harness_oxidized_layer_1.png"), "look: " + texture);
+        helper.succeed();
+    }
+
+    /** The Green Wicker Bow draws 20% faster and every third arrow slows. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void greenWickerBowDrawsFastAndMarks(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ItemStack bow = new ItemStack(ModItems.GREEN_WICKER_BOW.get());
+        com.orijua.mitofus.feature.weapon.SignatureBowItem item = ModItems.GREEN_WICKER_BOW.get();
+        for (int shot = 1; shot <= 3; shot++) {
+            net.minecraft.world.entity.projectile.Arrow arrow = new net.minecraft.world.entity.projectile.Arrow(
+                    helper.getLevel(), player, new ItemStack(Items.ARROW), bow);
+            item.customArrow(arrow, new ItemStack(Items.ARROW), bow);
+            boolean marked = arrow.getPickupItemStackOrigin().getOrDefault(DataComponents.POTION_CONTENTS,
+                    net.minecraft.world.item.alchemy.PotionContents.EMPTY).hasEffects();
+            helper.assertTrue(marked == (shot == 3), "arrow " + shot + " marked: " + marked);
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, bow);
+        player.getInventory().add(new ItemStack(Items.ARROW, 8));
+        item.releaseUsing(bow, helper.getLevel(), player, item.getUseDuration(bow, player) - 17);
+        List<AbstractArrow> shots = helper.getLevel().getEntitiesOfClass(AbstractArrow.class, new AABB(player.blockPosition()).inflate(8));
+        helper.assertTrue(shots.size() == 1 && shots.get(0).isCritArrow(), "17 ticks are a full draw: " + shots);
+        shots.forEach(AbstractArrow::discard);
+        helper.succeed();
+    }
+
+    /** A fully drawn Falconer's arrow marks the creature aimed at, and steering turns toward it a little each tick. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void falconersBowMarksTheTarget(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper); // looks towards +Z
+        helper.spawn(EntityType.ZOMBIE, 0, 1, 8);
+        ItemStack bow = new ItemStack(ModItems.FALCONERS_BOW.get());
+        net.minecraft.world.entity.projectile.Arrow arrow = new net.minecraft.world.entity.projectile.Arrow(
+                helper.getLevel(), player, new ItemStack(Items.ARROW), bow);
+        arrow.setCritArrow(true);
+        ModItems.FALCONERS_BOW.get().customArrow(arrow, new ItemStack(Items.ARROW), bow);
+        helper.assertTrue(com.orijua.mitofus.feature.weapon.HomingArrows.isHoming(arrow), "the zombie ahead is marked");
+        net.minecraft.world.entity.projectile.Arrow loose = new net.minecraft.world.entity.projectile.Arrow(
+                helper.getLevel(), player, new ItemStack(Items.ARROW), bow);
+        ModItems.FALCONERS_BOW.get().customArrow(loose, new ItemStack(Items.ARROW), bow);
+        helper.assertFalse(com.orijua.mitofus.feature.weapon.HomingArrows.isHoming(loose), "a weak shot flies straight");
+        net.minecraft.world.phys.Vec3 turned = com.orijua.mitofus.feature.weapon.HomingArrows.steer(
+                new net.minecraft.world.phys.Vec3(0, 0, 2), new net.minecraft.world.phys.Vec3(1, 0, 0), 0.15);
+        TestSupport.assertClose(helper, 2, turned.length(), "same speed");
+        TestSupport.assertClose(helper, 0.15, Math.atan2(turned.x, turned.z), "turned by the turn rate");
+        arrow.discard();
+        loose.discard();
         helper.succeed();
     }
 }

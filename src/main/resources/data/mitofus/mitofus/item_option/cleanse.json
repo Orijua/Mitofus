@@ -1,0 +1,7 @@
+{
+  "name": { "translate": "option.mitofus.cleanse" },
+  "weight": 0,
+  "min": 5,
+  "max": 120,
+  "effect": { "type": "cleanse" }
+}

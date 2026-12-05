@@ -17,7 +17,16 @@ public enum OptionEffectType implements StringRepresentable {
     SKILL("skill", () -> SkillOptionEffect.CODEC),
     FORGING_SKILL("forging_skill", () -> ForgingSkillOptionEffect.CODEC),
     SMITHING_XP("smithing_xp", () -> SmithingXpOptionEffect.CODEC),
-    DAMAGE_REDUCTION("damage_reduction", () -> DamageReductionOptionEffect.CODEC);
+    DAMAGE_REDUCTION("damage_reduction", () -> DamageReductionOptionEffect.CODEC),
+    NIGHT_DAMAGE("night_damage", () -> NightDamageOptionEffect.CODEC),
+    HEAL_ON_KILL("heal_on_kill", () -> HealOnKillOptionEffect.CODEC),
+    AREA_EFFECT("area_effect", () -> AreaEffectOptionEffect.CODEC),
+    HEAL_ALLIES("heal_allies", () -> HealAlliesOptionEffect.CODEC),
+    CLEANSE("cleanse", () -> CleanseOptionEffect.CODEC),
+    HUNGER_REDUCTION("hunger_reduction", () -> HungerReductionOptionEffect.CODEC),
+    PATH_SPEED("path_speed", () -> PathSpeedOptionEffect.CODEC),
+    REFLECT_ON_BLOCK("reflect_on_block", () -> ReflectOnBlockOptionEffect.CODEC),
+    BLOCK_ALL_SIDES("block_all_sides", () -> BlockAllSidesOptionEffect.CODEC);
 
     public static final Codec<OptionEffectType> CODEC = StringRepresentable.fromEnum(OptionEffectType::values);
 

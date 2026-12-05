@@ -1,0 +1,5 @@
+{
+  "options": [
+    { "option": "mitofus:heal_on_kill", "value": 2 }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": { "translate": "option.mitofus.hunger_reduction" },
+  "weight": 0,
+  "min": 0.05,
+  "max": 0.5,
+  "effect": { "type": "hunger_reduction" }
+}

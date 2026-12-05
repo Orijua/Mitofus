@@ -1,0 +1,7 @@
+{
+  "name": { "translate": "option.mitofus.block_all_sides" },
+  "weight": 0,
+  "min": 1,
+  "max": 1,
+  "effect": { "type": "block_all_sides" }
+}

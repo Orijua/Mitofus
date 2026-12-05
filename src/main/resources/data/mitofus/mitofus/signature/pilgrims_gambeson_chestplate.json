@@ -1,0 +1,6 @@
+{
+  "options": [
+    { "option": "mitofus:hunger_reduction", "value": 0.2 },
+    { "option": "mitofus:path_speed", "value": 0.1 }
+  ]
+}

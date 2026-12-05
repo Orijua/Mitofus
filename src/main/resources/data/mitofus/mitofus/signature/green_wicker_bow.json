@@ -1,0 +1,8 @@
+{
+  "bow": {
+    "draw_speed": 1.2,
+    "mark_every": 3,
+    "mark_effect": "minecraft:slowness",
+    "mark_duration": 40
+  }
+}

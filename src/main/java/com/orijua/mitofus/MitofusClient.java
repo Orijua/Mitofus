@@ -84,6 +84,7 @@ public class MitofusClient {
         modEventBus.addListener(MitofusClient::onRegisterRenderers);
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) ->
                 event.enqueueWork(com.orijua.mitofus.feature.weapon.client.WeaponItemProperties::register));
+        modEventBus.addListener(com.orijua.mitofus.feature.weapon.client.WeaponItemProperties::registerExtensions);
         NeoForge.EVENT_BUS.addListener(MitofusClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(MitofusClient::onClientTickPre);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.feature.skill.client.ClientCombat.reset());

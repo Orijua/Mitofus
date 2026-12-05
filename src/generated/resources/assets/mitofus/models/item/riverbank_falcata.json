@@ -1,21 +1,26 @@
 {
-  "parent": "minecraft:item/generated",
-  "base": {
-    "parent": "mitofus:item/riverbank_falcata_3d"
-  },
-  "loader": "neoforge:separate_transforms",
-  "perspectives": {
-    "fixed": {
-      "parent": "minecraft:item/handheld",
-      "textures": {
-        "layer0": "mitofus:item/riverbank_falcata"
+  "parent": "minecraft:item/handheld",
+  "overrides": [
+    {
+      "model": "mitofus:item/riverbank_falcata_stage",
+      "predicate": {
+        "mitofus:aging": 0.0
       }
     },
-    "gui": {
-      "parent": "minecraft:item/handheld",
-      "textures": {
-        "layer0": "mitofus:item/riverbank_falcata"
+    {
+      "model": "mitofus:item/riverbank_falcata_weathered_stage",
+      "predicate": {
+        "mitofus:aging": 1.0
+      }
+    },
+    {
+      "model": "mitofus:item/riverbank_falcata_oxidized_stage",
+      "predicate": {
+        "mitofus:aging": 2.0
       }
     }
+  ],
+  "textures": {
+    "layer0": "mitofus:item/riverbank_falcata"
   }
 }

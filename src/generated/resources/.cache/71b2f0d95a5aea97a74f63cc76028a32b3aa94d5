@@ -1,14 +1,19 @@
-// 1.21.1	2026-12-05T00:10:31.84224782	Tags for minecraft:item mod id mitofus
+// 1.21.1	2026-12-05T04:26:19.722698503	Tags for minecraft:item mod id mitofus
 b5f3629262c182c8e52aee5b0ef34cd2481afe87 data/c/tags/item/ingots.json
 343883839111b3669a4dc3fcae03ef6359d8ed0e data/c/tags/item/ores.json
 626819647fa9e2d015c699f3a3b3535187303438 data/c/tags/item/raw_materials.json
+f027a4f7d75a1c60a9066c8160d935d08484bb4b data/c/tags/item/tools/bow.json
 5eedf84e10125da49d2dc6e819a624de6dcc6d59 data/c/tags/item/tools/crossbow.json
-d713d675d210118d49534752d6119268bbda24ee data/minecraft/tags/item/chest_armor.json
+41a50b68827835ff2af5db900a607c425262c6bd data/c/tags/item/tools/shield.json
+5f6c614b568d55e87c4808b4038996f43b990022 data/minecraft/tags/item/chest_armor.json
+f027a4f7d75a1c60a9066c8160d935d08484bb4b data/minecraft/tags/item/enchantable/bow.json
 5eedf84e10125da49d2dc6e819a624de6dcc6d59 data/minecraft/tags/item/enchantable/crossbow.json
-d10dbcd06c3b62f49084db15d813cf13aa100b65 data/minecraft/tags/item/foot_armor.json
-7d0a9f1e202d0e9f35f1a0ea7a119a510a16a37f data/minecraft/tags/item/head_armor.json
-47f2e7467dea9465b7fad5b36c4ab9b9c4398738 data/minecraft/tags/item/leg_armor.json
-797fda41e43d4d081ca2e6866cf6ee120db42705 data/minecraft/tags/item/swords.json
+9aaa0a68623d0db574953a1248b6065499618c12 data/minecraft/tags/item/enchantable/durability.json
+2c4230527aa451dee2c442682ef1bc532ea8e74a data/minecraft/tags/item/enchantable/weapon.json
+5fa6d120d61a5743b571f4188bb74319ed337297 data/minecraft/tags/item/foot_armor.json
+208b728d348db650134e13402a3ed38f111ceab3 data/minecraft/tags/item/head_armor.json
+96df09de33eb193fc248a0b4d14c6f8f72f99548 data/minecraft/tags/item/leg_armor.json
+7e9649263f03cb38eda33beeb19edc70410e9ed4 data/minecraft/tags/item/swords.json
 fdab8ddd5529ae14b26bc1853b004131135318a4 data/mitofus/tags/item/apprentice_materials/advanced.json
 f2aa87f54e7951ea0cf81ac252c2abe279b0c936 data/mitofus/tags/item/apprentice_materials/intermediate.json
 aa8b5d72f6133f00697280a6faf7a4f8ff8cce40 data/mitofus/tags/item/apprentice_materials/master.json
@@ -16,4 +21,4 @@ db1e03703684ff6ecc870c39cf9dca92dce328d5 data/mitofus/tags/item/armor.json
 d8de24ff1570d25ae3f415cd150bac2cd49896c0 data/mitofus/tags/item/elite_drops.json
 8caddd3cd790bb791f0e7fb1e85f50da8b083365 data/mitofus/tags/item/smith_iron.json
 08aaaaada80a28bc7ae0586b2713e73ac249589b data/mitofus/tags/item/smithing_hammers.json
-ddddcd9ef8cd706876a4c5b9fb1bb011516a430c data/mitofus/tags/item/weapons.json
+583a2f67a3a9445b456b1e608648269fdc2d30db data/mitofus/tags/item/weapons.json

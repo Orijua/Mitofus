@@ -15,6 +15,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -34,6 +35,7 @@ public final class EquipmentEvents {
         gameBus.addListener(EquipmentEvents::onAttack);
         gameBus.addListener(EquipmentEvents::onIncomingDamage);
         gameBus.addListener(EquipmentEvents::onPlayerTick);
+        gameBus.addListener(EquipmentEvents::onShieldBlock);
     }
 
     public static boolean meetsRequirements(Player player, ItemStack stack) {
@@ -90,6 +92,21 @@ public final class EquipmentEvents {
     private static void onPlayerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player && player.tickCount % 20 == 0) {
             forEachActiveOption(player, (effect, value) -> effect.tickWorn(player, value));
+        }
+    }
+
+    /** Options of the shield being raised (a reflecting or all-sides shield), read from the item in use. */
+    private static void onShieldBlock(LivingShieldBlockEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer blocker) || !blocker.isUsingItem() || !MitofusWorld.is(blocker.level())) {
+            return;
+        }
+        ItemStack shield = blocker.getUseItem();
+        if (!meetsRequirements(blocker, shield)) {
+            return;
+        }
+        for (RolledOption rolled : AppraisalService.activeOptions(shield)) {
+            Definitions.get(blocker.level(), ModDatapackRegistries.ITEM_OPTION, rolled.option())
+                    .ifPresent(def -> def.effect().onShieldBlock(blocker, event, rolled.value()));
         }
     }
 

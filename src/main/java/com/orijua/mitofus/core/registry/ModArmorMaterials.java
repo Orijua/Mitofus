@@ -26,6 +26,22 @@ public final class ModArmorMaterials {
                     9, SoundEvents.ARMOR_EQUIP_CHAIN, () -> Ingredient.of(Items.IRON_INGOT),
                     List.of(new ArmorMaterial.Layer(Mitofus.id("frontier_mail"))), 0.0f, 0.0f));
 
+    /** Pilgrim's Gambeson: a padded coat with the armor of chainmail; its hunger and path bonuses are in its signature. */
+    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> PILGRIMS_GAMBESON = ARMOR_MATERIALS.register("pilgrims_gambeson",
+            () -> new ArmorMaterial(new EnumMap<>(Map.of(
+                    ArmorItem.Type.BOOTS, 1, ArmorItem.Type.LEGGINGS, 4, ArmorItem.Type.CHESTPLATE, 5,
+                    ArmorItem.Type.HELMET, 2, ArmorItem.Type.BODY, 4)),
+                    12, SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.of(Items.WHITE_WOOL),
+                    List.of(new ArmorMaterial.Layer(Mitofus.id("pilgrims_gambeson"))), 0.0f, 0.0f));
+
+    /** Riverbank Harness: the armor of iron; it gains more as it oxidizes (signature), and each stage has its own look. */
+    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> RIVERBANK_HARNESS = ARMOR_MATERIALS.register("riverbank_harness",
+            () -> new ArmorMaterial(new EnumMap<>(Map.of(
+                    ArmorItem.Type.BOOTS, 2, ArmorItem.Type.LEGGINGS, 5, ArmorItem.Type.CHESTPLATE, 6,
+                    ArmorItem.Type.HELMET, 2, ArmorItem.Type.BODY, 5)),
+                    9, SoundEvents.ARMOR_EQUIP_IRON, () -> Ingredient.of(Items.COPPER_INGOT),
+                    List.of(new ArmorMaterial.Layer(Mitofus.id("riverbank_harness"))), 0.0f, 0.0f));
+
     private ModArmorMaterials() {
     }
 }

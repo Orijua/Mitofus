@@ -1,0 +1,5 @@
+{
+  "options": [
+    { "option": "mitofus:block_all_sides", "value": 1 }
+  ]
+}

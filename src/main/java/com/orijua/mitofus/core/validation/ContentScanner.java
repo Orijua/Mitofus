@@ -151,6 +151,8 @@ public final class ContentScanner {
                 : entries(access, ModDatapackRegistries.SIGNATURE)) {
             String from = "signature " + entry.getKey();
             entry.getValue().options().forEach(option -> references.add(new Reference(from, Kind.OPTION, option.option())));
+            entry.getValue().aging().ifPresent(aging -> aging.stageOptions().forEach(stage ->
+                    stage.forEach(option -> references.add(new Reference(from, Kind.OPTION, option.option())))));
         }
         for (RecipeHolder<ForgingRecipe> holder : recipes.getAllRecipesFor(ModRecipes.FORGING.get())) {
             String from = "forging recipe " + holder.id();

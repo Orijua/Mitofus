@@ -1,37 +1,117 @@
 package com.orijua.mitofus.feature.equipment;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.orijua.mitofus.core.registry.Definitions;
+import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.equipment.option.RolledOption;
+import com.orijua.mitofus.feature.weapon.AgingState;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 /**
  * What a named weapon or armor piece always does, from data/<namespace>/mitofus/signature/<item path>.json; the file's id
  * is the item's id (data/mitofus/mitofus/signature/dry_amber_sword.json is mitofus:dry_amber_sword).
- * {@code options} are item options with a set value that every copy of the item has, on top of any rolled ones, so a
- * change in the JSON reaches the copies players already own. {@code piercing} and {@code extra_charge_ticks} tune
- * crossbows: enemies a bolt passes through, and ticks added to (or, negative, taken from) the vanilla charge time.
+ * <ul>
+ * <li>{@code options}: item options with a set value that every copy of the item has, on top of any rolled ones, so a
+ * change in the JSON reaches the copies players already own.</li>
+ * <li>{@code piercing} and {@code extra_charge_ticks}: crossbows. Enemies a bolt passes through, and ticks added to (or,
+ * negative, taken from) the vanilla charge time.</li>
+ * <li>{@code aging}: pieces that age with blows (see {@link Aging}).</li>
+ * <li>{@code bow}: bows (see {@link Bow}).</li>
+ * </ul>
  */
-public record SignatureDefinition(List<RolledOption> options, int piercing, int extraChargeTicks) {
+public record SignatureDefinition(List<RolledOption> options, int piercing, int extraChargeTicks, Optional<Aging> aging,
+                                  Optional<Bow> bow) {
     public static final Codec<SignatureDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             RolledOption.CODEC.listOf().optionalFieldOf("options", List.of()).forGetter(SignatureDefinition::options),
             Codec.intRange(0, 5).optionalFieldOf("piercing", 0).forGetter(SignatureDefinition::piercing),
-            Codec.intRange(-20, 40).optionalFieldOf("extra_charge_ticks", 0).forGetter(SignatureDefinition::extraChargeTicks)
+            Codec.intRange(-20, 40).optionalFieldOf("extra_charge_ticks", 0).forGetter(SignatureDefinition::extraChargeTicks),
+            Aging.CODEC.optionalFieldOf("aging").forGetter(SignatureDefinition::aging),
+            Bow.CODEC.optionalFieldOf("bow").forGetter(SignatureDefinition::bow)
     ).apply(instance, SignatureDefinition::new));
+
+    /**
+     * Stages reached with blows: stage 0 from new, stage i once {@code stage_hits[i - 1]} blows are counted (rising).
+     * {@code stage_options[i]} are the extra options of stage i, so there is one list more than thresholds.
+     */
+    public record Aging(List<Integer> stageHits, List<List<RolledOption>> stageOptions) {
+        public static final Codec<Aging> CODEC = RecordCodecBuilder.<Aging>create(instance -> instance.group(
+                Codec.intRange(1, AgingState.MAX_HITS).listOf().fieldOf("stage_hits").forGetter(Aging::stageHits),
+                RolledOption.CODEC.listOf().listOf().fieldOf("stage_options").forGetter(Aging::stageOptions)
+        ).apply(instance, Aging::new)).validate(Aging::validate);
+
+        private static DataResult<Aging> validate(Aging aging) {
+            for (int i = 1; i < aging.stageHits.size(); i++) {
+                if (aging.stageHits.get(i) <= aging.stageHits.get(i - 1)) {
+                    return DataResult.error(() -> "stage_hits must rise: " + aging.stageHits);
+                }
+            }
+            return aging.stageOptions.size() == aging.stageHits.size() + 1 ? DataResult.success(aging)
+                    : DataResult.error(() -> "stage_options needs one list per stage (" + (aging.stageHits.size() + 1) + ")");
+        }
+
+        /** The stage {@code hits} blows reach. */
+        public int stage(int hits) {
+            int stage = 0;
+            while (stage < stageHits.size() && hits >= stageHits.get(stage)) {
+                stage++;
+            }
+            return stage;
+        }
+    }
+
+    /**
+     * {@code draw_speed}: how much faster the bow draws (1.2 = 20% faster). {@code mark_every} with {@code mark_effect} and
+     * {@code mark_duration}: every Nth arrow carries that effect. {@code homing_turn} (radians a tick) and
+     * {@code homing_range}: a fully drawn arrow steers toward the creature the archer aimed at.
+     */
+    public record Bow(float drawSpeed, int markEvery, Optional<Holder<MobEffect>> markEffect, int markDuration,
+                      float homingTurn, double homingRange) {
+        public static final Codec<Bow> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.floatRange(0.5f, 3f).optionalFieldOf("draw_speed", 1f).forGetter(Bow::drawSpeed),
+                Codec.intRange(0, 20).optionalFieldOf("mark_every", 0).forGetter(Bow::markEvery),
+                BuiltInRegistries.MOB_EFFECT.holderByNameCodec().optionalFieldOf("mark_effect").forGetter(Bow::markEffect),
+                Codec.intRange(1, 72_000).optionalFieldOf("mark_duration", 40).forGetter(Bow::markDuration),
+                Codec.floatRange(0f, 1f).optionalFieldOf("homing_turn", 0f).forGetter(Bow::homingTurn),
+                Codec.doubleRange(0, 128).optionalFieldOf("homing_range", 0d).forGetter(Bow::homingRange)
+        ).apply(instance, Bow::new));
+    }
 
     public static Optional<SignatureDefinition> of(Item item) {
         return Definitions.get(ModDatapackRegistries.SIGNATURE, BuiltInRegistries.ITEM.getKey(item));
     }
 
-    /** The fixed options of the stack's item; empty for items with no signature. */
+    /** The aging stage of the stack (0 for a piece that does not age). */
+    public static int agingStage(ItemStack stack) {
+        int hits = stack.getOrDefault(ModDataComponents.AGING, AgingState.NEW).hits();
+        return of(stack.getItem()).flatMap(SignatureDefinition::aging).map(aging -> aging.stage(hits)).orElse(0);
+    }
+
+    /** The fixed options of the stack's item, with those of its aging stage; empty for items with no signature. */
     public static List<RolledOption> optionsOf(ItemStack stack) {
-        return stack.isEmpty() ? List.of() : of(stack.getItem()).map(SignatureDefinition::options).orElse(List.of());
+        if (stack.isEmpty()) {
+            return List.of();
+        }
+        return of(stack.getItem()).map(signature -> signature.optionsFor(stack)).orElse(List.of());
+    }
+
+    private List<RolledOption> optionsFor(ItemStack stack) {
+        if (aging.isEmpty()) {
+            return options;
+        }
+        int hits = stack.getOrDefault(ModDataComponents.AGING, AgingState.NEW).hits();
+        List<RolledOption> all = new ArrayList<>(options);
+        all.addAll(aging.get().stageOptions().get(aging.get().stage(hits)));
+        return all;
     }
 }

@@ -85,6 +85,16 @@ public final class EquipmentTooltip {
                         Component.literal("  ").append(d.name()).append(" ").append(d.effect().formatValue(fixed.value()))
                                 .withStyle(ChatFormatting.GOLD)));
             }
+            SignatureDefinition.of(stack.getItem()).flatMap(SignatureDefinition::aging).ifPresent(aging -> {
+                com.orijua.mitofus.feature.weapon.AgingState state =
+                        stack.getOrDefault(ModDataComponents.AGING, com.orijua.mitofus.feature.weapon.AgingState.NEW);
+                int stage = aging.stage(state.hits());
+                lines.add(Component.translatable("tooltip.mitofus.aging", Component.translatable("tooltip.mitofus.aging." + stage),
+                        state.hits()).withStyle(ChatFormatting.DARK_AQUA));
+                if (state.waxed()) {
+                    lines.add(Component.translatable("tooltip.mitofus.waxed").withStyle(ChatFormatting.GOLD));
+                }
+            });
             SignatureDefinition.of(stack.getItem()).ifPresent(signature -> {
                 if (signature.piercing() > 0) {
                     lines.add(Component.translatable("tooltip.mitofus.signature_piercing", signature.piercing()).withStyle(ChatFormatting.GOLD));

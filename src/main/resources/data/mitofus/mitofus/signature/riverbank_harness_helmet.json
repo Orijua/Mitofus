@@ -1,0 +1,10 @@
+{
+  "aging": {
+    "stage_hits": [100, 300],
+    "stage_options": [
+      [],
+      [{ "option": "mitofus:armor_bonus", "value": 0.5 }],
+      [{ "option": "mitofus:armor_bonus", "value": 1.0 }]
+    ]
+  }
+}
