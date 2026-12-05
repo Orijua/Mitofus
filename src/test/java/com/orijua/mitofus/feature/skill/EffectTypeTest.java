@@ -53,6 +53,9 @@ class EffectTypeTest {
         for (String form : List.of("flame_slash", "inferno_burst", "tide_cut", "great_wave", "blazing_cut", "firestorm_burst", "stone_strike", "quake", "sky_dash", "skysplit_strike", "thunder_dash", "storm_strike", "abyss_cut", "abyssal_wave", "radiant_cut", "sunburst", "mountain_strike", "great_quake", "shadow_slash", "eclipse")) {
             expectedAll.put(form, true);
         }
+        // The Heavy Strike variants (talent-chosen) hit like the base skill.
+        expectedAll.put("heavy_strike_sweep", true);
+        expectedAll.put("heavy_strike_counter", true);
         expected = expectedAll;
         Map<String, EffectType> found = new HashMap<>();
         List<Path> files;

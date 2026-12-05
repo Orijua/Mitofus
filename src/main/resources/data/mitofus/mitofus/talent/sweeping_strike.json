@@ -1,0 +1,23 @@
+{
+  "class": "mitofus:swordsman",
+  "branch": "blade",
+  "name": {
+    "translate": "talent_node.mitofus.sweeping_strike"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.sweeping_strike.desc"
+  },
+  "icon": "minecraft:iron_sword",
+  "x": -2,
+  "y": 2,
+  "requires": [
+    "mitofus:heavy_strike_2"
+  ],
+  "effects": [
+    {
+      "type": "skill_variant",
+      "skill": "mitofus:heavy_strike",
+      "variant": "mitofus:heavy_strike_sweep"
+    }
+  ]
+}

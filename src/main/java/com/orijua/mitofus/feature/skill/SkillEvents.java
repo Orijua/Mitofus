@@ -4,6 +4,7 @@ import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -13,6 +14,7 @@ public final class SkillEvents {
 
     public static void register(IEventBus gameBus) {
         gameBus.addListener(SkillEvents::regenerateMana);
+        gameBus.addListener(EventPriority.LOW, CounterWindow::onShieldBlock);
     }
 
     /** Once per second; only writes (and syncs) when the value changes. */

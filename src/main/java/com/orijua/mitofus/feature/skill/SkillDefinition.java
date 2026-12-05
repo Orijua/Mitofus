@@ -60,6 +60,11 @@ public record SkillDefinition(
         return conditions.stream().anyMatch(condition -> condition.type() == ConditionType.REQUIRES_TARGET);
     }
 
+    /** Whether it is a counter, cast only inside the window a real block opens (see CounterWindow). */
+    public boolean countersBlock() {
+        return conditions.stream().anyMatch(condition -> condition.type() == ConditionType.AFTER_BLOCK);
+    }
+
     /** Durability the held weapon loses per cast; 0 for skills that neither need a weapon nor come from one. */
     public int weaponWear(boolean fromWeaponSlot) {
         return WeaponWearRules.wear(requiredItem.isPresent(), fromWeaponSlot, weaponWear);

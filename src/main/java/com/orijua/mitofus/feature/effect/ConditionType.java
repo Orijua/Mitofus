@@ -9,7 +9,8 @@ import java.util.function.Supplier;
 public enum ConditionType implements StringRepresentable {
     IN_MITOFUS("in_mitofus", () -> InMitofusCondition.CODEC),
     REQUIRES_TARGET("requires_target", () -> RequiresTargetCondition.CODEC),
-    WHILE_SNEAKING("while_sneaking", () -> WhileSneakingCondition.CODEC);
+    WHILE_SNEAKING("while_sneaking", () -> WhileSneakingCondition.CODEC),
+    AFTER_BLOCK("after_block", () -> AfterBlockCondition.CODEC);
 
     public static final Codec<ConditionType> CODEC = StringRepresentable.fromEnum(ConditionType::values);
 

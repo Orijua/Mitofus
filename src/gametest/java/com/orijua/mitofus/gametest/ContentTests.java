@@ -61,7 +61,7 @@ public final class ContentTests {
     public static void swordsmanTalentTreeLoads(GameTestHelper helper) {
         long nodes = Definitions.all(helper.getLevel(), ModDatapackRegistries.TALENT).stream()
                 .filter(entry -> entry.value().playerClass().equals(Mitofus.id("swordsman"))).count();
-        helper.assertTrue(nodes == 31, "the swordsman tree should have 31 nodes, found " + nodes);
+        helper.assertTrue(nodes == 33, "the swordsman tree should have 33 nodes (31 plus the two Heavy Strike variants), found " + nodes);
         helper.succeed();
     }
 

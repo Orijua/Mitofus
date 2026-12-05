@@ -10,6 +10,7 @@ import com.orijua.mitofus.feature.progression.ClassSlot;
 import com.orijua.mitofus.feature.progression.PlayerClassDefinition;
 import com.orijua.mitofus.feature.synergy.client.SynergyText;
 import com.orijua.mitofus.feature.talent.BuyTalentPayload;
+import com.orijua.mitofus.feature.talent.SkillVariants;
 import com.orijua.mitofus.feature.talent.TalentDefinition;
 import com.orijua.mitofus.feature.talent.TalentRules;
 import com.orijua.mitofus.feature.talent.TalentService;
@@ -29,7 +30,8 @@ import java.util.function.Consumer;
 
 /**
  * The talent tree of one class at a time (one button per class in a slot). Every node is shown from the start: owned ones in gold,
- * ones that can be bought now in green and the rest greyed. Click a node to buy it; the server checks everything.
+ * ones that can be bought now in green and the rest greyed. Click a node to buy it; the server checks everything. An owned skill
+ * variant node is switched on or off by clicking it, and the one in use has a blue ring.
  */
 public class TalentsTab extends MitofusTab {
     private static final int NODE = 16;
@@ -39,6 +41,8 @@ public class TalentsTab extends MitofusTab {
     private static final int OWNED = 0xFFFFD700;
     private static final int BUYABLE = 0xFF6CFF7A;
     private static final int LOCKED = 0xFF6F7C8C;
+    /** The ring around the skill variant the class uses now. */
+    private static final int ACTIVE_VARIANT = 0xFF4FD8FF;
 
     /** Position of the shown class in the player's slot list. */
     private int selected;
@@ -186,6 +190,11 @@ public class TalentsTab extends MitofusTab {
             int color = isOwned ? OWNED : status == TalentRules.Buy.OK ? BUYABLE : LOCKED;
             int x = nodeX(node);
             int y = nodeY(node);
+            boolean variant = SkillVariants.variantOf(node).isPresent();
+            boolean active = variant && isOwned && slot.variant().filter(entry.getKey()::equals).isPresent();
+            if (active) {
+                graphics.fill(x - 3, y - 3, x + NODE + 3, y + NODE + 3, ACTIVE_VARIANT);
+            }
             graphics.fill(x - 1, y - 1, x + NODE + 1, y + NODE + 1, color);
             graphics.fill(x, y, x + NODE, y + NODE, 0xFF1B2433);
             node.icon().ifPresent(item -> graphics.renderItem(new ItemStack(item), x, y));
@@ -194,6 +203,10 @@ public class TalentsTab extends MitofusTab {
             }
             if (isOver(node, mouseX, mouseY)) {
                 tooltip = tooltip(node, status, isOwned);
+                if (variant && isOwned) {
+                    tooltip.add(Component.translatable(active ? "screen.mitofus.variant_active" : "screen.mitofus.variant_click")
+                            .withStyle(net.minecraft.ChatFormatting.AQUA));
+                }
             }
         }
         graphics.disableScissor();

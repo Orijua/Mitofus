@@ -90,9 +90,10 @@ final class ServerPayloadHandler {
         }
     }
 
+    /** A click on a talent node: buys it, or switches an owned skill variant on or off (TalentService checks everything). */
     static void buyTalent(BuyTalentPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
-            TalentService.buy(player, payload.slot(), payload.node());
+            TalentService.click(player, payload.slot(), payload.node());
         }
     }
 

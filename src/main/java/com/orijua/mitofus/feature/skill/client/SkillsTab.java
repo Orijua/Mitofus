@@ -9,6 +9,7 @@ import com.orijua.mitofus.core.client.PanelFit;
 import com.orijua.mitofus.core.client.ScrollList;
 import com.orijua.mitofus.core.client.UiStyle;
 import com.orijua.mitofus.core.registry.Definitions;
+import com.orijua.mitofus.feature.talent.SkillVariants;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.talent.TalentEffects;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
@@ -101,8 +102,10 @@ public class SkillsTab extends MitofusTab {
         List<Entry> result = new ArrayList<>();
         if (filter.showsActive()) {
             for (ResourceLocation id : skills().learned()) {
+                // A chosen variant shows its own name, text and icon; cost and mastery stay those of the base skill.
+                Optional<SkillDefinition> shown = SkillVariants.shown(player(), id);
                 Definitions.get(player().level(), ModDatapackRegistries.SKILL, id).ifPresent(skill ->
-                        result.add(new Entry(id, skill.name(), skill.description(), skill.iconStack(),
+                        result.add(new Entry(id, shown.orElse(skill).name(), shown.orElse(skill).description(), shown.orElse(skill).iconStack(),
                                 skill.costLine(false, TalentEffects.tuning(player(), id)).copy().append(" · ").append(MasteryText.full(player().getData(ModAttachments.SKILL_MASTERY).level(id))))));
             }
         }

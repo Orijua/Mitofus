@@ -12,6 +12,7 @@ import com.orijua.mitofus.feature.progression.GradeRequirement;
 import com.orijua.mitofus.feature.progression.JobDefinition;
 import com.orijua.mitofus.feature.progression.PlayerClassDefinition;
 import com.orijua.mitofus.feature.talent.GrantSkillTalentEffect;
+import com.orijua.mitofus.feature.talent.SkillVariantTalentEffect;
 import com.orijua.mitofus.feature.talent.PassiveBoostTalentEffect;
 import com.orijua.mitofus.feature.talent.SkillBoostTalentEffect;
 import com.orijua.mitofus.feature.talent.TalentDefinition;
@@ -85,6 +86,9 @@ public final class ContentScanner {
                     boostedPassives.add(boost.passive());
                 } else if (effect instanceof GrantSkillTalentEffect grant) {
                     grantedSkills.add(grant.skill());
+                } else if (effect instanceof SkillVariantTalentEffect variant) {
+                    references.add(new Reference("talent " + entry.getKey(), Kind.SKILL, variant.skill()));
+                    references.add(new Reference("talent " + entry.getKey(), Kind.SKILL, variant.variant()));
                 }
             }
             Set<ResourceLocation> classSkills = owner == null ? Set.of() : Set.copyOf(owner.skills());

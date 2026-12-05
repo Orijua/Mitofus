@@ -15,6 +15,11 @@ public interface TalentNode {
 
     ClassGrade minGrade();
 
+    /** What owning it gives; none by default (rule tests need no effects). */
+    default List<TalentEffect> effects() {
+        return List.of();
+    }
+
     default boolean isRoot() {
         return requires().isEmpty();
     }

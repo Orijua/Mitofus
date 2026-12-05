@@ -6,6 +6,7 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.progression.ClassService;
 import com.orijua.mitofus.feature.progression.ClassSlot;
 import com.orijua.mitofus.feature.progression.PlayerClasses;
+import com.orijua.mitofus.feature.skill.CounterWindow;
 import com.orijua.mitofus.feature.skill.SkillService;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.network.chat.Component;
@@ -59,13 +60,53 @@ public final class TalentService {
             }), true);
             return result;
         }
-        player.setData(ModAttachments.PLAYER_CLASSES, classes.withSlot(TalentRules.buy(placed.get(), node)));
+        ClassSlot bought = TalentRules.buy(placed.get(), node);
+        // Buying a variant is choosing it: the plain skill stays until the player opts in, and the newest choice wins.
+        if (SkillVariants.variantOf(all.get(node)).isPresent()) {
+            bought = bought.withVariant(Optional.of(node));
+            CounterWindow.close(player);
+        }
+        player.setData(ModAttachments.PLAYER_CLASSES, classes.withSlot(bought));
         for (TalentEffect effect : all.get(node).effects()) {
             if (effect instanceof GrantSkillTalentEffect grant) {
                 SkillService.learn(player, grant.skill());
             }
         }
         return result;
+    }
+
+    /**
+     * What a click on a node in the Talents tab does: an owned variant node is switched on, or off again (back to the plain skill);
+     * any other node is bought. Switching is free and keeps every unlock, cost and cooldown as they are.
+     */
+    public static void click(ServerPlayer player, int slot, ResourceLocation node) {
+        if (!toggleVariant(player, slot, node)) {
+            buy(player, slot, node);
+        }
+    }
+
+    /** @return false if {@code node} is not a variant node that the class in {@code slot} owns (nothing changed). */
+    public static boolean toggleVariant(ServerPlayer player, int slot, ResourceLocation node) {
+        if (!MitofusWorld.is(player.level())) {
+            return false;
+        }
+        PlayerClasses classes = ClassService.classes(player);
+        Optional<ClassSlot> placed = classes.slot(slot);
+        Map<ResourceLocation, TalentDefinition> all = all(player.level());
+        if (placed.isEmpty() || !TalentRules.owned(all, placed.get()).contains(node)) {
+            return false;
+        }
+        Optional<SkillVariantTalentEffect> variant = SkillVariants.variantOf(all.get(node));
+        if (variant.isEmpty()) {
+            return false;
+        }
+        boolean turnOn = !placed.get().variant().filter(node::equals).isPresent();
+        player.setData(ModAttachments.PLAYER_CLASSES, classes.withSlot(placed.get().withVariant(turnOn ? Optional.of(node) : Optional.empty())));
+        CounterWindow.close(player);
+        Component skill = Definitions.get(player.level(), ModDatapackRegistries.SKILL, turnOn ? variant.get().variant() : variant.get().skill())
+                .map(definition -> definition.name()).orElse(all.get(node).name());
+        player.displayClientMessage(Component.translatable("message.mitofus.variant_active", skill), true);
+        return true;
     }
 
     /** Gives back every bought node of every class. @return how many talent points that frees (0 if nothing was bought). */
