@@ -27,7 +27,8 @@
       "element": "mitofus:fire",
       "particle": {
         "type": "minecraft:flame"
-      }
+      },
+      "on_hit_only": true
     }
   ]
 }

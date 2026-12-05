@@ -227,4 +227,96 @@ public final class FormPilotTests {
         helper.assertTrue(Math.abs(flame.elementMultiplier(helper.getLevel(), mob) - 1.0) < 1e-9, "mobs have no element yet: neutral");
         helper.succeed();
     }
+
+    private static final com.orijua.mitofus.feature.effect.EffectSource CAST =
+            new com.orijua.mitofus.feature.effect.EffectSource(com.orijua.mitofus.feature.effect.EffectSource.Kind.BOSS, Mitofus.id("test"),
+                    net.minecraft.network.chat.Component.literal("test"));
+
+    private static AreaDamageEffect flameSlash(GameTestHelper helper) {
+        return (AreaDamageEffect) Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, Mitofus.id("flame_slash")).orElseThrow().effects().get(0);
+    }
+
+    /** Casts the real Flame Slash from {@code caster} and returns the damage {@code target} received (as the game accepted it). */
+    private static float castOn(GameTestHelper helper, net.minecraft.world.entity.LivingEntity caster, net.minecraft.world.entity.LivingEntity target) {
+        float[] received = {0};
+        java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post> listener = event -> {
+            if (event.getEntity() == target) {
+                received[0] += event.getNewDamage();
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(listener);
+        try {
+            com.orijua.mitofus.feature.effect.EffectEngine.apply(flameSlash(helper),
+                    com.orijua.mitofus.feature.effect.EffectContext.of(caster, CAST, com.orijua.mitofus.feature.progression.PlayerStats.DEFAULT));
+        } finally {
+            NeoForge.EVENT_BUS.unregister(listener);
+        }
+        return received[0];
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theRealFlameSlashAppliesFireOnceAgainstEarthAndWater(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var difficulty = helper.getLevel().getDifficulty();
+        server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true); // no difficulty scaling of mob hits on players
+        Zombie caster = helper.spawn(EntityType.ZOMBIE, 1, 2, 1);
+        caster.setNoAi(true);
+        caster.setYRot(0.0f);
+        caster.setYHeadRot(0.0f);
+        caster.setXRot(0.0f);
+        List<net.minecraft.world.entity.player.Player> targets = new java.util.ArrayList<>();
+        try {
+            float[] taken = new float[3];
+            List<Optional<ResourceLocation>> worn = List.of(Optional.empty(), Optional.of(Mitofus.id("stonewarden")), Optional.of(Mitofus.id("tidebreaker")));
+            for (int i = 0; i < 3; i++) {
+                // A plain survival player in the level (a fake player cannot be hurt, a mock server player has no client to sync to).
+                var target = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+                targets.add(target);
+                target.setData(ModAttachments.PLAYER_CLASSES, com.orijua.mitofus.feature.progression.PlayerClasses.DEFAULT
+                        .withSlot(new com.orijua.mitofus.feature.progression.ClassSlot(0, SWORD, 150, 0,
+                                com.orijua.mitofus.feature.progression.ClassGrade.APPRENTICE)));
+                target.setData(ModAttachments.PLAYER_FORMS, com.orijua.mitofus.feature.form.PlayerForms.EMPTY
+                        .withGranted(Mitofus.id("tidebreaker")).withEquipped(worn.get(i)));
+                helper.assertTrue(FormService.defenseElement(target).isPresent() == worn.get(i).isPresent(), "form worn by target " + i);
+                net.minecraft.world.phys.Vec3 front = helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 3.0));
+                target.moveTo(front.x, front.y, front.z, 0, 0);
+                helper.getLevel().addFreshEntity(target);
+                taken[i] = castOn(helper, caster, target);
+                target.discard(); // out of the way of the next cast
+            }
+            helper.assertTrue(taken[0] > 0, "the neutral target is hurt: " + taken[0]);
+            helper.assertTrue(Math.abs(taken[1] / taken[0] - 1.15) < 0.01, "fire beats earth once: " + taken[1] + " vs " + taken[0]);
+            helper.assertTrue(Math.abs(taken[2] / taken[0] - 0.90) < 0.01, "fire is weak against water once: " + taken[2] + " vs " + taken[0]);
+        } finally {
+            targets.forEach(net.minecraft.world.entity.Entity::discard);
+            server.setDifficulty(difficulty, true);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aRejectedFlameSlashHitNeitherBurnsNorPushesAndBurningGivesNoFormXp(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.arcaneDuelist(helper, true);
+        FormService.forceEquip(player, EMBER_BLADE);
+        Zombie hit = helper.spawn(EntityType.ZOMBIE, new net.minecraft.world.phys.Vec3(0.5, 1, 2.5));
+        Zombie shielded = helper.spawn(EntityType.ZOMBIE, new net.minecraft.world.phys.Vec3(1.5, 1, 2.5));
+        hit.setNoAi(true);
+        shielded.setNoAi(true);
+        shielded.setInvulnerable(true);
+        hit.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        shielded.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        castOn(helper, player, hit);
+        var burning = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(Mitofus.id("burning")).orElseThrow();
+        helper.assertTrue(hit.hasEffect(burning), "an accepted hit burns");
+        helper.assertTrue(hit.getDeltaMovement().lengthSqr() > 0, "and pushes");
+        helper.assertFalse(shielded.hasEffect(burning), "a rejected hit does not burn");
+        helper.assertTrue(shielded.getDeltaMovement().lengthSqr() == 0, "nor push");
+        int afterCast = FormService.forms(player).xpOf(EMBER_BLADE);
+        helper.assertTrue(afterCast == 2, "the cast is one credit: " + afterCast);
+        helper.runAfterDelay(45, () -> {
+            helper.assertTrue(hit.getHealth() < hit.getMaxHealth(), "the burning ticked");
+            helper.assertTrue(FormService.forms(player).xpOf(EMBER_BLADE) == afterCast, "burning ticks earn no form XP");
+            helper.succeed();
+        });
+    }
 }

@@ -42,7 +42,17 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.util.RandomSource;
+import com.orijua.mitofus.core.registry.ModDataComponents;
+import com.orijua.mitofus.feature.equipment.Appraisal;
+import com.orijua.mitofus.feature.equipment.AppraisalRules;
+import com.orijua.mitofus.feature.equipment.ItemRating;
+import com.orijua.mitofus.feature.equipment.EquipRequirements;
+import com.orijua.mitofus.feature.weapon.AgingState;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.Map;
 
 /**
@@ -97,9 +107,6 @@ public final class NamedWeaponTests {
         helper.assertTrue(active.size() == 2 && active.get(0).option().equals(Mitofus.id("slow_on_hit")), "active: " + active);
         List<Component> lines = EquipmentTooltip.lines(new ItemStack(ModItems.DRY_AMBER_SWORD.get()), helper.getLevel().registryAccess(), null);
         helper.assertTrue(lines.stream().anyMatch(line -> line.toString().contains("option.mitofus.slow_on_hit")), "tooltip: " + lines);
-        List<Component> crossbowLines = EquipmentTooltip.lines(new ItemStack(ModItems.WATCHTOWER_CROSSBOW.get()), helper.getLevel().registryAccess(), null);
-        helper.assertTrue(crossbowLines.stream().anyMatch(line -> line.getContents() instanceof TranslatableContents t
-                && t.getKey().equals("tooltip.mitofus.signature_piercing")), "crossbow tooltip: " + crossbowLines);
         helper.succeed();
     }
 
@@ -458,6 +465,122 @@ public final class NamedWeaponTests {
         TestSupport.assertClose(helper, 0.15, Math.atan2(turned.x, turned.z), "turned by the turn rate");
         arrow.discard();
         loose.discard();
+        helper.succeed();
+    }
+
+    // ---- Equipment tooltip: signature lines ----
+
+    /** The first top-level line holding a translatable with {@code key} (searched through the siblings), or -1. */
+    private static int indexOf(List<Component> lines, String key) {
+        for (int i = 0; i < lines.size(); i++) {
+            if (holds(lines.get(i), c -> c.getContents() instanceof TranslatableContents t && t.getKey().equals(key))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean holds(Component line, Predicate<Component> test) {
+        return test.test(line) || line.getSiblings().stream().anyMatch(sibling -> holds(sibling, test));
+    }
+
+    private static boolean green(Component part) {
+        return TextColor.fromLegacyFormat(ChatFormatting.GREEN).equals(part.getStyle().getColor());
+    }
+
+    /** A signature line carries its label (not only a color) and its effect in green, like a bonus in force. */
+    private static boolean isSignatureLine(Component line, String effectKey) {
+        return line.getSiblings().size() == 3
+                && line.getSiblings().get(0).getContents() instanceof TranslatableContents label
+                && label.getKey().equals("tooltip.mitofus.signature")
+                && green(line.getSiblings().get(2))
+                && holds(line.getSiblings().get(2), c -> c.getContents() instanceof TranslatableContents t && t.getKey().equals(effectKey));
+    }
+
+    /** Order of the effects block: signature effects, then rolled bonuses, then aging and wax, then requirements. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void signatureEffectsLeadTheTooltipAndAgingFollows(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ItemStack falcata = new ItemStack(ModItems.RIVERBANK_FALCATA.get());
+        falcata.set(ModDataComponents.ITEM_OPTIONS, List.of(new RolledOption(Mitofus.id("sharpness"), 2f)));
+        falcata.set(ModDataComponents.AGING, new AgingState(3, true));
+        falcata.set(ModDataComponents.REQUIREMENTS, new EquipRequirements(1, Map.of()));
+        List<Component> lines = EquipmentTooltip.lines(falcata, helper.getLevel().registryAccess(), player);
+        List<RolledOption> own = SignatureDefinition.optionsOf(falcata);
+        helper.assertFalse(own.isEmpty(), "the falcata has signature effects");
+        int signature = indexOf(lines, "tooltip.mitofus.signature");
+        int rolled = indexOf(lines, "option.mitofus.sharpness");
+        int aging = indexOf(lines, "tooltip.mitofus.aging");
+        int waxed = indexOf(lines, "tooltip.mitofus.waxed");
+        int requires = indexOf(lines, "tooltip.mitofus.requires");
+        helper.assertTrue(signature >= 0 && signature < rolled && rolled < aging && aging < waxed && waxed < requires,
+                "order signature " + signature + " < rolled " + rolled + " < aging " + aging + " < waxed " + waxed
+                        + " < requires " + requires + ": " + lines);
+        helper.assertTrue(isSignatureLine(lines.get(signature), "option.mitofus." + own.get(0).option().getPath()),
+                "labelled, green signature line: " + lines.get(signature));
+        helper.assertTrue(lines.get(rolled).getString().startsWith("  ") && lines.get(signature).getString().startsWith("  "),
+                "both indented like bonuses: " + lines);
+        helper.succeed();
+    }
+
+    /** Signature effects show before appraisal; rolled bonuses keep their rules: hidden, then dimmed, then green. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void signatureEffectsShowBeforeAndAfterAppraisal(GameTestHelper helper) {
+        ItemStack sword = new ItemStack(ModItems.DRY_AMBER_SWORD.get());
+        sword.set(ModDataComponents.ITEM_RATING, ItemRating.RARE);
+        sword.set(ModDataComponents.ITEM_OPTIONS, List.of(new RolledOption(Mitofus.id("sharpness"), 2f),
+                new RolledOption(Mitofus.id("guadalete_agility"), 1f)));
+        AppraisalService.markUnappraised(sword, RandomSource.create(7L));
+
+        sword.set(ModDataComponents.APPRAISAL, new Appraisal(sword.get(ModDataComponents.APPRAISAL).seed(), List.of()));
+        List<Component> hidden = EquipmentTooltip.lines(sword, helper.getLevel().registryAccess(), null);
+        int signature = indexOf(hidden, "tooltip.mitofus.signature");
+        helper.assertTrue(signature >= 0 && isSignatureLine(hidden.get(signature), "option.mitofus.slow_on_hit"),
+                "signature shown and in force while unappraised: " + hidden);
+        helper.assertTrue(indexOf(hidden, "option.mitofus.sharpness") < 0 && indexOf(hidden, "option.mitofus.guadalete_agility") < 0,
+                "hidden rolls stay hidden: " + hidden);
+
+        sword.set(ModDataComponents.APPRAISAL, new Appraisal(sword.get(ModDataComponents.APPRAISAL).seed(),
+                List.of(AppraisalRules.optionKey(0))));
+        List<Component> partly = EquipmentTooltip.lines(sword, helper.getLevel().registryAccess(), null);
+        int revealed = indexOf(partly, "option.mitofus.sharpness");
+        helper.assertTrue(revealed > indexOf(partly, "tooltip.mitofus.signature"), "the revealed roll follows the signature: " + partly);
+        helper.assertTrue(TextColor.fromLegacyFormat(ChatFormatting.DARK_GRAY).equals(partly.get(revealed).getStyle().getColor()),
+                "a revealed roll is dimmed until appraised: " + partly.get(revealed));
+        helper.assertTrue(indexOf(partly, "option.mitofus.guadalete_agility") < 0, "the other roll stays hidden");
+        helper.assertTrue(isSignatureLine(partly.get(indexOf(partly, "tooltip.mitofus.signature")), "option.mitofus.slow_on_hit"),
+                "the signature is not dimmed");
+
+        AppraisalService.appraiseFully(sword);
+        List<Component> appraised = EquipmentTooltip.lines(sword, helper.getLevel().registryAccess(), null);
+        int sharp = indexOf(appraised, "option.mitofus.sharpness");
+        int agility = indexOf(appraised, "option.mitofus.guadalete_agility");
+        int own = indexOf(appraised, "tooltip.mitofus.signature");
+        helper.assertTrue(own >= 0 && own < sharp && sharp < agility, "signature first, then the rolls in order: " + appraised);
+        helper.assertTrue(green(appraised.get(sharp)) && green(appraised.get(agility)), "rolls in force are green");
+        helper.succeed();
+    }
+
+    /** The bows and the crossbow explain their own rules, with units and singular or plural. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void bowAndCrossbowSignatureRulesAreSpelledOut(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        List<Component> wicker = EquipmentTooltip.lines(new ItemStack(ModItems.GREEN_WICKER_BOW.get()), registries, null);
+        helper.assertTrue(isSignatureLine(wicker.get(indexOf(wicker, "tooltip.mitofus.signature_draw.faster")),
+                "tooltip.mitofus.signature_draw.faster") && wicker.get(indexOf(wicker, "tooltip.mitofus.signature_draw.faster"))
+                .getString().contains("20%"), "draw speed: " + wicker);
+        int mark = indexOf(wicker, "tooltip.mitofus.signature_mark");
+        helper.assertTrue(mark >= 0 && wicker.get(mark).toString().contains(MobEffects.MOVEMENT_SLOWDOWN.value().getDescriptionId()),
+                "mark names its effect: " + wicker);
+        List<Component> falconer = EquipmentTooltip.lines(new ItemStack(ModItems.FALCONERS_BOW.get()), registries, null);
+        helper.assertTrue(indexOf(falconer, "tooltip.mitofus.signature_homing") >= 0, "homing: " + falconer);
+        List<Component> crossbow = EquipmentTooltip.lines(new ItemStack(ModItems.WATCHTOWER_CROSSBOW.get()), registries, null);
+        int pierce = indexOf(crossbow, "tooltip.mitofus.signature_piercing.one");
+        int charge = indexOf(crossbow, "tooltip.mitofus.signature_charge.slower");
+        helper.assertTrue(pierce >= 0 && indexOf(crossbow, "tooltip.mitofus.signature_piercing.many") < 0, "one extra enemy, singular");
+        helper.assertTrue(charge > pierce && holds(crossbow.get(charge), c -> c.getContents() instanceof TranslatableContents t
+                && t.getKey().equals("tooltip.mitofus.signature_charge.slower") && t.getArgs()[0].equals("0.25")),
+                "load time in seconds with a decimal point: " + crossbow);
         helper.succeed();
     }
 }
