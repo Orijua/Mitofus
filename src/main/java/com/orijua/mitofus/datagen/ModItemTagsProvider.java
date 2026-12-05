@@ -55,7 +55,8 @@ final class ModItemTagsProvider extends ItemTagsProvider {
         // Being in minecraft:swords also makes them enchantable as swords.
         tag(ItemTags.SWORDS).add(ModItems.WOLFRAM_SWORD.get(), ModItems.DURANDARTE.get(), ModItems.GUADALETE_SWORD.get(),
                 ModItems.DRY_AMBER_SWORD.get(), ModItems.BLACK_HEATHER_STEEL.get(), ModItems.RIVERBANK_FALCATA.get(),
-                ModItems.SHEPHERDS_CUDGEL.get(), ModItems.TAIFA_SWORD.get(), ModItems.PILGRIMS_BLADE.get());
+                ModItems.SHEPHERDS_CUDGEL.get(), ModItems.TAIFA_SWORD.get(), ModItems.PILGRIMS_BLADE.get(),
+                ModItems.MESNADERO_GREATSWORD.get());
         tag(Tags.Items.TOOLS_BOW).add(ModItems.GREEN_WICKER_BOW.get(), ModItems.FALCONERS_BOW.get());
         tag(ItemTags.BOW_ENCHANTABLE).add(ModItems.GREEN_WICKER_BOW.get(), ModItems.FALCONERS_BOW.get());
         tag(Tags.Items.TOOLS_SHIELD).add(ModItems.TAIFA_RODELA.get(), ModItems.WALL_PAVISE.get());

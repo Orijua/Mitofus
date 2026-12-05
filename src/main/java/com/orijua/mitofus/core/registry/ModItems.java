@@ -138,6 +138,9 @@ public final class ModItems {
     // Block 3: the pavise roots its holder while raised.
     public static final DeferredItem<PaviseItem> WALL_PAVISE = ITEMS.register("wall_pavise",
             () -> new PaviseItem(new Item.Properties().durability(500).rarity(Rarity.UNCOMMON)));
+    // A two-handed look: the same damage, swung slower (1.2 a second instead of 1.6); in the main hand it widens the
+    // Heavy Strike sweep (signature sweep_extra_degrees).
+    public static final DeferredItem<SwordItem> MESNADERO_GREATSWORD = namedSword("mesnadero_greatsword", -2.8f);
 
     // Opens the Workshop tab: Smith gives it with the first contract; also crafted (book + iron ingot).
     public static final DeferredItem<WorkshopLedgerItem> WORKSHOP_LEDGER = ITEMS.registerItem("workshop_ledger",

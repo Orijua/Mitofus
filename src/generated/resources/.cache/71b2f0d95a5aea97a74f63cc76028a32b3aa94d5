@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-05T04:26:19.722698503	Tags for minecraft:item mod id mitofus
+// 1.21.1	2026-12-05T22:50:24.375918081	Tags for minecraft:item mod id mitofus
 b5f3629262c182c8e52aee5b0ef34cd2481afe87 data/c/tags/item/ingots.json
 343883839111b3669a4dc3fcae03ef6359d8ed0e data/c/tags/item/ores.json
 626819647fa9e2d015c699f3a3b3535187303438 data/c/tags/item/raw_materials.json
@@ -13,7 +13,7 @@ f027a4f7d75a1c60a9066c8160d935d08484bb4b data/minecraft/tags/item/enchantable/bo
 5fa6d120d61a5743b571f4188bb74319ed337297 data/minecraft/tags/item/foot_armor.json
 208b728d348db650134e13402a3ed38f111ceab3 data/minecraft/tags/item/head_armor.json
 96df09de33eb193fc248a0b4d14c6f8f72f99548 data/minecraft/tags/item/leg_armor.json
-7e9649263f03cb38eda33beeb19edc70410e9ed4 data/minecraft/tags/item/swords.json
+cc0fef7de2a81d994df49702ff919629002d2a93 data/minecraft/tags/item/swords.json
 fdab8ddd5529ae14b26bc1853b004131135318a4 data/mitofus/tags/item/apprentice_materials/advanced.json
 f2aa87f54e7951ea0cf81ac252c2abe279b0c936 data/mitofus/tags/item/apprentice_materials/intermediate.json
 aa8b5d72f6133f00697280a6faf7a4f8ff8cce40 data/mitofus/tags/item/apprentice_materials/master.json

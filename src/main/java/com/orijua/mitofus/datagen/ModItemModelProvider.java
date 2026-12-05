@@ -75,6 +75,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.FRONTIER_MAIL_BOOTS.get());
         hammer3d(ModItems.TAIFA_SWORD.get());
         hammer3d(ModItems.PILGRIMS_BLADE.get());
+        hammer3d(ModItems.MESNADERO_GREATSWORD.get());
         hammer3d(ModItems.BELL_MACE.get());
         hammer3d(ModItems.HERMITAGE_MORNING_STAR.get());
         hammer3d(ModItems.JET_WAND.get());
