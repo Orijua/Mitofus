@@ -63,6 +63,17 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.RESPEC_SCROLL.get());
         basicItem(ModItems.TALENT_SCROLL.get());
 
+        // Batch 7 and 8 (#237): named weapons with a 3D model in hand, the crossbow's draw states and the armor icons.
+        hammer3d(ModItems.DRY_AMBER_SWORD.get());
+        hammer3d(ModItems.BLACK_HEATHER_STEEL.get());
+        hammer3d(ModItems.RIVERBANK_FALCATA.get());
+        hammer3d(ModItems.SHEPHERDS_CUDGEL.get());
+        crossbow(ModItems.WATCHTOWER_CROSSBOW.get());
+        basicItem(ModItems.FRONTIER_MAIL_HELMET.get());
+        basicItem(ModItems.FRONTIER_MAIL_CHESTPLATE.get());
+        basicItem(ModItems.FRONTIER_MAIL_LEGGINGS.get());
+        basicItem(ModItems.FRONTIER_MAIL_BOOTS.get());
+
         basicItem(ModItems.BLACKSMITH_SPAWN_EGG.get());
         basicItem(ModItems.VILLAGE_CHIEF_SPAWN_EGG.get());
         basicItem(ModItems.COACHMAN_SPAWN_EGG.get());
@@ -94,5 +105,24 @@ final class ModItemModelProvider extends ItemModelProvider {
             loader.perspective(context, nested().parent(new ModelFile.UncheckedModelFile(flatParent))
                     .texture("layer0", modLoc("item/" + id)));
         }
+    }
+
+    /**
+     * A crossbow laid out like vanilla's: <id>_standby, <id>_pulling_0..2, <id>_arrow and <id>_firework textures, picked
+     * by the vanilla pulling, pull, charged and firework properties (registered for the item in MitofusClient).
+     */
+    private void crossbow(Item item) {
+        String id = BuiltInRegistries.ITEM.getKey(item).getPath();
+        ItemModelBuilder base = withExistingParent(id, "minecraft:item/crossbow").texture("layer0", modLoc("item/" + id + "_standby"));
+        String[] pulls = {"_pulling_0", "_pulling_1", "_pulling_2"};
+        float[] at = {0f, 0.58f, 1.0f};
+        for (int i = 0; i < pulls.length; i++) {
+            ModelFile state = withExistingParent(id + pulls[i], "minecraft:item/crossbow").texture("layer0", modLoc("item/" + id + pulls[i]));
+            base.override().predicate(mcLoc("pulling"), 1).predicate(mcLoc("pull"), at[i]).model(state).end();
+        }
+        ModelFile arrow = withExistingParent(id + "_arrow", "minecraft:item/crossbow").texture("layer0", modLoc("item/" + id + "_arrow"));
+        ModelFile firework = withExistingParent(id + "_firework", "minecraft:item/crossbow").texture("layer0", modLoc("item/" + id + "_firework"));
+        base.override().predicate(mcLoc("charged"), 1).model(arrow).end();
+        base.override().predicate(mcLoc("charged"), 1).predicate(mcLoc("firework"), 1).model(firework).end();
     }
 }

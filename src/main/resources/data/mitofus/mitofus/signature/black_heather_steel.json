@@ -1,0 +1,5 @@
+{
+  "options": [
+    { "option": "mitofus:burn_on_hit", "value": 0.2 }
+  ]
+}

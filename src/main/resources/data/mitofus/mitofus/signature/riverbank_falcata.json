@@ -1,0 +1,5 @@
+{
+  "options": [
+    { "option": "mitofus:bleeding", "value": 0.2 }
+  ]
+}

@@ -44,6 +44,7 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<SkillDefinition>> SKILL = key("skill");
     public static final ResourceKey<Registry<PassiveDefinition>> PASSIVE = key("passive");
     public static final ResourceKey<Registry<ItemOptionDefinition>> ITEM_OPTION = key("item_option");
+    public static final ResourceKey<Registry<com.orijua.mitofus.feature.equipment.SignatureDefinition>> SIGNATURE = key("signature");
     public static final ResourceKey<Registry<PlayerClassDefinition>> PLAYER_CLASS = key("player_class");
     public static final ResourceKey<Registry<JobDefinition>> JOB = key("job");
     public static final ResourceKey<Registry<CombinationDefinition>> COMBINATION = key("combination");
@@ -86,6 +87,8 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(SKILL, SkillDefinition.CODEC, SkillDefinition.CODEC);
         event.dataPackRegistry(PASSIVE, PassiveDefinition.CODEC, PassiveDefinition.CODEC);
         event.dataPackRegistry(ITEM_OPTION, ItemOptionDefinition.CODEC, ItemOptionDefinition.CODEC);
+        event.dataPackRegistry(SIGNATURE, com.orijua.mitofus.feature.equipment.SignatureDefinition.CODEC,
+                com.orijua.mitofus.feature.equipment.SignatureDefinition.CODEC);
         event.dataPackRegistry(PLAYER_CLASS, PlayerClassDefinition.CODEC, PlayerClassDefinition.CODEC);
         event.dataPackRegistry(JOB, JobDefinition.CODEC, JobDefinition.CODEC);
         event.dataPackRegistry(COMBINATION, CombinationDefinition.CODEC, CombinationDefinition.CODEC);

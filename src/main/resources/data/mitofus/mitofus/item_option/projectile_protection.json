@@ -1,0 +1,7 @@
+{
+  "name": { "translate": "option.mitofus.projectile_protection" },
+  "weight": 0,
+  "min": 0.05,
+  "max": 0.25,
+  "effect": { "type": "damage_reduction", "damage": "minecraft:is_projectile" }
+}

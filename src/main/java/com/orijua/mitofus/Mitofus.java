@@ -13,6 +13,7 @@ package com.orijua.mitofus;
 import com.mojang.logging.LogUtils;
 import com.orijua.mitofus.core.debug.DebugCommands;
 import com.orijua.mitofus.core.network.ModNetwork;
+import com.orijua.mitofus.core.registry.ModArmorMaterials;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModBlockEntities;
 import com.orijua.mitofus.core.registry.ModBlocks;
@@ -81,6 +82,7 @@ public class Mitofus {
         // Registries (mod bus): content must be registered before the game freezes registries.
         ModBlocks.BLOCKS.register(modEventBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
+        ModArmorMaterials.ARMOR_MATERIALS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModEffects.EFFECTS.register(modEventBus);
         ModEntities.ENTITIES.register(modEventBus);

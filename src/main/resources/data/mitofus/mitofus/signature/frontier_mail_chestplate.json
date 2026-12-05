@@ -1,0 +1,5 @@
+{
+  "options": [
+    { "option": "mitofus:projectile_protection", "value": 0.1 }
+  ]
+}

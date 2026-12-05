@@ -52,7 +52,15 @@ final class ModItemTagsProvider extends ItemTagsProvider {
                 Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS);
 
         // Being in minecraft:swords also makes them enchantable as swords.
-        tag(ItemTags.SWORDS).add(ModItems.WOLFRAM_SWORD.get(), ModItems.DURANDARTE.get(), ModItems.GUADALETE_SWORD.get());
+        tag(ItemTags.SWORDS).add(ModItems.WOLFRAM_SWORD.get(), ModItems.DURANDARTE.get(), ModItems.GUADALETE_SWORD.get(),
+                ModItems.DRY_AMBER_SWORD.get(), ModItems.BLACK_HEATHER_STEEL.get(), ModItems.RIVERBANK_FALCATA.get(),
+                ModItems.SHEPHERDS_CUDGEL.get());
+        tag(Tags.Items.TOOLS_CROSSBOW).add(ModItems.WATCHTOWER_CROSSBOW.get());
+        tag(ItemTags.CROSSBOW_ENCHANTABLE).add(ModItems.WATCHTOWER_CROSSBOW.get());
+        tag(ItemTags.HEAD_ARMOR).add(ModItems.FRONTIER_MAIL_HELMET.get());
+        tag(ItemTags.CHEST_ARMOR).add(ModItems.FRONTIER_MAIL_CHESTPLATE.get());
+        tag(ItemTags.LEG_ARMOR).add(ModItems.FRONTIER_MAIL_LEGGINGS.get());
+        tag(ItemTags.FOOT_ARMOR).add(ModItems.FRONTIER_MAIL_BOOTS.get());
 
         copy(Tags.Blocks.ORES, Tags.Items.ORES);
         tag(Tags.Items.INGOTS).add(ModItems.MITHRIL_INGOT.get(), ModItems.WOLFRAM_INGOT.get(), ModItems.AZURITE_INGOT.get());

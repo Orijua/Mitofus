@@ -17,6 +17,8 @@ import com.orijua.mitofus.feature.smithing.BlueprintItem;
 import com.orijua.mitofus.feature.smithing.SmithingHammerItem;
 import com.orijua.mitofus.feature.eibar.TransferContractItem;
 import net.minecraft.core.component.DataComponents;
+import com.orijua.mitofus.feature.weapon.SignatureCrossbowItem;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -93,6 +95,20 @@ public final class ModItems {
     public static final DeferredItem<ViewSwordItem> RULERS_SWORD = ITEMS.registerItem("rulers_sword",
             properties -> new ViewSwordItem(Tiers.DIAMOND, 140, 10, true, properties.attributes(SwordItem.createAttributes(Tiers.DIAMOND, 3, -2.4f))),
             new Item.Properties().rarity(Rarity.RARE));
+    // Named Iberian weapons and armor (Mitofus-docs #237): iron level, no requirements, no recipe yet (creative tab and
+    // tests only). What each one does lives in data/mitofus/mitofus/signature/<id>.json.
+    public static final DeferredItem<SwordItem> DRY_AMBER_SWORD = namedSword("dry_amber_sword", -2.4f);
+    public static final DeferredItem<SwordItem> BLACK_HEATHER_STEEL = namedSword("black_heather_steel", -2.4f);
+    public static final DeferredItem<SwordItem> RIVERBANK_FALCATA = namedSword("riverbank_falcata", -2.4f);
+    // A cudgel: the same damage, swung slower, with strong knockback (signature).
+    public static final DeferredItem<SwordItem> SHEPHERDS_CUDGEL = namedSword("shepherds_cudgel", -2.8f);
+    public static final DeferredItem<SignatureCrossbowItem> WATCHTOWER_CROSSBOW = ITEMS.registerItem("watchtower_crossbow",
+            SignatureCrossbowItem::new, new Item.Properties().stacksTo(1).durability(465).rarity(Rarity.UNCOMMON));
+    public static final DeferredItem<ArmorItem> FRONTIER_MAIL_HELMET = frontierMail("helmet", ArmorItem.Type.HELMET);
+    public static final DeferredItem<ArmorItem> FRONTIER_MAIL_CHESTPLATE = frontierMail("chestplate", ArmorItem.Type.CHESTPLATE);
+    public static final DeferredItem<ArmorItem> FRONTIER_MAIL_LEGGINGS = frontierMail("leggings", ArmorItem.Type.LEGGINGS);
+    public static final DeferredItem<ArmorItem> FRONTIER_MAIL_BOOTS = frontierMail("boots", ArmorItem.Type.BOOTS);
+
     // Opens the Workshop tab: Smith gives it with the first contract; also crafted (book + iron ingot).
     public static final DeferredItem<WorkshopLedgerItem> WORKSHOP_LEDGER = ITEMS.registerItem("workshop_ledger",
             WorkshopLedgerItem::new, new Item.Properties().stacksTo(1));
@@ -168,5 +184,19 @@ public final class ModItems {
             TalentScrollItem::new, new Item.Properties().stacksTo(16));
 
     private ModItems() {
+    }
+
+    /** Durability of the named weapons: twice iron's, so they last (the mod is generous). */
+    private static final int NAMED_DURABILITY = 500;
+
+    /** A named sword at iron level: 6 attack damage, {@code speed} added to the base attack speed. */
+    private static DeferredItem<SwordItem> namedSword(String id, float speed) {
+        return ITEMS.register(id, () -> new SwordItem(Tiers.IRON, new Item.Properties().durability(NAMED_DURABILITY)
+                .rarity(Rarity.UNCOMMON).attributes(SwordItem.createAttributes(Tiers.IRON, 3, speed))));
+    }
+
+    private static DeferredItem<ArmorItem> frontierMail(String piece, ArmorItem.Type type) {
+        return ITEMS.register("frontier_mail_" + piece, () -> new ArmorItem(ModArmorMaterials.FRONTIER_MAIL, type,
+                new Item.Properties().durability(type.getDurability(15)).rarity(Rarity.UNCOMMON)));
     }
 }

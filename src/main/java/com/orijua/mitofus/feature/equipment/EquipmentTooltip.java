@@ -79,6 +79,21 @@ public final class EquipmentTooltip {
         }
 
         if (registries != null) {
+            // A named weapon's own effects: always known and in force, in gold above the rolled options.
+            for (RolledOption fixed : SignatureDefinition.optionsOf(stack)) {
+                Definitions.get(registries, ModDatapackRegistries.ITEM_OPTION, fixed.option()).ifPresent(d -> lines.add(
+                        Component.literal("  ").append(d.name()).append(" ").append(d.effect().formatValue(fixed.value()))
+                                .withStyle(ChatFormatting.GOLD)));
+            }
+            SignatureDefinition.of(stack.getItem()).ifPresent(signature -> {
+                if (signature.piercing() > 0) {
+                    lines.add(Component.translatable("tooltip.mitofus.signature_piercing", signature.piercing()).withStyle(ChatFormatting.GOLD));
+                }
+                if (signature.extraChargeTicks() != 0) {
+                    lines.add(Component.translatable("tooltip.mitofus.signature_charge",
+                            String.format("%+.2f", signature.extraChargeTicks() / 20.0)).withStyle(ChatFormatting.GOLD));
+                }
+            });
             List<RolledOption> options = stack.getOrDefault(ModDataComponents.ITEM_OPTIONS, List.<RolledOption>of());
             for (int i = 0; i < options.size(); i++) {
                 if (!AppraisalService.isRevealed(stack, AppraisalRules.optionKey(i))) {
