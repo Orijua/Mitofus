@@ -28,18 +28,25 @@ import net.minecraft.world.entity.player.Player;
  * Optional {@code target_effects} are given to each enemy hit, e.g. {"id": "mitofus:bleeding", "duration": 100}.
  * Optional {@code element} types the damage: each target's damage is multiplied once by the elemental matchup against the
  * target's element (a player's equipped form; a target with no element is neutral, 1.0). See form.ElementRules.
+ * {@code on_hit_only}: knockback and {@code target_effects} only reach a target whose hit the game accepted
+ * ({@link LivingEntity#hurt} returned true: not invulnerable, not in its hurt cooldown, not fully blocked by a shield;
+ * a hit soaked by absorption hearts still counts). Off by default, so other area skills keep their behaviour.
  * Optional {@code particle} is drawn along the slash on top of the sweep, e.g. {"type": "minecraft:flame"}.
+ * {@code target_only}: hit only the context's target (still in range, in the cone and in sight), never anyone next to it,
+ * e.g. a counter that answers one attacker. Off by default.
  */
 public record AreaDamageEffect(double range, double coneDegrees, double damageMultiplier,
                                double strengthScaling, double dexterityScaling,
                                List<MobEffectInstance> targetEffects, double damageMultiplierPerLevel,
                                Optional<ResourceLocation> element,
-                               Optional<ParticleOptions> particle) implements Effect {
+                               Optional<ParticleOptions> particle,
+                               boolean onHitOnly,
+                               boolean targetOnly) implements Effect {
 
     public AreaDamageEffect(double range, double coneDegrees, double damageMultiplier, double strengthScaling,
                             double dexterityScaling, List<MobEffectInstance> targetEffects, double damageMultiplierPerLevel) {
         this(range, coneDegrees, damageMultiplier, strengthScaling, dexterityScaling, targetEffects, damageMultiplierPerLevel,
-                Optional.empty(), Optional.empty());
+                Optional.empty(), Optional.empty(), false, false);
     }
 
     public AreaDamageEffect(double range, double coneDegrees, double damageMultiplier, double strengthScaling,
@@ -57,7 +64,9 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
             // Mastery: the multiplier grows by this much for every skill level above the first.
             Codec.doubleRange(0, 10).optionalFieldOf("damage_multiplier_per_level", 0.0).forGetter(AreaDamageEffect::damageMultiplierPerLevel),
             ResourceLocation.CODEC.optionalFieldOf("element").forGetter(AreaDamageEffect::element),
-            ParticleTypes.CODEC.optionalFieldOf("particle").forGetter(AreaDamageEffect::particle)
+            ParticleTypes.CODEC.optionalFieldOf("particle").forGetter(AreaDamageEffect::particle),
+            Codec.BOOL.optionalFieldOf("on_hit_only", false).forGetter(AreaDamageEffect::onHitOnly),
+            Codec.BOOL.optionalFieldOf("target_only", false).forGetter(AreaDamageEffect::targetOnly)
     ).apply(instance, AreaDamageEffect::new));
 
     @Override
@@ -78,9 +87,13 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
                 context.casterStats().strength(), context.casterStats().dexterity());
 
         List<LivingEntity> hit = level.getEntitiesOfClass(LivingEntity.class, new AABB(eye, eye).inflate(range),
-                target -> EffectTargets.canAffect(caster, target) && inCone(eye, look, target, minDot) && EffectTargets.canSee(caster, target));
+                target -> (!targetOnly || context.target().filter(target::equals).isPresent())
+                        && EffectTargets.canAffect(caster, target) && inCone(eye, look, target, minDot) && EffectTargets.canSee(caster, target));
         hit.forEach(target -> {
-                    target.hurt(EffectTargets.attackSource(caster), (float) (damage * elementMultiplier(level, target)));
+                    boolean accepted = target.hurt(EffectTargets.attackSource(caster), (float) (damage * elementMultiplier(level, target)));
+                    if (onHitOnly && !accepted) {
+                        return;
+                    }
                     target.knockback(0.5, -look.x, -look.z);
                     targetEffects.forEach(effect -> target.addEffect(new MobEffectInstance(effect), caster));
                 });
