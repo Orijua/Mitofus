@@ -11,7 +11,7 @@ import java.util.Optional;
 /** Pure: the rows of the Forms tab, from the player's classes and forms. Owned forms and the ones still locked. */
 public final class FormRows {
     /** Why a form is not owned yet. */
-    public enum Lock { NONE, CLASS_LEVEL, GRADE_QUEST, PREVIOUS_FORM }
+    public enum Lock { NONE, CLASS_LEVEL, GRADE_QUEST, PREVIOUS_FORM, FINAL_CLASS }
 
     public enum State { EQUIPPED, OWNED, LOCKED }
 
@@ -28,11 +28,17 @@ public final class FormRows {
      * {@link FormCatalogue}, which the server uses to check an equip).
      */
     public static List<Row> rows(List<Definitions.Entry<FormDefinition>> all, List<ClassSlot> slots, PlayerForms forms) {
+        return rows(all, slots, forms, java.util.Set.of());
+    }
+
+    /** As above, with the {@code final_class} forms the player's final class gives ({@link FinalClassAccess}). */
+    public static List<Row> rows(List<Definitions.Entry<FormDefinition>> all, List<ClassSlot> slots, PlayerForms forms,
+                                 java.util.Set<ResourceLocation> finalClassForms) {
         List<Definitions.Entry<FormDefinition>> sorted = all.stream()
                 .sorted(Comparator.comparingInt((Definitions.Entry<FormDefinition> e) -> e.value().unlockLevel())
                         .thenComparing(Definitions.Entry::id))
                 .toList();
-        return FormCatalogue.visible(sorted, slots, forms).stream()
+        return FormCatalogue.visible(sorted, slots, forms, finalClassForms).stream()
                 .sorted(Comparator.comparingInt(FormCatalogue.Visible::slotIndex))
                 .map(v -> row(v, forms))
                 .toList();
@@ -41,7 +47,8 @@ public final class FormRows {
     private static Row row(FormCatalogue.Visible visible, PlayerForms forms) {
         int xp = forms.xpOf(visible.id());
         if (!visible.unlocked()) {
-            Lock lock = visible.blockedBy().isPresent() ? Lock.PREVIOUS_FORM
+            Lock lock = visible.form().source() == FormSource.FINAL_CLASS ? Lock.FINAL_CLASS
+                    : visible.blockedBy().isPresent() ? Lock.PREVIOUS_FORM
                     : visible.classLevel() < visible.form().unlockLevel() ? Lock.CLASS_LEVEL : Lock.GRADE_QUEST;
             return new Row(visible.id(), visible.form(), State.LOCKED, lock, visible.level(), xp, visible.blockedBy());
         }

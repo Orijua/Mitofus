@@ -122,9 +122,7 @@ public final class StatusTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void searingEdgeBurnsWhatYouHit(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        ClassService.chooseClass(player, 0, SWORD);
-        ClassService.setClassLevel(player, 0, 50);
+        ServerPlayer player = TestSupport.arcaneDuelist(helper, true);
         FormService.forceEquip(player, Mitofus.id("ember_blade"));
         FormService.setLevel(player, Mitofus.id("ember_blade"), 30);
         Zombie target = zombie(helper);

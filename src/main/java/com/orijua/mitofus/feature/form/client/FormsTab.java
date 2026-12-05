@@ -68,7 +68,7 @@ public class FormsTab extends MitofusTab {
 
     private static List<FormRows.Row> compute() {
         return FormRows.rows(Definitions.all(player().level(), ModDatapackRegistries.FORM),
-                slots(), forms());
+                slots(), forms(), com.orijua.mitofus.feature.form.FormService.finalClassForms(player()));
     }
 
     private static List<com.orijua.mitofus.feature.progression.ClassSlot> slots() {
@@ -136,6 +136,7 @@ public class FormsTab extends MitofusTab {
                 case PREVIOUS_FORM -> Component.translatable("screen.mitofus.form_lock_previous", row.blockedBy()
                         .flatMap(id -> Definitions.get(player().level(), ModDatapackRegistries.FORM, id)).map(FormDefinition::name).orElse(Component.empty()));
                 case GRADE_QUEST -> Component.translatable("screen.mitofus.form_lock_quest", row.form().unlockLevel());
+                case FINAL_CLASS -> Component.translatable("screen.mitofus.form_lock_final_class");
                 default -> Component.translatable("screen.mitofus.form_lock_level", row.form().unlockLevel());
             };
         } else {

@@ -225,4 +225,12 @@ class FormRulesTest {
         // with both quests, everything
         assertEquals(5, FormCatalogue.owned(all, slots, first.withGranted(id("sword_200"))).size());
     }
+
+    @Test
+    void aFinalClassFormIgnoresClassLevelAndGrantAndFollowsFinalClassAccess() {
+        FormDefinition form = form(id("swordsman"), 50, FormSource.FINAL_CLASS);
+        assertFalse(FormRules.unlocked(form, 500, true), "no access: level and grant are not enough");
+        assertTrue(FormRules.unlocked(form, 1, false, true), "access comes from the final class alone");
+        assertFalse(FormRules.unlocked(form(id("swordsman"), 50, FormSource.LEVEL), 49, false, true), "other sources keep their rule");
+    }
 }

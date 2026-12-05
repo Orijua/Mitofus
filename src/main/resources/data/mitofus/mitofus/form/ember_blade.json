@@ -7,7 +7,7 @@
   },
   "class": "mitofus:swordsman",
   "unlock_level": 50,
-  "source": "level",
+  "source": "final_class",
   "type": "mitofus:fire",
   "skills": [
     "mitofus:flame_slash",

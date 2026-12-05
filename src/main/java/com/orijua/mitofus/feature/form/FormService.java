@@ -5,6 +5,8 @@ import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.effect.ActiveTraits;
 import com.orijua.mitofus.feature.progression.PlayerClasses;
+import com.orijua.mitofus.feature.progression.ProgressionService;
+import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.skill.PlayerSkills;
 import com.orijua.mitofus.feature.skill.SkillService;
 import com.orijua.mitofus.feature.vrhelmet.CombatClock;
@@ -48,7 +50,13 @@ public final class FormService {
     /** The forms the player's classes give them, with their levels. Works on both sides. */
     public static List<FormCatalogue.Owned> owned(Player player) {
         PlayerClasses classes = player.getData(ModAttachments.PLAYER_CLASSES);
-        return FormCatalogue.owned(allForms(player), classes.slots(), forms(player));
+        return FormCatalogue.owned(allForms(player), classes.slots(), forms(player), finalClassForms(player));
+    }
+
+    /** The {@code final_class} forms the player's current final class gives them (see {@link FinalClassAccess}). Works on both sides. */
+    public static Set<ResourceLocation> finalClassForms(Player player) {
+        return FinalClassAccess.forms(Definitions.all(player.level(), ModDatapackRegistries.QUEST), QuestService.get(player),
+                Set.copyOf(player.getData(ModAttachments.PLAYER_CLASSES).classIds()), ProgressionService.get(player).level());
     }
 
     /**
@@ -59,6 +67,7 @@ public final class FormService {
         Optional<FormCatalogue.Owned> found = ownedEquipped(player);
         if (found.isEmpty() && forms(player).equipped().isPresent() && player instanceof ServerPlayer server) {
             setEquipped(server, Optional.empty());
+            server.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.mitofus.form_lost"), false);
         }
         return found;
     }
@@ -72,7 +81,8 @@ public final class FormService {
         ResourceLocation id = forms.equipped().get();
         PlayerClasses classes = player.getData(ModAttachments.PLAYER_CLASSES);
         return Definitions.get(player.level(), ModDatapackRegistries.FORM, id)
-                .flatMap(form -> FormCatalogue.ownedForm(id, form, allForms(player), classes.slots(), forms));
+                .flatMap(form -> FormCatalogue.ownedForm(id, form, allForms(player), classes.slots(), forms,
+                        form.source() == FormSource.FINAL_CLASS ? finalClassForms(player) : Set.of()));
     }
 
     /** The equipped form's passive once its form level reaches it (also counts for the Mitofus world only). */
@@ -127,7 +137,7 @@ public final class FormService {
     public static boolean forceEquip(ServerPlayer player, ResourceLocation id) {
         Optional<FormDefinition> form = Definitions.get(player.level(), ModDatapackRegistries.FORM, id);
         if (form.isEmpty() || FormCatalogue.ownedForm(id, form.get(), allForms(player),
-                player.getData(ModAttachments.PLAYER_CLASSES).slots(), forms(player)).isEmpty()) {
+                player.getData(ModAttachments.PLAYER_CLASSES).slots(), forms(player), finalClassForms(player)).isEmpty()) {
             return false;
         }
         setEquipped(player, Optional.of(id));
@@ -158,11 +168,27 @@ public final class FormService {
         }).orElse(false);
     }
 
-    /** One use of the equipped form (a hit or a skill). Returns true if it gained a level. */
-    public static boolean addUse(ServerPlayer player) {
-        if (!MitofusWorld.is(player.level())) {
+    /** The server tick of each player's last credited action, so one action that hits several targets credits once. Only in memory. */
+    private static final java.util.Map<java.util.UUID, Long> LAST_CREDIT = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * An effective damaging action of the player (a hit, an arrow or a skill that dealt damage): one credit of the equipped form,
+     * worth its use value. Several targets hit in the same tick count once. Returns true if the form gained a level.
+     */
+    public static boolean creditAction(ServerPlayer player) {
+        if (equipped(player).isEmpty()) {
             return false;
         }
+        long tick = player.server.getTickCount();
+        Long last = LAST_CREDIT.put(player.getUUID(), tick);
+        if (last != null && last == tick) {
+            return false;
+        }
+        return addUse(player);
+    }
+
+    /** One use of the equipped form, in any world. Returns true if it gained a level. */
+    public static boolean addUse(ServerPlayer player) {
         Optional<FormCatalogue.Owned> equipped = equipped(player);
         if (equipped.isEmpty() || equipped.get().level() >= FormRules.MAX_LEVEL) {
             return false;
@@ -177,6 +203,11 @@ public final class FormService {
             sync(player);
         }
         return levelled;
+    }
+
+    /** The elemental type of the equipped form: the player's defensive element. Empty with no form. */
+    public static Optional<ResourceLocation> defenseElement(Player player) {
+        return equipped(player).map(owned -> owned.form().type());
     }
 
     /**

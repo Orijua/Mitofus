@@ -86,8 +86,13 @@ public final class FormTests {
     private static final ResourceLocation SWORD = Mitofus.id("swordsman");
     private static final ResourceLocation EMBER_BLADE = Mitofus.id("ember_blade");
     private static final ResourceLocation TIDEBREAKER = Mitofus.id("tidebreaker");
+    private static final ResourceLocation STONEWARDEN = Mitofus.id("stonewarden");
     private static final ResourceLocation FLAME_SLASH = Mitofus.id("flame_slash");
     private static final ResourceLocation INFERNO_BURST = Mitofus.id("inferno_burst");
+
+    private static ServerPlayer duelist(GameTestHelper helper) {
+        return TestSupport.arcaneDuelist(helper, true);
+    }
 
     private static ServerPlayer swordsman(GameTestHelper helper, int classLevel) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
@@ -111,13 +116,15 @@ public final class FormTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void aLevelFormIsOwnedAtItsLevelAndAQuestFormNeedsTheQuest(GameTestHelper helper) {
-        ServerPlayer player = swordsman(helper, 49);
-        helper.assertTrue(FormService.owned(player).isEmpty(), "nothing at level 49");
-        ClassService.setClassLevel(player, 0, 100);
-        helper.assertTrue(FormService.owned(player).stream().anyMatch(o -> o.id().equals(EMBER_BLADE)), "level 50 form owned at 100");
-        helper.assertFalse(FormService.owned(player).stream().anyMatch(o -> o.id().equals(TIDEBREAKER)), "the level 100 form needs its quest");
+        ServerPlayer player = swordsman(helper, 149);
+        helper.assertTrue(FormService.owned(player).isEmpty(), "nothing before the level 100 quest form: " + FormService.owned(player));
+        helper.assertFalse(FormService.owned(player).stream().anyMatch(o -> o.id().equals(EMBER_BLADE)),
+                "Ember Blade no longer comes with the swordsman's level");
         FormService.grant(player, TIDEBREAKER);
         helper.assertTrue(FormService.owned(player).stream().anyMatch(o -> o.id().equals(TIDEBREAKER)), "owned once granted");
+        helper.assertFalse(FormService.owned(player).stream().anyMatch(o -> o.id().equals(STONEWARDEN)), "the level 150 form waits for level 150");
+        ClassService.setClassLevel(player, 0, 150);
+        helper.assertTrue(FormService.owned(player).stream().anyMatch(o -> o.id().equals(STONEWARDEN)), "level 150 form owned at 150");
         helper.succeed();
     }
 
@@ -134,7 +141,7 @@ public final class FormTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void wearingAFormGivesItsSkillsAndTakingItOffRemovesThemWithTheirBarSlot(GameTestHelper helper) {
-        ServerPlayer player = swordsman(helper, 50);
+        ServerPlayer player = duelist(helper);
         helper.assertTrue(FormService.equip(player, EMBER_BLADE) == FormService.Result.OK, "equipped");
         helper.assertTrue(SkillService.get(player).knows(FLAME_SLASH), "the attack comes at form level 1");
         helper.assertFalse(SkillService.get(player).knows(INFERNO_BURST), "the ultimate waits for form level 60");
@@ -151,7 +158,7 @@ public final class FormTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void theUltimateAndThePassiveComeWithTheFormLevel(GameTestHelper helper) {
-        ServerPlayer player = swordsman(helper, 50);
+        ServerPlayer player = duelist(helper);
         FormService.equip(player, EMBER_BLADE);
         var searing = Mitofus.id("searing_edge");
         helper.assertFalse(ActiveTraits.active(player).stream().anyMatch(p -> Definitions.get(helper.getLevel(), ModDatapackRegistries.PASSIVE, searing).orElseThrow() == p), "no passive at form level 1");
@@ -167,19 +174,22 @@ public final class FormTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void aFormCannotBeChangedInCombatButCanAfterFiveSeconds(GameTestHelper helper) {
-        ServerPlayer player = swordsman(helper, 50);
+    public static void aFormCannotBeChangedInCombatButCanAfterThreeSeconds(GameTestHelper helper) {
+        ServerPlayer player = duelist(helper);
         com.orijua.mitofus.feature.vrhelmet.CombatClock.mark(player, player.server.getTickCount());
         helper.assertTrue(FormService.equip(player, EMBER_BLADE) == FormService.Result.IN_COMBAT, "refused right after damage");
-        com.orijua.mitofus.feature.vrhelmet.CombatClock.mark(player, player.server.getTickCount() - 101);
-        helper.assertTrue(FormService.equip(player, EMBER_BLADE) == FormService.Result.OK, "allowed after 5 seconds");
+        com.orijua.mitofus.feature.vrhelmet.CombatClock.mark(player, player.server.getTickCount() - 59);
+        helper.assertTrue(FormService.equip(player, EMBER_BLADE) == FormService.Result.IN_COMBAT, "refused just under 3 seconds");
+        helper.assertTrue(FormService.forms(player).equipped().isEmpty(), "a refused change leaves the state as it was");
+        com.orijua.mitofus.feature.vrhelmet.CombatClock.mark(player, player.server.getTickCount() - 61);
+        helper.assertTrue(FormService.equip(player, EMBER_BLADE) == FormService.Result.OK, "allowed after 3 seconds");
         com.orijua.mitofus.feature.vrhelmet.CombatClock.forget(player);
         helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)
     public static void usingTheFormLevelsItUp(GameTestHelper helper) {
-        ServerPlayer player = swordsman(helper, 50);
+        ServerPlayer player = duelist(helper);
         FormService.equip(player, EMBER_BLADE);
         boolean levelled = false;
         for (int i = 0; i < 50 && !levelled; i++) {
@@ -192,7 +202,7 @@ public final class FormTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void theFormsTabClickEquipsAndTakesOffAndRefusesWithAMessage(GameTestHelper helper) {
-        ServerPlayer player = swordsman(helper, 100);
+        ServerPlayer player = duelist(helper);
         FormService.handle(player, Optional.of(TIDEBREAKER));
         helper.assertTrue(FormService.forms(player).equipped().isEmpty(), "a form the player does not have is refused");
         FormService.handle(player, Optional.of(EMBER_BLADE));
@@ -210,7 +220,7 @@ public final class FormTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void takingAFormOffAndOnAgainDoesNotSkipTheCooldownOfItsSkills(GameTestHelper helper) {
-        ServerPlayer player = swordsman(helper, 50);
+        ServerPlayer player = duelist(helper);
         FormService.equip(player, EMBER_BLADE);
         long until = helper.getLevel().getGameTime() + 1200;
         player.setData(ModAttachments.PLAYER_SKILLS, SkillService.get(player).withCooldown(FLAME_SLASH, until));
@@ -224,11 +234,11 @@ public final class FormTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void aFormThePlayerLosesStopsGivingItsBonusAndSkills(GameTestHelper helper) {
-        ServerPlayer player = swordsman(helper, 50);
+        ServerPlayer player = duelist(helper);
         FormService.equip(player, EMBER_BLADE);
         FormService.setLevel(player, EMBER_BLADE, 60);
         helper.assertTrue(FormService.typeBonus(player) > 0, "bonus while owned");
-        ClassService.setClassLevel(player, 0, 40);
+        ClassService.forceClass(player, 1, Mitofus.id("spearman"));
         helper.assertTrue(FormService.typeBonus(player) == 0.0, "no bonus once the form is lost");
         helper.assertTrue(FormService.forms(player).equipped().isEmpty(), "taken off by itself");
         helper.assertFalse(SkillService.get(player).knows(FLAME_SLASH), "its skills are gone");
@@ -240,9 +250,9 @@ public final class FormTests {
     public static void aMissingGradeQuestHoldsBackTheLaterSwordsmanForms(GameTestHelper helper) {
         ServerPlayer player = swordsman(helper, 300);
         FormService.grant(player, Mitofus.id("thunder_edge"));
-        helper.assertTrue(FormService.owned(player).size() == 1, "only the level form before the missing quest: " + FormService.owned(player));
+        helper.assertTrue(FormService.owned(player).isEmpty(), "nothing before the missing quest: " + FormService.owned(player));
         FormService.grant(player, TIDEBREAKER);
-        helper.assertTrue(FormService.owned(player).size() == 5, "ember, tidebreaker, stonewarden, thunder edge and dawnblade: " + FormService.owned(player));
+        helper.assertTrue(FormService.owned(player).size() == 4, "tidebreaker, stonewarden, thunder edge and dawnblade: " + FormService.owned(player));
         helper.assertFalse(FormService.owned(player).stream().anyMatch(o -> o.id().equals(Mitofus.id("abyss_tide"))),
                 "nothing past the level 300 quest form");
         helper.succeed();

@@ -106,11 +106,22 @@ public final class ClassService {
         PlayerClasses after = ClassSlotRules.swap(before, slot, branch);
         player.setData(ModAttachments.PLAYER_CLASSES, after);
         syncBranchSkills(player, leaving, after);
+        afterClassesChanged(player, before);
         ProgressionService.refreshEffects(player);
         player.displayClientMessage(Component.translatable("message.mitofus.branch_changed", definition.get().name()), false);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 0.8f);
         NeoForge.EVENT_BUS.post(new ClassChangedEvent(player, slot, branch, false));
         return true;
+    }
+
+    /**
+     * What depends on the held branches as a set: final-class quests restart their progress (see
+     * {@link com.orijua.mitofus.feature.quest.QuestService#restartOnClassChange}) and a form the new set no longer gives is taken off.
+     */
+    private static void afterClassesChanged(ServerPlayer player, PlayerClasses before) {
+        com.orijua.mitofus.feature.quest.QuestService.restartOnClassChange(player, java.util.Set.copyOf(before.classIds()),
+                java.util.Set.copyOf(classes(player).classIds()));
+        com.orijua.mitofus.feature.form.FormService.equipped(player);
     }
 
     /** The skills a placed branch gives: its class skills plus those its bought talent nodes teach. */
@@ -274,6 +285,7 @@ public final class ClassService {
         ClassSlot entering = before.dormant(classId).map(sleeping -> sleeping.inSlot(slot)).orElseGet(() -> ClassSlot.fresh(slot, classId));
         player.setData(ModAttachments.PLAYER_CLASSES, before.withoutDormant(classId).withSlot(entering));
         definition.skills().forEach(skill -> SkillService.learn(player, skill));
+        afterClassesChanged(player, before);
         ProgressionService.refreshEffects(player);
 
         player.displayClientMessage(Component.translatable(messageKey, definition.name()), false);

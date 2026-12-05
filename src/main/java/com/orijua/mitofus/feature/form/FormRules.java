@@ -78,6 +78,17 @@ public final class FormRules {
      * owns, the quest was finished ({@code granted}).
      */
     public static boolean unlocked(FormDefinition form, int classLevel, boolean granted) {
+        return unlocked(form, classLevel, granted, false);
+    }
+
+    /**
+     * As above; a {@code final_class} form ignores the class level and the grant: it is unlocked only while {@code finalClassAccess}
+     * (the player holds a final class whose unlock quest gives it, see {@link FinalClassAccess}).
+     */
+    public static boolean unlocked(FormDefinition form, int classLevel, boolean granted, boolean finalClassAccess) {
+        if (form.source() == FormSource.FINAL_CLASS) {
+            return finalClassAccess;
+        }
         if (classLevel < form.unlockLevel()) {
             return false;
         }
