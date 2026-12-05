@@ -33,7 +33,8 @@ final class ModItemTagsProvider extends ItemTagsProvider {
 
     @Override
     protected void addTags(HolderLookup.Provider provider) {
-        tag(WEAPONS).addTag(ItemTags.SWORDS).addTag(ItemTags.AXES);
+        tag(WEAPONS).addTag(ItemTags.SWORDS).addTag(ItemTags.AXES)
+                .add(ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(), ModItems.JET_WAND.get());
         tag(ARMOR).addTag(ItemTags.HEAD_ARMOR).addTag(ItemTags.CHEST_ARMOR).addTag(ItemTags.LEG_ARMOR).addTag(ItemTags.FOOT_ARMOR);
 
         // What elites can drop: vanilla swords, axes and armor from wood and leather to netherite, never the mod's unique weapons.
@@ -52,7 +53,25 @@ final class ModItemTagsProvider extends ItemTagsProvider {
                 Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS);
 
         // Being in minecraft:swords also makes them enchantable as swords.
-        tag(ItemTags.SWORDS).add(ModItems.WOLFRAM_SWORD.get(), ModItems.DURANDARTE.get(), ModItems.GUADALETE_SWORD.get());
+        tag(ItemTags.SWORDS).add(ModItems.WOLFRAM_SWORD.get(), ModItems.DURANDARTE.get(), ModItems.GUADALETE_SWORD.get(),
+                ModItems.DRY_AMBER_SWORD.get(), ModItems.BLACK_HEATHER_STEEL.get(), ModItems.RIVERBANK_FALCATA.get(),
+                ModItems.SHEPHERDS_CUDGEL.get(), ModItems.TAIFA_SWORD.get(), ModItems.PILGRIMS_BLADE.get());
+        tag(Tags.Items.TOOLS_BOW).add(ModItems.GREEN_WICKER_BOW.get(), ModItems.FALCONERS_BOW.get());
+        tag(ItemTags.BOW_ENCHANTABLE).add(ModItems.GREEN_WICKER_BOW.get(), ModItems.FALCONERS_BOW.get());
+        tag(Tags.Items.TOOLS_SHIELD).add(ModItems.TAIFA_RODELA.get(), ModItems.WALL_PAVISE.get());
+        tag(ItemTags.DURABILITY_ENCHANTABLE).add(ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(),
+                ModItems.JET_WAND.get(), ModItems.TAIFA_RODELA.get(), ModItems.WALL_PAVISE.get());
+        tag(ItemTags.WEAPON_ENCHANTABLE).add(ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(), ModItems.JET_WAND.get());
+        tag(Tags.Items.TOOLS_CROSSBOW).add(ModItems.WATCHTOWER_CROSSBOW.get());
+        tag(ItemTags.CROSSBOW_ENCHANTABLE).add(ModItems.WATCHTOWER_CROSSBOW.get());
+        tag(ItemTags.HEAD_ARMOR).add(ModItems.FRONTIER_MAIL_HELMET.get(), ModItems.PILGRIMS_GAMBESON_HELMET.get(),
+                ModItems.RIVERBANK_HARNESS_HELMET.get());
+        tag(ItemTags.CHEST_ARMOR).add(ModItems.FRONTIER_MAIL_CHESTPLATE.get(), ModItems.PILGRIMS_GAMBESON_CHESTPLATE.get(),
+                ModItems.RIVERBANK_HARNESS_CHESTPLATE.get());
+        tag(ItemTags.LEG_ARMOR).add(ModItems.FRONTIER_MAIL_LEGGINGS.get(), ModItems.PILGRIMS_GAMBESON_LEGGINGS.get(),
+                ModItems.RIVERBANK_HARNESS_LEGGINGS.get());
+        tag(ItemTags.FOOT_ARMOR).add(ModItems.FRONTIER_MAIL_BOOTS.get(), ModItems.PILGRIMS_GAMBESON_BOOTS.get(),
+                ModItems.RIVERBANK_HARNESS_BOOTS.get());
 
         copy(Tags.Blocks.ORES, Tags.Items.ORES);
         tag(Tags.Items.INGOTS).add(ModItems.MITHRIL_INGOT.get(), ModItems.WOLFRAM_INGOT.get(), ModItems.AZURITE_INGOT.get());

@@ -1,0 +1,7 @@
+{
+  "name": { "translate": "option.mitofus.heal_on_kill" },
+  "weight": 0,
+  "min": 1,
+  "max": 6,
+  "effect": { "type": "heal_on_kill" }
+}

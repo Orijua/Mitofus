@@ -1,0 +1,7 @@
+{
+  "name": { "translate": "option.mitofus.night_reflect" },
+  "weight": 0,
+  "min": 0.05,
+  "max": 0.5,
+  "effect": { "type": "reflect_on_block", "night_only": true }
+}

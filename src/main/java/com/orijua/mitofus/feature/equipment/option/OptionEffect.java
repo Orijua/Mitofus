@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 
 import java.util.Optional;
 import java.util.function.BiConsumer;
@@ -41,6 +42,13 @@ public interface OptionEffect {
 
     /** The wearer is about to take damage; may cancel it (a block) or change its amount. */
     default void onWearerHurt(ServerPlayer wearer, LivingIncomingDamageEvent event, float value) {
+    }
+
+    /**
+     * The holder is raising the shield that has this option while something hurts them; {@code event} says whether the
+     * shield blocks it, and may be changed.
+     */
+    default void onShieldBlock(ServerPlayer blocker, LivingShieldBlockEvent event, float value) {
     }
 
     /** The damage the wearer's attack deals to {@code target}, before armor; returns {@code amount} unchanged by default. */

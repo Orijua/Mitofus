@@ -1,0 +1,21 @@
+{
+  "parent": "minecraft:item/generated",
+  "base": {
+    "parent": "mitofus:item/dry_amber_sword_3d"
+  },
+  "loader": "neoforge:separate_transforms",
+  "perspectives": {
+    "fixed": {
+      "parent": "minecraft:item/handheld",
+      "textures": {
+        "layer0": "mitofus:item/dry_amber_sword"
+      }
+    },
+    "gui": {
+      "parent": "minecraft:item/handheld",
+      "textures": {
+        "layer0": "mitofus:item/dry_amber_sword"
+      }
+    }
+  }
+}

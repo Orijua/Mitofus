@@ -1,0 +1,5 @@
+{
+  "options": [
+    { "option": "mitofus:heal_allies", "value": 1 }
+  ]
+}

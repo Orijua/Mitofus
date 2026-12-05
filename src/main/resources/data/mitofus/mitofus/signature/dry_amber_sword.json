@@ -1,0 +1,5 @@
+{
+  "options": [
+    { "option": "mitofus:slow_on_hit", "value": 0.25 }
+  ]
+}

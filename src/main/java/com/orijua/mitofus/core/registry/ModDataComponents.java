@@ -66,6 +66,18 @@ public final class ModDataComponents {
                     .persistent(UUIDUtil.CODEC.listOf())
                     .networkSynchronized(UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list())));
 
+    /** On an aging piece (Riverbank Falcata and Harness): blows counted and whether it is waxed. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.orijua.mitofus.feature.weapon.AgingState>> AGING =
+            DATA_COMPONENTS.registerComponentType("aging", builder -> builder
+                    .persistent(com.orijua.mitofus.feature.weapon.AgingState.CODEC)
+                    .networkSynchronized(com.orijua.mitofus.feature.weapon.AgingState.STREAM_CODEC));
+
+    /** On a bow that marks every Nth arrow (Green Wicker Bow): arrows shot so far, modulo N. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SHOT_COUNT =
+            DATA_COMPONENTS.registerComponentType("shot_count", builder -> builder
+                    .persistent(Codec.intRange(0, 1000))
+                    .networkSynchronized(ByteBufCodecs.VAR_INT));
+
     private ModDataComponents() {
     }
 }

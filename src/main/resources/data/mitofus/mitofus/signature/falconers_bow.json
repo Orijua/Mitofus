@@ -1,0 +1,6 @@
+{
+  "bow": {
+    "homing_turn": 0.15,
+    "homing_range": 48
+  }
+}

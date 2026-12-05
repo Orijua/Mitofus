@@ -1,0 +1,7 @@
+{
+  "name": { "translate": "option.mitofus.armor_bonus" },
+  "weight": 0,
+  "min": 0.5,
+  "max": 3,
+  "effect": { "type": "attribute", "attribute": "minecraft:generic.armor" }
+}

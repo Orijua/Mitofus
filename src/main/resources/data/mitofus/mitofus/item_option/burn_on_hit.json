@@ -1,0 +1,7 @@
+{
+  "name": { "translate": "option.mitofus.burn_on_hit" },
+  "weight": 0,
+  "min": 0.05,
+  "max": 0.5,
+  "effect": { "type": "apply_effect", "effect": "mitofus:burning", "duration": 60 }
+}

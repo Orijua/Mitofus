@@ -1,6 +1,9 @@
 {
   "values": [
     "#minecraft:swords",
-    "#minecraft:axes"
+    "#minecraft:axes",
+    "mitofus:bell_mace",
+    "mitofus:hermitage_morning_star",
+    "mitofus:jet_wand"
   ]
 }

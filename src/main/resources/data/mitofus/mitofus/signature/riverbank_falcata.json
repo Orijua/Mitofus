@@ -1,0 +1,10 @@
+{
+  "aging": {
+    "stage_hits": [100, 300],
+    "stage_options": [
+      [{ "option": "mitofus:bleeding", "value": 0.1 }],
+      [{ "option": "mitofus:bleeding", "value": 0.2 }],
+      [{ "option": "mitofus:bleeding", "value": 0.3 }]
+    ]
+  }
+}

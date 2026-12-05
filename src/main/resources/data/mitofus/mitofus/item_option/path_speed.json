@@ -1,0 +1,7 @@
+{
+  "name": { "translate": "option.mitofus.path_speed" },
+  "weight": 0,
+  "min": 0.02,
+  "max": 0.3,
+  "effect": { "type": "path_speed" }
+}

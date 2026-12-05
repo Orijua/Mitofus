@@ -1,0 +1,7 @@
+{
+  "name": { "translate": "option.mitofus.slow_on_hit" },
+  "weight": 0,
+  "min": 0.05,
+  "max": 0.5,
+  "effect": { "type": "apply_effect", "effect": "minecraft:slowness", "duration": 40 }
+}

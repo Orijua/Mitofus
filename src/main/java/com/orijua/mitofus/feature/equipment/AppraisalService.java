@@ -16,6 +16,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -76,9 +77,19 @@ public final class AppraisalService {
         return isUnappraised(stack) ? ItemRating.NORMAL : stack.get(ModDataComponents.ITEM_RATING);
     }
 
-    /** The options that count: none while unappraised. */
+    /**
+     * The options that count: the item's signature options (named weapons, always known) plus its rolled ones, which
+     * count only once it is appraised.
+     */
     public static List<RolledOption> activeOptions(ItemStack stack) {
-        return isUnappraised(stack) ? List.of() : stack.getOrDefault(ModDataComponents.ITEM_OPTIONS, List.of());
+        List<RolledOption> signature = SignatureDefinition.optionsOf(stack);
+        List<RolledOption> rolled = isUnappraised(stack) ? List.of() : stack.getOrDefault(ModDataComponents.ITEM_OPTIONS, List.of());
+        if (signature.isEmpty()) {
+            return rolled;
+        }
+        List<RolledOption> all = new ArrayList<>(signature);
+        all.addAll(rolled);
+        return all;
     }
 
     /** Every datum of the piece, in tooltip order (see {@link AppraisalRules#keys}). */

@@ -1,0 +1,7 @@
+{
+  "name": { "translate": "option.mitofus.heal_allies" },
+  "weight": 0,
+  "min": 1,
+  "max": 6,
+  "effect": { "type": "heal_allies", "radius": 4, "cooldown": 80 }
+}

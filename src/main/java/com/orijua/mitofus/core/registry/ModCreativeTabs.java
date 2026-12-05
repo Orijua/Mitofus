@@ -31,6 +31,15 @@ public final class ModCreativeTabs {
             // Weapons and blueprints
             ModItems.WOLFRAM_SWORD, ModItems.COMMANDERS_SWORD, ModItems.RULERS_SWORD, ModItems.DURANDARTE,
             ModItems.GUADALETE_SWORD, ModItems.GUADALETE_BLUEPRINT,
+            // Named Iberian weapons and armor (#237)
+            ModItems.DRY_AMBER_SWORD, ModItems.BLACK_HEATHER_STEEL, ModItems.RIVERBANK_FALCATA, ModItems.SHEPHERDS_CUDGEL,
+            ModItems.WATCHTOWER_CROSSBOW, ModItems.FRONTIER_MAIL_HELMET, ModItems.FRONTIER_MAIL_CHESTPLATE,
+            ModItems.FRONTIER_MAIL_LEGGINGS, ModItems.FRONTIER_MAIL_BOOTS,
+            ModItems.TAIFA_SWORD, ModItems.PILGRIMS_BLADE, ModItems.BELL_MACE, ModItems.HERMITAGE_MORNING_STAR, ModItems.JET_WAND,
+            ModItems.GREEN_WICKER_BOW, ModItems.FALCONERS_BOW, ModItems.TAIFA_RODELA, ModItems.WALL_PAVISE,
+            ModItems.PILGRIMS_GAMBESON_HELMET, ModItems.PILGRIMS_GAMBESON_CHESTPLATE, ModItems.PILGRIMS_GAMBESON_LEGGINGS,
+            ModItems.PILGRIMS_GAMBESON_BOOTS, ModItems.RIVERBANK_HARNESS_HELMET, ModItems.RIVERBANK_HARNESS_CHESTPLATE,
+            ModItems.RIVERBANK_HARNESS_LEGGINGS, ModItems.RIVERBANK_HARNESS_BOOTS,
             // Enhancement
             ModItems.ENHANCEMENT_STONE, ModItems.ARMOR_ENHANCEMENT_STONE, ModItems.BLESSED_WEAPON_ENHANCEMENT_STONE,
             ModItems.BLESSED_ARMOR_ENHANCEMENT_STONE, ModItems.BLESSED_ENHANCEMENT_SCROLL,
@@ -64,6 +73,32 @@ public final class ModCreativeTabs {
             event.accept(ModItems.WOLFRAM_SWORD);
             event.accept(ModItems.DURANDARTE);
             event.accept(ModItems.GUADALETE_SWORD);
+            event.accept(ModItems.DRY_AMBER_SWORD);
+            event.accept(ModItems.BLACK_HEATHER_STEEL);
+            event.accept(ModItems.RIVERBANK_FALCATA);
+            event.accept(ModItems.SHEPHERDS_CUDGEL);
+            event.accept(ModItems.WATCHTOWER_CROSSBOW);
+            event.accept(ModItems.FRONTIER_MAIL_HELMET);
+            event.accept(ModItems.FRONTIER_MAIL_CHESTPLATE);
+            event.accept(ModItems.FRONTIER_MAIL_LEGGINGS);
+            event.accept(ModItems.FRONTIER_MAIL_BOOTS);
+            event.accept(ModItems.TAIFA_SWORD);
+            event.accept(ModItems.PILGRIMS_BLADE);
+            event.accept(ModItems.BELL_MACE);
+            event.accept(ModItems.HERMITAGE_MORNING_STAR);
+            event.accept(ModItems.JET_WAND);
+            event.accept(ModItems.GREEN_WICKER_BOW);
+            event.accept(ModItems.FALCONERS_BOW);
+            event.accept(ModItems.TAIFA_RODELA);
+            event.accept(ModItems.WALL_PAVISE);
+            event.accept(ModItems.PILGRIMS_GAMBESON_HELMET);
+            event.accept(ModItems.PILGRIMS_GAMBESON_CHESTPLATE);
+            event.accept(ModItems.PILGRIMS_GAMBESON_LEGGINGS);
+            event.accept(ModItems.PILGRIMS_GAMBESON_BOOTS);
+            event.accept(ModItems.RIVERBANK_HARNESS_HELMET);
+            event.accept(ModItems.RIVERBANK_HARNESS_CHESTPLATE);
+            event.accept(ModItems.RIVERBANK_HARNESS_LEGGINGS);
+            event.accept(ModItems.RIVERBANK_HARNESS_BOOTS);
         }
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(ModItems.RAW_WOLFRAM);

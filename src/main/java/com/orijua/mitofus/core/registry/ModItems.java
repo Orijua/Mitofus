@@ -17,6 +17,13 @@ import com.orijua.mitofus.feature.smithing.BlueprintItem;
 import com.orijua.mitofus.feature.smithing.SmithingHammerItem;
 import com.orijua.mitofus.feature.eibar.TransferContractItem;
 import net.minecraft.core.component.DataComponents;
+import com.orijua.mitofus.feature.weapon.AgingArmorItem;
+import com.orijua.mitofus.feature.weapon.AgingSwordItem;
+import com.orijua.mitofus.feature.weapon.PaviseItem;
+import com.orijua.mitofus.feature.weapon.SignatureBowItem;
+import com.orijua.mitofus.feature.weapon.SignatureCrossbowItem;
+import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -93,6 +100,45 @@ public final class ModItems {
     public static final DeferredItem<ViewSwordItem> RULERS_SWORD = ITEMS.registerItem("rulers_sword",
             properties -> new ViewSwordItem(Tiers.DIAMOND, 140, 10, true, properties.attributes(SwordItem.createAttributes(Tiers.DIAMOND, 3, -2.4f))),
             new Item.Properties().rarity(Rarity.RARE));
+    // Named Iberian weapons and armor (Mitofus-docs #237): iron level, no requirements, no recipe yet (creative tab and
+    // tests only). What each one does lives in data/mitofus/mitofus/signature/<id>.json.
+    public static final DeferredItem<SwordItem> DRY_AMBER_SWORD = namedSword("dry_amber_sword", -2.4f);
+    public static final DeferredItem<SwordItem> BLACK_HEATHER_STEEL = namedSword("black_heather_steel", -2.4f);
+    // Ages with the blows it lands (fresh, weathered, oxidized: more bleeding); a honeycomb waxes it.
+    public static final DeferredItem<AgingSwordItem> RIVERBANK_FALCATA = ITEMS.register("riverbank_falcata",
+            () -> new AgingSwordItem(Tiers.IRON, namedWeapon().attributes(SwordItem.createAttributes(Tiers.IRON, 3, -2.4f))));
+    // A cudgel: the same damage, swung slower, with strong knockback (signature).
+    public static final DeferredItem<SwordItem> SHEPHERDS_CUDGEL = namedSword("shepherds_cudgel", -2.8f);
+    public static final DeferredItem<SignatureCrossbowItem> WATCHTOWER_CROSSBOW = ITEMS.registerItem("watchtower_crossbow",
+            SignatureCrossbowItem::new, new Item.Properties().stacksTo(1).durability(465).rarity(Rarity.UNCOMMON));
+    public static final DeferredItem<ArmorItem> FRONTIER_MAIL_HELMET = frontierMail("helmet", ArmorItem.Type.HELMET);
+    public static final DeferredItem<ArmorItem> FRONTIER_MAIL_CHESTPLATE = frontierMail("chestplate", ArmorItem.Type.CHESTPLATE);
+    public static final DeferredItem<ArmorItem> FRONTIER_MAIL_LEGGINGS = frontierMail("leggings", ArmorItem.Type.LEGGINGS);
+    public static final DeferredItem<ArmorItem> FRONTIER_MAIL_BOOTS = frontierMail("boots", ArmorItem.Type.BOOTS);
+    // Block 2 of #237.
+    public static final DeferredItem<SwordItem> TAIFA_SWORD = namedSword("taifa_sword", -2.4f);
+    public static final DeferredItem<SwordItem> PILGRIMS_BLADE = namedSword("pilgrims_blade", -2.2f);
+    // Maces swing slower; the wand hits softly (it is for its cleanse, not for melee).
+    public static final DeferredItem<SwordItem> BELL_MACE = namedSword("bell_mace", -2.8f);
+    public static final DeferredItem<SwordItem> HERMITAGE_MORNING_STAR = namedSword("hermitage_morning_star", -2.8f);
+    public static final DeferredItem<SwordItem> JET_WAND = ITEMS.register("jet_wand",
+            () -> new SwordItem(Tiers.IRON, namedWeapon().attributes(SwordItem.createAttributes(Tiers.IRON, 0, -2.0f))));
+    public static final DeferredItem<SignatureBowItem> GREEN_WICKER_BOW = namedBow("green_wicker_bow");
+    public static final DeferredItem<SignatureBowItem> FALCONERS_BOW = namedBow("falconers_bow");
+    public static final DeferredItem<ArmorItem> PILGRIMS_GAMBESON_HELMET = gambeson("helmet", ArmorItem.Type.HELMET);
+    public static final DeferredItem<ArmorItem> PILGRIMS_GAMBESON_CHESTPLATE = gambeson("chestplate", ArmorItem.Type.CHESTPLATE);
+    public static final DeferredItem<ArmorItem> PILGRIMS_GAMBESON_LEGGINGS = gambeson("leggings", ArmorItem.Type.LEGGINGS);
+    public static final DeferredItem<ArmorItem> PILGRIMS_GAMBESON_BOOTS = gambeson("boots", ArmorItem.Type.BOOTS);
+    public static final DeferredItem<AgingArmorItem> RIVERBANK_HARNESS_HELMET = harness("helmet", ArmorItem.Type.HELMET);
+    public static final DeferredItem<AgingArmorItem> RIVERBANK_HARNESS_CHESTPLATE = harness("chestplate", ArmorItem.Type.CHESTPLATE);
+    public static final DeferredItem<AgingArmorItem> RIVERBANK_HARNESS_LEGGINGS = harness("leggings", ArmorItem.Type.LEGGINGS);
+    public static final DeferredItem<AgingArmorItem> RIVERBANK_HARNESS_BOOTS = harness("boots", ArmorItem.Type.BOOTS);
+    public static final DeferredItem<ShieldItem> TAIFA_RODELA = ITEMS.register("taifa_rodela",
+            () -> new ShieldItem(new Item.Properties().durability(336).rarity(Rarity.UNCOMMON)));
+    // Block 3: the pavise roots its holder while raised.
+    public static final DeferredItem<PaviseItem> WALL_PAVISE = ITEMS.register("wall_pavise",
+            () -> new PaviseItem(new Item.Properties().durability(500).rarity(Rarity.UNCOMMON)));
+
     // Opens the Workshop tab: Smith gives it with the first contract; also crafted (book + iron ingot).
     public static final DeferredItem<WorkshopLedgerItem> WORKSHOP_LEDGER = ITEMS.registerItem("workshop_ledger",
             WorkshopLedgerItem::new, new Item.Properties().stacksTo(1));
@@ -168,5 +214,37 @@ public final class ModItems {
             TalentScrollItem::new, new Item.Properties().stacksTo(16));
 
     private ModItems() {
+    }
+
+    /** Durability of the named weapons: twice iron's, so they last (the mod is generous). */
+    private static final int NAMED_DURABILITY = 500;
+
+    private static Item.Properties namedWeapon() {
+        return new Item.Properties().durability(NAMED_DURABILITY).rarity(Rarity.UNCOMMON);
+    }
+
+    /** A named sword or mace at iron level: 6 attack damage, {@code speed} added to the base attack speed. */
+    private static DeferredItem<SwordItem> namedSword(String id, float speed) {
+        return ITEMS.register(id, () -> new SwordItem(Tiers.IRON, namedWeapon().attributes(SwordItem.createAttributes(Tiers.IRON, 3, speed))));
+    }
+
+    private static DeferredItem<SignatureBowItem> namedBow(String id) {
+        return ITEMS.register(id, () -> new SignatureBowItem(namedWeapon()));
+    }
+
+    private static DeferredItem<ArmorItem> gambeson(String piece, ArmorItem.Type type) {
+        return ITEMS.register("pilgrims_gambeson_" + piece, () -> new ArmorItem(ModArmorMaterials.PILGRIMS_GAMBESON, type,
+                new Item.Properties().durability(type.getDurability(15)).rarity(Rarity.UNCOMMON)));
+    }
+
+    private static DeferredItem<AgingArmorItem> harness(String piece, ArmorItem.Type type) {
+        return ITEMS.register("riverbank_harness_" + piece, () -> new AgingArmorItem(ModArmorMaterials.RIVERBANK_HARNESS,
+                "riverbank_harness", java.util.List.of("", "_weathered", "_oxidized"), type,
+                new Item.Properties().durability(type.getDurability(15)).rarity(Rarity.UNCOMMON)));
+    }
+
+    private static DeferredItem<ArmorItem> frontierMail(String piece, ArmorItem.Type type) {
+        return ITEMS.register("frontier_mail_" + piece, () -> new ArmorItem(ModArmorMaterials.FRONTIER_MAIL, type,
+                new Item.Properties().durability(type.getDurability(15)).rarity(Rarity.UNCOMMON)));
     }
 }

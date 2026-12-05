@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/crossbow",
+  "textures": {
+    "layer0": "mitofus:item/watchtower_crossbow_firework"
+  }
+}

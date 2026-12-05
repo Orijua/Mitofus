@@ -63,6 +63,34 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.RESPEC_SCROLL.get());
         basicItem(ModItems.TALENT_SCROLL.get());
 
+        // Batch 7 and 8 (#237): named weapons with a 3D model in hand, the crossbow's draw states and the armor icons.
+        hammer3d(ModItems.DRY_AMBER_SWORD.get());
+        hammer3d(ModItems.BLACK_HEATHER_STEEL.get());
+        agingSword3d(ModItems.RIVERBANK_FALCATA.get());
+        hammer3d(ModItems.SHEPHERDS_CUDGEL.get());
+        crossbow(ModItems.WATCHTOWER_CROSSBOW.get());
+        basicItem(ModItems.FRONTIER_MAIL_HELMET.get());
+        basicItem(ModItems.FRONTIER_MAIL_CHESTPLATE.get());
+        basicItem(ModItems.FRONTIER_MAIL_LEGGINGS.get());
+        basicItem(ModItems.FRONTIER_MAIL_BOOTS.get());
+        hammer3d(ModItems.TAIFA_SWORD.get());
+        hammer3d(ModItems.PILGRIMS_BLADE.get());
+        hammer3d(ModItems.BELL_MACE.get());
+        hammer3d(ModItems.HERMITAGE_MORNING_STAR.get());
+        hammer3d(ModItems.JET_WAND.get());
+        bow(ModItems.GREEN_WICKER_BOW.get());
+        bow(ModItems.FALCONERS_BOW.get());
+        shield(ModItems.TAIFA_RODELA.get());
+        shield(ModItems.WALL_PAVISE.get());
+        basicItem(ModItems.PILGRIMS_GAMBESON_HELMET.get());
+        basicItem(ModItems.PILGRIMS_GAMBESON_CHESTPLATE.get());
+        basicItem(ModItems.PILGRIMS_GAMBESON_LEGGINGS.get());
+        basicItem(ModItems.PILGRIMS_GAMBESON_BOOTS.get());
+        agingIcon(ModItems.RIVERBANK_HARNESS_HELMET.get());
+        agingIcon(ModItems.RIVERBANK_HARNESS_CHESTPLATE.get());
+        agingIcon(ModItems.RIVERBANK_HARNESS_LEGGINGS.get());
+        agingIcon(ModItems.RIVERBANK_HARNESS_BOOTS.get());
+
         basicItem(ModItems.BLACKSMITH_SPAWN_EGG.get());
         basicItem(ModItems.VILLAGE_CHIEF_SPAWN_EGG.get());
         basicItem(ModItems.COACHMAN_SPAWN_EGG.get());
@@ -94,5 +122,93 @@ final class ModItemModelProvider extends ItemModelProvider {
             loader.perspective(context, nested().parent(new ModelFile.UncheckedModelFile(flatParent))
                     .texture("layer0", modLoc("item/" + id)));
         }
+    }
+
+    /**
+     * A crossbow laid out like vanilla's: <id>_standby, <id>_pulling_0..2, <id>_arrow and <id>_firework textures, picked
+     * by the vanilla pulling, pull, charged and firework properties (registered for the item in MitofusClient).
+     */
+    private void crossbow(Item item) {
+        String id = BuiltInRegistries.ITEM.getKey(item).getPath();
+        ItemModelBuilder base = withExistingParent(id, "minecraft:item/crossbow").texture("layer0", modLoc("item/" + id + "_standby"));
+        String[] pulls = {"_pulling_0", "_pulling_1", "_pulling_2"};
+        float[] at = {0f, 0.58f, 1.0f};
+        for (int i = 0; i < pulls.length; i++) {
+            ModelFile state = withExistingParent(id + pulls[i], "minecraft:item/crossbow").texture("layer0", modLoc("item/" + id + pulls[i]));
+            base.override().predicate(mcLoc("pulling"), 1).predicate(mcLoc("pull"), at[i]).model(state).end();
+        }
+        ModelFile arrow = withExistingParent(id + "_arrow", "minecraft:item/crossbow").texture("layer0", modLoc("item/" + id + "_arrow"));
+        ModelFile firework = withExistingParent(id + "_firework", "minecraft:item/crossbow").texture("layer0", modLoc("item/" + id + "_firework"));
+        base.override().predicate(mcLoc("charged"), 1).model(arrow).end();
+        base.override().predicate(mcLoc("charged"), 1).predicate(mcLoc("firework"), 1).model(firework).end();
+    }
+
+    /** The stage names of aging pieces after the item id (stage 0 has none), as the art names its files. */
+    private static final String[] AGING_STAGES = {"", "_weathered", "_oxidized"};
+
+    /**
+     * An aging sword: one icon-plus-3D model per stage (<id>, <id>_weathered, <id>_oxidized, each with its _3d model), picked
+     * by the mitofus:aging property (the stage number, registered in MitofusClient).
+     */
+    private void agingSword3d(Item item) {
+        String id = BuiltInRegistries.ITEM.getKey(item).getPath();
+        ItemModelBuilder base = getBuilder(id).parent(new ModelFile.UncheckedModelFile("minecraft:item/handheld"))
+                .texture("layer0", modLoc("item/" + id));
+        for (int stage = 0; stage < AGING_STAGES.length; stage++) {
+            String name = id + AGING_STAGES[stage];
+            ModelFile model = stageSolid3d(name);
+            base.override().predicate(modLoc("aging"), stage).model(model).end();
+        }
+    }
+
+    /** {@link #solid3d} for a stage model named {@code <name>_stage} whose textures and 3D model are <name> and <name>_3d. */
+    private ModelFile stageSolid3d(String name) {
+        ModelFile solid = new ModelFile.UncheckedModelFile(modLoc("item/" + name + "_3d"));
+        ItemModelBuilder builder = getBuilder(name + "_stage").parent(new ModelFile.UncheckedModelFile("minecraft:item/generated"));
+        SeparateTransformsModelBuilder<ItemModelBuilder> loader = builder.customLoader(SeparateTransformsModelBuilder::begin);
+        loader.base(nested().parent(solid));
+        for (ItemDisplayContext context : new ItemDisplayContext[] {ItemDisplayContext.GUI, ItemDisplayContext.FIXED}) {
+            loader.perspective(context, nested().parent(new ModelFile.UncheckedModelFile("minecraft:item/handheld"))
+                    .texture("layer0", modLoc("item/" + name)));
+        }
+        return builder;
+    }
+
+    /** An aging armor icon: <material>[_weathered|_oxidized]_<piece> by the mitofus:aging property. */
+    private void agingIcon(Item item) {
+        String id = BuiltInRegistries.ITEM.getKey(item).getPath();
+        int split = id.lastIndexOf('_');
+        String material = id.substring(0, split);
+        String piece = id.substring(split);
+        ItemModelBuilder base = basicItem(item);
+        for (int stage = 1; stage < AGING_STAGES.length; stage++) {
+            String name = material + AGING_STAGES[stage] + piece;
+            ModelFile model = withExistingParent(name, "minecraft:item/generated").texture("layer0", modLoc("item/" + name));
+            base.override().predicate(modLoc("aging"), stage).model(model).end();
+        }
+    }
+
+    /** A bow laid out like vanilla's: <id> and <id>_pulling_0..2, by the vanilla pulling and pull properties. */
+    private void bow(Item item) {
+        String id = BuiltInRegistries.ITEM.getKey(item).getPath();
+        ItemModelBuilder base = withExistingParent(id, "minecraft:item/bow").texture("layer0", modLoc("item/" + id));
+        String[] pulls = {"_pulling_0", "_pulling_1", "_pulling_2"};
+        float[] at = {0f, 0.65f, 0.9f};
+        for (int i = 0; i < pulls.length; i++) {
+            ModelFile state = withExistingParent(id + pulls[i], "minecraft:item/bow").texture("layer0", modLoc("item/" + id + pulls[i]));
+            base.override().predicate(mcLoc("pulling"), 1).predicate(mcLoc("pull"), at[i]).model(state).end();
+        }
+    }
+
+    /**
+     * A shield drawn by its own renderer (vanilla shield model, textures/entity/shield/<id>.png, see ShieldItemRenderer),
+     * with vanilla's hand transforms; the icon is only its particle.
+     */
+    private void shield(Item item) {
+        String id = BuiltInRegistries.ITEM.getKey(item).getPath();
+        ModelFile blocking = withExistingParent(id + "_blocking", "minecraft:item/shield_blocking")
+                .texture("particle", modLoc("item/" + id));
+        withExistingParent(id, "minecraft:item/shield").texture("particle", modLoc("item/" + id))
+                .override().predicate(mcLoc("blocking"), 1).model(blocking).end();
     }
 }

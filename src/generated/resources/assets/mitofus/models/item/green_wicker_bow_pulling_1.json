@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/bow",
+  "textures": {
+    "layer0": "mitofus:item/green_wicker_bow_pulling_1"
+  }
+}
