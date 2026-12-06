@@ -259,7 +259,9 @@ public final class FormPilotTests {
         var server = helper.getLevel().getServer();
         var difficulty = helper.getLevel().getDifficulty();
         server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true); // no difficulty scaling of mob hits on players
-        Zombie caster = helper.spawn(EntityType.ZOMBIE, 1, 2, 1);
+        // Caster and targets stay inside the 3x3x3 template: only its chunks are force-loaded, and an entity in a neighbouring
+        // chunk may not be visible to the area search yet when the server lags.
+        Zombie caster = helper.spawn(EntityType.ZOMBIE, 1, 2, 0);
         caster.setNoAi(true);
         caster.setYRot(0.0f);
         caster.setYHeadRot(0.0f);
@@ -278,7 +280,7 @@ public final class FormPilotTests {
                 target.setData(ModAttachments.PLAYER_FORMS, com.orijua.mitofus.feature.form.PlayerForms.EMPTY
                         .withGranted(Mitofus.id("tidebreaker")).withEquipped(worn.get(i)));
                 helper.assertTrue(FormService.defenseElement(target).isPresent() == worn.get(i).isPresent(), "form worn by target " + i);
-                net.minecraft.world.phys.Vec3 front = helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 3.0));
+                net.minecraft.world.phys.Vec3 front = helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 2.0));
                 target.moveTo(front.x, front.y, front.z, 0, 0);
                 helper.getLevel().addFreshEntity(target);
                 taken[i] = castOn(helper, caster, target);
