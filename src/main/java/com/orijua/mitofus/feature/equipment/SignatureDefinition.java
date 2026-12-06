@@ -28,16 +28,19 @@ import java.util.Optional;
  * negative, taken from) the vanilla charge time.</li>
  * <li>{@code aging}: pieces that age with blows (see {@link Aging}).</li>
  * <li>{@code bow}: bows (see {@link Bow}).</li>
+ * <li>{@code sweep_extra_degrees}: degrees the weapon adds, in the main hand, to the arc of skills that opt in with
+ * {@code widened_by_weapon} (the Heavy Strike sweep); see {@code AreaDamageEffect}.</li>
  * </ul>
  */
 public record SignatureDefinition(List<RolledOption> options, int piercing, int extraChargeTicks, Optional<Aging> aging,
-                                  Optional<Bow> bow) {
+                                  Optional<Bow> bow, int sweepExtraDegrees) {
     public static final Codec<SignatureDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             RolledOption.CODEC.listOf().optionalFieldOf("options", List.of()).forGetter(SignatureDefinition::options),
             Codec.intRange(0, 5).optionalFieldOf("piercing", 0).forGetter(SignatureDefinition::piercing),
             Codec.intRange(-20, 40).optionalFieldOf("extra_charge_ticks", 0).forGetter(SignatureDefinition::extraChargeTicks),
             Aging.CODEC.optionalFieldOf("aging").forGetter(SignatureDefinition::aging),
-            Bow.CODEC.optionalFieldOf("bow").forGetter(SignatureDefinition::bow)
+            Bow.CODEC.optionalFieldOf("bow").forGetter(SignatureDefinition::bow),
+            Codec.intRange(0, 90).optionalFieldOf("sweep_extra_degrees", 0).forGetter(SignatureDefinition::sweepExtraDegrees)
     ).apply(instance, SignatureDefinition::new));
 
     /**
@@ -89,6 +92,11 @@ public record SignatureDefinition(List<RolledOption> options, int piercing, int 
 
     public static Optional<SignatureDefinition> of(Item item) {
         return Definitions.get(ModDatapackRegistries.SIGNATURE, BuiltInRegistries.ITEM.getKey(item));
+    }
+
+    /** Degrees {@code stack} adds to a weapon-widened sweep (0 for an empty hand or an item without the rule). */
+    public static int sweepExtraDegrees(ItemStack stack) {
+        return stack.isEmpty() ? 0 : of(stack.getItem()).map(SignatureDefinition::sweepExtraDegrees).orElse(0);
     }
 
     /** The aging stage of the stack (0 for a piece that does not age). */

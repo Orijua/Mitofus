@@ -94,6 +94,8 @@ public final class NamedWeaponTests {
         });
         SignatureDefinition crossbow = SignatureDefinition.of(ModItems.WATCHTOWER_CROSSBOW.get()).orElseThrow();
         helper.assertTrue(crossbow.piercing() == 1 && crossbow.extraChargeTicks() == 5, "crossbow signature: " + crossbow);
+        SignatureDefinition greatsword = SignatureDefinition.of(ModItems.MESNADERO_GREATSWORD.get()).orElseThrow();
+        helper.assertTrue(greatsword.sweepExtraDegrees() == 40 && greatsword.options().isEmpty(), "greatsword signature: " + greatsword);
         helper.assertTrue(SignatureDefinition.optionsOf(new ItemStack(Items.IRON_SWORD)).isEmpty(), "plain items have none");
         helper.succeed();
     }
@@ -582,5 +584,27 @@ public final class NamedWeaponTests {
                 && t.getKey().equals("tooltip.mitofus.signature_charge.slower") && t.getArgs()[0].equals("0.25")),
                 "load time in seconds with a decimal point: " + crossbow);
         helper.succeed();
+    }
+
+    /** The greatsword: iron-level damage like the other named swords, a slower swing, and its sweep rule in the tooltip. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void greatswordSwingsSlowerAndShowsItsSweep(GameTestHelper helper) {
+        ItemStack greatsword = new ItemStack(ModItems.MESNADERO_GREATSWORD.get());
+        ItemStack sword = new ItemStack(ModItems.TAIFA_SWORD.get());
+        helper.assertTrue(modifier(greatsword, Attributes.ATTACK_DAMAGE) == modifier(sword, Attributes.ATTACK_DAMAGE),
+                "same damage as a named sword");
+        helper.assertTrue(modifier(greatsword, Attributes.ATTACK_SPEED) < modifier(sword, Attributes.ATTACK_SPEED),
+                "a slower swing: " + modifier(greatsword, Attributes.ATTACK_SPEED));
+        helper.assertTrue(greatsword.is(net.minecraft.tags.ItemTags.SWORDS), "a sword, so sword skills accept it");
+        List<Component> lines = EquipmentTooltip.lines(greatsword, helper.getLevel().registryAccess(), null);
+        helper.assertTrue(lines.stream().anyMatch(line -> line.toString().contains("tooltip.mitofus.signature_sweep")
+                && line.toString().contains("tooltip.mitofus.signature")), "tooltip: " + lines);
+        helper.succeed();
+    }
+
+    private static double modifier(ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute) {
+        return stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY)
+                .modifiers().stream().filter(entry -> entry.attribute().equals(attribute))
+                .mapToDouble(entry -> entry.modifier().amount()).sum();
     }
 }

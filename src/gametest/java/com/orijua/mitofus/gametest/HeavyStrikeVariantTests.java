@@ -5,6 +5,7 @@ import com.orijua.mitofus.core.config.SkillBalance;
 import com.orijua.mitofus.core.registry.DefinitionOverlay;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.core.registry.ReloadableDefinitions;
 import com.orijua.mitofus.feature.economy.Money;
 import com.orijua.mitofus.feature.economy.Wallet;
@@ -404,5 +405,53 @@ public final class HeavyStrikeVariantTests {
         } finally {
             CounterWindow.close(blocking);
         }
+    }
+
+    /** A still zombie about 80 degrees to the right of a caster looking +Z: outside the 140 degree sweep, inside 180. */
+    private static Zombie wideSide(GameTestHelper helper) {
+        return still(helper, 3.0, 0.95);
+    }
+
+    /** Sweeps once with {@code mainHand} and {@code offHand} against a fresh front, wide-side and rear zombie. */
+    private static float[] sweep(GameTestHelper helper, ServerPlayer player, ItemStack mainHand, ItemStack offHand) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, mainHand);
+        player.setItemInHand(InteractionHand.OFF_HAND, offHand);
+        ready(player);
+        player.setData(ModAttachments.MANA, MANA);
+        Zombie front = still(helper, 0.5, 2.5);
+        Zombie wide = wideSide(helper);
+        Zombie behind = still(helper, 0.5, -1.5);
+        helper.assertTrue(cast(player) == SkillService.Result.SUCCESS, "the cast goes off with " + mainHand);
+        float[] result = {lost(front), lost(wide), lost(behind), MANA - player.getData(ModAttachments.MANA),
+                SkillService.get(player).cooldownRemaining(HEAVY, player.level().getGameTime())};
+        front.discard();
+        wide.discard();
+        behind.discard();
+        return result;
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theGreatswordWidensOnlyTheSweepAndOnlyInTheMainHand(GameTestHelper helper) {
+        ServerPlayer player = swordsman(helper);
+        TalentService.buy(player, 0, SWEEP);
+        ItemStack greatsword = new ItemStack(ModItems.MESNADERO_GREATSWORD.get());
+
+        float[] sword = sweep(helper, player, new ItemStack(Items.IRON_SWORD), ItemStack.EMPTY);
+        helper.assertTrue(sword[0] > 0 && sword[1] == 0, "a normal sword keeps the 140 degree arc");
+
+        float[] wide = sweep(helper, player, greatsword.copy(), ItemStack.EMPTY);
+        helper.assertTrue(wide[0] > 0 && wide[1] > 0, "the greatsword's sweep reaches the wide side too");
+        helper.assertTrue(wide[2] == 0, "but never behind");
+        helper.assertTrue(wide[0] == sword[0] && wide[1] == wide[0], "no extra damage, each target once: " + wide[0] + " / " + wide[1] + " / " + sword[0]);
+        helper.assertTrue(wide[3] == sword[3] && wide[3] == manaCost(player), "same mana: " + wide[3] + " / " + sword[3]);
+        helper.assertTrue(wide[4] == sword[4], "same cooldown: " + wide[4] + " / " + sword[4]);
+
+        float[] offHand = sweep(helper, player, new ItemStack(Items.IRON_SWORD), greatsword.copy());
+        helper.assertTrue(offHand[0] > 0 && offHand[1] == 0, "in the off hand the greatsword widens nothing");
+
+        TalentService.click(player, 0, SWEEP); // back to plain Heavy Strike
+        float[] plain = sweep(helper, player, greatsword.copy(), ItemStack.EMPTY);
+        helper.assertTrue(plain[0] > 0 && plain[1] == 0, "plain Heavy Strike is not widened by the greatsword");
+        helper.succeed();
     }
 }

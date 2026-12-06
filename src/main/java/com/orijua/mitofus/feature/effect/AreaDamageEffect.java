@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import com.orijua.mitofus.feature.equipment.SignatureDefinition;
 import com.orijua.mitofus.feature.form.ElementRules;
 import com.orijua.mitofus.feature.form.FormService;
 import net.minecraft.resources.ResourceLocation;
@@ -34,6 +35,9 @@ import net.minecraft.world.entity.player.Player;
  * Optional {@code particle} is drawn along the slash on top of the sweep, e.g. {"type": "minecraft:flame"}.
  * {@code target_only}: hit only the context's target (still in range, in the cone and in sight), never anyone next to it,
  * e.g. a counter that answers one attacker. Off by default.
+ * {@code widened_by_weapon}: the cone grows by the {@code sweep_extra_degrees} of the caster's main-hand weapon signature
+ * (the Mesnadero Greatsword), never past a frontal 180 degrees and never narrower than {@code cone_degrees}. Range, damage
+ * and targets per hit stay the same. Off by default, so only the skills that opt in (the Heavy Strike sweep) widen.
  */
 public record AreaDamageEffect(double range, double coneDegrees, double damageMultiplier,
                                double strengthScaling, double dexterityScaling,
@@ -41,12 +45,15 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
                                Optional<ResourceLocation> element,
                                Optional<ParticleOptions> particle,
                                boolean onHitOnly,
-                               boolean targetOnly) implements Effect {
+                               boolean targetOnly,
+                               boolean widenedByWeapon) implements Effect {
+    /** The widest a weapon can make the cone: a frontal half circle, so nothing behind the caster is ever hit. */
+    public static final double MAX_WIDENED_CONE = 180.0;
 
     public AreaDamageEffect(double range, double coneDegrees, double damageMultiplier, double strengthScaling,
                             double dexterityScaling, List<MobEffectInstance> targetEffects, double damageMultiplierPerLevel) {
         this(range, coneDegrees, damageMultiplier, strengthScaling, dexterityScaling, targetEffects, damageMultiplierPerLevel,
-                Optional.empty(), Optional.empty(), false, false);
+                Optional.empty(), Optional.empty(), false, false, false);
     }
 
     public AreaDamageEffect(double range, double coneDegrees, double damageMultiplier, double strengthScaling,
@@ -66,7 +73,8 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
             ResourceLocation.CODEC.optionalFieldOf("element").forGetter(AreaDamageEffect::element),
             ParticleTypes.CODEC.optionalFieldOf("particle").forGetter(AreaDamageEffect::particle),
             Codec.BOOL.optionalFieldOf("on_hit_only", false).forGetter(AreaDamageEffect::onHitOnly),
-            Codec.BOOL.optionalFieldOf("target_only", false).forGetter(AreaDamageEffect::targetOnly)
+            Codec.BOOL.optionalFieldOf("target_only", false).forGetter(AreaDamageEffect::targetOnly),
+            Codec.BOOL.optionalFieldOf("widened_by_weapon", false).forGetter(AreaDamageEffect::widenedByWeapon)
     ).apply(instance, AreaDamageEffect::new));
 
     @Override
@@ -80,7 +88,7 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
         ServerLevel level = context.level();
         Vec3 eye = context.position();
         Vec3 look = context.direction();
-        double minDot = EffectRules.coneMinDot(coneDegrees);
+        double minDot = EffectRules.coneMinDot(coneFor(caster));
         // A caster without an attack attribute (some mobs) does no base damage.
         double attack = caster.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE) ? caster.getAttributeValue(Attributes.ATTACK_DAMAGE) : 0;
         float damage = context.magnitude() * EffectRules.areaDamage(attack, damageMultiplier + damageMultiplierPerLevel * (context.skillLevel() - 1), strengthScaling, dexterityScaling,
@@ -105,6 +113,15 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
         }
         level.playSound(null, caster.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 0.8f);
         return !hit.isEmpty();
+    }
+
+    /** The cone this cast uses: {@code cone_degrees}, widened by the main-hand weapon when the skill opts in. */
+    public double coneFor(LivingEntity caster) {
+        if (!widenedByWeapon) {
+            return coneDegrees;
+        }
+        int extra = SignatureDefinition.sweepExtraDegrees(caster.getMainHandItem());
+        return Math.max(coneDegrees, Math.min(MAX_WIDENED_CONE, coneDegrees + extra));
     }
 
     /** The elemental matchup of this effect's {@code element} against the target's element, applied once per target. */

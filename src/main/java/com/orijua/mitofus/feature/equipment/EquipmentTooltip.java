@@ -217,7 +217,7 @@ public final class EquipmentTooltip {
                 .append(effect.copy().withStyle(ChatFormatting.GREEN));
     }
 
-    /** The signature rules that are not item options: crossbow piercing and load time, bow draw, marked and homing arrows. */
+    /** The signature rules that are not item options: crossbow piercing and load time, a wider sweep, bow draw, marked and homing arrows. */
     static List<Component> signatureRuleLines(SignatureDefinition signature) {
         List<Component> rules = new ArrayList<>();
         if (signature.piercing() > 0) {
@@ -228,6 +228,9 @@ public final class EquipmentTooltip {
             String seconds = EquipmentRules.formatBonus(Math.abs(signature.extraChargeTicks()) / 20.0);
             rules.add(Component.translatable(signature.extraChargeTicks() > 0 ? "tooltip.mitofus.signature_charge.slower"
                     : "tooltip.mitofus.signature_charge.faster", seconds));
+        }
+        if (signature.sweepExtraDegrees() > 0) {
+            rules.add(Component.translatable("tooltip.mitofus.signature_sweep", signature.sweepExtraDegrees()));
         }
         signature.bow().ifPresent(bow -> {
             if (bow.drawSpeed() != 1f) {
