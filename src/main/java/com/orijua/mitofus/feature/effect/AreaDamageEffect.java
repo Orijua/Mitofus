@@ -31,7 +31,8 @@ import net.minecraft.world.entity.player.Player;
  * target's element (a player's equipped form; a target with no element is neutral, 1.0). See form.ElementRules.
  * {@code on_hit_only}: knockback and {@code target_effects} only reach a target whose hit the game accepted
  * ({@link LivingEntity#hurt} returned true: not invulnerable, not in its hurt cooldown, not fully blocked by a shield;
- * a hit soaked by absorption hearts still counts). Off by default, so other area skills keep their behaviour.
+ * a hit soaked by absorption hearts still counts), and the cast only counts as a mastery use when at least one hit was
+ * accepted. Off by default, so other area skills keep their behaviour.
  * Optional {@code particle} is drawn along the slash on top of the sweep, e.g. {"type": "minecraft:flame"}.
  * {@code target_only}: hit only the context's target (still in range, in the cone and in sight), never anyone next to it,
  * e.g. a counter that answers one attacker. Off by default.
@@ -97,14 +98,16 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
         List<LivingEntity> hit = level.getEntitiesOfClass(LivingEntity.class, new AABB(eye, eye).inflate(range),
                 target -> (!targetOnly || context.target().filter(target::equals).isPresent())
                         && EffectTargets.canAffect(caster, target) && inCone(eye, look, target, minDot) && EffectTargets.canSee(caster, target));
-        hit.forEach(target -> {
-                    boolean accepted = target.hurt(EffectTargets.attackSource(caster), (float) (damage * elementMultiplier(level, target)));
-                    if (onHitOnly && !accepted) {
-                        return;
-                    }
-                    target.knockback(0.5, -look.x, -look.z);
-                    targetEffects.forEach(effect -> target.addEffect(new MobEffectInstance(effect), caster));
-                });
+        boolean anyAccepted = false;
+        for (LivingEntity target : hit) {
+            boolean accepted = target.hurt(EffectTargets.attackSource(caster), (float) (damage * elementMultiplier(level, target)));
+            anyAccepted |= accepted;
+            if (onHitOnly && !accepted) {
+                continue;
+            }
+            target.knockback(0.5, -look.x, -look.z);
+            targetEffects.forEach(effect -> target.addEffect(new MobEffectInstance(effect), caster));
+        }
 
         for (int i = 1; i <= 3; i++) {
             Vec3 p = eye.add(look.scale(i * range / 4));
@@ -112,7 +115,8 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
             particle.ifPresent(extra -> level.sendParticles(extra, p.x, p.y - 0.3, p.z, 6, 0.3, 0.2, 0.3, 0.01));
         }
         level.playSound(null, caster.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 0.8f);
-        return !hit.isEmpty();
+        // With on_hit_only, a cast whose every hit was rejected did nothing useful: no mastery use.
+        return onHitOnly ? anyAccepted : !hit.isEmpty();
     }
 
     /** The cone this cast uses: {@code cone_degrees}, widened by the main-hand weapon when the skill opts in. */
