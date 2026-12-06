@@ -71,7 +71,9 @@ public final class SkillService {
         if (skills.knows(skill) || definition(player, skill).isEmpty()) {
             return false;
         }
-        player.setData(ModAttachments.PLAYER_SKILLS, skills.learn(skill, ProgressionService.get(player).level()));
+        // Access is back: a cooldown paused when it was lost (see FormService.sync) runs again with the time it had left.
+        player.setData(ModAttachments.PLAYER_SKILLS, skills.learn(skill, ProgressionService.get(player).level())
+                .resumeCooldown(skill, player.level().getGameTime()));
         ActiveTraits.apply(player); // a skill's passive counts from the moment it is learned
         return true;
     }
