@@ -212,7 +212,8 @@ public final class FormService {
 
     /**
      * Makes the player's skills and passives match the equipped form: the attack and ultimate it has reached are
-     * learned (back in the bar slot they had), every other form skill is forgotten, and the attribute passives are refreshed.
+     * learned (back in the bar slot they had), every other form skill is forgotten with its cooldown paused, and the
+     * attribute passives are refreshed.
      */
     public static void sync(ServerPlayer player) {
         List<Definitions.Entry<FormDefinition>> all = Definitions.all(player.level(), ModDatapackRegistries.FORM);
@@ -231,6 +232,8 @@ public final class FormService {
                     }
                 }
                 player.setData(ModAttachments.PLAYER_FORMS, forms(player).withBar(skill, slot));
+                // Access is lost: its cooldown freezes until the skill is learned again (SkillService.learn resumes it).
+                player.setData(ModAttachments.PLAYER_SKILLS, skills.pauseCooldown(skill, player.level().getGameTime()));
                 SkillService.forget(player, skill);
             }
         }
