@@ -21,7 +21,7 @@ public record PlayerStats(
         int dexterity,
         int smithingXp) {
 
-    public static final PlayerStats DEFAULT = new PlayerStats(1, 0, 0, 0, 0, 0, 0, 0, 0);
+    public static final PlayerStats DEFAULT = new PlayerStats(1, 0, 2, 0, 0, 0, 0, 0, 0);
 
     public static final Codec<PlayerStats> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.INT.fieldOf("level").forGetter(PlayerStats::level),

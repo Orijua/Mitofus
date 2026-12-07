@@ -29,10 +29,10 @@ public final class ProgressionRules {
     }
 
     /** The points per level the per-point stat values are made for: a level gives the same power with any setting. */
-    public static final int REFERENCE_POINTS_PER_LEVEL = 10;
+    public static final int REFERENCE_POINTS_PER_LEVEL = Balance.DEFAULT.statPointsPerLevel();
 
     /**
-     * How much a stat point is worth with this {@code statPointsPerLevel} setting: a data file that still gives 5
+     * How much a stat point is worth with this {@code statPointsPerLevel} setting: a data file that gives half as many
      * points per level makes each point worth double, so characters keep the power per level they were made for.
      */
     public static double pointScale(int statPointsPerLevel) {

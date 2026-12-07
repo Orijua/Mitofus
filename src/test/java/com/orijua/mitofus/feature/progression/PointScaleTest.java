@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class PointScaleTest {
     @Test
-    void tenPointsPerLevelUsesTheValuesAsWritten() {
-        assertEquals(1.0, ProgressionRules.pointScale(10), 1e-9);
+    void twoPointsPerLevelUsesTheValuesAsWritten() {
+        assertEquals(1.0, ProgressionRules.pointScale(2), 1e-9);
     }
 
     @Test
@@ -19,6 +19,6 @@ class PointScaleTest {
 
     @Test
     void zeroPointsPerLevelDoesNotDivideByZero() {
-        assertEquals(10.0, ProgressionRules.pointScale(0), 1e-9);
+        assertEquals(2.0, ProgressionRules.pointScale(0), 1e-9);
     }
 }
