@@ -22,7 +22,8 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param cue     the cue ID
  * @param source  entity ID of whoever acted (the caster), so the client can tell own effects from other players'
- * @param x       where the action happened: the caster's eyes at the cast, or the target's centre for a hit
+ * @param x       where the action happened: the caster's eyes at the cast, or the target's centre for a hit. The position
+ *                is a double, as in vanilla position packets: a float only tells whole blocks apart far from the world origin
  * @param yaw     direction the hit test used, in Minecraft degrees
  * @param reach   real reach in blocks (0 when it has none)
  * @param arc     real cone in degrees (0 when it has none)
@@ -30,7 +31,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param flags   bit 0: a hit event (it sounds on the target); other bits reserved
  * @param level   strength step, such as the skill level, capped at 255
  */
-public record VfxPayload(ResourceLocation cue, int source, float x, float y, float z, float yaw, float pitch,
+public record VfxPayload(ResourceLocation cue, int source, double x, double y, double z, float yaw, float pitch,
                          float reach, float arc, byte palette, byte flags, byte level) implements CustomPacketPayload {
     public static final byte FLAG_HIT = 1;
     public static final Type<VfxPayload> TYPE = new Type<>(Mitofus.id("vfx"));
@@ -39,9 +40,9 @@ public record VfxPayload(ResourceLocation cue, int source, float x, float y, flo
     private static void write(FriendlyByteBuf buf, VfxPayload payload) {
         buf.writeResourceLocation(payload.cue);
         buf.writeVarInt(payload.source);
-        buf.writeFloat(payload.x);
-        buf.writeFloat(payload.y);
-        buf.writeFloat(payload.z);
+        buf.writeDouble(payload.x);
+        buf.writeDouble(payload.y);
+        buf.writeDouble(payload.z);
         buf.writeFloat(payload.yaw);
         buf.writeFloat(payload.pitch);
         buf.writeFloat(payload.reach);
@@ -52,7 +53,7 @@ public record VfxPayload(ResourceLocation cue, int source, float x, float y, flo
     }
 
     private static VfxPayload read(FriendlyByteBuf buf) {
-        return new VfxPayload(buf.readResourceLocation(), buf.readVarInt(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
+        return new VfxPayload(buf.readResourceLocation(), buf.readVarInt(), buf.readDouble(), buf.readDouble(), buf.readDouble(),
                 buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readByte(), buf.readByte(), buf.readByte());
     }
 

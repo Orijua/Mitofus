@@ -238,7 +238,7 @@ public final class VfxTests {
         int castContent = vfxBytes(sent.get(0));
         int channel = channelBytes();
         int castWire = wire(castContent + channel);
-        VfxPayload hitEvent = new VfxPayload(Mitofus.id("impact_steel"), player.getId(), 10.5f, 64.9f, 12.5f, 0f, 0f, 0f, 0f,
+        VfxPayload hitEvent = new VfxPayload(Mitofus.id("impact_steel"), player.getId(), 10.5, 64.9, 12.5, 0f, 0f, 0f, 0f,
                 (byte) 0, VfxPayload.FLAG_HIT, (byte) 1);
         int hitContent = vfxBytes(hitEvent);
         int hitWire = wire(hitContent + channel);
@@ -267,6 +267,20 @@ public final class VfxTests {
                 pilot140Packets, pilot140Content, pilot140Wire, pilot180Packets, pilot180Content, pilot180Wire);
         helper.assertTrue(sent.size() == 1, "the sweep sends one cast event and no hit event without a hit cue");
         helper.assertTrue(castWire < pilot140Wire, "the cue costs less than the pilot's packets");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void thePayloadKeepsAFractionalPositionFarFromTheOrigin(GameTestHelper helper) {
+        // Near Z = 13 million a float only tells whole blocks apart; the payload must keep the exact position.
+        VfxPayload sent = new VfxPayload(VfxEvents.DEFAULT_AREA_DAMAGE, 7, -3470372.37, -58.38, 13076194.62, 12.5f, -30f, 3.5f, 140f,
+                (byte) 1, VfxPayload.FLAG_HIT, (byte) 3);
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        VfxPayload.STREAM_CODEC.encode(buf, sent);
+        VfxPayload received = VfxPayload.STREAM_CODEC.decode(buf);
+        helper.assertTrue(received.equals(sent), "the codec round trip keeps every field: " + received);
+        helper.assertTrue(received.x() == -3470372.37 && received.z() == 13076194.62, "the fractional position survives");
+        helper.assertTrue(buf.readableBytes() == 0, "nothing left over");
         helper.succeed();
     }
 

@@ -54,7 +54,7 @@ public final class VfxEvents {
     static VfxPayload payload(ResourceLocation cue, Entity caster, Vec3 origin, Vec3 direction, double reach, double arc,
                               Optional<ResourceLocation> element, int level, byte flags) {
         Vec3 unit = direction.lengthSqr() < 1.0E-9 ? new Vec3(0, 0, 1) : direction.normalize();
-        return new VfxPayload(cue, caster.getId(), (float) origin.x, (float) origin.y, (float) origin.z,
+        return new VfxPayload(cue, caster.getId(), origin.x, origin.y, origin.z,
                 VfxRules.yaw(unit.x, unit.z), VfxRules.pitch(unit.y), (float) reach, (float) arc,
                 VfxPalette.of(element), flags, (byte) Math.clamp(level, 0, 255));
     }
