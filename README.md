@@ -1,15 +1,14 @@
 # Mitofus
 
-A role-playing world inside Minecraft (NeoForge 1.21.1). Put on a VR helmet, connect to **Mitofus**, a world of its own, and build a character there with classes, professions, quests, levels and an economy of coins. The real world stays vanilla.
+A role-playing world inside Minecraft (NeoForge 1.21.1). Build one character with classes, professions, quests, levels and an economy of coins, and use a VR helmet to travel to **Mitofus**, a dimension of its own.
 
 **Status: beta (0.x).** Saves from earlier versions are not guaranteed to load in later ones.
 
 ## What it is
 
-The overworld is the real world. With a VR helmet you connect to Mitofus, which is its own dimension with a separate character and inventory.
+Mitofus is one more dimension, like the Nether. You keep one character everywhere, with the same inventory, and the role-playing rules work in every world.
 
-- **VR helmet and two worlds:** use the helmet, lie down, play in Mitofus and log out safely. Three helmet tiers.
-- **Fatigue:** energy that drains while you are connected and recovers in the real world.
+- **VR helmet:** travel to Mitofus and back; your character and inventory go with you.
 - **Levels, stats, titles and skills** with their own profile, quest and journal screens.
 - **Classes and professions:** class slots that unlock with your level, and jobs on their own track.
 - **Blacksmithing:** smelting and forging minigames, hammers, new metals (wolfram, mithril, blue azurite) and equipment with ratings from Normal to Ancestral and rolled options.
