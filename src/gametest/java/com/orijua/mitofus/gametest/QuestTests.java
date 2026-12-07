@@ -19,7 +19,10 @@ import com.orijua.mitofus.feature.progression.ProgressionRules;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.quest.LoanGuard;
 import com.orijua.mitofus.feature.quest.PlayerQuests;
+import com.orijua.mitofus.feature.quest.QuestDefinition;
 import com.orijua.mitofus.feature.quest.QuestService;
+import com.orijua.mitofus.core.registry.Definitions;
+import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
@@ -371,6 +374,78 @@ public final class QuestTests {
         ClassService.grantJob(player, Mitofus.id("tailor"));
         helper.assertTrue(QuestService.accept(player, Mitofus.id("grade_swordsman_expert"), chief) == QuestService.Result.SUCCESS,
                 "a tailor has no variant yet and takes the generic one");
+        helper.succeed();
+    }
+
+    private static final ResourceLocation GRAND_MASTER = Mitofus.id("grade_swordsman_grand_master");
+
+    /** Saves the quest journal and loads it back, as a reload or reconnect does. */
+    private static void reloadQuests(ServerPlayer player) {
+        var saved = PlayerQuests.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, QuestService.get(player)).getOrThrow();
+        player.setData(ModAttachments.PLAYER_QUESTS, PlayerQuests.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow());
+    }
+
+    /** The Grand Master rewards were given exactly once: the grade, the form and the three diamond coins. */
+    private static void assertGrandMasterRewards(GameTestHelper helper, ServerPlayer player, PlayerStats before) {
+        helper.assertTrue(ClassService.classes(player).slot(0).orElseThrow().grade() == ClassGrade.GRAND_MASTER, "the grade went up");
+        helper.assertTrue(com.orijua.mitofus.feature.form.FormService.forms(player).isGranted(Mitofus.id("mountain_heart")), "the form is granted");
+        helper.assertTrue(player.getInventory().countItem(ModItems.DIAMOND_COIN.get()) == 3, "three diamond coins");
+        helper.assertFalse(ProgressionService.get(player).equals(before), "the XP reward is given");
+        helper.assertTrue(QuestService.claim(player, GRAND_MASTER, TestSupport.chief(helper)) == QuestService.Result.NOT_ACTIVE, "not claimed twice");
+        helper.assertTrue(QuestService.get(player).timesCompleted(GRAND_MASTER) == 1, "completed once");
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aGrandMasterDeliveryAcceptedBeforeTheChangeKeepsItsProgressAndFinishes(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        VillageChiefNpc chief = TestSupport.chief(helper);
+        swordsmanWithFullTree(player, ClassGrade.MASTER.levelToRankUp(), ClassGrade.MASTER);
+        // A run saved before the change: three ingots delivered, no current-goal mark.
+        player.setData(ModAttachments.PLAYER_QUESTS, PlayerQuests.EMPTY.accept(GRAND_MASTER, 3));
+        reloadQuests(player);
+        for (int i = 0; i < 40; i++) {
+            TestSupport.killZombie(helper, player); // kills never count for a legacy delivery
+        }
+        helper.assertTrue(QuestService.get(player).active().get(GRAND_MASTER) == 3, "the delivered progress is kept exactly");
+        helper.assertTrue(QuestService.claim(player, GRAND_MASTER, chief) == QuestService.Result.NOT_DONE, "3 of 5 ingots is not done");
+        PlayerStats before = ProgressionService.get(player);
+        player.getInventory().add(new ItemStack(ModItems.WOLFRAM_INGOT.get(), 4));
+        helper.assertTrue(QuestService.deliver(player, GRAND_MASTER, chief) == QuestService.Result.SUCCESS, "the ingots are handed over");
+        helper.assertTrue(player.getInventory().countItem(ModItems.WOLFRAM_INGOT.get()) == 2, "only the two missing ingots are taken");
+        reloadQuests(player);
+        helper.assertTrue(QuestService.claim(player, GRAND_MASTER, chief) == QuestService.Result.SUCCESS, "5 of 5 completes it");
+        assertGrandMasterRewards(helper, player, before);
+        helper.assertTrue(QuestService.accept(player, GRAND_MASTER, chief) == QuestService.Result.NOT_AVAILABLE, "a completed quest is not reopened");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aNewGrandMasterQuestCountsThirtyHostileKillsFromAccepting(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        VillageChiefNpc chief = TestSupport.chief(helper);
+        swordsmanWithFullTree(player, ClassGrade.MASTER.levelToRankUp(), ClassGrade.MASTER);
+        for (int i = 0; i < 5; i++) {
+            TestSupport.killZombie(helper, player); // before accepting: must not count
+        }
+        helper.assertTrue(QuestService.accept(player, GRAND_MASTER, chief) == QuestService.Result.SUCCESS, "the quest opens");
+        player.getInventory().add(new ItemStack(ModItems.WOLFRAM_INGOT.get(), 5));
+        helper.assertTrue(QuestService.deliver(player, GRAND_MASTER, chief) == QuestService.Result.NOT_ACTIVE, "no ingots for a new run");
+        for (int i = 0; i < 10; i++) {
+            TestSupport.kill(helper, player, EntityType.COW); // peaceful: excluded by the hostile filter
+        }
+        for (int i = 0; i < 29; i++) {
+            TestSupport.killZombie(helper, player);
+        }
+        reloadQuests(player);
+        QuestDefinition quest = Definitions.get(helper.getLevel(), ModDatapackRegistries.QUEST, GRAND_MASTER).orElseThrow();
+        helper.assertTrue(QuestService.progress(player, GRAND_MASTER, quest, QuestService.get(player).active().get(GRAND_MASTER)) == 29,
+                "29 hostile kills after the reload");
+        helper.assertTrue(QuestService.claim(player, GRAND_MASTER, chief) == QuestService.Result.NOT_DONE, "29 is not enough");
+        PlayerStats before = ProgressionService.get(player);
+        TestSupport.killZombie(helper, player);
+        helper.assertTrue(QuestService.claim(player, GRAND_MASTER, chief) == QuestService.Result.SUCCESS, "30 complete it");
+        helper.assertTrue(player.getInventory().countItem(ModItems.WOLFRAM_INGOT.get()) == 5, "no ingots were taken");
+        assertGrandMasterRewards(helper, player, before);
         helper.succeed();
     }
 }

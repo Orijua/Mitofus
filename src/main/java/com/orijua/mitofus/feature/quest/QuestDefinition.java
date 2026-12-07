@@ -33,6 +33,8 @@ import java.util.Set;
  * {@code required_classes} limits it to players holding all those branches (in any slot order): with a full trio this is
  * a final class. {@code required_level} is the character level needed to accept and claim it. A quest with both
  * {@code required_classes} and {@code form_reward} is the unlock quest of that final class's form (see form.FinalClassAccess).
+ * {@code legacy_goal} is the goal the quest had before {@code goal} replaced it: runs accepted before the change keep it, with
+ * their stored progress, until claimed or abandoned (see {@link #goalFor}).
  */
 public record QuestDefinition(
         Component name,
@@ -54,7 +56,8 @@ public record QuestDefinition(
         Optional<GradeQuest> gradeQuest,
         Optional<ResourceLocation> formReward,
         List<ResourceLocation> requiredClasses,
-        int requiredLevel) {
+        int requiredLevel,
+        Optional<Goal> legacyGoal) {
 
     /** One Minecraft day, in ticks of day time. */
     public static final long DAY_TICKS = 24_000L;
@@ -75,26 +78,37 @@ public record QuestDefinition(
             ItemStack.CODEC.listOf().optionalFieldOf("loaned_items", List.of()).forGetter(QuestDefinition::loanedItems),
             Codec.intRange(1, 365).optionalFieldOf("time_limit_days").forGetter(QuestDefinition::timeLimitDays),
             Extras.CODEC.forGetter(quest -> new Extras(quest.acceptSkill(), quest.failLevelPenalty(), quest.gradeQuest(), quest.formReward(),
-                    quest.requiredClasses(), quest.requiredLevel()))
+                    quest.requiredClasses(), quest.requiredLevel(), quest.legacyGoal()))
     ).apply(instance, (name, description, goal, requiredClass, requiresQuest, discoverWhen, xpReward, itemRewards, classReward,
                        jobReward, repeatable, giver, loanedItems, timeLimitDays, extras) -> new QuestDefinition(name, description, goal,
             requiredClass, requiresQuest, discoverWhen, xpReward, itemRewards, classReward, jobReward, repeatable, giver, loanedItems,
             timeLimitDays, extras.acceptSkill(), extras.failLevelPenalty(), extras.gradeQuest(), extras.formReward(),
-            extras.requiredClasses(), extras.requiredLevel())));
+            extras.requiredClasses(), extras.requiredLevel(), extras.legacyGoal())));
 
     /** The last fields of the JSON, grouped only because a codec takes at most 16 fields; they stay flat in the file. */
     private record Extras(Optional<ResourceLocation> acceptSkill, int failLevelPenalty, Optional<GradeQuest> gradeQuest,
                           Optional<ResourceLocation> formReward,
         List<ResourceLocation> requiredClasses,
-        int requiredLevel) {
+        int requiredLevel,
+        Optional<Goal> legacyGoal) {
         static final MapCodec<Extras> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.optionalFieldOf("accept_skill").forGetter(Extras::acceptSkill),
                 Codec.intRange(0, 100).optionalFieldOf("fail_level_penalty", 0).forGetter(Extras::failLevelPenalty),
                 GradeQuest.CODEC.optionalFieldOf("grade_quest").forGetter(Extras::gradeQuest),
                 ResourceLocation.CODEC.optionalFieldOf("form_reward").forGetter(Extras::formReward),
                 ResourceLocation.CODEC.listOf().optionalFieldOf("required_classes", List.of()).forGetter(Extras::requiredClasses),
-                Codec.intRange(0, 100_000).optionalFieldOf("required_level", 0).forGetter(Extras::requiredLevel)
+                Codec.intRange(0, 100_000).optionalFieldOf("required_level", 0).forGetter(Extras::requiredLevel),
+                Goal.CODEC.optionalFieldOf("legacy_goal").forGetter(Extras::legacyGoal)
         ).apply(instance, Extras::new));
+    }
+
+    /**
+     * The goal of quest {@code id} for this player: its {@code legacy_goal} for a run accepted before the goal changed (active and
+     * not marked by {@link PlayerQuests#onCurrentGoal}), otherwise {@code goal}. The stored value of a legacy run is never read
+     * with the current goal.
+     */
+    public Goal goalFor(ResourceLocation id, PlayerQuests quests) {
+        return legacyGoal.isPresent() && quests.isActive(id) && !quests.isOnCurrentGoal(id) ? legacyGoal.get() : goal;
     }
 
     /** No class required, or the player has it in any of their slots ({@code playerClasses}). */

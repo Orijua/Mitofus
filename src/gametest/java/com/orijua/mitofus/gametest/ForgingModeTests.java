@@ -178,7 +178,7 @@ public final class ForgingModeTests {
                     .map(stack -> stack.get(ModDataComponents.ITEM_RATING))
                     .filter(rating -> rating != null && rating.ordinal() >= ItemRating.RARE.ordinal())
                     .count();
-            int progress = QuestService.progress(smith, Definitions.get(helper.getLevel(), ModDatapackRegistries.QUEST, qualityTest)
+            int progress = QuestService.progress(smith, qualityTest, Definitions.get(helper.getLevel(), ModDatapackRegistries.QUEST, qualityTest)
                     .orElseThrow(), QuestService.get(smith).active().get(qualityTest));
             helper.assertTrue(rareOrBetter == 2, "with that much dexterity both swords are Rare or better: " + rareOrBetter);
             helper.assertTrue(progress == 2, "quality test progress " + progress + " counts both forges");

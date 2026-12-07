@@ -125,4 +125,23 @@ class PlayerQuestsTest {
         assertSame(quests, quests.shiftDeadlines(0), "no time outside changes nothing");
         assertSame(PlayerQuests.EMPTY, PlayerQuests.EMPTY.shiftDeadlines(500), "without deadlines there is nothing to move");
     }
+
+    @Test
+    void aRunSavedBeforeTheCurrentGoalMarkKeepsItsValueAndStaysUnmarked() {
+        PlayerQuests loaded = PlayerQuests.CODEC.parse(JsonOps.INSTANCE,
+                JsonParser.parseString("{\"active\": {\"test:other\": 3}}")).getOrThrow();
+        assertEquals(3, loaded.active().get(OTHER), "the stored delivery is kept exactly");
+        assertFalse(loaded.isOnCurrentGoal(OTHER), "an old run is not on the current goal");
+    }
+
+    @Test
+    void theCurrentGoalMarkSurvivesSavingAndGoesWithTheRun() {
+        PlayerQuests marked = PlayerQuests.EMPTY.accept(OTHER, 7).onCurrentGoal(OTHER);
+        PlayerQuests loaded = PlayerQuests.CODEC.parse(JsonOps.INSTANCE,
+                PlayerQuests.CODEC.encodeStart(JsonOps.INSTANCE, marked).getOrThrow()).getOrThrow();
+        assertTrue(loaded.isOnCurrentGoal(OTHER) && loaded.active().get(OTHER) == 7, "mark and baseline survive a reload");
+        assertSame(PlayerQuests.EMPTY, PlayerQuests.EMPTY.onCurrentGoal(OTHER), "only an active run is marked");
+        assertFalse(marked.complete(OTHER).isOnCurrentGoal(OTHER), "completing clears the mark");
+        assertFalse(marked.abandon(OTHER).isOnCurrentGoal(OTHER), "abandoning clears the mark");
+    }
 }

@@ -1151,7 +1151,7 @@
   "title.mitofus.grade_master": "Master",
   "title.mitofus.grade_master.desc": "One of your classes has reached the grade of Master.",
   "quest.mitofus.grade_swordsman_grand_master": "Trial of the Grand Master",
-  "quest.mitofus.grade_swordsman_grand_master.desc": "Show the chief you have earned the grade of Grand Master swordsman. hand in 5 wolfram ingots.",
+  "quest.mitofus.grade_swordsman_grand_master.desc": "Show the chief you have earned the grade of Grand Master swordsman.",
   "title.mitofus.grade_grand_master": "Grand Master",
   "title.mitofus.grade_grand_master.desc": "One of your classes has reached the grade of Grand Master.",
   "screen.mitofus.quest_grade_level_too_low": "You need class level %1$s of %3$s (you are level %2$s)",
