@@ -6,8 +6,6 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -21,6 +19,8 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.equipment.SignatureDefinition;
 import com.orijua.mitofus.feature.form.ElementRules;
 import com.orijua.mitofus.feature.form.FormService;
+import com.orijua.mitofus.feature.vfx.Vfx;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
@@ -33,7 +33,10 @@ import net.minecraft.world.entity.player.Player;
  * ({@link LivingEntity#hurt} returned true: not invulnerable, not in its hurt cooldown, not fully blocked by a shield;
  * a hit soaked by absorption hearts still counts), and the cast only counts as a mastery use when at least one hit was
  * accepted. Off by default, so other area skills keep their behaviour.
- * Optional {@code particle} is drawn along the slash on top of the sweep, e.g. {"type": "minecraft:flame"}.
+ * Optional {@code vfx} names the visual cues ({@link Vfx}): {@code cast} replaces the default look (three sweeps ahead and the
+ * sweep sound), {@code hit} plays on each target whose hit the game accepted. Visuals never change what is hit.
+ * Legacy {@code particle} (older datapacks): drawn along the slash on top of the default look, e.g. {"type": "minecraft:flame"};
+ * ignored when {@code vfx} is present, so nothing draws twice.
  * {@code target_only}: hit only the context's target (still in range, in the cone and in sight), never anyone next to it,
  * e.g. a counter that answers one attacker. Off by default.
  * {@code widened_by_weapon}: the cone grows by the {@code sweep_extra_degrees} of the caster's main-hand weapon signature
@@ -47,14 +50,15 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
                                Optional<ParticleOptions> particle,
                                boolean onHitOnly,
                                boolean targetOnly,
-                               boolean widenedByWeapon) implements Effect {
+                               boolean widenedByWeapon,
+                               Optional<Vfx> vfx) implements Effect {
     /** The widest a weapon can make the cone: a frontal half circle, so nothing behind the caster is ever hit. */
     public static final double MAX_WIDENED_CONE = 180.0;
 
     public AreaDamageEffect(double range, double coneDegrees, double damageMultiplier, double strengthScaling,
                             double dexterityScaling, List<MobEffectInstance> targetEffects, double damageMultiplierPerLevel) {
         this(range, coneDegrees, damageMultiplier, strengthScaling, dexterityScaling, targetEffects, damageMultiplierPerLevel,
-                Optional.empty(), Optional.empty(), false, false, false);
+                Optional.empty(), Optional.empty(), false, false, false, Optional.empty());
     }
 
     public AreaDamageEffect(double range, double coneDegrees, double damageMultiplier, double strengthScaling,
@@ -75,7 +79,8 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
             ParticleTypes.CODEC.optionalFieldOf("particle").forGetter(AreaDamageEffect::particle),
             Codec.BOOL.optionalFieldOf("on_hit_only", false).forGetter(AreaDamageEffect::onHitOnly),
             Codec.BOOL.optionalFieldOf("target_only", false).forGetter(AreaDamageEffect::targetOnly),
-            Codec.BOOL.optionalFieldOf("widened_by_weapon", false).forGetter(AreaDamageEffect::widenedByWeapon)
+            Codec.BOOL.optionalFieldOf("widened_by_weapon", false).forGetter(AreaDamageEffect::widenedByWeapon),
+            Vfx.CODEC.optionalFieldOf("vfx").forGetter(AreaDamageEffect::vfx)
     ).apply(instance, AreaDamageEffect::new));
 
     @Override
@@ -102,6 +107,9 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
         for (LivingEntity target : hit) {
             boolean accepted = target.hurt(EffectTargets.attackSource(caster), (float) (damage * elementMultiplier(level, target)));
             anyAccepted |= accepted;
+            if (accepted) {
+                VfxEvents.hit(caster, vfx, target, look, element, context.skillLevel());
+            }
             if (onHitOnly && !accepted) {
                 continue;
             }
@@ -109,17 +117,24 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
             targetEffects.forEach(effect -> target.addEffect(new MobEffectInstance(effect), caster));
         }
 
-        for (int i = 1; i <= 3; i++) {
-            Vec3 p = eye.add(look.scale(i * range / 4));
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, p.x, p.y - 0.3, p.z, 1, 0, 0, 0, 0);
-            particle.ifPresent(extra -> level.sendParticles(extra, p.x, p.y - 0.3, p.z, 6, 0.3, 0.2, 0.3, 0.01));
-        }
-        level.playSound(null, caster.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 0.8f);
+        // The cast cue shows the area the server used, whether or not anything was hit.
+        VfxEvents.cast(caster, vfx, VfxEvents.DEFAULT_AREA_DAMAGE, eye, look, range, coneFor(caster), element, context.skillLevel());
+        legacyParticle().ifPresent(extra -> {
+            for (int i = 1; i <= 3; i++) {
+                Vec3 p = eye.add(look.scale(i * range / 4));
+                level.sendParticles(extra, p.x, p.y - 0.3, p.z, 6, 0.3, 0.2, 0.3, 0.01);
+            }
+        });
         // With on_hit_only, a cast whose every hit was rejected did nothing useful: no mastery use.
         return onHitOnly ? anyAccepted : !hit.isEmpty();
     }
 
     /** The cone this cast uses: {@code cone_degrees}, widened by the main-hand weapon when the skill opts in. */
+    /** The legacy {@code particle} of an older datapack, drawn only when the effect names no {@code vfx}. */
+    public Optional<ParticleOptions> legacyParticle() {
+        return vfx.isPresent() ? Optional.empty() : particle;
+    }
+
     public double coneFor(LivingEntity caster) {
         if (!widenedByWeapon) {
             return coneDegrees;

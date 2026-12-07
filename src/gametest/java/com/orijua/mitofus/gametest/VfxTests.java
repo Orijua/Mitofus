@@ -1,0 +1,304 @@
+/*
+ * SPDX-License-Identifier: MPL-2.0
+ * Copyright (c) 2026 Orijua
+ *
+ * This Source Code Form is subject to the terms of the
+ * Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file,
+ * You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+package com.orijua.mitofus.gametest;
+
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
+import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.registry.Definitions;
+import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import com.orijua.mitofus.feature.effect.AreaDamageEffect;
+import com.orijua.mitofus.feature.effect.Effect;
+import com.orijua.mitofus.feature.effect.EffectContext;
+import com.orijua.mitofus.feature.effect.EffectSource;
+import com.orijua.mitofus.feature.effect.ProjectileEffect;
+import com.orijua.mitofus.feature.effect.SelfBuffEffect;
+import com.orijua.mitofus.feature.progression.PlayerStats;
+import com.orijua.mitofus.feature.vfx.Vfx;
+import com.orijua.mitofus.feature.vfx.VfxCue;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
+import com.orijua.mitofus.feature.vfx.VfxPayload;
+import com.orijua.mitofus.feature.vfx.VfxRules;
+import io.netty.buffer.Unpooled;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Visual cues, step 1 of the visual effects standard: the three effect types send one cue event per cast (and one per
+ * confirmed hit when a hit cue is named) instead of drawing server particles and sounds, with the same look by default.
+ */
+@GameTestHolder(Mitofus.MODID)
+@PrefixGameTestTemplate(false)
+public final class VfxTests {
+    private static final EffectSource SOURCE = new EffectSource(EffectSource.Kind.BOSS, Mitofus.id("test"), Component.literal("test"));
+    private static final ResourceLocation CAST = Mitofus.id("test_cast");
+    private static final ResourceLocation HIT = Mitofus.id("test_hit");
+
+    private VfxTests() {
+    }
+
+    private static VfxCue cue(String path) {
+        InputStream stream = VfxTests.class.getResourceAsStream("/assets/mitofus/vfx/" + path + ".json");
+        if (stream == null) {
+            throw new IllegalStateException("missing cue file " + path);
+        }
+        try (InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+            return VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader)).getOrThrow(IllegalStateException::new);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static List<VfxPayload> record(Runnable body) {
+        List<VfxPayload> sent = new ArrayList<>();
+        VfxEvents.recording(sent::add, body);
+        return sent;
+    }
+
+    private static Effect decode(String json) {
+        return Effect.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow(IllegalStateException::new);
+    }
+
+    private static Zombie still(GameTestHelper helper, double x, double z) {
+        Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new Vec3(x, 1, z));
+        zombie.setNoAi(true);
+        return zombie;
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void defaultCuesKeepTodaysLookAndOneSoundEach(GameTestHelper helper) {
+        VfxCue area = cue("default_area_damage");
+        helper.assertTrue(area.layers().size() == 1 && area.layers().get(0).particle().getType() == ParticleTypes.SWEEP_ATTACK
+                && area.layers().get(0).shape() == VfxCue.Shape.LINE && area.layers().get(0).points() == 3
+                && area.layers().get(0).count() == 1, "three sweeps along the slash, as before");
+        helper.assertTrue(area.sounds().size() == 1 && area.sounds().get(0).event().equals(SoundEvents.PLAYER_ATTACK_SWEEP.getLocation())
+                && area.sounds().get(0).pitchMin() == 0.8f && area.sounds().get(0).pitchMax() == 0.8f, "one sweep sound at pitch 0.8");
+
+        VfxCue flame = cue("flame_slash");
+        VfxCue.Layer flames = flame.layers().get(1);
+        helper.assertTrue(flame.layers().get(0).equals(area.layers().get(0)), "the Flame Slash keeps the sweeps");
+        helper.assertTrue(flames.particle().getType() == ParticleTypes.FLAME && flames.count() == 6 && flames.points() == 3
+                && flames.spread().equals(List.of(0.3f, 0.2f, 0.3f)) && flames.speed() == 0.01f && !flames.secondary(),
+                "six flames per point at Medium, spread and speed as the old server particles");
+        helper.assertTrue(flame.sounds().size() == 1, "one sound");
+
+        helper.assertTrue(cue("default_projectile").sounds().size() == 1
+                && cue("default_projectile").sounds().get(0).event().equals(SoundEvents.BLAZE_SHOOT.getLocation()), "blaze shoot, once");
+        helper.assertTrue(cue("default_self_buff").sounds().size() == 1
+                && cue("default_self_buff").sounds().get(0).event().equals(SoundEvents.ARMOR_EQUIP_IRON.value().getLocation())
+                && cue("default_self_buff").sounds().get(0).pitchMin() == 0.7f, "iron armour equip at pitch 0.7, once");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aCueNeedsSomethingToShow(GameTestHelper helper) {
+        helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{}")).isError(), "an empty cue is refused");
+        helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+                "{\"layers\":[{\"particle\":{\"type\":\"minecraft:flame\"},\"shape\":\"ring\"}]}")).isError(), "unknown shape");
+        helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+                "{\"layers\":[{\"particle\":{\"type\":\"minecraft:flame\"},\"count\":2,\"essential_count\":3}]}")).isError(),
+                "essential count above count");
+        helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+                "{\"sound\":[{\"event\":\"minecraft:entity.player.attack.sweep\",\"pitch\":[0.75,0.85]}]}")).isSuccess(), "pitch range");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aSweepSendsOneCastEventWithTheShapeOfItsHitTest(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        AreaDamageEffect sweep = (AreaDamageEffect) Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, Mitofus.id("heavy_strike_sweep"))
+                .orElseThrow().effects().get(0);
+        still(helper, 0.5, 2.5);
+        still(helper, 1.5, 2.0);
+        EffectContext context = EffectContext.of(player, SOURCE, PlayerStats.DEFAULT);
+        List<VfxPayload> sent = record(() -> sweep.apply(context));
+
+        helper.assertTrue(sent.size() == 1, "one event per cast, even with two targets hit: " + sent.size());
+        VfxPayload cast = sent.get(0);
+        helper.assertTrue(cast.cue().equals(VfxEvents.DEFAULT_AREA_DAMAGE), "no vfx: the default cue");
+        helper.assertTrue(cast.source() == player.getId() && cast.flags() == 0, "a cast by the player");
+        helper.assertTrue(cast.reach() == (float) sweep.range() && cast.arc() == (float) sweep.coneFor(player), "the hit test's reach and cone");
+        Vec3 look = context.direction();
+        helper.assertTrue(Math.abs(cast.yaw() - VfxRules.yaw(look.x, look.z)) < 1e-3 && Math.abs(cast.pitch() - VfxRules.pitch(look.y)) < 1e-3,
+                "the hit test's direction");
+        helper.assertTrue(new Vec3(cast.x(), cast.y(), cast.z()).distanceTo(context.position()) < 1e-3, "from the caster's eyes");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aHitCuePlaysOnlyOnConfirmedHits(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        AreaDamageEffect effect = new AreaDamageEffect(5, 360, 1.0, 0, 0, List.of(), 0.0, Optional.empty(), Optional.empty(),
+                false, false, false, Optional.of(new Vfx(Optional.of(CAST), Optional.of(HIT))));
+        Zombie hit = still(helper, 0.5, 2.5);
+        Zombie spared = still(helper, 2.5, 0.5);
+        spared.setInvulnerable(true);
+        List<VfxPayload> sent = record(() -> effect.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)));
+
+        List<VfxPayload> casts = sent.stream().filter(p -> p.cue().equals(CAST)).toList();
+        List<VfxPayload> hits = sent.stream().filter(p -> p.cue().equals(HIT)).toList();
+        helper.assertTrue(casts.size() == 1 && casts.get(0).flags() == 0, "one cast cue");
+        helper.assertTrue(hits.size() == 1 && (hits.get(0).flags() & VfxPayload.FLAG_HIT) != 0, "one hit cue, for the hit that landed: " + hits.size());
+        helper.assertTrue(new Vec3(hits.get(0).x(), hits.get(0).y(), hits.get(0).z()).distanceTo(hit.getBoundingBox().getCenter()) < 1e-3,
+                "on the zombie that was hit");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theCastCueShowsEvenWhenNothingIsHit(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        AreaDamageEffect effect = new AreaDamageEffect(5, 140, 1.0, 0, 0, List.of(), 0.0, Optional.empty(), Optional.empty(),
+                false, false, false, Optional.of(new Vfx(Optional.of(CAST), Optional.of(HIT))));
+        List<VfxPayload> sent = record(() -> effect.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)));
+        helper.assertTrue(sent.size() == 1 && sent.get(0).cue().equals(CAST), "a missed sweep still shows its area, and no hit cue");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void flameSlashUsesItsCue(GameTestHelper helper) {
+        AreaDamageEffect flame = (AreaDamageEffect) Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, Mitofus.id("flame_slash"))
+                .orElseThrow().effects().get(0);
+        helper.assertTrue(flame.vfx().flatMap(Vfx::cast).equals(Optional.of(Mitofus.id("flame_slash"))), "the Flame Slash names its cue");
+        helper.assertTrue(flame.legacyParticle().isEmpty(), "and draws no legacy particle");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void olderDatapacksWithParticleStillWorkAndVfxWins(GameTestHelper helper) {
+        String base = "{\"type\":\"area_damage\",\"range\":3,\"particle\":{\"type\":\"minecraft:flame\"}";
+        AreaDamageEffect legacy = (AreaDamageEffect) decode(base + "}");
+        helper.assertTrue(legacy.vfx().isEmpty() && legacy.legacyParticle().map(ParticleOptions::getType).equals(Optional.of(ParticleTypes.FLAME)),
+                "a datapack with only particle still draws it");
+        AreaDamageEffect both = (AreaDamageEffect) decode(base + ",\"vfx\":{\"cast\":\"mitofus:flame_slash\"}}");
+        helper.assertTrue(both.legacyParticle().isEmpty() && both.vfx().isPresent(), "with both fields, vfx wins and nothing draws twice");
+
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        List<VfxPayload> sent = record(() -> legacy.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)));
+        helper.assertTrue(sent.size() == 1 && sent.get(0).cue().equals(VfxEvents.DEFAULT_AREA_DAMAGE), "the legacy skill keeps the default look");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void projectileAndSelfBuffSendTheirDefaultCueOnce(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        List<VfxPayload> shot = record(() -> new ProjectileEffect(2, 1.0).apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)));
+        helper.assertTrue(shot.size() == 1 && shot.get(0).cue().equals(VfxEvents.DEFAULT_PROJECTILE), "one blaze shoot cue for two fireballs");
+        List<VfxPayload> buff = record(() -> new SelfBuffEffect(List.of(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100)))
+                .apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)));
+        helper.assertTrue(buff.size() == 1 && buff.get(0).cue().equals(VfxEvents.DEFAULT_SELF_BUFF), "one armour equip cue");
+        helper.succeed();
+    }
+
+    /**
+     * Traffic of one Sweeping Strike cast for one recipient: the cue event against the vanilla packets the Sweeping Strike
+     * pilot (Mitofus #128, subtle arc) and main send. Content = the packet body as its codec writes it; wire = content plus
+     * the packet ID, the uncompressed-frame marker and the frame length (packets under the default 256-byte compression
+     * threshold are sent uncompressed; encryption does not change the length) and, for a mod payload, its channel ID.
+     * Every recipient gets the same packets, so N recipients cost N times this. Results go to the log.
+     */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void measureSweepTraffic(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        AreaDamageEffect sweep = (AreaDamageEffect) Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, Mitofus.id("heavy_strike_sweep"))
+                .orElseThrow().effects().get(0);
+        List<VfxPayload> sent = record(() -> sweep.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)));
+        int castContent = vfxBytes(sent.get(0));
+        int channel = channelBytes();
+        int castWire = wire(castContent + channel);
+        VfxPayload hitEvent = new VfxPayload(Mitofus.id("impact_steel"), player.getId(), 10.5f, 64.9f, 12.5f, 0f, 0f, 0f, 0f,
+                (byte) 0, VfxPayload.FLAG_HIT, (byte) 1);
+        int hitContent = vfxBytes(hitEvent);
+        int hitWire = wire(hitContent + channel);
+
+        Vec3 p = player.getEyePosition();
+        int sweepPacket = particleBytes(helper, ParticleTypes.SWEEP_ATTACK, p, 1);
+        int critPacket = particleBytes(helper, ParticleTypes.CRIT, p, 1);
+        int endPacket = particleBytes(helper, ParticleTypes.ENCHANTED_HIT, p, 4);
+        int sound = soundBytes(helper, p);
+        // main: three sweeps and one sound packet.
+        int mainContent = 3 * sweepPacket + sound;
+        int mainWire = 3 * wire(sweepPacket) + wire(sound);
+        // #128, subtle arc: one crit per 10 degrees (both ends included), a burst at each end, one sweep ahead, one sound.
+        int crits140 = (int) Math.round(140 / 10.0) + 1;
+        int crits180 = (int) Math.round(180 / 10.0) + 1;
+        int pilot140Packets = crits140 + 2 + 1 + 1;
+        int pilot180Packets = crits180 + 2 + 1 + 1;
+        int pilot140Content = crits140 * critPacket + 2 * endPacket + sweepPacket + sound;
+        int pilot180Content = crits180 * critPacket + 2 * endPacket + sweepPacket + sound;
+        int pilot140Wire = crits140 * wire(critPacket) + 2 * wire(endPacket) + wire(sweepPacket) + wire(sound);
+        int pilot180Wire = crits180 * wire(critPacket) + 2 * wire(endPacket) + wire(sweepPacket) + wire(sound);
+
+        Mitofus.LOGGER.info("VFX traffic per recipient, one Sweeping Strike cast (bytes content/wire): cue cast 1 packet {}/{}, "
+                        + "each hit cue 1 packet {}/{}; main 4 packets {}/{}; #128 140deg {} packets {}/{}; #128 180deg {} packets {}/{}",
+                castContent, castWire, hitContent, hitWire, mainContent, mainWire,
+                pilot140Packets, pilot140Content, pilot140Wire, pilot180Packets, pilot180Content, pilot180Wire);
+        helper.assertTrue(sent.size() == 1, "the sweep sends one cast event and no hit event without a hit cue");
+        helper.assertTrue(castWire < pilot140Wire, "the cue costs less than the pilot's packets");
+        helper.succeed();
+    }
+
+    private static int vfxBytes(VfxPayload payload) {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        VfxPayload.STREAM_CODEC.encode(buf, payload);
+        return buf.readableBytes();
+    }
+
+    private static int channelBytes() {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        buf.writeResourceLocation(VfxPayload.TYPE.id());
+        return buf.readableBytes();
+    }
+
+    private static int particleBytes(GameTestHelper helper, ParticleOptions particle, Vec3 at, int count) {
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+        ClientboundLevelParticlesPacket.STREAM_CODEC.encode(buf,
+                new ClientboundLevelParticlesPacket(particle, false, at.x, at.y, at.z, 0.1f, 0.1f, 0.1f, 0.05f, count));
+        return buf.readableBytes();
+    }
+
+    private static int soundBytes(GameTestHelper helper, Vec3 at) {
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+        ClientboundSoundPacket.STREAM_CODEC.encode(buf, new ClientboundSoundPacket(
+                net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.PLAYER_ATTACK_SWEEP), SoundSource.PLAYERS, at.x, at.y, at.z, 1f, 0.8f, 0L));
+        return buf.readableBytes();
+    }
+
+    /** Content plus one byte of packet ID, one of uncompressed-frame marker and the frame length's VarInt. */
+    private static int wire(int content) {
+        int frame = content + 2;
+        return frame + (frame < 128 ? 1 : 2);
+    }
+}

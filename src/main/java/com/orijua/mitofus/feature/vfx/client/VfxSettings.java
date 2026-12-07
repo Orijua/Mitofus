@@ -1,0 +1,64 @@
+/*
+ * SPDX-License-Identifier: MPL-2.0
+ * Copyright (c) 2026 Orijua
+ *
+ * This Source Code Form is subject to the terms of the
+ * Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file,
+ * You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+package com.orijua.mitofus.feature.vfx.client;
+
+import com.orijua.mitofus.feature.vfx.VfxRules;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/** Client visual effect settings ({@code mitofus-vfx-client.toml}). They never change gameplay. */
+public final class VfxSettings {
+    /** How the player's own slash trails show in first person. Stored now; the trail uses it. */
+    public enum FirstPersonTrails { FULL, TRIMMED, HIDDEN }
+
+    public static final ModConfigSpec SPEC;
+    private static final ModConfigSpec.EnumValue<VfxRules.Intensity> INTENSITY;
+    private static final ModConfigSpec.BooleanValue OWN;
+    private static final ModConfigSpec.BooleanValue OTHERS;
+    private static final ModConfigSpec.EnumValue<FirstPersonTrails> FIRST_PERSON_TRAILS;
+
+    static {
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        builder.translation("mitofus.configuration.vfx").push("vfx");
+        INTENSITY = builder.comment("Particle amount of Mitofus effects: OFF, LOW, MEDIUM or HIGH. Sounds and essential cues always play.")
+                .translation("mitofus.configuration.vfx_intensity")
+                .defineEnum("intensity", VfxRules.Intensity.MEDIUM);
+        OWN = builder.comment("Show your own effects.")
+                .translation("mitofus.configuration.vfx_own")
+                .define("own", true);
+        OTHERS = builder.comment("Show other players' and creatures' effects.")
+                .translation("mitofus.configuration.vfx_others")
+                .define("others", true);
+        FIRST_PERSON_TRAILS = builder.comment("Your own slash trails in first person: FULL, TRIMMED (outer part only) or HIDDEN.")
+                .translation("mitofus.configuration.vfx_first_person_trails")
+                .defineEnum("first_person_trails", FirstPersonTrails.TRIMMED);
+        builder.pop();
+        SPEC = builder.build();
+    }
+
+    private VfxSettings() {
+    }
+
+    public static VfxRules.Intensity intensity() {
+        return SPEC.isLoaded() ? INTENSITY.get() : VfxRules.Intensity.MEDIUM;
+    }
+
+    public static boolean own() {
+        return !SPEC.isLoaded() || OWN.get();
+    }
+
+    public static boolean others() {
+        return !SPEC.isLoaded() || OTHERS.get();
+    }
+
+    public static FirstPersonTrails firstPersonTrails() {
+        return SPEC.isLoaded() ? FIRST_PERSON_TRAILS.get() : FirstPersonTrails.TRIMMED;
+    }
+}

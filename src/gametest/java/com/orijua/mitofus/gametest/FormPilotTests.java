@@ -213,7 +213,7 @@ public final class FormPilotTests {
         helper.assertTrue(flame.element().equals(Optional.of(Mitofus.id("fire"))), "Flame Slash is Fire");
         helper.assertTrue(flame.targetEffects().size() == 1 && flame.targetEffects().get(0).getEffect()
                 .is(Mitofus.id("burning")), "it burns its targets instead of withering them");
-        helper.assertTrue(flame.particle().isPresent(), "it draws flames");
+        helper.assertTrue(flame.vfx().flatMap(com.orijua.mitofus.feature.vfx.Vfx::cast).equals(Optional.of(Mitofus.id("flame_slash"))), "it draws flames");
         ServerPlayer target = TestSupport.fakePlayer(helper);
         ClassService.chooseClass(target, 0, SWORD);
         ClassService.setClassLevel(target, 0, 150);

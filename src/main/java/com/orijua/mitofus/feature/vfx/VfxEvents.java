@@ -1,0 +1,79 @@
+/*
+ * SPDX-License-Identifier: MPL-2.0
+ * Copyright (c) 2026 Orijua
+ *
+ * This Source Code Form is subject to the terms of the
+ * Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file,
+ * You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+package com.orijua.mitofus.feature.vfx;
+
+import com.orijua.mitofus.Mitofus;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.Optional;
+import java.util.function.Consumer;
+
+/**
+ * Sends visual events. One packet per event, to the players tracking the acting entity and to that entity if it is a
+ * player, so distant players get nothing. Gameplay never depends on what is sent here.
+ */
+public final class VfxEvents {
+    /** Default cues: the look each effect type had before cues, so content without {@code vfx} looks as it did. */
+    public static final ResourceLocation DEFAULT_AREA_DAMAGE = Mitofus.id("default_area_damage");
+    public static final ResourceLocation DEFAULT_PROJECTILE = Mitofus.id("default_projectile");
+    public static final ResourceLocation DEFAULT_SELF_BUFF = Mitofus.id("default_self_buff");
+
+    /** Test seam: when set, every event is also handed to it. Game tests only. */
+    private static Consumer<VfxPayload> recorder;
+
+    private VfxEvents() {
+    }
+
+    /**
+     * The cast cue of an effect: its own {@code vfx.cast}, or the effect type's default. Plays once per cast, whether or
+     * not anything is hit, with the origin, direction, reach and cone the server used.
+     */
+    public static void cast(Entity caster, Optional<Vfx> vfx, ResourceLocation defaultCue, Vec3 origin, Vec3 direction,
+                            double reach, double arc, Optional<ResourceLocation> element, int level) {
+        ResourceLocation cue = vfx.flatMap(Vfx::cast).orElse(defaultCue);
+        send(caster, payload(cue, caster, origin, direction, reach, arc, element, level, (byte) 0));
+    }
+
+    /** The hit cue, on one target the server confirmed was hit. Nothing is sent when the effect names no hit cue. */
+    public static void hit(Entity caster, Optional<Vfx> vfx, Entity target, Vec3 direction, Optional<ResourceLocation> element, int level) {
+        vfx.flatMap(Vfx::hit).ifPresent(cue ->
+                send(caster, payload(cue, caster, target.getBoundingBox().getCenter(), direction, 0, 0, element, level, VfxPayload.FLAG_HIT)));
+    }
+
+    static VfxPayload payload(ResourceLocation cue, Entity caster, Vec3 origin, Vec3 direction, double reach, double arc,
+                              Optional<ResourceLocation> element, int level, byte flags) {
+        Vec3 unit = direction.lengthSqr() < 1.0E-9 ? new Vec3(0, 0, 1) : direction.normalize();
+        return new VfxPayload(cue, caster.getId(), (float) origin.x, (float) origin.y, (float) origin.z,
+                VfxRules.yaw(unit.x, unit.z), VfxRules.pitch(unit.y), (float) reach, (float) arc,
+                VfxPalette.of(element), flags, (byte) Math.clamp(level, 0, 255));
+    }
+
+    private static void send(Entity caster, VfxPayload payload) {
+        if (recorder != null) {
+            recorder.accept(payload);
+        }
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(caster, payload);
+    }
+
+    /** Records every event sent while {@code body} runs. For game tests. */
+    public static void recording(Consumer<VfxPayload> sink, Runnable body) {
+        Consumer<VfxPayload> previous = recorder;
+        recorder = sink;
+        try {
+            body.run();
+        } finally {
+            recorder = previous;
+        }
+    }
+}

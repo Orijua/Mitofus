@@ -1299,5 +1299,14 @@
   "screen.mitofus.quest_tracker_move": "Move quest panel",
   "screen.mitofus.quest_tracker_hint": "Drag the panel, then press Done.",
   "screen.mitofus.quest_tracker_reset": "Restore",
-  "screen.mitofus.quest_tracker_sample": "Tracked quest 1/3"
+  "screen.mitofus.quest_tracker_sample": "Tracked quest 1/3",
+  "mitofus.configuration.title": "Mitofus settings",
+  "mitofus.configuration.vfx": "Visual effects",
+  "mitofus.configuration.vfx_intensity": "Effect intensity",
+  "mitofus.configuration.vfx_own": "Show your own effects",
+  "mitofus.configuration.vfx_others": "Show others' effects",
+  "mitofus.configuration.vfx_first_person_trails": "Own trails in first person",
+  "mitofus.configuration.quest_tracker": "Quest panel",
+  "mitofus.configuration.x": "Horizontal position",
+  "mitofus.configuration.y": "Vertical position"
 }

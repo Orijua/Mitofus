@@ -3,24 +3,29 @@ package com.orijua.mitofus.feature.effect;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
+import com.orijua.mitofus.feature.vfx.Vfx;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 
 import java.util.List;
+import java.util.Optional;
 
-/** Applies vanilla potion effects to the caster, e.g. {"id": "minecraft:resistance", "amplifier": 1, "duration": 200}. */
-public record SelfBuffEffect(List<MobEffectInstance> effects, int durationPerLevel) implements Effect {
+/**
+ * Applies vanilla potion effects to the caster, e.g. {"id": "minecraft:resistance", "amplifier": 1, "duration": 200}.
+ * Optional {@code vfx.cast} replaces the default look (the iron armour equip sound).
+ */
+public record SelfBuffEffect(List<MobEffectInstance> effects, int durationPerLevel, Optional<Vfx> vfx) implements Effect {
 
     public SelfBuffEffect(List<MobEffectInstance> effects) {
-        this(effects, 0);
+        this(effects, 0, Optional.empty());
     }
 
 
     public static final MapCodec<SelfBuffEffect> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             MobEffectInstance.CODEC.listOf().fieldOf("effects").forGetter(SelfBuffEffect::effects),
             // Mastery: ticks added to every effect for each skill level above the first.
-            Codec.intRange(0, 72000).optionalFieldOf("duration_per_level", 0).forGetter(SelfBuffEffect::durationPerLevel)
+            Codec.intRange(0, 72000).optionalFieldOf("duration_per_level", 0).forGetter(SelfBuffEffect::durationPerLevel),
+            Vfx.CODEC.optionalFieldOf("vfx").forGetter(SelfBuffEffect::vfx)
     ).apply(instance, SelfBuffEffect::new));
 
     @Override
@@ -33,7 +38,7 @@ public record SelfBuffEffect(List<MobEffectInstance> effects, int durationPerLev
         int extra = durationPerLevel * (context.skillLevel() - 1);
         effects.forEach(effect -> context.caster().addEffect(new MobEffectInstance(effect.getEffect(), effect.getDuration() + extra,
                 effect.getAmplifier(), effect.isAmbient(), effect.isVisible(), effect.showIcon())));
-        context.level().playSound(null, context.caster().blockPosition(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.PLAYERS, 1.0f, 0.7f);
+        VfxEvents.cast(context.caster(), vfx, VfxEvents.DEFAULT_SELF_BUFF, context.position(), context.direction(), 0, 0, Optional.empty(), context.skillLevel());
         return true;
     }
 }

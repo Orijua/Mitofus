@@ -1299,5 +1299,14 @@
   "screen.mitofus.quest_tracker_move": "Mover panel de misiones",
   "screen.mitofus.quest_tracker_hint": "Arrastra el panel y pulsa Hecho.",
   "screen.mitofus.quest_tracker_reset": "Restablecer",
-  "screen.mitofus.quest_tracker_sample": "Misión seguida 1/3"
+  "screen.mitofus.quest_tracker_sample": "Misión seguida 1/3",
+  "mitofus.configuration.title": "Ajustes de Mitofus",
+  "mitofus.configuration.vfx": "Efectos visuales",
+  "mitofus.configuration.vfx_intensity": "Intensidad de los efectos",
+  "mitofus.configuration.vfx_own": "Mostrar tus efectos",
+  "mitofus.configuration.vfx_others": "Mostrar los efectos de otros",
+  "mitofus.configuration.vfx_first_person_trails": "Tus estelas en primera persona",
+  "mitofus.configuration.quest_tracker": "Panel de misiones",
+  "mitofus.configuration.x": "Posición horizontal",
+  "mitofus.configuration.y": "Posición vertical"
 }

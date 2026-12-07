@@ -3,16 +3,21 @@ package com.orijua.mitofus.feature.effect;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
+import com.orijua.mitofus.feature.vfx.Vfx;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.world.entity.projectile.SmallFireball;
 import net.minecraft.world.phys.Vec3;
 
-/** Shoots small fireballs where the player looks, spread a little when {@code count} > 1. */
-public record ProjectileEffect(int count, double speed, double speedPerLevel) implements Effect {
+import java.util.Optional;
+
+/**
+ * Shoots small fireballs where the player looks, spread a little when {@code count} > 1. Optional {@code vfx.cast} replaces
+ * the default look (the blaze shoot sound); {@code vfx.hit} is not used by projectiles yet.
+ */
+public record ProjectileEffect(int count, double speed, double speedPerLevel, Optional<Vfx> vfx) implements Effect {
 
     public ProjectileEffect(int count, double speed) {
-        this(count, speed, 0.0);
+        this(count, speed, 0.0, Optional.empty());
     }
 
 
@@ -20,7 +25,8 @@ public record ProjectileEffect(int count, double speed, double speedPerLevel) im
             Codec.intRange(1, 10).optionalFieldOf("count", 1).forGetter(ProjectileEffect::count),
             Codec.doubleRange(0.1, 5).optionalFieldOf("speed", 1.0).forGetter(ProjectileEffect::speed),
             // Mastery: speed added for each skill level above the first.
-            Codec.doubleRange(0, 5).optionalFieldOf("speed_per_level", 0.0).forGetter(ProjectileEffect::speedPerLevel)
+            Codec.doubleRange(0, 5).optionalFieldOf("speed_per_level", 0.0).forGetter(ProjectileEffect::speedPerLevel),
+            Vfx.CODEC.optionalFieldOf("vfx").forGetter(ProjectileEffect::vfx)
     ).apply(instance, ProjectileEffect::new));
 
     @Override
@@ -39,7 +45,7 @@ public record ProjectileEffect(int count, double speed, double speedPerLevel) im
             fireball.setPos(start);
             context.level().addFreshEntity(fireball);
         }
-        context.level().playSound(null, context.caster().blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.0f, 1.0f);
+        VfxEvents.cast(context.caster(), vfx, VfxEvents.DEFAULT_PROJECTILE, context.position(), look, 0, 0, Optional.empty(), context.skillLevel());
         return true;
     }
 }
