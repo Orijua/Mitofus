@@ -78,6 +78,13 @@ public class MitofusClient {
 
     public MitofusClient(IEventBus modEventBus, ModContainer modContainer) {
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.orijua.mitofus.feature.quest.client.QuestTrackerPosition.SPEC);
+        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.orijua.mitofus.feature.vfx.client.VfxSettings.SPEC,
+                "mitofus-vfx-client.toml");
+        // Mods list > Mitofus > Config: the client settings (visual effects, quest panel position) can be changed in game.
+        modContainer.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+                net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
+        modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
+                event.registerReloadListener(com.orijua.mitofus.feature.vfx.client.VfxCues.INSTANCE));
         modEventBus.addListener(MitofusClient::onRegisterKeys);
         modEventBus.addListener(MitofusClient::onRegisterScreens);
         modEventBus.addListener(MitofusClient::onRegisterGuiLayers);

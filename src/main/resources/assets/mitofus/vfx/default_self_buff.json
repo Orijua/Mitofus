@@ -1,0 +1,5 @@
+{
+  "sound": [
+    { "event": "minecraft:item.armor.equip_iron", "volume": 1.0, "pitch": 0.7 }
+  ]
+}

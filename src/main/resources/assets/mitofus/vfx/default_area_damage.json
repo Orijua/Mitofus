@@ -1,0 +1,14 @@
+{
+  "layers": [
+    {
+      "particle": { "type": "minecraft:sweep_attack" },
+      "shape": "line",
+      "points": 3,
+      "offset_y": -0.3,
+      "count": 1
+    }
+  ],
+  "sound": [
+    { "event": "minecraft:entity.player.attack.sweep", "volume": 1.0, "pitch": 0.8 }
+  ]
+}

@@ -40,7 +40,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * attachments in ModAttachments. The exception is one-off events with no state, like system windows.
  */
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "8"; // 8: the reload payload carries the three RPG core balance registries (progression, passive_xp, skill_cast)
+    private static final String PROTOCOL_VERSION = "9"; // 9: visual cue events (VfxPayload)
 
     private ModNetwork() {
     }
@@ -92,5 +92,8 @@ public final class ModNetwork {
         // The handler only touches ClientNotifications (no client classes), so this is safe on a dedicated server.
         registrar.playToClient(SystemNotificationPayload.TYPE, SystemNotificationPayload.STREAM_CODEC,
                 (payload, context) -> ClientNotifications.QUEUE.push(payload.notification()));
+        // Visual cue events. The handler runs only on a client, so its client classes never load on a dedicated server.
+        registrar.playToClient(com.orijua.mitofus.feature.vfx.VfxPayload.TYPE, com.orijua.mitofus.feature.vfx.VfxPayload.STREAM_CODEC,
+                (payload, context) -> com.orijua.mitofus.feature.vfx.client.VfxPlayer.play(payload));
     }
 }
