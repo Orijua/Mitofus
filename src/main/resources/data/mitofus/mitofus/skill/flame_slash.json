@@ -26,7 +26,8 @@
       ],
       "element": "mitofus:fire",
       "vfx": {
-        "cast": "mitofus:flame_slash"
+        "cast": "mitofus:flame_slash",
+        "hit": "mitofus:fire_impact"
       },
       "on_hit_only": true
     }

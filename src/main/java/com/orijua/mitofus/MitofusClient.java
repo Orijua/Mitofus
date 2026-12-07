@@ -85,6 +85,7 @@ public class MitofusClient {
                 net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
                 event.registerReloadListener(com.orijua.mitofus.feature.vfx.client.VfxCues.INSTANCE));
+        modEventBus.addListener(com.orijua.mitofus.feature.vfx.client.VfxParticles::register);
         modEventBus.addListener(MitofusClient::onRegisterKeys);
         modEventBus.addListener(MitofusClient::onRegisterScreens);
         modEventBus.addListener(MitofusClient::onRegisterGuiLayers);

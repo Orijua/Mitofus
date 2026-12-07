@@ -1,23 +1,36 @@
 {
   "layers": [
     {
-      "particle": { "type": "minecraft:sweep_attack" },
-      "shape": "line",
-      "points": 3,
-      "offset_y": -0.3,
-      "count": 1
+      "type": "trail",
+      "texture": "mitofus:trail_fire",
+      "style": "sweep",
+      "duration": 4,
+      "inner": 0.55,
+      "tilt": 20,
+      "offset_y": -0.3
     },
     {
-      "particle": { "type": "minecraft:flame" },
-      "shape": "line",
-      "points": 3,
-      "offset_y": -0.3,
-      "count": 6,
-      "spread": [0.3, 0.2, 0.3],
-      "speed": 0.01
+      "particle": {
+        "type": "mitofus:fire_ember"
+      },
+      "shape": "arc",
+      "points": 6,
+      "count": 1,
+      "spread": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "speed": 0.02,
+      "tilt": 20,
+      "offset_y": -0.3
     }
   ],
   "sound": [
-    { "event": "minecraft:entity.player.attack.sweep", "volume": 1.0, "pitch": 0.8 }
+    {
+      "event": "minecraft:entity.player.attack.sweep",
+      "volume": 1.0,
+      "pitch": 0.8
+    }
   ]
 }

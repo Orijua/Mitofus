@@ -30,6 +30,7 @@ import com.orijua.mitofus.feature.vfx.VfxRules;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
@@ -101,25 +102,40 @@ public final class VfxTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void defaultCuesKeepTodaysLookAndOneSoundEach(GameTestHelper helper) {
         VfxCue area = cue("default_area_damage");
-        helper.assertTrue(area.layers().size() == 1 && area.layers().get(0).particle().getType() == ParticleTypes.SWEEP_ATTACK
+        helper.assertTrue(area.layers().size() == 1 && area.layers().get(0).particle().orElseThrow().getType() == ParticleTypes.SWEEP_ATTACK
                 && area.layers().get(0).shape() == VfxCue.Shape.LINE && area.layers().get(0).points() == 3
                 && area.layers().get(0).count() == 1, "three sweeps along the slash, as before");
         helper.assertTrue(area.sounds().size() == 1 && area.sounds().get(0).event().equals(SoundEvents.PLAYER_ATTACK_SWEEP.getLocation())
                 && area.sounds().get(0).pitchMin() == 0.8f && area.sounds().get(0).pitchMax() == 0.8f, "one sweep sound at pitch 0.8");
-
-        VfxCue flame = cue("flame_slash");
-        VfxCue.Layer flames = flame.layers().get(1);
-        helper.assertTrue(flame.layers().get(0).equals(area.layers().get(0)), "the Flame Slash keeps the sweeps");
-        helper.assertTrue(flames.particle().getType() == ParticleTypes.FLAME && flames.count() == 6 && flames.points() == 3
-                && flames.spread().equals(List.of(0.3f, 0.2f, 0.3f)) && flames.speed() == 0.01f && !flames.secondary(),
-                "six flames per point at Medium, spread and speed as the old server particles");
-        helper.assertTrue(flame.sounds().size() == 1, "one sound");
 
         helper.assertTrue(cue("default_projectile").sounds().size() == 1
                 && cue("default_projectile").sounds().get(0).event().equals(SoundEvents.BLAZE_SHOOT.getLocation()), "blaze shoot, once");
         helper.assertTrue(cue("default_self_buff").sounds().size() == 1
                 && cue("default_self_buff").sounds().get(0).event().equals(SoundEvents.ARMOR_EQUIP_IRON.value().getLocation())
                 && cue("default_self_buff").sounds().get(0).pitchMin() == 0.7f, "iron armour equip at pitch 0.7, once");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void thePilotSkillsDrawMitofusTrailsAndImpacts(GameTestHelper helper) {
+        for (String name : List.of("heavy_strike", "sweeping_strike", "counterblow", "flame_slash")) {
+            VfxCue cast = cue(name);
+            VfxCue.Layer trail = cast.layers().get(0);
+            helper.assertTrue(trail.type() == VfxCue.LayerType.TRAIL && trail.texture().isPresent(), name + " draws a trail");
+            helper.assertTrue(cast.layers().stream().noneMatch(l -> l.particle().map(p -> p.getType() == ParticleTypes.SWEEP_ATTACK).orElse(false)),
+                    name + " no longer draws vanilla sweeps");
+            helper.assertTrue(cast.sounds().size() == 1, name + " keeps one sound");
+        }
+        helper.assertTrue(cue("counterblow").layers().get(0).style() == VfxCue.TrailStyle.THRUST, "the counter is a thrust");
+        helper.assertTrue(cue("flame_slash").layers().get(0).texture().equals(Optional.of(Mitofus.id("trail_fire"))), "the Flame Slash trail is fire");
+        for (String name : List.of("steel_impact", "steel_impact_strong", "fire_impact")) {
+            VfxCue.Layer star = cue(name).layers().get(0);
+            helper.assertTrue(star.essentialCount() == 1, name + ": the impact star confirms the hit at every intensity");
+            cue(name).layers().forEach(layer -> helper.assertTrue(layer.particle().map(p -> BuiltInRegistries.PARTICLE_TYPE.getKey(p.getType()) != null)
+                    .orElse(false), name + " uses registered particles"));
+        }
+        helper.assertTrue(BuiltInRegistries.PARTICLE_TYPE.containsKey(Mitofus.id("trail_steel"))
+                && BuiltInRegistries.PARTICLE_TYPE.containsKey(Mitofus.id("trail_fire")), "the trail strips are registered particle types");
         helper.succeed();
     }
 
@@ -131,6 +147,10 @@ public final class VfxTests {
         helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
                 "{\"layers\":[{\"particle\":{\"type\":\"minecraft:flame\"},\"count\":2,\"essential_count\":3}]}")).isError(),
                 "essential count above count");
+        helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+                "{\"layers\":[{\"type\":\"trail\",\"style\":\"sweep\"}]}")).isError(), "a trail needs its texture");
+        helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+                "{\"layers\":[{\"count\":2}]}")).isError(), "a particles layer needs its particle");
         helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
                 "{\"sound\":[{\"event\":\"minecraft:entity.player.attack.sweep\",\"pitch\":[0.75,0.85]}]}")).isSuccess(), "pitch range");
         helper.succeed();
@@ -146,9 +166,13 @@ public final class VfxTests {
         EffectContext context = EffectContext.of(player, SOURCE, PlayerStats.DEFAULT);
         List<VfxPayload> sent = record(() -> sweep.apply(context));
 
-        helper.assertTrue(sent.size() == 1, "one event per cast, even with two targets hit: " + sent.size());
-        VfxPayload cast = sent.get(0);
-        helper.assertTrue(cast.cue().equals(VfxEvents.DEFAULT_AREA_DAMAGE), "no vfx: the default cue");
+        List<VfxPayload> casts = sent.stream().filter(p -> (p.flags() & VfxPayload.FLAG_HIT) == 0).toList();
+        List<VfxPayload> hits = sent.stream().filter(p -> (p.flags() & VfxPayload.FLAG_HIT) != 0).toList();
+        helper.assertTrue(casts.size() == 1, "one cast event per cast, even with two targets hit: " + casts.size());
+        helper.assertTrue(hits.size() == 2 && hits.stream().allMatch(p -> p.cue().equals(Mitofus.id("steel_impact"))),
+                "one steel impact per confirmed hit: " + hits.size());
+        VfxPayload cast = casts.get(0);
+        helper.assertTrue(cast.cue().equals(Mitofus.id("sweeping_strike")), "the Sweeping Strike cue");
         helper.assertTrue(cast.source() == player.getId() && cast.flags() == 0, "a cast by the player");
         helper.assertTrue(cast.reach() == (float) sweep.range() && cast.arc() == (float) sweep.coneFor(player), "the hit test's reach and cone");
         Vec3 look = context.direction();
@@ -265,7 +289,7 @@ public final class VfxTests {
                         + "each hit cue 1 packet {}/{}; main 4 packets {}/{}; #128 140deg {} packets {}/{}; #128 180deg {} packets {}/{}",
                 castContent, castWire, hitContent, hitWire, mainContent, mainWire,
                 pilot140Packets, pilot140Content, pilot140Wire, pilot180Packets, pilot180Content, pilot180Wire);
-        helper.assertTrue(sent.size() == 1, "the sweep sends one cast event and no hit event without a hit cue");
+        helper.assertTrue(sent.size() == 1, "with nothing hit, the sweep sends only its cast event");
         helper.assertTrue(castWire < pilot140Wire, "the cue costs less than the pilot's packets");
         helper.succeed();
     }

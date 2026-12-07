@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VfxRulesTest {
@@ -76,6 +77,71 @@ class VfxRulesTest {
         assertArrayEquals(new double[]{0, 0, 1}, VfxRules.direction(0, 0), 1e-9);
         assertArrayEquals(new double[]{-1, 0, 0}, VfxRules.direction(90, 0), 1e-9);
         assertTrue(VfxRules.direction(0, 45)[1] < 0);
+    }
+
+    private static double angleDegrees(double[] a, double[] b) {
+        double dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        return Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, dot))));
+    }
+
+    @Test
+    void theArcSpansTheWholeConeAtItsEnds() {
+        double[] look = {0, 0, 1};
+        double[][] normal = VfxRules.arcDirections(0, 0, 1, 140, 0, 14);
+        assertEquals(15, normal.length);
+        assertEquals(70, angleDegrees(normal[0], look), 1e-9);
+        assertEquals(70, angleDegrees(normal[normal.length - 1], look), 1e-9);
+        assertEquals(140, angleDegrees(normal[0], normal[normal.length - 1]), 1e-9, "the two ends are a whole cone apart");
+        double[][] greatsword = VfxRules.arcDirections(0, 0, 1, 180, 0, 18);
+        assertEquals(90, angleDegrees(greatsword[0], look), 1e-9, "the widened sweep reaches straight to the sides");
+        assertTrue(normal[normal.length - 1][0] < 0, "the right end is on the right: facing +Z, that is -X");
+    }
+
+    @Test
+    void theArcIsMadeOfUnitDirectionsThatFollowYawAndPitch() {
+        double[] look = VfxRules.direction(50, -30);
+        double[][] arc = VfxRules.arcDirections(look[0], look[1], look[2], 140, 0, 14);
+        for (double[] d : arc) {
+            assertEquals(1.0, Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]), 1e-9);
+            assertTrue(angleDegrees(d, look) <= 70 + 1e-9, "every point is inside the cone");
+        }
+        assertEquals(0, angleDegrees(arc[arc.length / 2], look), 1e-9, "the middle of the arc is the look direction");
+        assertTrue(arc[0][1] > 0, "looking up, the whole arc is raised");
+    }
+
+    @Test
+    void lookingStraightUpStillDrawsTheWholeArc() {
+        double[][] arc = VfxRules.arcDirections(0, 1, 0, 140, 0, 14);
+        assertEquals(15, arc.length);
+        assertEquals(140, angleDegrees(arc[0], arc[arc.length - 1]), 1e-9);
+    }
+
+    @Test
+    void tiltLiftsTheRightEndAndKeepsTheCone() {
+        double[] look = {0, 0, 1};
+        double[][] tilted = VfxRules.arcDirections(0, 0, 1, 140, 20, 14);
+        assertTrue(tilted[tilted.length - 1][1] > 0 && tilted[0][1] < 0, "right end up, left end down");
+        assertEquals(70, angleDegrees(tilted[0], look), 1e-9, "the cone is the same size");
+        assertEquals(140, angleDegrees(tilted[0], tilted[tilted.length - 1]), 1e-9);
+    }
+
+    @Test
+    void theTrailSweepsInThenItsTailFollowsOut() {
+        assertArrayEquals(new double[]{0, 0}, VfxRules.trailSpan(0, 4), 1e-12);
+        assertArrayEquals(new double[]{0, 0.5}, VfxRules.trailSpan(2, 4), 1e-12, "half way: the head is in the middle");
+        assertArrayEquals(new double[]{0, 1}, VfxRules.trailSpan(4, 4), 1e-12, "the whole arc");
+        assertArrayEquals(new double[]{0.5, 1}, VfxRules.trailSpan(6, 4), 1e-12, "the tail follows");
+        assertArrayEquals(new double[]{1, 1}, VfxRules.trailSpan(8, 4), 1e-12, "gone after twice the duration");
+        assertTrue(VfxRules.arcSegments(40) >= 4 && VfxRules.arcSegments(180) == 30);
+    }
+
+    @Test
+    void trailsAreDecorativeAndTrimmedInFirstPerson() {
+        assertFalse(VfxRules.drawTrail(Intensity.OFF, true), "Off draws no trail");
+        assertFalse(VfxRules.drawTrail(Intensity.HIGH, false), "hidden effects draw no trail");
+        assertTrue(VfxRules.drawTrail(Intensity.LOW, true), "Low keeps the trail");
+        assertEquals(0.55, VfxRules.trailInner(0.55, false), 1e-12);
+        assertEquals(0.8, VfxRules.trailInner(0.55, true), 1e-12, "own trail in first person: outer band only");
     }
 
     @Test

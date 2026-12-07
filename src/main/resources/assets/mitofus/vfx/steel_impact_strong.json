@@ -1,0 +1,23 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:steel_impact"
+      },
+      "count": 1,
+      "essential_count": 1
+    },
+    {
+      "particle": {
+        "type": "mitofus:steel_spark"
+      },
+      "count": 5,
+      "spread": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "speed": 0.15
+    }
+  ]
+}

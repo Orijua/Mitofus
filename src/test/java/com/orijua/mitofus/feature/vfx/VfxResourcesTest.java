@@ -33,9 +33,11 @@ class VfxResourcesTest {
     private static final Path RESOURCES = Path.of("src/main/resources");
     private static final Path CUES = RESOURCES.resolve("assets/mitofus/vfx");
     private static final Set<String> CUE_KEYS = Set.of("layers", "sound");
-    private static final Set<String> LAYER_KEYS = Set.of("type", "particle", "shape", "points", "count", "spread", "speed",
-            "offset_y", "secondary", "essential_count");
-    private static final Set<String> SHAPES = Set.of("point", "line");
+    private static final Set<String> LAYER_KEYS = Set.of("type", "particle", "texture", "shape", "points", "count", "spread",
+            "speed", "offset_y", "secondary", "essential_count", "style", "duration", "inner", "tilt");
+    private static final Set<String> SHAPES = Set.of("point", "line", "arc");
+    private static final Set<String> TYPES = Set.of("particles", "trail");
+    private static final Path PARTICLES = RESOURCES.resolve("assets/mitofus/particles");
     /** The default cues the effect types fall back to (VfxEvents). */
     private static final List<String> DEFAULTS = List.of("mitofus:default_area_damage", "mitofus:default_projectile", "mitofus:default_self_buff");
 
@@ -80,8 +82,18 @@ class VfxResourcesTest {
                     for (JsonElement element : cue.getAsJsonArray("layers")) {
                         JsonObject layer = element.getAsJsonObject();
                         layer.keySet().stream().filter(key -> !LAYER_KEYS.contains(key)).forEach(key -> problems.add(name + ": unknown layer field " + key));
-                        if (!layer.has("particle")) {
-                            problems.add(name + ": a layer without particle");
+                        String type = layer.has("type") ? layer.get("type").getAsString() : "particles";
+                        if (!TYPES.contains(type)) {
+                            problems.add(name + ": unknown layer type " + type);
+                        } else if (type.equals("particles") && !layer.has("particle")) {
+                            problems.add(name + ": a particles layer without particle");
+                        } else if (type.equals("trail") && !layer.has("texture")) {
+                            problems.add(name + ": a trail layer without texture");
+                        }
+                        String particle = type.equals("trail") ? layer.get("texture").getAsString()
+                                : layer.getAsJsonObject("particle").get("type").getAsString();
+                        if (particle.startsWith("mitofus:") && !Files.isRegularFile(PARTICLES.resolve(particle.substring(8) + ".json"))) {
+                            problems.add(name + ": Mitofus particle " + particle + " has no particles/<id>.json");
                         }
                         if (layer.has("shape") && !SHAPES.contains(layer.get("shape").getAsString())) {
                             problems.add(name + ": unknown shape " + layer.get("shape").getAsString());
@@ -91,6 +103,33 @@ class VfxResourcesTest {
             }
         }
         assertTrue(problems.isEmpty(), "cue problems: " + problems);
+    }
+
+    @Test
+    void everyMitofusParticleListsFramesThatExist() throws IOException {
+        TreeSet<String> missing = new TreeSet<>();
+        try (Stream<Path> files = Files.list(PARTICLES)) {
+            for (Path file : files.toList()) {
+                JsonObject description = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+                assertTrue(description.getAsJsonArray("textures").size() > 0, file.getFileName() + " lists no textures");
+                for (JsonElement texture : description.getAsJsonArray("textures")) {
+                    String[] id = texture.getAsString().split(":", 2);
+                    if (!Files.isRegularFile(RESOURCES.resolve("assets/" + id[0] + "/textures/particle/" + id[1] + ".png"))) {
+                        missing.add(file.getFileName() + " -> " + texture.getAsString());
+                    }
+                }
+            }
+        }
+        assertTrue(missing.isEmpty(), "particle frames without a texture: " + missing);
+    }
+
+    @Test
+    void theFourPilotSkillsNameTheirCastAndHitCues() throws IOException {
+        for (String skill : List.of("heavy_strike", "heavy_strike_sweep", "heavy_strike_counter", "flame_slash")) {
+            JsonObject vfx = JsonParser.parseString(Files.readString(RESOURCES.resolve("data/mitofus/mitofus/skill/" + skill + ".json")))
+                    .getAsJsonObject().getAsJsonArray("effects").get(0).getAsJsonObject().getAsJsonObject("vfx");
+            assertTrue(vfx != null && vfx.has("cast") && vfx.has("hit"), skill + " names a cast and a hit cue");
+        }
     }
 
     /** Every string under a "vfx" object, anywhere in a data file. */

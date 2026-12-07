@@ -68,6 +68,76 @@ public final class VfxRules {
         return new double[]{-Math.sin(yawRad) * horizontal, -Math.sin(pitchRad), Math.cos(yawRad) * horizontal};
     }
 
+    /**
+     * Unit directions across a cone, from the left edge ({@code -cone/2}) to the right edge ({@code +cone/2}), in
+     * {@code segments} equal steps. The arc lies in the plane of the look direction and the caster's right-hand side, so it
+     * follows yaw and pitch; {@code tiltDegrees} rolls that plane around the look direction (positive lifts the right end),
+     * so a level swing is not seen edge-on from the eyes. Looking straight up or down, the right-hand side is -X.
+     */
+    public static double[][] arcDirections(double lookX, double lookY, double lookZ, double coneDegrees, double tiltDegrees, int segments) {
+        double[] look = normalize(lookX, lookY, lookZ);
+        double rightX = -look[2];
+        double rightZ = look[0];
+        double horizontal = Math.sqrt(rightX * rightX + rightZ * rightZ);
+        if (horizontal < 1e-6) {
+            rightX = -1;
+            rightZ = 0;
+        } else {
+            rightX /= horizontal;
+            rightZ /= horizontal;
+        }
+        // up = right x look: perpendicular to both, pointing up for a level look.
+        double upX = -rightZ * look[1];
+        double upY = rightZ * look[0] - rightX * look[2];
+        double upZ = rightX * look[1];
+        double tilt = Math.toRadians(tiltDegrees);
+        double sideX = Math.cos(tilt) * rightX + Math.sin(tilt) * upX;
+        double sideY = Math.sin(tilt) * upY;
+        double sideZ = Math.cos(tilt) * rightZ + Math.sin(tilt) * upZ;
+        int steps = Math.max(1, segments);
+        double half = Math.toRadians(coneDegrees / 2);
+        double[][] directions = new double[steps + 1][];
+        for (int i = 0; i <= steps; i++) {
+            double angle = -half + 2 * half * i / steps;
+            double cos = Math.cos(angle);
+            double sin = Math.sin(angle);
+            directions[i] = new double[]{cos * look[0] + sin * sideX, cos * look[1] + sin * sideY, cos * look[2] + sin * sideZ};
+        }
+        return directions;
+    }
+
+    /** Segments for a smooth arc: about one every six degrees, at least four. */
+    public static int arcSegments(double coneDegrees) {
+        return Math.max(4, (int) Math.ceil(coneDegrees / 6.0));
+    }
+
+    /**
+     * How much of a trail shows at {@code ticks} after the cast: {tail, head} as fractions of its length. The head sweeps
+     * from 0 to 1 in {@code duration} ticks; then the tail follows in as many ticks, and the trail is gone.
+     */
+    public static double[] trailSpan(double ticks, int duration) {
+        double t = ticks / Math.max(1, duration);
+        return new double[]{Math.clamp(t - 1, 0.0, 1.0), Math.clamp(t, 0.0, 1.0)};
+    }
+
+    /** Whether a trail is drawn: it is decorative, so Off and hidden effects draw none. */
+    public static boolean drawTrail(Intensity intensity, boolean visible) {
+        return visible && intensity != Intensity.OFF;
+    }
+
+    /** Inner edge of a trail as a fraction of the reach: own trails in first person, trimmed, keep only the outer band. */
+    public static double trailInner(double inner, boolean ownFirstPersonTrimmed) {
+        return ownFirstPersonTrimmed ? Math.max(inner, FIRST_PERSON_TRIMMED_INNER) : inner;
+    }
+
+    /** Trimmed first-person trails start at this fraction of the reach, so they never cover the crosshair. */
+    public static final double FIRST_PERSON_TRIMMED_INNER = 0.8;
+
+    private static double[] normalize(double x, double y, double z) {
+        double length = Math.sqrt(x * x + y * y + z * z);
+        return length < 1e-9 ? new double[]{0, 0, 1} : new double[]{x / length, y / length, z / length};
+    }
+
     /** Where point {@code index} (from 1) of {@code points} lies along a line of length {@code reach}: evenly spaced, never at either end. */
     public static double lineDistance(int index, int points, double reach) {
         return index * reach / (points + 1);

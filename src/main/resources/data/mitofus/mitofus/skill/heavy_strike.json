@@ -17,7 +17,11 @@
       "cone_degrees": 40,
       "damage_multiplier": 1.4,
       "strength_scaling": 0.03,
-      "damage_multiplier_per_level": 0.02
+      "damage_multiplier_per_level": 0.02,
+      "vfx": {
+        "cast": "mitofus:heavy_strike",
+        "hit": "mitofus:steel_impact"
+      }
     }
   ]
 }
