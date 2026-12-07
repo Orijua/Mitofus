@@ -102,7 +102,7 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds) {
         private static final Codec<List<Float>> PITCH = Codec.either(Codec.floatRange(0.5f, 2f), Codec.floatRange(0.5f, 2f).listOf()
                         .validate(list -> list.isEmpty() || list.size() > 2
                                 ? DataResult.error(() -> "pitch takes one value or [min, max]") : DataResult.success(list)))
-                .xmap(either -> either.map(List::of, list -> list), list -> list.size() == 1
+                .xmap(either -> either.map(value -> List.of(value), list -> list), list -> list.size() == 1
                         ? Either.<Float, List<Float>>left(list.get(0)) : Either.<Float, List<Float>>right(list));
 
         public static final Codec<Sound> CODEC = RecordCodecBuilder.<Sound>create(instance -> instance.group(
