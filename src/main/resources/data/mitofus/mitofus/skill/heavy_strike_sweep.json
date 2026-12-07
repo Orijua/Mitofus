@@ -18,7 +18,8 @@
       "damage_multiplier": 1.0,
       "strength_scaling": 0.03,
       "damage_multiplier_per_level": 0.02,
-      "widened_by_weapon": true
+      "widened_by_weapon": true,
+      "slash_visual": "arc"
     }
   ]
 }

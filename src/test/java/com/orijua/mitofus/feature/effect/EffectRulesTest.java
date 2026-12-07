@@ -47,4 +47,43 @@ class EffectRulesTest {
         assertEquals(0.0, EffectRules.projectileSpread(1, 3), 1e-9);
         assertEquals(0.08, EffectRules.projectileSpread(2, 3), 1e-9);
     }
+
+    private static double angleDegrees(double[] a, double[] b) {
+        return Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))));
+    }
+
+    @Test
+    void theArcEndsAreAtTheEdgesOfTheCone() {
+        double[] look = {0, 0, 1};
+        double[][] normal = EffectRules.arcDirections(0, 0, 1, 140, 10);
+        assertEquals(15, normal.length, "140 degrees every 10: 14 segments, 15 sparks");
+        assertEquals(70, angleDegrees(normal[0], look), 1e-9);
+        assertEquals(70, angleDegrees(normal[normal.length - 1], look), 1e-9);
+        assertEquals(140, angleDegrees(normal[0], normal[normal.length - 1]), 1e-9, "the two ends are a whole cone apart");
+        double[][] greatsword = EffectRules.arcDirections(0, 0, 1, 180, 10);
+        assertEquals(19, greatsword.length);
+        assertEquals(90, angleDegrees(greatsword[0], look), 1e-9, "the widened sweep reaches straight to the sides");
+    }
+
+    @Test
+    void theArcIsMadeOfUnitDirectionsThatFollowYawAndPitch() {
+        double pitch = Math.toRadians(-30);
+        double yaw = Math.toRadians(50);
+        double[] look = {-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)};
+        double[][] arc = EffectRules.arcDirections(look[0], look[1], look[2], 140, 10);
+        for (double[] direction : arc) {
+            assertEquals(1.0, Math.sqrt(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]), 1e-9);
+            assertTrue(angleDegrees(direction, look) <= 70 + 1e-9, "every spark is inside the cone");
+        }
+        double[] middle = arc[arc.length / 2];
+        assertEquals(0, angleDegrees(middle, look), 1e-9, "the middle of the arc is the look direction");
+        assertTrue(arc[0][1] > 0, "looking up, the whole arc is raised");
+    }
+
+    @Test
+    void lookingStraightUpStillDrawsTheWholeArc() {
+        double[][] arc = EffectRules.arcDirections(0, 1, 0, 140, 10);
+        assertEquals(15, arc.length);
+        assertEquals(140, angleDegrees(arc[0], arc[arc.length - 1]), 1e-9);
+    }
 }
