@@ -68,8 +68,13 @@ public final class QuestService {
                 && at.distanceToSqr(player) <= GIVER_REACH * GIVER_REACH;
     }
 
-    public static int progress(Player player, QuestDefinition quest, int baseline) {
-        return progress(quest.goal(), baseline, player.getData(ModAttachments.PLAYER_COUNTERS), ProgressionService.get(player));
+    /** The goal the player's run of quest {@code id} follows: its legacy goal for a run accepted before the goal changed. */
+    public static Goal goal(Player player, ResourceLocation id, QuestDefinition quest) {
+        return quest.goalFor(id, get(player));
+    }
+
+    public static int progress(Player player, ResourceLocation id, QuestDefinition quest, int baseline) {
+        return progress(goal(player, id, quest), baseline, player.getData(ModAttachments.PLAYER_COUNTERS), ProgressionService.get(player));
     }
 
     /**
@@ -177,6 +182,9 @@ public final class QuestService {
         PlayerQuests quests = get(player);
         int stored = quest.get().goal().startingValue(player.getData(ModAttachments.PLAYER_COUNTERS), ProgressionService.get(player));
         PlayerQuests accepted = quests.accept(id, stored);
+        if (quest.get().legacyGoal().isPresent()) {
+            accepted = accepted.onCurrentGoal(id);
+        }
         if (quest.get().timeLimitDays().isPresent()) {
             accepted = accepted.withDeadline(id, QuestDeadlines.now(player) + quest.get().timeLimitDays().get() * QuestDefinition.DAY_TICKS);
         }
@@ -296,7 +304,7 @@ public final class QuestService {
         }
         QuestDefinition quest = found.get();
         PlayerQuests quests = get(player);
-        if (!quests.isActive(id) || !(quest.goal() instanceof DeliverGoal goal)) {
+        if (!quests.isActive(id) || !(quest.goalFor(id, quests) instanceof DeliverGoal goal)) {
             return Result.NOT_ACTIVE;
         }
         if (!atGiver(quest, player, at)) {
@@ -396,7 +404,7 @@ public final class QuestService {
         if (!quests.isActive(id)) {
             return Result.NOT_ACTIVE;
         }
-        if (progress(player, quest, quests.active().get(id)) < quest.goal().target()) {
+        if (progress(player, id, quest, quests.active().get(id)) < quest.goalFor(id, quests).target()) {
             return Result.NOT_DONE;
         }
         if (!fitsFinalClass(player, quest)) {
@@ -439,7 +447,7 @@ public final class QuestService {
         List<ResourceLocation> restart = restartedByClassChange(Definitions.all(player.level(), ModDatapackRegistries.QUEST), quests, before, after);
         for (ResourceLocation id : restart) {
             QuestDefinition quest = Definitions.get(player.level(), ModDatapackRegistries.QUEST, id).orElseThrow();
-            quests = quests.accept(id, quest.goal().startingValue(player.getData(ModAttachments.PLAYER_COUNTERS), ProgressionService.get(player)));
+            quests = quests.accept(id, quest.goalFor(id, quests).startingValue(player.getData(ModAttachments.PLAYER_COUNTERS), ProgressionService.get(player)));
             if (!quest.fitsClasses(after)) {
                 player.displayClientMessage(Component.translatable("message.mitofus.quest_class_reset", quest.name()), false);
             }

@@ -542,9 +542,10 @@ public class QuestsTab extends MitofusTab {
         if (stored != null) {
             // Live: kills and forges move it without the quest state changing.
             QuestDefinition quest = Definitions.get(player().level(), ModDatapackRegistries.QUEST, line.quest()).orElseThrow();
-            int progress = QuestService.progress(player(), quest, stored);
-            right = Component.literal(progress + "/" + quest.goal().target());
-            rightColor = progress >= quest.goal().target() ? UiStyle.GOOD : UiStyle.MUTED;
+            int progress = QuestService.progress(player(), line.quest(), quest, stored);
+            int target = quest.goalFor(line.quest(), shownState).target();
+            right = Component.literal(progress + "/" + target);
+            rightColor = progress >= target ? UiStyle.GOOD : UiStyle.MUTED;
         }
         int rightWidth = font().width(right);
         int room = left + LIST_WIDTH - 3 - rightWidth - x - (rightWidth > 0 ? 4 : 0);
@@ -597,15 +598,15 @@ public class QuestsTab extends MitofusTab {
             hoverText.add(quest.description());
         }
         y += 3;
-        for (FormattedCharSequence line : font().split(quest.goal().describe(), detailWidth)) {
+        for (FormattedCharSequence line : font().split(quest.goalFor(id, shownState).describe(), detailWidth)) {
             graphics.drawString(font(), line, x, y, UiStyle.TEXT);
             y += 10;
         }
 
         Integer stored = shownState.active().get(id);
         if (stored != null) {
-            int progress = QuestService.progress(player(), quest, stored);
-            int target = quest.goal().target();
+            int progress = QuestService.progress(player(), id, quest, stored);
+            int target = quest.goalFor(id, shownState).target();
             boolean done = progress >= target;
             Component count = Component.literal(progress + "/" + target);
             int barWidth = detailWidth - font().width(count) - 6;
@@ -710,7 +711,7 @@ public class QuestsTab extends MitofusTab {
 
     private boolean isDone(ResourceLocation id, QuestDefinition quest) {
         Integer stored = QuestService.get(player()).active().get(id);
-        return stored != null && QuestService.progress(player(), quest, stored) >= quest.goal().target();
+        return stored != null && QuestService.progress(player(), id, quest, stored) >= QuestService.goal(player(), id, quest).target();
     }
 
     /** What exactly a grade quest still needs: the class level to reach (with the player's own) or the talents to buy. */

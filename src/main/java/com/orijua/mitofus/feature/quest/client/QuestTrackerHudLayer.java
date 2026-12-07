@@ -60,8 +60,8 @@ public final class QuestTrackerHudLayer implements LayeredDraw.Layer {
             if (stored == null || quest == null) {
                 continue;
             }
-            int progress = QuestService.progress(player, quest, stored);
-            int target = quest.goal().target();
+            int progress = QuestService.progress(player, id, quest, stored);
+            int target = quest.goalFor(id, quests).target();
             MutableComponent text = quest.name().copy().append(" " + progress + "/" + target);
             quests.deadline(id).ifPresent(deadline -> text.append(" ⌛").append(QuestDeadlines.timeLeft(deadline, QuestDeadlines.now(player))));
             lines.add(new Line(text, progress >= target));

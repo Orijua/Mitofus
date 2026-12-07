@@ -13,6 +13,7 @@ import com.orijua.mitofus.feature.quest.QuestDeadlines;
 import com.orijua.mitofus.feature.quest.QuestDefinition;
 import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.quest.goal.DeliverGoal;
+import com.orijua.mitofus.feature.quest.goal.Goal;
 import com.orijua.mitofus.feature.rumor.Rumors;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -148,14 +149,14 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
         if (!shownState.isActive(entry.id())) {
             return NpcQuestPayload.Action.ACCEPT;
         }
-        boolean delivering = entry.value().goal() instanceof DeliverGoal;
+        boolean delivering = entry.value().goalFor(entry.id(), shownState) instanceof DeliverGoal;
         return delivering && !isDone(entry) ? NpcQuestPayload.Action.DELIVER : NpcQuestPayload.Action.CLAIM;
     }
 
     private boolean enabled(Definitions.Entry<QuestDefinition> entry, NpcQuestPayload.Action action) {
         return switch (action) {
             case ACCEPT -> true;
-            case DELIVER -> entry.value().goal() instanceof DeliverGoal goal && carries(goal);
+            case DELIVER -> entry.value().goalFor(entry.id(), shownState) instanceof DeliverGoal goal && carries(goal);
             case CLAIM -> isDone(entry);
         };
     }
@@ -172,7 +173,8 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
 
     private boolean isDone(Definitions.Entry<QuestDefinition> entry) {
         Integer stored = shownState.active().get(entry.id());
-        return stored != null && QuestService.progress(player(), entry.value(), stored) >= entry.value().goal().target();
+        return stored != null && QuestService.progress(player(), entry.id(), entry.value(), stored)
+                >= entry.value().goalFor(entry.id(), shownState).target();
     }
 
     private static Component label(NpcQuestPayload.Action action) {
@@ -237,22 +239,23 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
             int y = listTop() + i * ROW;
             UiStyle.text(graphics, font, quest.name(), textX(), y + 3, UiStyle.TEXT);
             Integer stored = shownState.active().get(entry.id());
-            Component detail = quest.goal().describe();
+            Goal goal = quest.goalFor(entry.id(), shownState);
+            Component detail = goal.describe();
             int color = UiStyle.MUTED;
             if (stored != null) {
-                int progress = QuestService.progress(player(), quest, stored);
-                detail = detail.copy().append("  " + progress + "/" + quest.goal().target());
+                int progress = QuestService.progress(player(), entry.id(), quest, stored);
+                detail = detail.copy().append("  " + progress + "/" + goal.target());
                 OptionalLong deadline = shownState.deadline(entry.id());
                 if (deadline.isPresent()) {
                     detail = detail.copy().append("  ⌛").append(QuestDeadlines.timeLeft(deadline.getAsLong(), QuestDeadlines.now(player())));
                 }
-                color = progress >= quest.goal().target() ? UiStyle.GOOD : UiStyle.MUTED;
-                int target = Math.max(1, quest.goal().target());
-                UiStyle.bar(graphics, textX(), y + 24, textWidth, 1, progress / (float) target, QuestUi.barColor(progress >= quest.goal().target()));
+                color = progress >= goal.target() ? UiStyle.GOOD : UiStyle.MUTED;
+                int target = Math.max(1, goal.target());
+                UiStyle.bar(graphics, textX(), y + 24, textWidth, 1, progress / (float) target, QuestUi.barColor(progress >= goal.target()));
             }
             graphics.drawString(font, UiStyle.ellipsize(font, detail, textWidth), textX(), y + 14, color);
             if (mouseX >= textX() && mouseX < textX() + textWidth && mouseY >= y && mouseY < y + cardHeight()) {
-                graphics.renderTooltip(font, tooltip(quest), mouseX, mouseY);
+                graphics.renderTooltip(font, tooltip(quest, goal), mouseX, mouseY);
             }
         }
     }
@@ -270,9 +273,9 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
         }
     }
 
-    private List<FormattedCharSequence> tooltip(QuestDefinition quest) {
+    private List<FormattedCharSequence> tooltip(QuestDefinition quest, Goal goal) {
         List<FormattedCharSequence> lines = new ArrayList<>(font.split(quest.description(), 200));
-        lines.add(quest.goal().describe().getVisualOrderText());
+        lines.add(goal.describe().getVisualOrderText());
         lines.add(Component.translatable("screen.mitofus.quest_reward", quest.xpReward(), quest.itemRewards().size()).getVisualOrderText());
         return lines;
     }

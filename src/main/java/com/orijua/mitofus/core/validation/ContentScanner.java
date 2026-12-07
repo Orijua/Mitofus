@@ -135,7 +135,8 @@ public final class ContentScanner {
             }
             quest.acceptSkill().ifPresent(skill -> references.add(new Reference(from, Kind.SKILL, skill)));
             quest.giver().ifPresent(giver -> questGivers.put(entry.getKey(), BuiltInRegistries.ENTITY_TYPE.getKey(giver)));
-            if (quest.goal() instanceof DeliverGoal && quest.giver().isEmpty()) {
+            if ((quest.goal() instanceof DeliverGoal || quest.legacyGoal().filter(DeliverGoal.class::isInstance).isPresent())
+                    && quest.giver().isEmpty()) {
                 deliveriesWithoutGiver.add(from);
             }
             if (quest.discoverWhen().filter(DeliverGoal.class::isInstance).isPresent()) {

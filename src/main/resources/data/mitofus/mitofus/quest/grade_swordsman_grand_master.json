@@ -11,6 +11,11 @@
     "from": "master"
   },
   "goal": {
+    "type": "kill",
+    "count": 30,
+    "hostile": true
+  },
+  "legacy_goal": {
     "type": "deliver",
     "items": "mitofus:wolfram_ingot",
     "count": 5
