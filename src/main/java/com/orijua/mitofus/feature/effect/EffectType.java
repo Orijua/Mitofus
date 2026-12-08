@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 public enum EffectType implements StringRepresentable {
     AREA_DAMAGE("area_damage", () -> AreaDamageEffect.CODEC),
     SELF_BUFF("self_buff", () -> SelfBuffEffect.CODEC),
+    STONE_SKIN("stone_skin", () -> StoneSkinEffect.CODEC),
     PROJECTILE("projectile", () -> ProjectileEffect.CODEC);
 
     public static final Codec<EffectType> CODEC = StringRepresentable.fromEnum(EffectType::values);
@@ -29,7 +30,7 @@ public enum EffectType implements StringRepresentable {
     public boolean dealsDamage() {
         return switch (this) {
             case AREA_DAMAGE, PROJECTILE -> true;
-            case SELF_BUFF -> false;
+            case SELF_BUFF, STONE_SKIN -> false;
         };
     }
 
