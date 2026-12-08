@@ -1,9 +1,10 @@
-// 1.21.1	2026-12-05T22:50:24.372620948	Item Models: mitofus
+// 1.21.1	2026-12-08T19:42:54.78455905	Item Models: mitofus
 57ffd2e361f8337c2f2a475cd61f960e7224f63c assets/mitofus/models/item/ancient_armor_enhancement_scroll.json
 63b322429b89bb25154838ec61077b9d6f66f88f assets/mitofus/models/item/ancient_weapon_enhancement_scroll.json
 a5de0f9ea3cebdc9526edf77c195e9c40c032078 assets/mitofus/models/item/appraiser_eye.json
 8e1666f60783c337a3c70d91ebad4baef8f7e6b3 assets/mitofus/models/item/apprentice_contract.json
 2c1ce08862910a1427f4d75742096977e9edf804 assets/mitofus/models/item/armor_enhancement_stone.json
+63ca3d2101fc305b4602109bf137f46bee3c72e8 assets/mitofus/models/item/attuned_helmet.json
 d129726b45f805c71aec66645a1194dabf1f6e01 assets/mitofus/models/item/azurite_ingot.json
 6a2e9f7006282b4fc05171e6490d8f8f0b6d9e62 assets/mitofus/models/item/bell_mace.json
 cdf862820de5eb3bea521e54f0889089d0be1adc assets/mitofus/models/item/black_heather_steel.json
@@ -18,6 +19,7 @@ c47aac15458b8ac5f90c06103960c1bbf3cf70ca assets/mitofus/models/item/blacksmith_s
 55de5542995cebe9ac797614e90a9bb0e7885063 assets/mitofus/models/item/diamond_coin.json
 021860bd750f8a8797b4cba76a0b60588660e3a2 assets/mitofus/models/item/dry_amber_sword.json
 0e533ad0445b8a3c68cee68a99661362f4b80875 assets/mitofus/models/item/durandarte.json
+f5dac0d1f68fd420df2e68fddf37d8cf5bb7ea2e assets/mitofus/models/item/ender_lens.json
 aed3e0b357f6657ad717fbe66973ef8da4f4d78b assets/mitofus/models/item/enhancement_stone.json
 99d521b7b58f1b19eaf3212ed2da5b56cc49d9ff assets/mitofus/models/item/falconers_bow.json
 951ec5e039841e960999043854e4ac463604627b assets/mitofus/models/item/falconers_bow_pulling_0.json

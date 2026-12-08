@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_ender_lens": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mitofus:ender_lens"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "mitofus:attuned_helmet"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_ender_lens"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mitofus:attuned_helmet"
+    ]
+  }
+}

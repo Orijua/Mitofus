@@ -21,7 +21,8 @@ import java.util.Optional;
 /**
  * Entering and leaving Mitofus. The player keeps their inventory and everything else: a trip is a teleport to a free
  * spot near the wanted one ({@link SafeSpot}). Into Mitofus they appear where they last left it or, the first time, on
- * Covadonga's plaza; out of it they appear where they came from. The helmet ({@link HelmetItem}) and the debug goto are the
+ * Covadonga's plaza; out of it they appear where they came from (the overworld, or the Nether or the End for the attuned
+ * helmet). The helmet ({@link HelmetItem}) and the debug goto are the
  * only ways across ({@link WorldSeparation}). Dying in Mitofus is vanilla, see {@link MitofusRespawn}.
  */
 public final class VrHelmetService {
@@ -38,13 +39,16 @@ public final class VrHelmetService {
         return player.getData(ModAttachments.VR_HELMET.get());
     }
 
-    /** Using the helmet: out of Mitofus if the player is in it, otherwise into it (from the overworld only). */
-    public static Result use(ServerPlayer player) {
+    /**
+     * Using the helmet: out of Mitofus if the player is in it, otherwise into it. The basic helmet connects from the
+     * overworld only; an {@code attuned} one from any dimension of the real world ({@link VrHelmetRules#connectsFrom}).
+     */
+    public static Result use(ServerPlayer player, boolean attuned) {
         Result result;
         if (MitofusWorld.is(player.level())) {
             result = disconnect(player, Reason.MANUAL) ? Result.LEFT : Result.NOWHERE;
-        } else if (player.level().dimension() != Level.OVERWORLD) {
-            // The Nether and the End are the real world too, but the way in starts from the overworld.
+        } else if (!VrHelmetRules.connectsFrom(player.level().dimension() == Level.OVERWORLD, attuned)) {
+            // The Nether and the End are the real world too, but the basic helmet's way in starts from the overworld.
             result = Result.NOT_OVERWORLD;
         } else if (MitofusWorld.of(player.server).isEmpty()) {
             result = Result.NO_MITOFUS;

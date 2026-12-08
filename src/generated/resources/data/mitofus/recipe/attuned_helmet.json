@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": {
+    "item": "minecraft:ender_pearl"
+  },
+  "base": {
+    "item": "mitofus:helmet"
+  },
+  "result": {
+    "count": 1,
+    "id": "mitofus:attuned_helmet"
+  },
+  "template": {
+    "item": "mitofus:ender_lens"
+  }
+}
