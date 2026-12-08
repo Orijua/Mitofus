@@ -1,5 +1,9 @@
 {
   "item.mitofus.helmet": "Crossing Helm",
+  "journal.mitofus.character": "Character",
+  "journal.mitofus.power": "Power",
+  "journal.mitofus.quests": "Quests",
+  "journal.mitofus.economy": "Economy",
   "item.mitofus.helmet.tooltip": "Right-click: go to Mitofus from the overworld, or back",
   "item.mitofus.attuned_helmet": "Attuned Helm",
   "item.mitofus.attuned_helmet.tooltip": "Right-click: go to Mitofus from any dimension, or back",

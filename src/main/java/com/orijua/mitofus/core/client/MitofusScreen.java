@@ -20,7 +20,44 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
     private static final int TAB_BAR_HEIGHT = 26;
     /** Room around a tab title inside its button. */
     private static final int TAB_PADDING = 14;
-    private static int lastTab;
+    private int lastTab;
+    private static final int[][] GROUPS = {{0, 4}, {1, 3, 2}, {5}, {7, 8, 6}};
+    private static final String[] GROUP_NAMES = {"character", "power", "quests", "economy"};
+    private static final net.minecraft.world.item.Item[] ICONS = {
+            net.minecraft.world.item.Items.ARMOR_STAND, net.minecraft.world.item.Items.IRON_SWORD,
+            net.minecraft.world.item.Items.PAPER, net.minecraft.world.item.Items.GOLD_INGOT};
+    private final java.util.List<net.minecraft.client.gui.components.AbstractWidget> statusWidgets = new java.util.ArrayList<>();
+    private int scroll;
+    private int maxScroll;
+
+    private int group() {
+        for (int i = 0; i < GROUPS.length; i++)
+            for (int view : GROUPS[i]) if (view == lastTab) return i;
+        throw new IllegalStateException("Unknown journal view");
+    }
+
+    private int bodyTop() { return top + 44; }
+    private int bodyBottom() { return top + panelHeight - 4; }
+    private boolean inBody(double x, double y) {
+        return x >= left + 32 && x < left + panelWidth - 4 && y >= bodyTop() && y < bodyBottom();
+    }
+
+    private void scrollTo(int value) {
+        int next = Math.clamp(value, 0, maxScroll);
+        int delta = scroll - next;
+        current().top += delta;
+        for (var widget : statusWidgets) widget.setY(widget.getY() + delta);
+        scroll = next;
+    }
+
+    @Override
+    public void setFocused(net.minecraft.client.gui.components.events.GuiEventListener focus) {
+        super.setFocused(focus);
+        if (focus instanceof net.minecraft.client.gui.components.AbstractWidget w && statusWidgets.contains(w)) {
+            if (w.getY() < bodyTop()) scrollTo(scroll + w.getY() - bodyTop());
+            else if (w.getBottom() > bodyBottom()) scrollTo(scroll + w.getBottom() - bodyBottom());
+        }
+    }
 
     private final List<MitofusTab> tabs;
     private int left;
@@ -50,35 +87,52 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
 
     @Override
     protected void init() {
-        // Wide enough for every tab title, so labels are not cut ("Skills", "Habilidades").
-        int titlesWidth = 8;
-        for (MitofusTab tab : tabs) {
-            titlesWidth += font.width(tab.title()) + TAB_PADDING;
-        }
-        PanelFit.Size size = PanelFit.fit(Math.max(current().panelWidth(), titlesWidth), WANTED_HEIGHT, width, height);
+        statusWidgets.clear();
+        PanelFit.Size size = PanelFit.fit(Math.max(448, current().panelWidth() + 38), 248, width, height);
         panelWidth = size.width();
         panelHeight = size.height();
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
-
-        int tabWidth = (panelWidth - 8) / tabs.size();
-        for (int i = 0; i < tabs.size(); i++) {
-            int index = i;
-            // On a narrow screen a long title is cut with "…" and its full text is in the hover.
-            Component title = tabs.get(i).title();
-            Component shown = UiStyle.ellipsize(font, title, tabWidth - TAB_PADDING / 2 - 4);
-            Button button = Button.builder(shown, b -> select(index))
-                    .bounds(left + 4 + i * tabWidth, top + 4, tabWidth - 2, 18)
-                    .tooltip(Tooltip.create(title))
-                    .build(MitofusButton::new);
-            button.active = i != lastTab;
+        int group = group();
+        for (int i = 0; i < GROUPS.length; i++) {
+            int destination = GROUPS[i][0];
+            Component name = Component.translatable("journal.mitofus." + GROUP_NAMES[i]);
+            Button button = Button.builder(Component.empty(), b -> select(destination))
+                    .createNarration(unused -> name.copy())
+                    .bounds(left + 4, top + 24 + i * 24, 23, 23)
+                    .tooltip(Tooltip.create(name)).build(MitofusButton::new);
+            button.active = group != i;
             addRenderableWidget(button);
         }
-        current().init(left + 8, top + TAB_BAR_HEIGHT + 4, panelWidth - 16, panelHeight - TAB_BAR_HEIGHT - 12,
-                this::addRenderableWidget);
+        addRenderableWidget(Button.builder(Component.literal("×"), b -> onClose())
+                .bounds(left + panelWidth - 22, top + 3, 18, 17)
+                .tooltip(Tooltip.create(Component.translatable("gui.close"))).build(MitofusButton::new));
+        int x = left + 32;
+        if (GROUPS[group].length > 1) {
+            for (int index : GROUPS[group]) {
+                Component label = tabs.get(index).title();
+                int w = font.width(label) + 10;
+                Button button = Button.builder(label, b -> select(index)).bounds(x, top + 23, w, 17)
+                        .build(MitofusButton::new);
+                button.active = index != lastTab;
+                addRenderableWidget(button);
+                x += w + 2;
+            }
+        }
+        int visible = bodyBottom() - bodyTop();
+        boolean status = current() instanceof StatusTab;
+        int contentHeight = status ? Math.max(188, visible) : visible;
+        maxScroll = contentHeight - visible;
+        scroll = Math.min(scroll, maxScroll);
+        current().init(left + 33, bodyTop() - scroll, panelWidth - 40, contentHeight, widget -> {
+            if (status) {
+                statusWidgets.add(widget);
+                addWidget(widget);
+            } else addRenderableWidget(widget);
+        });
     }
-
     private void select(int index) {
+        scroll = 0;
         lastTab = index;
         rebuildWidgets();
     }
@@ -93,6 +147,11 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (!inBody(mouseX, mouseY)) return false;
+        if (maxScroll > 0 && scrollY != 0) {
+            scrollTo(scroll + (scrollY > 0 ? -18 : 18));
+            return true;
+        }
         if (current().mouseScrolled(scrollY)) {
             rebuildWidgets();
             return true;
@@ -125,6 +184,12 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (!statusWidgets.isEmpty() && !inBody(mouseX, mouseY)) {
+            for (var child : children()) {
+                if (!statusWidgets.contains(child) && child.mouseClicked(mouseX, mouseY, button)) return true;
+            }
+            return false;
+        }
         if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
@@ -155,13 +220,32 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
-        UiStyle.panel(graphics, left, top, panelWidth, panelHeight);
+        graphics.fill(0, 0, width, height, 0xff141210);
+        graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xff866842);
+        graphics.fill(left+1, top+1, left+panelWidth-1, top+panelHeight-1, 0xff241e18);
+        graphics.drawString(font, Component.translatable("journal.mitofus." + GROUP_NAMES[group()]), left+6, top+8, 0xffdfbd80);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        current().render(graphics, mouseX, mouseY);
+        for (int i = 0; i < ICONS.length; i++) {
+            graphics.renderItem(ICONS[i].getDefaultInstance(), left + 7, top + 27 + i * 24);
+        }
+        int mark = top + 24 + group() * 24;
+        graphics.fill(left+3, mark, left+5, mark+23, 0xffdfbd80);
+        if (current() instanceof StatusTab) {
+            graphics.enableScissor(left+32, bodyTop(), left+panelWidth-3, bodyBottom());
+            for (var w : statusWidgets) w.render(graphics, mouseX, inBody(mouseX, mouseY) ? mouseY : -1000, partialTick);
+            current().render(graphics, mouseX, inBody(mouseX, mouseY) ? mouseY : -1000);
+            graphics.disableScissor();
+            if (maxScroll > 0) {
+                int h = bodyBottom() - bodyTop();
+                int thumb = h*h/(h+maxScroll);
+                int y = bodyTop() + scroll*(h-thumb)/maxScroll;
+                graphics.fill(left+panelWidth-4,y,left+panelWidth-2,y+thumb,0xffdfbd80);
+            }
+        } else current().render(graphics, mouseX, mouseY);
     }
 
     @Override

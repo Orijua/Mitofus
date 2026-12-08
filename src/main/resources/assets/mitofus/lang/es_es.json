@@ -1,5 +1,9 @@
 {
   "item.mitofus.helmet": "Yelmo del cruce",
+  "journal.mitofus.character": "Personaje",
+  "journal.mitofus.power": "Poder",
+  "journal.mitofus.quests": "Misiones",
+  "journal.mitofus.economy": "Economía",
   "item.mitofus.helmet.tooltip": "Clic derecho: ir a Mitofus desde el mundo normal, o volver",
   "item.mitofus.attuned_helmet": "Yelmo afinado",
   "item.mitofus.attuned_helmet.tooltip": "Clic derecho: ir a Mitofus desde cualquier dimensión, o volver",
