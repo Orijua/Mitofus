@@ -54,7 +54,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /**
  * Every client → server packet lands here and is forwarded to a service.
  * Payloads only carry data; services re-check every rule, since the client can't be trusted.
- * Every packet that changes Mitofus's state must check {@code MitofusWorld.is(player.level())} (the real world has none of it).
+ * Every packet that changes Mitofus's state must check {@code MitofusWorld.is(player.level())} (the real world has none of it),
+ * except the systems already opened to every world (Mitofus-docs#231): stat allocation.
  */
 final class ServerPayloadHandler {
     private ServerPayloadHandler() {
@@ -78,8 +79,9 @@ final class ServerPayloadHandler {
         }
     }
 
+    /** Works in every world (Mitofus-docs#231): the points are the player's own, wherever the menu is opened. */
     static void allocateStat(AllocateStatPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             ProgressionService.allocatePoints(player, payload.amounts());
         }
     }
