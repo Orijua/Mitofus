@@ -7,7 +7,6 @@ import com.orijua.mitofus.feature.mob.BossMob;
 import com.orijua.mitofus.feature.mob.MobKilledEvent;
 import com.orijua.mitofus.feature.npc.PeacefulNpc;
 import com.orijua.mitofus.feature.world.MitofusWorld;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -43,7 +42,7 @@ public final class ProgressionEvents {
         }
     }
 
-    /** Killing a non-player mob grants Mitofus XP (separate from vanilla XP). */
+    /** Killing a non-player mob grants Mitofus XP (separate from vanilla XP), in every world; less outside Mitofus. */
     private static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity victim = event.getEntity();
         ServerPlayer killer = creditedKiller(victim, event.getSource());
@@ -51,12 +50,6 @@ public final class ProgressionEvents {
             return;
         }
         KillKind kind = kindOf(victim);
-        if (!MitofusWorld.is(victim.level())) {
-            if (kind == KillKind.FULL) {
-                com.orijua.mitofus.feature.quest.goal.GoalTracker.hostileKillOutside(killer);
-            }
-            return;
-        }
         if (kind == KillKind.NO_XP) {
             return;
         }
@@ -68,6 +61,9 @@ public final class ProgressionEvents {
                 victim.getData(ModAttachments.MOB_LEVEL).elite()));
         if (kind == KillKind.PASSIVE) {
             xp = ProgressionRules.passiveKillXp(PassiveXpBalance.current(), xp, ProgressionService.get(killer).level());
+        }
+        if (!MitofusWorld.is(victim.level())) {
+            xp = ProgressionRules.outsideXp(Balance.current(), xp);
         }
         ProgressionService.awardXp(killer, xp);
         NeoForge.EVENT_BUS.post(new MobKilledEvent(killer, victim));
@@ -86,7 +82,7 @@ public final class ProgressionEvents {
         if (victim instanceof AbstractVillager || victim instanceof PeacefulNpc) {
             return KillKind.NO_XP;
         }
-        if (victim instanceof Enemy || victim instanceof NeutralMob || victim instanceof BossMob) {
+        if (victim instanceof Enemy || victim instanceof NeutralMob || BossMob.is(victim)) {
             return KillKind.FULL;
         }
         return KillKind.PASSIVE;

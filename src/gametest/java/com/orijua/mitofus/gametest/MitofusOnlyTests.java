@@ -139,21 +139,23 @@ public final class MitofusOnlyTests {
 
     // ---- Progression ----
 
+    /** Level XP and smithing XP are earned in every world (Mitofus-docs#231); smithing XP outside is scaled by outside_xp_multiplier. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void xpAndSmithingXpAreOnlyEarnedInMitofus(GameTestHelper helper) {
+    public static void xpAndSmithingXpAreEarnedInEveryWorld(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         realWorld(helper, () -> {
             ProgressionService.awardXp(player, 50);
             ProgressionService.addSmithingXp(player, 50);
-            helper.assertTrue(ProgressionService.get(player).equals(PlayerStats.DEFAULT), "nothing earned in the real world: " + ProgressionService.get(player));
-        });
-        mitofus(helper, () -> {
-            ProgressionService.awardXp(player, 50);
-            ProgressionService.addSmithingXp(player, 50);
             PlayerStats stats = ProgressionService.get(player);
             PlayerStats expected = ProgressionRules.addXp(Balance.current(), PlayerStats.DEFAULT, 50).stats();
-            helper.assertTrue(stats.xp() == expected.xp() && stats.level() == expected.level(), "exact XP earned in Mitofus: " + stats + ", expected " + expected);
-            helper.assertTrue(stats.smithingXp() == ProgressionRules.boostedSmithingXp(50, 0.0), "exact smithing XP earned in Mitofus: " + stats);
+            helper.assertTrue(stats.xp() == expected.xp() && stats.level() == expected.level(), "a direct award is whole outside too: " + stats);
+            int smithing = ProgressionRules.outsideXp(Balance.current(), 50);
+            helper.assertTrue(smithing < 50 && stats.smithingXp() == smithing, "smithing XP outside is scaled: " + stats.smithingXp() + ", expected " + smithing);
+        });
+        int before = ProgressionService.get(player).smithingXp();
+        mitofus(helper, () -> {
+            ProgressionService.addSmithingXp(player, 50);
+            helper.assertTrue(ProgressionService.get(player).smithingXp() == before + 50, "whole in Mitofus: " + ProgressionService.get(player));
         });
         helper.succeed();
     }
@@ -167,8 +169,7 @@ public final class MitofusOnlyTests {
         helper.assertFalse(earned.equals(PlayerStats.DEFAULT), "something was earned");
         realWorld(helper, () -> {
             ProgressionService.refreshEffects(player);
-            ProgressionService.awardXp(player, 500);
-            helper.assertTrue(ProgressionService.get(player).equals(earned), "the real world neither takes nor adds");
+            helper.assertTrue(ProgressionService.get(player).equals(earned), "the real world takes nothing");
         });
         helper.assertTrue(ProgressionService.get(player).equals(earned), "and it is all there when coming back");
         helper.succeed();
@@ -204,63 +205,60 @@ public final class MitofusOnlyTests {
         return kills[0];
     }
 
+    /** What a zombie kill is worth in Mitofus, before the outside multiplier. */
+    private static int zombieKillXp(GameTestHelper helper) {
+        Zombie sample = EntityType.ZOMBIE.create(helper.getLevel());
+        return ProgressionRules.killXp(Balance.current(), com.orijua.mitofus.core.config.MobBalance.current(), new ProgressionRules.Victim(
+                sample.getMaxHealth(),
+                sample.getAttribute(Attributes.ATTACK_DAMAGE) != null ? sample.getAttributeValue(Attributes.ATTACK_DAMAGE) : 0.0,
+                sample.getArmorValue(),
+                sample.getData(ModAttachments.FROM_SPAWNER),
+                sample.getData(ModAttachments.MOB_LEVEL).elite()));
+    }
+
+    /** A kill counts in every world (Mitofus-docs#231); outside Mitofus it gives the outside share of the XP. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void killingAMobInTheRealWorldGivesNoXpAndNoKill(GameTestHelper helper) {
+    public static void killingAMobGivesXpAndAKillInEveryWorld(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
+        int killXp = zombieKillXp(helper);
+        int outsideXp = ProgressionRules.outsideXp(Balance.current(), killXp);
+        helper.assertTrue(killXp > 0 && outsideXp > 0 && outsideXp < killXp, "a zombie is worth less outside: " + killXp + " vs " + outsideXp);
         realWorld(helper, () -> {
-            helper.assertTrue(killZombieForReal(helper, player) == 0, "no MobKilledEvent (so no KillGoal either)");
-            helper.assertTrue(ProgressionService.get(player).equals(PlayerStats.DEFAULT), "and no XP");
+            helper.assertTrue(killZombieForReal(helper, player) == 1, "the kill counts outside");
+            PlayerStats expected = ProgressionRules.addXp(Balance.current(), PlayerStats.DEFAULT, outsideXp).stats();
+            PlayerStats stats = ProgressionService.get(player);
+            helper.assertTrue(stats.xp() == expected.xp() && stats.level() == expected.level(), "the outside XP: " + stats + ", expected " + expected);
         });
+        PlayerStats before = ProgressionService.get(player);
         mitofus(helper, () -> {
             helper.assertTrue(killZombieForReal(helper, player) == 1, "in Mitofus the kill counts");
+            PlayerStats expected = ProgressionRules.addXp(Balance.current(), before, killXp).stats();
             PlayerStats stats = ProgressionService.get(player);
-            Zombie sample = EntityType.ZOMBIE.create(helper.getLevel());
-            int killXp = ProgressionRules.killXp(Balance.current(), com.orijua.mitofus.core.config.MobBalance.current(), new ProgressionRules.Victim(
-                    sample.getMaxHealth(),
-                    sample.getAttribute(Attributes.ATTACK_DAMAGE) != null ? sample.getAttributeValue(Attributes.ATTACK_DAMAGE) : 0.0,
-                    sample.getArmorValue(),
-                    sample.getData(ModAttachments.FROM_SPAWNER),
-                    sample.getData(ModAttachments.MOB_LEVEL).elite()));
-            PlayerStats expected = ProgressionRules.addXp(Balance.current(), PlayerStats.DEFAULT, killXp).stats();
-            helper.assertTrue(killXp > 0, "a zombie is worth some XP: " + killXp);
-            helper.assertTrue(stats.xp() == expected.xp() && stats.level() == expected.level(), "and gives exactly that XP: " + stats + ", expected " + expected);
+            helper.assertTrue(stats.xp() == expected.xp() && stats.level() == expected.level(), "the whole XP in Mitofus: " + stats + ", expected " + expected);
         });
         helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void classesCannotBeChosenOrGrantedInTheRealWorld(GameTestHelper helper) {
+    public static void classesCanBeChosenInEveryWorld(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         realWorld(helper, () -> {
-            helper.assertFalse(ClassService.chooseClass(player, 0, Mitofus.id("swordsman")), "choose is refused");
-            helper.assertFalse(ClassService.grantClass(player, Mitofus.id("swordsman")), "grant is refused");
-            helper.assertTrue(player.getData(ModAttachments.PLAYER_CLASSES).slots().isEmpty(), "no class");
+            helper.assertTrue(ClassService.chooseClass(player, 0, Mitofus.id("swordsman")), "chosen outside Mitofus");
+            helper.assertTrue(player.getData(ModAttachments.PLAYER_CLASSES).slots().size() == 1, "one class");
         });
-        mitofus(helper, () -> helper.assertTrue(ClassService.chooseClass(player, 0, Mitofus.id("swordsman")), "in Mitofus it works"));
         helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void realWorldKillsDoNotCountTowardsTitles(GameTestHelper helper) {
+    public static void killsInEveryWorldCountTowardsTitles(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         ResourceLocation hunter = Mitofus.id("zombie_hunter");
-        String zombieKills = KillGoal.counterKey(Optional.of(EntityType.ZOMBIE));
         realWorld(helper, () -> {
             for (int i = 0; i < 10; i++) {
-                helper.assertTrue(killZombieForReal(helper, player) == 0, "kill " + i + " in the real world produces no MobKilledEvent");
-            }
-            helper.assertTrue(GoalTracker.counters(player).get(zombieKills) == 0, "the zombie counter stays at 0");
-            TitleService.checkUnlocks(player);
-            helper.assertFalse(player.getData(ModAttachments.PLAYER_IDENTITY).hasTitle(hunter), "no title in the real world");
-        });
-        mitofus(helper, () -> {
-            TitleService.checkUnlocks(player);
-            helper.assertFalse(player.getData(ModAttachments.PLAYER_IDENTITY).hasTitle(hunter), "the real-world kills did not count in Mitofus");
-            for (int i = 0; i < 10; i++) {
-                helper.assertTrue(killZombieForReal(helper, player) == 1, "kill " + i + " in Mitofus counts");
+                helper.assertTrue(killZombieForReal(helper, player) == 1, "kill " + i + " outside Mitofus counts");
             }
             TitleService.checkUnlocks(player);
-            helper.assertTrue(player.getData(ModAttachments.PLAYER_IDENTITY).hasTitle(hunter), "ten kills in Mitofus earn the title");
+            helper.assertTrue(player.getData(ModAttachments.PLAYER_IDENTITY).hasTitle(hunter), "ten kills outside earn the title");
         });
         helper.succeed();
     }
@@ -268,17 +266,13 @@ public final class MitofusOnlyTests {
     // ---- Skills ----
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void skillsReportRealWorldAndSpendNoMana(GameTestHelper helper) {
+    public static void skillsCastInEveryWorld(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         SkillService.learn(player, SANCHO_LINK);
         player.setData(ModAttachments.MANA, 100.0f);
         realWorld(helper, () -> {
-            helper.assertTrue(SkillService.use(player, 0) == SkillService.Result.REAL_WORLD, "REAL_WORLD");
-            helper.assertTrue(player.getData(ModAttachments.MANA) == 100.0f, "no mana spent");
-        });
-        mitofus(helper, () -> {
-            helper.assertTrue(SkillService.use(player, 0) == SkillService.Result.SUCCESS, "in Mitofus it casts");
+            helper.assertTrue(SkillService.use(player, 0) == SkillService.Result.SUCCESS, "it casts outside Mitofus");
             helper.assertTrue(player.getData(ModAttachments.MANA) < 100.0f, "and spends mana");
         });
         helper.succeed();
@@ -293,6 +287,15 @@ public final class MitofusOnlyTests {
         zombie.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
         EventHooks.finalizeMobSpawn(zombie, level, level.getCurrentDifficultyAt(pos), MobSpawnType.COMMAND, null);
         return com.orijua.mitofus.feature.mob.MobLevelService.get((Mob) zombie).isLeveled();
+    }
+
+    /** Vanilla bosses count as bosses through the boss tag (built on c:bosses), so fear, stun and mob levels leave them alone. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void vanillaBossesAreBossesThroughTheTag(GameTestHelper helper) {
+        helper.assertTrue(com.orijua.mitofus.feature.mob.BossMob.is(EntityType.WITHER.create(helper.getLevel())), "the Wither");
+        helper.assertTrue(com.orijua.mitofus.feature.mob.BossMob.is(EntityType.ENDER_DRAGON.create(helper.getLevel())), "the Ender Dragon");
+        helper.assertFalse(com.orijua.mitofus.feature.mob.BossMob.is(EntityType.ZOMBIE.create(helper.getLevel())), "not a zombie");
+        helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)
@@ -339,7 +342,7 @@ public final class MitofusOnlyTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void ratedWeaponAndStatBonusesAreOffInTheRealWorldAndComeBack(GameTestHelper helper) {
+    public static void ratedWeaponAndStatBonusesWorkInEveryWorld(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         sword.set(ModDataComponents.ITEM_RATING, ItemRating.UNIQUE);
@@ -350,30 +353,23 @@ public final class MitofusOnlyTests {
                 "in Mitofus: equipment and strength bonuses: " + inMitofus);
         realWorld(helper, () -> {
             ProgressionService.refreshEffects(player);
-            helper.assertTrue(modOnAttribute(player, Attributes.ATTACK_DAMAGE).isEmpty(),
-                    "no mod modifiers on the attack damage in the real world: " + modOnAttribute(player, Attributes.ATTACK_DAMAGE));
+            helper.assertTrue(modOnAttribute(player, Attributes.ATTACK_DAMAGE).containsAll(inMitofus),
+                    "the same bonuses outside Mitofus: " + modOnAttribute(player, Attributes.ATTACK_DAMAGE));
         });
-        ProgressionService.refreshEffects(player);
-        helper.assertTrue(modOnAttribute(player, Attributes.ATTACK_DAMAGE).containsAll(inMitofus), "they come back");
         helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void maxHealthDropsInTheRealWorldWithoutKillingAndComesBack(GameTestHelper helper) {
+    public static void maxHealthFromStaminaHoldsInEveryWorld(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         double base = player.getMaxHealth();
         ProgressionService.set(player, PlayerStats.DEFAULT.with(StatType.STAMINA, 10));
         double boosted = player.getMaxHealth();
         helper.assertTrue(boosted > base, "stamina raises max health: " + base + " -> " + boosted);
-        player.setHealth((float) boosted);
         realWorld(helper, () -> {
             ProgressionService.refreshEffects(player);
-            helper.assertTrue(player.getMaxHealth() == base, "max health back to the base: " + player.getMaxHealth());
-            helper.assertTrue(player.getHealth() <= base && player.getHealth() > 0 && !player.isDeadOrDying(), "current health limited, not dead: " + player.getHealth());
+            helper.assertTrue(player.getMaxHealth() == boosted, "the same maximum outside Mitofus: " + player.getMaxHealth());
         });
-        ProgressionService.refreshEffects(player);
-        helper.assertTrue(player.getMaxHealth() == boosted, "the maximum is back in Mitofus: " + player.getMaxHealth());
-        helper.assertTrue(player.isAlive(), "alive");
         helper.succeed();
     }
 
@@ -650,7 +646,7 @@ public final class MitofusOnlyTests {
 
     /** The player changes dimension: only the event is posted, so it is the listener (not the test) that refreshes the bonuses. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void changingDimensionTurnsTheBonusesOffAndOn(GameTestHelper helper) {
+    public static void changingDimensionKeepsTheBonuses(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         sword.set(ModDataComponents.ITEM_RATING, ItemRating.UNIQUE);
@@ -661,11 +657,9 @@ public final class MitofusOnlyTests {
                 "in Mitofus: equipment and strength bonuses: " + inMitofus);
         realWorld(helper, () -> {
             NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(player, MitofusWorld.LEVEL, Level.OVERWORLD));
-            helper.assertTrue(modOnAttribute(player, Attributes.ATTACK_DAMAGE).isEmpty(),
-                    "leaving Mitofus turns the bonuses off: " + modOnAttribute(player, Attributes.ATTACK_DAMAGE));
+            helper.assertTrue(modOnAttribute(player, Attributes.ATTACK_DAMAGE).containsAll(inMitofus),
+                    "leaving Mitofus keeps the bonuses: " + modOnAttribute(player, Attributes.ATTACK_DAMAGE));
         });
-        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(player, Level.OVERWORLD, MitofusWorld.LEVEL));
-        helper.assertTrue(modOnAttribute(player, Attributes.ATTACK_DAMAGE).containsAll(inMitofus), "entering Mitofus turns them back on");
         helper.succeed();
     }
 

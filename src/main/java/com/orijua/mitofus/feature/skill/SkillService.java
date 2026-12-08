@@ -4,7 +4,6 @@ import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.feature.talent.SkillVariants;
 import com.orijua.mitofus.feature.talent.TalentEffects;
 import com.orijua.mitofus.core.registry.ModAttachments;
-import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.config.SkillBalance;
 import com.orijua.mitofus.feature.effect.ActiveTraits;
@@ -18,7 +17,6 @@ import com.orijua.mitofus.feature.equipment.EquipmentEvents;
 import com.orijua.mitofus.feature.mob.Restraint;
 import com.orijua.mitofus.feature.equipment.option.RolledOption;
 import com.orijua.mitofus.feature.progression.ProgressionService;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,7 +25,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.NeoForge;
 
-import java.util.List;
 import java.util.Optional;
 
 /** Server-side skill operations: learning, slotting and casting. Every rule is checked here. */
@@ -35,7 +32,7 @@ public final class SkillService {
     /** The fourth skill key: casts the held weapon's own skill instead of a learned one. */
     public static final int WEAPON_SLOT = SlotRules.MAX_SLOTS;
 
-    public enum Result { SUCCESS, EMPTY_SLOT, UNKNOWN_SKILL, WRONG_ITEM, REQUIREMENTS_UNMET, ON_COOLDOWN, NO_MANA, REAL_WORLD, RESTRAINED, CONDITION_UNMET }
+    public enum Result { SUCCESS, EMPTY_SLOT, UNKNOWN_SKILL, WRONG_ITEM, REQUIREMENTS_UNMET, ON_COOLDOWN, NO_MANA, RESTRAINED, CONDITION_UNMET }
 
     /** The game time of each player's last cast, for the pause between skills. Not saved: a restart simply starts with no pause. */
     private static final java.util.Map<java.util.UUID, Long> lastCast = new java.util.concurrent.ConcurrentHashMap<>();
@@ -88,9 +85,6 @@ public final class SkillService {
 
     /** Casts the skill in slot {@code slot} (0-44, page after page), or the held weapon's skill for {@link #WEAPON_SLOT}. */
     public static Result use(ServerPlayer player, int slot) {
-        if (!MitofusWorld.is(player.level())) {
-            return Result.REAL_WORLD;
-        }
         if (slot != WEAPON_SLOT && !SlotRules.isOpen(ProgressionService.get(player).level(), slot)) {
             return Result.EMPTY_SLOT;
         }

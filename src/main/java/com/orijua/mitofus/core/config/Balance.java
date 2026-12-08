@@ -20,6 +20,8 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
  * @param manaPerIntelligence       see baseMana
  * @param baseManaRegen             mana per second = baseManaRegen + manaRegenPerIntelligence * INT
  * @param manaRegenPerIntelligence  see baseManaRegen
+ * @param startingStatPoints        free stat points of a new character (level 1)
+ * @param outsideXpMultiplier       kill and smithing XP multiplier outside the Mitofus dimension (Mitofus gives the full XP)
  */
 public record Balance(
         int statPointsPerLevel,
@@ -32,11 +34,14 @@ public record Balance(
         float baseMana,
         float manaPerIntelligence,
         float baseManaRegen,
-        float manaRegenPerIntelligence) {
+        float manaRegenPerIntelligence,
+        int startingStatPoints,
+        double outsideXpMultiplier) {
 
     public static final Balance DEFAULT = new Balance(
             2, 1.0, 2.0, 1.0, 0.25, 50, 25,
-            20.0f, 2.5f, 1.0f, 0.1f);
+            20.0f, 2.5f, 1.0f, 0.1f,
+            2, 0.75);
 
     public Balance {
         whole("statPointsPerLevel", statPointsPerLevel, 0, 100);
@@ -50,6 +55,8 @@ public record Balance(
         between("manaPerIntelligence", manaPerIntelligence, 0, 1_000);
         between("baseManaRegen", baseManaRegen, 0, 1_000);
         between("manaRegenPerIntelligence", manaRegenPerIntelligence, 0, 100);
+        whole("startingStatPoints", startingStatPoints, 0, 100);
+        between("outsideXpMultiplier", outsideXpMultiplier, 0, 1);
     }
 
     private static void whole(String name, int value, int min, int max) {
@@ -87,7 +94,9 @@ public record Balance(
             mana(10_000).fieldOf("base_mana").forGetter(Balance::baseMana),
             mana(1_000).fieldOf("mana_per_intelligence").forGetter(Balance::manaPerIntelligence),
             mana(1_000).fieldOf("base_mana_regen").forGetter(Balance::baseManaRegen),
-            mana(100).fieldOf("mana_regen_per_intelligence").forGetter(Balance::manaRegenPerIntelligence)
+            mana(100).fieldOf("mana_regen_per_intelligence").forGetter(Balance::manaRegenPerIntelligence),
+            BalanceData.WHOLE.fieldOf("starting_stat_points").forGetter(Balance::startingStatPoints),
+            Codec.DOUBLE.fieldOf("outside_xp_multiplier").forGetter(Balance::outsideXpMultiplier)
     ).apply(instance, Balance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */

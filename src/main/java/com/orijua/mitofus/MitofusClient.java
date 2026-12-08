@@ -11,7 +11,6 @@
 package com.orijua.mitofus;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.orijua.mitofus.core.client.HudVisibility;
 import com.orijua.mitofus.core.client.MitofusTabs;
 import com.orijua.mitofus.core.client.MitofusTooltips;
 import com.orijua.mitofus.feature.npc.client.MitofusShop;
@@ -39,7 +38,6 @@ import com.orijua.mitofus.feature.eibar.client.LevanteThugRenderer;
 import com.orijua.mitofus.feature.mob.Restraint;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.LayeredDraw;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -109,8 +107,7 @@ public class MitofusClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.feature.skill.client.ClientCombat.reset());
         // Combat mode swaps the hotbar for the skill row, drawn in the same place (SkillSlotsHudLayer).
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre event) -> {
-            if (event.getName().equals(VanillaGuiLayers.HOTBAR) && com.orijua.mitofus.feature.skill.client.ClientCombat.active()
-                    && HudVisibility.inMitofus(Minecraft.getInstance())) {
+            if (event.getName().equals(VanillaGuiLayers.HOTBAR) && com.orijua.mitofus.feature.skill.client.ClientCombat.active()) {
                 event.setCanceled(true);
             }
         });
@@ -160,22 +157,13 @@ public class MitofusClient {
     }
 
     private static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
-        event.registerAbove(VanillaGuiLayers.FOOD_LEVEL, Mitofus.id("mana"), mitofusOnly(new ManaHudLayer()));
-        event.registerAbove(Mitofus.id("mana"), Mitofus.id("xp"), mitofusOnly(new XpHudLayer()));
-        event.registerAbove(Mitofus.id("xp"), Mitofus.id("form"), mitofusOnly(new FormHudLayer()));
-        event.registerAbove(VanillaGuiLayers.HOTBAR, Mitofus.id("skill_slots"), mitofusOnly(new SkillSlotsHudLayer()));
+        event.registerAbove(VanillaGuiLayers.FOOD_LEVEL, Mitofus.id("mana"), new ManaHudLayer());
+        event.registerAbove(Mitofus.id("mana"), Mitofus.id("xp"), new XpHudLayer());
+        event.registerAbove(Mitofus.id("xp"), Mitofus.id("form"), new FormHudLayer());
+        event.registerAbove(VanillaGuiLayers.HOTBAR, Mitofus.id("skill_slots"), new SkillSlotsHudLayer());
         event.registerAboveAll(Mitofus.id("impact_frame"), com.orijua.mitofus.feature.vfx.client.VfxImpact::render);
-        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, Mitofus.id("quest_tracker"), mitofusOnly(new QuestTrackerHudLayer()));
-        event.registerAbove(Mitofus.id("quest_tracker"), Mitofus.id("system_notification"), mitofusOnly(new SystemNotificationHudLayer()));
-    }
-
-    /** Draws the layer only while the player is in Mitofus. */
-    private static LayeredDraw.Layer mitofusOnly(LayeredDraw.Layer layer) {
-        return (graphics, deltaTracker) -> {
-            if (HudVisibility.inMitofus(Minecraft.getInstance())) {
-                layer.render(graphics, deltaTracker);
-            }
-        };
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, Mitofus.id("quest_tracker"), new QuestTrackerHudLayer());
+        event.registerAbove(Mitofus.id("quest_tracker"), Mitofus.id("system_notification"), new SystemNotificationHudLayer());
     }
 
     /**
@@ -185,10 +173,6 @@ public class MitofusClient {
     private static void onClientTickPre(ClientTickEvent.Pre event) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || !com.orijua.mitofus.feature.skill.client.ClientCombat.active()) {
-            return;
-        }
-        if (!HudVisibility.inMitofus(minecraft)) {
-            com.orijua.mitofus.feature.skill.client.ClientCombat.reset();
             return;
         }
         int page = com.orijua.mitofus.feature.skill.client.ClientCombat.pageFor(
@@ -205,30 +189,11 @@ public class MitofusClient {
         if (minecraft.player == null) {
             return;
         }
-        // The character menu opens in every world: the account, the shop and the helmet are reached from anywhere.
         while (OPEN_STATUS.consumeClick()) {
             // Held still, the screen would be closed in the same tick: do not open it.
             if (!Restraint.isRestrained(minecraft.player)) {
                 minecraft.setScreen(MitofusTabs.createScreen());
             }
-        }
-        if (!HudVisibility.inMitofus(minecraft)) {
-            // In the real world the other keys do nothing and say nothing: empty their clicks.
-            for (KeyMapping skillKey : SKILL_KEYS) {
-                while (skillKey.consumeClick()) {
-                    // nothing
-                }
-            }
-            while (WEAPON_SKILL.consumeClick()) {
-                // nothing
-            }
-            while (COMBAT_MODE.consumeClick()) {
-                // nothing
-            }
-            while (NEXT_PAGE.consumeClick()) {
-                // nothing
-            }
-            return;
         }
         for (int slot = 0; slot < PlayerSkills.SLOT_COUNT; slot++) {
             while (SKILL_KEYS.get(slot).consumeClick()) {

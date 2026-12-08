@@ -544,10 +544,9 @@ public final class CommandTests {
 
         try {
             MitofusWorld.standIn(null);
-            List<Component> answers = new java.util.ArrayList<>();
-            helper.assertTrue(executeKeeping(helper, player, "mitofus give gear agility 10 5", answers) == 0, "outside Mitofus it gives nothing");
-            helper.assertTrue(key(helper, answers).equals("message.mitofus.mitofus_only"), "and says it is only for Mitofus: " + answers);
-            helper.assertTrue(carried(player).isEmpty(), "the inventory stays empty");
+            helper.assertTrue(execute(helper, player, "mitofus give gear agility 10 5") == 2, "outside Mitofus it works too (Mitofus-docs#231)");
+            helper.assertTrue(carried(player).size() == 2, "and gives the two pieces: " + carried(player));
+            player.getInventory().clearContent();
         } finally {
             MitofusWorld.restoreStandIn();
         }

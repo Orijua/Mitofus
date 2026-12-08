@@ -27,8 +27,6 @@ import com.orijua.mitofus.feature.quest.PlayerQuests;
 import com.orijua.mitofus.feature.quest.QuestCompletedEvent;
 import com.orijua.mitofus.feature.quest.QuestDefinition;
 import com.orijua.mitofus.feature.quest.QuestService;
-import com.orijua.mitofus.feature.world.MitofusWorld;
-import com.orijua.mitofus.feature.world.MitofusOnly;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -153,10 +151,6 @@ public final class ProgressionDebugCommands {
                                         .then(Commands.argument("amount", IntegerArgumentType.integer(1))
                                                 .executes(ctx -> {
                                                     ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                                    if (!MitofusWorld.is(player.level())) {
-                                                        ctx.getSource().sendFailure(Component.translatable(MitofusOnly.WARNING_KEY));
-                                                        return 0;
-                                                    }
                                                     ProgressionService.awardXp(player, IntegerArgumentType.getInteger(ctx, "amount"));
                                                     return 1;
                                                 })))
@@ -170,7 +164,7 @@ public final class ProgressionDebugCommands {
                 Commands.literal("reset")
                                 .then(Commands.literal("talents")
                                         .executes(ctx -> {
-                                            int refunded = TalentService.refundAll(DebugSupport.mitofusPlayer(ctx));
+                                            int refunded = TalentService.refundAll(ctx.getSource().getPlayerOrException());
                                             ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_talent_reset", refunded), false);
                                             return refunded;
                                         }))
@@ -184,7 +178,7 @@ public final class ProgressionDebugCommands {
                                         .executes(ctx -> {
                                             ServerPlayer player = ctx.getSource().getPlayerOrException();
                                             ModAttachments.resetAll(player);
-                                            ProgressionService.set(player, PlayerStats.DEFAULT);
+                                            ProgressionService.set(player, PlayerStats.starting(com.orijua.mitofus.core.config.Balance.current()));
                                             ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.reset"), false);
                                             return 1;
                                         }))
@@ -198,7 +192,7 @@ public final class ProgressionDebugCommands {
     }
 
     private static int setSmithing(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         ProgressionService.set(player, ProgressionService.get(player).withSmithingXp(ProgressionRules.smithingXpFor(level)));
         ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_smithing", level,
                 ProgressionService.effectiveSmithingLevel(player)), false);
@@ -207,7 +201,7 @@ public final class ProgressionDebugCommands {
 
     /** Puts any class (basic or hidden) in a slot whatever the player's level, for testing; it keeps the skills already learned. */
     private static int setClass(CommandContext<CommandSourceStack> ctx, OptionalInt chosenSlot, String name) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         ResourceLocation id = com.orijua.mitofus.Mitofus.id(name);
         // With no slot given: the class's own slot if it has one, else the first free slot, else the first.
         int slot = chosenSlot.orElseGet(() -> ClassService.slotOf(player, id).orElseGet(() -> {
@@ -227,7 +221,7 @@ public final class ProgressionDebugCommands {
 
     /** Sets the level of the class in a slot (its XP back to 0). */
     private static int setClassLevel(CommandContext<CommandSourceStack> ctx, int slot, int level) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         if (!ClassService.setClassLevel(player, slot, level)) {
             ctx.getSource().sendFailure(Component.translatable("message.mitofus.debug_no_class_slot", slot + 1));
             return 0;
@@ -246,7 +240,7 @@ public final class ProgressionDebugCommands {
 
     /** Like {@code classlevel <slot>} but by class name, so the Profile's slot numbers (from 1) cannot be confused with the command's (from 0). */
     private static int setClassLevelByName(CommandContext<CommandSourceStack> ctx, String name, int level) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         var slot = ClassService.slotOf(player, com.orijua.mitofus.Mitofus.id(name));
         if (slot.isEmpty()) {
             ctx.getSource().sendFailure(Component.translatable("message.mitofus.debug_class_not_placed", name));
@@ -257,7 +251,7 @@ public final class ProgressionDebugCommands {
 
     /** Raises the class level (enough points for the whole tree) and buys every node of its tree, for testing grades. */
     private static int buyAllTalents(CommandContext<CommandSourceStack> ctx, String name) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         var slot = ClassService.slotOf(player, com.orijua.mitofus.Mitofus.id(name));
         if (slot.isEmpty()) {
             ctx.getSource().sendFailure(Component.translatable("message.mitofus.debug_class_not_placed", name));
@@ -289,7 +283,7 @@ public final class ProgressionDebugCommands {
 
     /** Buys a talent node for the class in a slot, through the same checks as the screen. */
     private static int buyTalent(CommandContext<CommandSourceStack> ctx, String className, ResourceLocation node) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         var slot = ClassService.slotOf(player, com.orijua.mitofus.Mitofus.id(className));
         if (slot.isEmpty()) {
             ctx.getSource().sendFailure(Component.translatable("message.mitofus.debug_class_not_placed", className));
@@ -305,7 +299,7 @@ public final class ProgressionDebugCommands {
 
     /** Raises the grade of the class in a slot by one, if the class level and the grade requirements allow it. */
     private static int gradeUp(CommandContext<CommandSourceStack> ctx, String className) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         var found = ClassService.slotOf(player, com.orijua.mitofus.Mitofus.id(className));
         if (found.isEmpty()) {
             ctx.getSource().sendFailure(Component.translatable("message.mitofus.debug_class_not_placed", className));
@@ -329,7 +323,7 @@ public final class ProgressionDebugCommands {
 
     /** Debug: puts a placed class at grade 1 (Apprentice) to 5 (Grand Master) with no requirements, to test grades and their quests. */
     private static int setGrade(CommandContext<CommandSourceStack> ctx, String name, int grade) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         var slot = ClassService.slotOf(player, com.orijua.mitofus.Mitofus.id(name));
         if (slot.isEmpty()) {
             ctx.getSource().sendFailure(Component.translatable("message.mitofus.debug_class_not_placed", name));
@@ -345,7 +339,7 @@ public final class ProgressionDebugCommands {
 
     /** Gives the player any job (basic or legendary) as a quest would, for testing. */
     private static int setJob(CommandContext<CommandSourceStack> ctx, String name) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         if (!ClassService.grantJob(player, com.orijua.mitofus.Mitofus.id(name))) {
             ctx.getSource().sendFailure(Component.translatable("message.mitofus.debug_no_job", name));
             return 0;
@@ -355,7 +349,7 @@ public final class ProgressionDebugCommands {
 
     /** Raising the level also brings the stat points those levels give, as levelling up would. */
     private static int setLevel(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         PlayerStats stats = ProgressionService.get(player);
         int gained = Math.max(0, level - stats.level()) * Balance.current().statPointsPerLevel();
         ProgressionService.set(player, stats.withProgress(level, 0, stats.freePoints() + gained));
@@ -372,7 +366,7 @@ public final class ProgressionDebugCommands {
     }
 
     private static int setStat(CommandContext<CommandSourceStack> ctx, int value) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         StatType stat = statArg(ctx);
         ProgressionService.set(player, ProgressionService.get(player).with(stat, value));
         ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_stat", stat.displayName(), value), false);
@@ -382,10 +376,6 @@ public final class ProgressionDebugCommands {
     /** Gives a sword that requires points of a stat and, with a bonus, a chestplate that gives points of it. */
     private static int giveGear(CommandContext<CommandSourceStack> ctx, OptionalInt bonus) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
-        if (!MitofusWorld.is(player.level())) {
-            ctx.getSource().sendFailure(Component.translatable(MitofusOnly.WARNING_KEY));
-            return 0;
-        }
         StatType stat = statArg(ctx);
         int requirement = IntegerArgumentType.getInteger(ctx, "requirement");
         int given = DebugGear.give(player, stat, requirement, bonus);
@@ -402,7 +392,7 @@ public final class ProgressionDebugCommands {
      * chain give nothing. It does not grant the class reward (it changes the class without the confirmation the window asks for) nor touch loans.
      */
     private static int completeQuest(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         ResourceLocation id = ResourceLocationArgument.getId(ctx, "quest");
         List<ResourceLocation> chain = new ArrayList<>();
         Optional<ResourceLocation> next = Optional.of(id);

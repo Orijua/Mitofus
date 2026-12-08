@@ -64,7 +64,8 @@ public final class OrbeAurifero {
 
         inventory.removeItem(slot, 1);
         PlayerStats before = ProgressionService.get(player);
-        ProgressionService.set(player, PlayerStats.DEFAULT.withProgress(1, 0, PlayerStats.DEFAULT.freePoints() + SanchoStory.BONUS_POINTS).withSmithingXp(before.smithingXp()));
+        PlayerStats fresh = PlayerStats.starting(com.orijua.mitofus.core.config.Balance.current());
+        ProgressionService.set(player, fresh.withProgress(1, 0, fresh.freePoints() + SanchoStory.BONUS_POINTS).withSmithingXp(before.smithingXp()));
         player.setData(ModAttachments.PLAYER_SKILLS, PlayerSkills.EMPTY);
 
         GoalTracker.milestone(player, SanchoStory.READ);

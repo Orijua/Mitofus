@@ -8,7 +8,6 @@ import com.orijua.mitofus.feature.progression.ClassSlot;
 import com.orijua.mitofus.feature.skill.SkillDefinition;
 import com.orijua.mitofus.feature.talent.TalentEffects;
 import com.orijua.mitofus.feature.progression.ProgressionService;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -54,9 +53,6 @@ public final class ActiveTraits {
 
     /** The ids of {@link #active}, which is what a talent's passive boost is matched against. */
     private static List<ResourceLocation> activeIds(Player player) {
-        if (!MitofusWorld.is(player.level())) {
-            return List.of();
-        }
         List<ResourceLocation> fromClass = new ArrayList<>();
         for (ClassSlot slot : player.getData(ModAttachments.PLAYER_CLASSES).slots()) {
             Definitions.get(player.level(), ModDatapackRegistries.PLAYER_CLASS, slot.classId()).ifPresent(playerClass -> {
@@ -74,9 +70,6 @@ public final class ActiveTraits {
     /** The bonuses of the learned skills that carry a passive. Empty outside Mitofus, like every class bonus. */
     private static List<Bonus> skillBonuses(Player player) {
         List<Bonus> result = new ArrayList<>();
-        if (!MitofusWorld.is(player.level())) {
-            return result;
-        }
         for (ResourceLocation id : player.getData(ModAttachments.PLAYER_SKILLS).learned()) {
             Definitions.get(player.level(), ModDatapackRegistries.SKILL, id)
                     .flatMap(SkillDefinition::passive)

@@ -1,7 +1,6 @@
 package com.orijua.mitofus.feature.progression;
 
 import com.orijua.mitofus.core.registry.ModAttachments;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.IEventBus;
@@ -29,7 +28,7 @@ public final class XpRateService {
 
     /** One second of play: counted only for a living player in Mitofus (the clock stops in the real world). */
     public static void tickSecond(ServerPlayer player) {
-        if (!MitofusWorld.is(player.level()) || !player.isAlive()) {
+        if (!player.isAlive()) {
             return;
         }
         player.setData(ModAttachments.XP_RATE.get(), XpRateRules.tick(get(player)));

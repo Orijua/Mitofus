@@ -176,6 +176,28 @@ class ProgressionRulesTest {
     }
 
     @Test
+    void outsideXpIsScaledRoundedAndNeverZeroForAGain() {
+        Balance b = Balance.DEFAULT; // 0.75
+        assertEquals(21, ProgressionRules.outsideXp(b, 28));
+        assertEquals(1, ProgressionRules.outsideXp(b, 1), "a gain of 1 stays 1");
+        assertEquals(0, ProgressionRules.outsideXp(b, 0));
+        Balance none = new Balance(2, 1.0, 2.0, 1.0, 0.25, 50, 25, 20.0f, 2.5f, 1.0f, 0.1f, 2, 0.0);
+        assertEquals(0, ProgressionRules.outsideXp(none, 28), "a multiplier of 0 gives nothing");
+        Balance whole = new Balance(2, 1.0, 2.0, 1.0, 0.25, 50, 25, 20.0f, 2.5f, 1.0f, 0.1f, 2, 1.0);
+        assertEquals(28, ProgressionRules.outsideXp(whole, 28));
+    }
+
+    @Test
+    void aNewCharacterGetsTheStartingPointsOfTheBalance() {
+        assertEquals(2, PlayerStats.DEFAULT.freePoints());
+        Balance five = new Balance(2, 1.0, 2.0, 1.0, 0.25, 50, 25, 20.0f, 2.5f, 1.0f, 0.1f, 5, 0.75);
+        PlayerStats fresh = PlayerStats.starting(five);
+        assertEquals(5, fresh.freePoints());
+        assertEquals(1, fresh.level());
+        assertEquals(0, fresh.xp());
+    }
+
+    @Test
     void startingStatsAreTheDefaults() {
         assertEquals(6, ProgressionRules.baseStat(StatType.STRENGTH));
         assertEquals(7, ProgressionRules.baseStat(StatType.STAMINA));

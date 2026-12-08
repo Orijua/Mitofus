@@ -53,11 +53,11 @@ public final class XpRateTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void theClockStopsOutsideMitofus(GameTestHelper helper) {
+    public static void theClockRunsOutsideMitofusToo(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         VrHelmetTests.outsideMitofus(helper, () -> {
             TestSupport.tickMany(player, 30, XpRateService::tickSecond);
-            helper.assertTrue(XpRateService.get(player).equals(XpRate.EMPTY), "nothing counted: " + XpRateService.get(player));
+            helper.assertTrue(XpRateService.get(player).currentSeconds() == 30, "30 seconds counted: " + XpRateService.get(player));
         });
         helper.succeed();
     }

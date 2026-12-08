@@ -23,7 +23,7 @@ public final class MobLevelEvents {
 
     private static void onMobSpawn(FinalizeSpawnEvent event) {
         Mob mob = event.getEntity();
-        if (!(mob instanceof Enemy) || !MitofusWorld.is(event.getLevel().getLevel()) || mob instanceof BossMob || MobLevelService.get(mob).isLeveled()) {
+        if (!(mob instanceof Enemy) || !MitofusWorld.is(event.getLevel().getLevel()) || BossMob.is(mob) || MobLevelService.get(mob).isLeveled()) {
             return;
         }
         Player nearest = event.getLevel().getNearestPlayer(event.getX(), event.getY(), event.getZ(), PLAYER_RANGE, false);

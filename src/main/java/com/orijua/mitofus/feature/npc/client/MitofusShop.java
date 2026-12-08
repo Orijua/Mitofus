@@ -1,6 +1,5 @@
 package com.orijua.mitofus.feature.npc.client;
 
-import com.orijua.mitofus.core.client.HudVisibility;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.neoforged.neoforge.client.event.ScreenEvent;
@@ -22,7 +21,7 @@ public final class MitofusShop {
         Minecraft minecraft = Minecraft.getInstance();
         boolean merchant = event.getNewScreen() instanceof MerchantScreen;
         boolean already = event.getNewScreen() instanceof MitofusMerchantScreen;
-        if (minecraft.player != null && shouldReplace(HudVisibility.inMitofus(minecraft), merchant, already)) {
+        if (minecraft.player != null && shouldReplace(minecraft.level != null && com.orijua.mitofus.feature.world.MitofusWorld.is(minecraft.level), merchant, already)) {
             MerchantScreen vanilla = (MerchantScreen) event.getNewScreen();
             event.setNewScreen(new MitofusMerchantScreen(vanilla.getMenu(), minecraft.player.getInventory(), vanilla.getTitle()));
         }

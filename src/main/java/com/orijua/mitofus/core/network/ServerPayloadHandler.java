@@ -46,7 +46,6 @@ import com.orijua.mitofus.feature.smelting.SmelterMenu;
 import com.orijua.mitofus.feature.smithing.ManualForgePayload;
 import com.orijua.mitofus.feature.smithing.SmithingAnvilMenu;
 import com.orijua.mitofus.feature.world.MitofusWorld;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -54,8 +53,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /**
  * Every client → server packet lands here and is forwarded to a service.
  * Payloads only carry data; services re-check every rule, since the client can't be trusted.
- * Every packet that changes Mitofus's state must check {@code MitofusWorld.is(player.level())} (the real world has none of it),
- * except the systems already opened to every world (Mitofus-docs#231): stat allocation.
+ * Most systems work in every world (Mitofus-docs#231). The packets of the systems that are still Mitofus-only check
+ * {@code MitofusWorld.is(player.level())}.
  */
 final class ServerPayloadHandler {
     private ServerPayloadHandler() {
@@ -68,18 +67,17 @@ final class ServerPayloadHandler {
     }
 
     static void assignSkill(AssignSkillPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             SkillService.assign(player, payload.slot(), payload.skill());
         }
     }
 
     static void equipForm(com.orijua.mitofus.feature.form.EquipFormPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             com.orijua.mitofus.feature.form.FormService.handle(player, payload.form());
         }
     }
 
-    /** Works in every world (Mitofus-docs#231): the points are the player's own, wherever the menu is opened. */
     static void allocateStat(AllocateStatPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
             ProgressionService.allocatePoints(player, payload.amounts());
@@ -87,21 +85,21 @@ final class ServerPayloadHandler {
     }
 
     static void chooseClass(ChooseClassPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             ClassService.chooseClass(player, payload.slot(), payload.playerClass());
         }
     }
 
     /** A click on a talent node: buys it, or switches an owned skill variant on or off (TalentService checks everything). */
     static void buyTalent(BuyTalentPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             TalentService.click(player, payload.slot(), payload.node());
         }
     }
 
     /** From the village chief's window: changes the branch of a slot (the player must stand near him; ClassService checks the rest). */
     static void changeBranch(ChangeBranchPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())
+        if (context.player() instanceof ServerPlayer player
                 && player.level().getEntity(payload.npc()) instanceof VillageChiefNpc chief
                 && chief.distanceToSqr(player) <= QuestService.GIVER_REACH * QuestService.GIVER_REACH) {
             ClassService.changeBranch(player, payload.slot(), payload.branch());
@@ -109,7 +107,7 @@ final class ServerPayloadHandler {
     }
 
     static void chooseJob(ChooseJobPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             ClassService.chooseJob(player, payload.job());
         }
     }

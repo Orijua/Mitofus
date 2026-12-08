@@ -5,7 +5,6 @@ import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.notification.NotificationEvents;
 import com.orijua.mitofus.feature.notification.SystemNotification;
 import com.orijua.mitofus.feature.quest.goal.GoalTracker;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -73,7 +72,7 @@ public final class Observation {
 
     private static void onTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            if (!MitofusWorld.is(player.level()) || player.isSpectator() || !player.isShiftKeyDown()) {
+            if (player.isSpectator() || !player.isShiftKeyDown()) {
                 stop(player);
             } else {
                 observe(player, lookedAt(player));

@@ -2,7 +2,6 @@ package com.orijua.mitofus.feature.skill;
 
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.progression.ProgressionService;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -19,7 +18,7 @@ public final class SkillEvents {
 
     /** Once per second; only writes (and syncs) when the value changes. */
     private static void regenerateMana(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 20 != 0 || !MitofusWorld.is(player.level())) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 20 != 0) {
             return;
         }
         float current = player.getData(ModAttachments.MANA);

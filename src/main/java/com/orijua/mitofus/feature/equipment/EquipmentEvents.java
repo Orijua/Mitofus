@@ -6,7 +6,6 @@ import com.orijua.mitofus.feature.equipment.option.OptionEffect;
 import com.orijua.mitofus.feature.equipment.option.RolledOption;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionService;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -58,9 +57,6 @@ public final class EquipmentEvents {
 
     /** Every option of the equipment the player wears where it counts and whose requirements they meet. */
     public static void forEachActiveOption(Player player, BiConsumer<OptionEffect, Float> action) {
-        if (!MitofusWorld.is(player.level())) {
-            return;
-        }
         PlayerStats stats = ProgressionService.statsForRequirements(player);
         for (ItemStack stack : EquipmentBonuses.wornEquipment(player)) {
             if (!meetsRequirements(stats, stack)) {
@@ -97,7 +93,7 @@ public final class EquipmentEvents {
 
     /** Options of the shield being raised (a reflecting or all-sides shield), read from the item in use. */
     private static void onShieldBlock(LivingShieldBlockEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer blocker) || !blocker.isUsingItem() || !MitofusWorld.is(blocker.level())) {
+        if (!(event.getEntity() instanceof ServerPlayer blocker) || !blocker.isUsingItem()) {
             return;
         }
         ItemStack shield = blocker.getUseItem();
@@ -112,7 +108,7 @@ public final class EquipmentEvents {
 
     /** Life steal and any other on-hit option, read from the attacker's main hand. */
     private static void onDamageDealt(LivingDamageEvent.Post event) {
-        if (!(event.getSource().getEntity() instanceof ServerPlayer attacker) || event.getNewDamage() <= 0 || !MitofusWorld.is(attacker.level())) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer attacker) || event.getNewDamage() <= 0) {
             return;
         }
         ItemStack weapon = attacker.getMainHandItem();
@@ -128,7 +124,7 @@ public final class EquipmentEvents {
     /** Fighting with an item whose requirements you don't meet is not allowed. */
     private static void onAttack(AttackEntityEvent event) {
         Player player = event.getEntity();
-        if (MitofusWorld.is(player.level()) && !meetsRequirements(player, player.getMainHandItem())) {
+        if (!meetsRequirements(player, player.getMainHandItem())) {
             event.setCanceled(true);
             player.displayClientMessage(Component.translatable("message.mitofus.requirements_unmet"), true);
         }

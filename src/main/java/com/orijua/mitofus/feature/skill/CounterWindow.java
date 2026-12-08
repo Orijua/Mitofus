@@ -2,7 +2,6 @@ package com.orijua.mitofus.feature.skill;
 
 import com.orijua.mitofus.feature.effect.AfterBlockCondition;
 import com.orijua.mitofus.feature.talent.SkillVariants;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -67,7 +66,7 @@ public final class CounterWindow {
      * blow from a living attacker stopped by a raised shield opens a window; projectiles and passive block chances do not.
      */
     static void onShieldBlock(LivingShieldBlockEvent event) {
-        if (!event.getBlocked() || !(event.getEntity() instanceof ServerPlayer player) || !MitofusWorld.is(player.level())
+        if (!event.getBlocked() || !(event.getEntity() instanceof ServerPlayer player)
                 || !player.isUsingItem() || !player.getUseItem().canPerformAction(ItemAbilities.SHIELD_BLOCK)) {
             return;
         }
