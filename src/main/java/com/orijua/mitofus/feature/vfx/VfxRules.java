@@ -220,4 +220,23 @@ public final class VfxRules {
     public static double lineDistance(int index, int points, double reach) {
         return index * reach / (points + 1);
     }
+
+    /** Distance from the camera within which form auras emit particles; the body layer shows at any distance the player renders. */
+    public static final double AURA_RANGE = 32;
+
+    /**
+     * The strength of a form's body layer: its Medium {@code alpha} scaled by the intensity like the particle counts,
+     * never above full, and none when the effects are hidden.
+     */
+    public static float overlayAlpha(float alpha, Intensity intensity, boolean visible) {
+        if (!visible) {
+            return 0;
+        }
+        return (float) Math.min(1.0, alpha * intensity.factor());
+    }
+
+    /** Whether a repeating aura plays on this tick: every {@code interval} ticks, shifted by the entity so players do not pulse together. */
+    public static boolean auraDue(long gameTime, int entityId, int interval) {
+        return Math.floorMod(gameTime + entityId, (long) Math.max(1, interval)) == 0;
+    }
 }

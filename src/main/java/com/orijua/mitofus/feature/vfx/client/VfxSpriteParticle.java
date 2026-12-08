@@ -27,7 +27,11 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
         /** Stays where it appears: a short flash. */
         IMPACT,
         /** Falls like a drop or a chip of stone. */
-        DROP
+        DROP,
+        /** Floats slowly upwards and lingers: rocks and smoke of the form auras. */
+        HOVER,
+        /** A very short flash in place, smaller than an impact: arcs and glints of the form auras. */
+        FLICKER
     }
 
     private final SpriteSet sprites;
@@ -61,6 +65,22 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
                 gravity = 1.0f;
                 friction = 0.95f;
                 quadSize = 0.1f;
+            }
+            case HOVER -> {
+                lifetime = 18 + random.nextInt(6);
+                gravity = -0.01f;
+                friction = 0.85f;
+                quadSize = 0.1f;
+            }
+            case FLICKER -> {
+                lifetime = 3 + random.nextInt(2);
+                gravity = 0f;
+                friction = 1f;
+                quadSize = 0.14f;
+                this.xd = 0;
+                this.yd = 0;
+                this.zd = 0;
+                hasPhysics = false;
             }
             case IMPACT -> {
                 lifetime = 6;

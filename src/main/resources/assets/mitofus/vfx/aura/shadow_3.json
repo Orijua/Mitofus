@@ -1,0 +1,61 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:shadow_wisp"
+      },
+      "shape": "ring",
+      "points": 5,
+      "count": 1,
+      "spread": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "offset_y": 0.1,
+      "speed": 0.01
+    },
+    {
+      "particle": {
+        "type": "mitofus:shadow_wisp"
+      },
+      "count": 2,
+      "spread": [
+        0.28,
+        0.45,
+        0.28
+      ],
+      "offset_y": 0.95,
+      "speed": 0.01
+    },
+    {
+      "particle": {
+        "type": "mitofus:aura_smoke"
+      },
+      "count": 1,
+      "spread": [
+        0.3,
+        0.5,
+        0.3
+      ],
+      "offset_y": 1.0,
+      "speed": 0.005,
+      "secondary": true
+    }
+  ],
+  "aura": {
+    "interval": 5,
+    "first_person": [
+      0
+    ],
+    "overlay": {
+      "texture": "mitofus:textures/entity/form_aura/shadow.png",
+      "alpha": 0.7,
+      "scroll": [
+        0.004,
+        0.006
+      ],
+      "blend": "translucent"
+    }
+  }
+}

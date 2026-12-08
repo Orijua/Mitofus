@@ -3,5 +3,27 @@
     "translate": "element.mitofus.water"
   },
   "color": 3447003,
-  "strong_against": ["mitofus:fire"]
+  "strong_against": [
+    "mitofus:fire"
+  ],
+  "vfx": {
+    "aura_steps": [
+      {
+        "level": 1,
+        "cue": "mitofus:aura/water_1"
+      },
+      {
+        "level": 30,
+        "cue": "mitofus:aura/water_2"
+      },
+      {
+        "level": 60,
+        "cue": "mitofus:aura/water_3"
+      },
+      {
+        "level": 100,
+        "cue": "mitofus:aura/water_4"
+      }
+    ]
+  }
 }

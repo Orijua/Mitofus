@@ -83,6 +83,17 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<PlayerForms>> PLAYER_FORMS =
             playerData("player_forms", () -> PlayerForms.EMPTY, PlayerForms.CODEC, PlayerForms.STREAM_CODEC, true);
 
+    /**
+     * The element and aura step of the equipped form, for every player who sees this one (the aura and the body layer).
+     * {@link com.orijua.mitofus.feature.form.FormLooks} rebuilds it from {@link #PLAYER_FORMS} on login, respawn and
+     * dimension change, so it is not kept on death.
+     */
+    public static final Supplier<AttachmentType<com.orijua.mitofus.feature.form.FormLook>> FORM_LOOK = ATTACHMENT_TYPES.register("form_look",
+            () -> AttachmentType.builder(() -> com.orijua.mitofus.feature.form.FormLook.NONE)
+                    .serialize(com.orijua.mitofus.feature.form.FormLook.CODEC)
+                    .sync((holder, to) -> true, com.orijua.mitofus.feature.form.FormLook.STREAM_CODEC)
+                    .build());
+
     public static final Supplier<AttachmentType<PlayerCounters>> PLAYER_COUNTERS =
             playerData("player_counters", () -> PlayerCounters.EMPTY, PlayerCounters.CODEC, PlayerCounters.STREAM_CODEC, true);
 

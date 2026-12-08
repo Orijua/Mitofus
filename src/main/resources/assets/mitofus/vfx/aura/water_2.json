@@ -1,0 +1,47 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:water_drop"
+      },
+      "shape": "ring",
+      "points": 4,
+      "count": 1,
+      "spread": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "offset_y": 0.1,
+      "speed": 0.01
+    },
+    {
+      "particle": {
+        "type": "mitofus:water_drop"
+      },
+      "count": 2,
+      "spread": [
+        0.28,
+        0.45,
+        0.28
+      ],
+      "offset_y": 0.95,
+      "speed": 0.01
+    }
+  ],
+  "aura": {
+    "interval": 6,
+    "first_person": [
+      0
+    ],
+    "overlay": {
+      "texture": "mitofus:textures/entity/form_aura/water.png",
+      "alpha": 0.5,
+      "scroll": [
+        0.01,
+        0
+      ],
+      "blend": "additive"
+    }
+  }
+}

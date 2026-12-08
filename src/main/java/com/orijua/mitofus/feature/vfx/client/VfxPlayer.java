@@ -27,6 +27,9 @@ import java.util.List;
 
 /** Plays a visual event on the client: its cue's particles, scaled by the settings, and its sounds, once. */
 public final class VfxPlayer {
+    /** The cue name of a local play around an entity; only its layers are used. */
+    private static final net.minecraft.resources.ResourceLocation AROUND = com.orijua.mitofus.Mitofus.id("around");
+
     private VfxPlayer() {
     }
 
@@ -40,6 +43,32 @@ public final class VfxPlayer {
     }
 
     private static void play(ClientLevel level, Minecraft minecraft, VfxCue cue, VfxPayload payload) {
+        playLayers(level, minecraft, cue.layers(), payload);
+        RandomSource random = level.random;
+        Vec3 origin = new Vec3(payload.x(), payload.y(), payload.z());
+        Vec3 soundAt = soundPosition(level, payload, origin);
+        for (VfxCue.Sound sound : cue.sounds()) {
+            float pitch = sound.pitchMin() + random.nextFloat() * (sound.pitchMax() - sound.pitchMin());
+            level.playLocalSound(soundAt.x, soundAt.y, soundAt.z, SoundEvent.createVariableRangeEvent(sound.event()),
+                    SoundSource.PLAYERS, sound.volume(), pitch, false);
+        }
+    }
+
+    /**
+     * Plays the given layers of a cue around an entity, from its feet and facing its body, with no packet: the form auras,
+     * which the client draws from state it already has. {@code reach} sizes the rings.
+     */
+    public static void playAround(Entity entity, List<VfxCue.Layer> layers, float reach) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || layers.isEmpty()) {
+            return;
+        }
+        VfxPayload at = new VfxPayload(AROUND, entity.getId(), entity.getX(), entity.getY(), entity.getZ(),
+                entity.getVisualRotationYInDegrees(), 0, reach, 0, (byte) 0, (byte) 0, (byte) 0);
+        playLayers(minecraft.level, minecraft, layers, at);
+    }
+
+    private static void playLayers(ClientLevel level, Minecraft minecraft, List<VfxCue.Layer> layers, VfxPayload payload) {
         boolean own = minecraft.player != null && minecraft.player.getId() == payload.source();
         boolean visible = own ? VfxSettings.own() : VfxSettings.others();
         VfxRules.Intensity intensity = VfxSettings.intensity();
@@ -48,7 +77,7 @@ public final class VfxPlayer {
         double[] d = VfxRules.direction(payload.yaw(), payload.pitch());
         Vec3 direction = new Vec3(d[0], d[1], d[2]);
 
-        for (VfxCue.Layer layer : cue.layers()) {
+        for (VfxCue.Layer layer : layers) {
             if (layer.type() == VfxCue.LayerType.SCREEN || layer.type() == VfxCue.LayerType.CAMERA) {
                 // Impact feedback is for the player who acted, never for onlookers.
                 if (own) {
@@ -76,13 +105,6 @@ public final class VfxPlayer {
                             random.nextGaussian() * layer.speed(), random.nextGaussian() * layer.speed());
                 }
             }
-        }
-
-        Vec3 soundAt = soundPosition(level, payload, origin);
-        for (VfxCue.Sound sound : cue.sounds()) {
-            float pitch = sound.pitchMin() + random.nextFloat() * (sound.pitchMax() - sound.pitchMin());
-            level.playLocalSound(soundAt.x, soundAt.y, soundAt.z, SoundEvent.createVariableRangeEvent(sound.event()),
-                    SoundSource.PLAYERS, sound.volume(), pitch, false);
         }
     }
 

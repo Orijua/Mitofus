@@ -41,6 +41,13 @@ public final class VfxParticles {
         sprite(event, ModParticles.EARTH_GRIT.get(), VfxSpriteParticle.Motion.DROP, false);
         sprite(event, ModParticles.LIGHT_MOTE.get(), VfxSpriteParticle.Motion.EMBER, true);
         sprite(event, ModParticles.SHADOW_WISP.get(), VfxSpriteParticle.Motion.EMBER, true);
+        // Form aura sprites: flames and bubbles rise, arcs and glints flicker in place, rocks hover, smoke drifts unlit.
+        sprite(event, ModParticles.AURA_FLAME.get(), VfxSpriteParticle.Motion.EMBER, true);
+        sprite(event, ModParticles.AURA_BUBBLE.get(), VfxSpriteParticle.Motion.EMBER, false);
+        sprite(event, ModParticles.AURA_ARC.get(), VfxSpriteParticle.Motion.FLICKER, true);
+        sprite(event, ModParticles.AURA_ROCK.get(), VfxSpriteParticle.Motion.HOVER, false);
+        sprite(event, ModParticles.AURA_GLINT.get(), VfxSpriteParticle.Motion.FLICKER, true);
+        sprite(event, ModParticles.AURA_SMOKE.get(), VfxSpriteParticle.Motion.HOVER, false);
         for (DeferredHolder<ParticleType<?>, SimpleParticleType> impact : List.of(ModParticles.STEEL_IMPACT, ModParticles.FIRE_IMPACT,
                 ModParticles.WATER_IMPACT, ModParticles.LIGHTNING_IMPACT, ModParticles.EARTH_IMPACT, ModParticles.LIGHT_IMPACT,
                 ModParticles.SHADOW_IMPACT)) {

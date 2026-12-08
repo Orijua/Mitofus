@@ -3,5 +3,27 @@
     "translate": "element.mitofus.shadow"
   },
   "color": 6291583,
-  "strong_against": ["mitofus:light"]
+  "strong_against": [
+    "mitofus:light"
+  ],
+  "vfx": {
+    "aura_steps": [
+      {
+        "level": 1,
+        "cue": "mitofus:aura/shadow_1"
+      },
+      {
+        "level": 30,
+        "cue": "mitofus:aura/shadow_2"
+      },
+      {
+        "level": 60,
+        "cue": "mitofus:aura/shadow_3"
+      },
+      {
+        "level": 100,
+        "cue": "mitofus:aura/shadow_4"
+      }
+    ]
+  }
 }

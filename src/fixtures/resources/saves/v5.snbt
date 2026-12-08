@@ -43,5 +43,6 @@
     save_version: 1,
     from_spawner: 1b,
     mob_level: {level: 25, elite: 1b},
-    passive_overrides: {granted: ["mitofus:mana_reserve"], revoked: ["mitofus:composure"]}
+    passive_overrides: {granted: ["mitofus:mana_reserve"], revoked: ["mitofus:composure"]},
+    form_look: {element: "mitofus:fire", step: 2}
 }
