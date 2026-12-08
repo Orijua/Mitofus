@@ -173,6 +173,26 @@ class VfxRulesTest {
     }
 
     @Test
+    void ringsGoAllTheWayRoundOnTheLevel() {
+        double[][] ring = VfxRules.ringDirections(48);
+        assertEquals(49, ring.length);
+        assertArrayEquals(ring[0], ring[48], 1e-9, "closed");
+        for (double[] d : ring) {
+            assertEquals(0, d[1], 1e-12);
+            assertEquals(1, Math.hypot(d[0], d[2]), 1e-12);
+        }
+    }
+
+    @Test
+    void aRingBandTravelsOutAndThinsAtTheEdge() {
+        assertArrayEquals(new double[]{0.1, 0.5}, VfxRules.ringRadii(0, 0.5, 0.4, false), 1e-12, "outwards: the outer edge leads");
+        assertArrayEquals(new double[]{0.6, 1.0}, VfxRules.ringRadii(0, 1, 0.4, false), 1e-12);
+        assertArrayEquals(new double[]{0.8, 1.0}, VfxRules.ringRadii(0.8, 1, 0.4, false), 1e-12, "the tail thins it");
+        assertArrayEquals(new double[]{0.5, 0.9}, VfxRules.ringRadii(0, 0.5, 0.4, true), 1e-12, "inwards: the inner edge leads");
+        assertArrayEquals(new double[]{0.0, 0.2}, VfxRules.ringRadii(0.8, 1, 0.4, true), 1e-12);
+    }
+
+    @Test
     void lineMatchesTheOldSweepPoints() {
         // The old sweep drew three points at a quarter, a half and three quarters of the reach.
         assertEquals(3.5 / 4, VfxRules.lineDistance(1, 3, 3.5), 1e-12);

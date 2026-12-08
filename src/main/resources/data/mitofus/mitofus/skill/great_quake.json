@@ -25,7 +25,8 @@
         }
       ],
       "vfx": {
-        "hit": "mitofus:big_impact"
+        "cast": "mitofus:earth_double_ring",
+        "hit": "mitofus:earth_big_impact"
       }
     }
   ]

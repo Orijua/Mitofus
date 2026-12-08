@@ -25,7 +25,8 @@
         }
       ],
       "vfx": {
-        "hit": "mitofus:big_impact"
+        "cast": "mitofus:water_double_ring",
+        "hit": "mitofus:water_big_impact"
       }
     }
   ]

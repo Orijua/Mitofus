@@ -18,7 +18,8 @@
       "damage_multiplier": 2.2,
       "strength_scaling": 0.03,
       "vfx": {
-        "hit": "mitofus:big_impact"
+        "cast": "mitofus:light_double_ring",
+        "hit": "mitofus:light_big_impact"
       }
     },
     {

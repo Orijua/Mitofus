@@ -23,7 +23,11 @@
           "amplifier": 2,
           "duration": 60
         }
-      ]
+      ],
+      "vfx": {
+        "cast": "mitofus:earth_ring",
+        "hit": "mitofus:earth_impact"
+      }
     }
   ]
 }

@@ -1,0 +1,42 @@
+{
+  "layers": [
+    {
+      "type": "trail",
+      "texture": "mitofus:trail_shadow",
+      "style": "ring_inward",
+      "duration": 6,
+      "inner": 0.6,
+      "offset_y": -1.5
+    },
+    {
+      "type": "trail",
+      "texture": "mitofus:trail_shadow",
+      "style": "ring_inward",
+      "duration": 10,
+      "inner": 0.6,
+      "offset_y": -1.5
+    },
+    {
+      "particle": {
+        "type": "mitofus:shadow_wisp"
+      },
+      "shape": "ring",
+      "points": 16,
+      "count": 2,
+      "spread": [
+        0.15,
+        0.05,
+        0.15
+      ],
+      "speed": 0.03,
+      "offset_y": -1.4
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:entity.player.attack.sweep",
+      "volume": 1.0,
+      "pitch": 0.8
+    }
+  ]
+}
