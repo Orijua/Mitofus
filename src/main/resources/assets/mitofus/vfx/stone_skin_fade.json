@@ -1,0 +1,23 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:earth_grit"
+      },
+      "count": 3,
+      "spread": [
+        0.25,
+        0.3,
+        0.25
+      ],
+      "speed": 0.02
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:block.gravel.step",
+      "volume": 0.6,
+      "pitch": 0.7
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": {"translate": "skill.mitofus.stone_skin_active"},
+  "description": {"translate": "skill.mitofus.stone_skin_active.desc"},
+  "icon": "minecraft:polished_andesite",
+  "mana_cost": 0,
+  "cooldown_ticks": 300,
+  "weapon_wear": 0,
+  "effects": [{"type": "stone_skin", "duration_ticks": 60, "reduction": 0.3}]
+}

@@ -17,6 +17,7 @@ import com.orijua.mitofus.feature.progression.AllocateStatPayload;
 import com.orijua.mitofus.feature.progression.ChooseClassPayload;
 import com.orijua.mitofus.feature.progression.ChangeBranchPayload;
 import com.orijua.mitofus.feature.talent.BuyTalentPayload;
+import com.orijua.mitofus.feature.progression.ChangeJobPayload;
 import com.orijua.mitofus.feature.progression.ChooseJobPayload;
 import com.orijua.mitofus.feature.quest.NpcQuestPayload;
 import com.orijua.mitofus.feature.quest.QuestActionPayload;
@@ -58,6 +59,7 @@ public final class ModNetwork {
         registrar.playToServer(BuyTalentPayload.TYPE, BuyTalentPayload.STREAM_CODEC, ServerPayloadHandler::buyTalent);
         registrar.playToServer(ChangeBranchPayload.TYPE, ChangeBranchPayload.STREAM_CODEC, ServerPayloadHandler::changeBranch);
         registrar.playToServer(ChooseJobPayload.TYPE, ChooseJobPayload.STREAM_CODEC, ServerPayloadHandler::chooseJob);
+        registrar.playToServer(ChangeJobPayload.TYPE, ChangeJobPayload.STREAM_CODEC, ServerPayloadHandler::changeJob);
         registrar.playToServer(StatusOpenedPayload.TYPE, StatusOpenedPayload.STREAM_CODEC, ServerPayloadHandler::statusOpened);
         registrar.playToServer(QuestActionPayload.TYPE, QuestActionPayload.STREAM_CODEC, ServerPayloadHandler::questAction);
         registrar.playToServer(CoachTripPayload.TYPE, CoachTripPayload.STREAM_CODEC, ServerPayloadHandler::coachTrip);

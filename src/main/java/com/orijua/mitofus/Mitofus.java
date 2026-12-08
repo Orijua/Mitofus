@@ -120,6 +120,7 @@ public class Mitofus {
         SkillEvents.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.core.registry.ReloadableDefinitions.register(NeoForge.EVENT_BUS);
         TraitEvents.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.effect.StoneSkinEffect.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.vfx.VfxCombatEvents.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.form.FormLooks.register(NeoForge.EVENT_BUS);
         MobLevelEvents.register(NeoForge.EVENT_BUS);

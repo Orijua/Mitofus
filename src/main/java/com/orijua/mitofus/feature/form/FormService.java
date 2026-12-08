@@ -144,6 +144,9 @@ public final class FormService {
 
     private static void setEquipped(ServerPlayer player, Optional<ResourceLocation> id) {
         Optional<ResourceLocation> before = forms(player).equipped();
+        if (!before.equals(id)) {
+            com.orijua.mitofus.feature.effect.StoneSkinEffect.clear(player);
+        }
         player.setData(ModAttachments.PLAYER_FORMS, forms(player).withEquipped(id));
         sync(player);
         if (!before.equals(id)) {
