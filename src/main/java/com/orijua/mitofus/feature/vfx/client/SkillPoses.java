@@ -10,6 +10,7 @@
 
 package com.orijua.mitofus.feature.vfx.client;
 
+import com.orijua.mitofus.Mitofus;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -38,6 +39,8 @@ public final class SkillPoses {
     static void play(Entity source, ResourceLocation pose) {
         if (source instanceof AbstractClientPlayer target && VfxSettings.skillPoses()) {
             player.play(target, pose);
+        } else {
+            Mitofus.LOGGER.debug("Skill pose {} skipped: source {}, poses setting {}", pose, source, VfxSettings.skillPoses());
         }
     }
 }

@@ -44,10 +44,15 @@ final class PlayerAnimPoses {
 
     private static void play(AbstractClientPlayer player, ResourceLocation pose) {
         if (!PlayerAnimResources.hasAnimation(pose)) {
-            return; // a cue names a pose this client does not have (an older resource pack): the swing and trail still play
+            // A cue names a pose this client does not have (an older resource pack): the swing and trail still play.
+            LOGGER.debug("Skill pose {} is not loaded; playing none", pose);
+            return;
         }
         if (PlayerAnimationAccess.getPlayerAnimationLayer(player, LAYER) instanceof PlayerAnimationController controller) {
-            controller.triggerAnimation(pose);
+            boolean started = controller.triggerAnimation(pose);
+            LOGGER.debug("Skill pose {} on {}: {}", pose, player.getName().getString(), started ? "started" : "refused by the library");
+        } else {
+            LOGGER.debug("Skill pose {}: {} has no Mitofus animation layer", pose, player.getName().getString());
         }
     }
 }
