@@ -21,7 +21,10 @@ public record JobDefinition(
         boolean selectable,
         Map<StatType, Integer> bonusStats,
         int smithingBonus,
-        List<ResourceLocation> skills) {
+        List<ResourceLocation> skills,
+        int changeCost) {
+    /** Gold coins asked to change to this job once the free change is used. */
+    public static final int DEFAULT_CHANGE_COST = 1;
 
     public static final Codec<JobDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ComponentSerialization.CODEC.fieldOf("name").forGetter(JobDefinition::name),
@@ -30,6 +33,7 @@ public record JobDefinition(
             Codec.BOOL.optionalFieldOf("selectable", true).forGetter(JobDefinition::selectable),
             Codec.unboundedMap(StatType.CODEC, Codec.INT).optionalFieldOf("bonus_stats", Map.of()).forGetter(JobDefinition::bonusStats),
             Codec.intRange(0, 100).optionalFieldOf("smithing_bonus", 0).forGetter(JobDefinition::smithingBonus),
-            ResourceLocation.CODEC.listOf().optionalFieldOf("skills", List.of()).forGetter(JobDefinition::skills)
+            ResourceLocation.CODEC.listOf().optionalFieldOf("skills", List.of()).forGetter(JobDefinition::skills),
+            Codec.intRange(0, 100_000).optionalFieldOf("change_cost", DEFAULT_CHANGE_COST).forGetter(JobDefinition::changeCost)
     ).apply(instance, JobDefinition::new));
 }

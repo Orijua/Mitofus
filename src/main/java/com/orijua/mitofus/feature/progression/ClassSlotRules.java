@@ -76,6 +76,22 @@ public final class ClassSlotRules {
     }
 
     /** What changing the branch of {@code slot} costs in gold coins: nothing the first time for each slot, {@code cost} after that. */
+    /** Why a job change is refused, or OK. */
+    public enum JobChange { OK, NO_JOB, SAME }
+
+    /** Whether the player may change their job to {@code job}: they need a job, and a different one. */
+    public static JobChange checkJobChange(PlayerClasses classes, ResourceLocation job) {
+        if (classes.job().isEmpty()) {
+            return JobChange.NO_JOB;
+        }
+        return classes.job().get().equals(job) ? JobChange.SAME : JobChange.OK;
+    }
+
+    /** Gold coins a job change costs: nothing the first time, then the new job's {@code change_cost}. */
+    public static int jobChangeCost(PlayerClasses classes, int cost) {
+        return classes.jobFreeUsed() ? cost : 0;
+    }
+
     public static int swapCost(PlayerClasses classes, int slot, int cost) {
         return classes.freeChangeUsed(slot) ? cost : 0;
     }

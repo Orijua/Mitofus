@@ -190,6 +190,34 @@ public final class ClassService {
         return true;
     }
 
+    /**
+     * Changes the player's job to {@code jobId} from the Profile: the first change is free, later ones cost the new job's
+     * {@code change_cost} in gold. Skills only the old job gave are forgotten. @return false (the player is told why) if refused.
+     */
+    public static boolean changeJob(ServerPlayer player, ResourceLocation jobId) {
+        Optional<JobDefinition> definition = Definitions.get(player.level(), ModDatapackRegistries.JOB, jobId);
+        PlayerClasses before = classes(player);
+        if (definition.isEmpty() || !definition.get().selectable() || ClassSlotRules.checkJobChange(before, jobId) != ClassSlotRules.JobChange.OK) {
+            return false;
+        }
+        int gold = ClassSlotRules.jobChangeCost(before, definition.get().changeCost());
+        long cost = gold == 0 ? 0L : Money.iron(gold);
+        if (cost > 0 && !Wallet.pay(player, cost)) {
+            player.displayClientMessage(Component.translatable("message.mitofus.job_change_poor"), false);
+            return false;
+        }
+        java.util.Set<ResourceLocation> keep = new java.util.HashSet<>(definition.get().skills());
+        before.slots().forEach(held -> keep.addAll(branchSkills(player, held)));
+        before.job().flatMap(old -> Definitions.get(player.level(), ModDatapackRegistries.JOB, old)).ifPresent(old ->
+                old.skills().stream().filter(skill -> !keep.contains(skill)).forEach(skill -> SkillService.forget(player, skill)));
+        player.setData(ModAttachments.PLAYER_CLASSES, before.withChangedJob(jobId));
+        definition.get().skills().forEach(skill -> SkillService.learn(player, skill));
+        ProgressionService.refreshEffects(player);
+        player.displayClientMessage(Component.translatable("message.mitofus.job_changed", definition.get().name()), false);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 0.8f);
+        return true;
+    }
+
     /** Sets the job regardless of how it is obtained (a quest's job_reward), replacing the current one. Skills already learned are kept. */
     public static boolean grantJob(ServerPlayer player, ResourceLocation jobId) {
         Optional<JobDefinition> definition = Definitions.get(player.level(), ModDatapackRegistries.JOB, jobId);

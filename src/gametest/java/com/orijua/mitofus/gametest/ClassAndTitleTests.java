@@ -1,5 +1,8 @@
 package com.orijua.mitofus.gametest;
 
+import com.orijua.mitofus.feature.progression.JobDefinition;
+import com.orijua.mitofus.feature.economy.Wallet;
+import com.orijua.mitofus.feature.economy.Money;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModAttachments;
@@ -46,6 +49,22 @@ public final class ClassAndTitleTests {
         helper.assertTrue(ClassService.chooseClass(player, 0, Mitofus.id("archer")), "archer should be defined");
         helper.assertTrue(SkillService.get(player).learned().isEmpty(), "no skills: " + SkillService.get(player).learned());
         helper.assertTrue(ProgressionService.effectiveStats(player).agility() > 6, "but its bonus applies");
+        helper.succeed();
+    }
+
+    /** A job can be changed from the Profile: the first change is free, the next one costs gold, and the old job's skills go. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void changingJobIsFreeOnceThenCosts(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        helper.assertTrue(ClassService.chooseJob(player, Mitofus.id("blacksmith")), "a first job");
+        helper.assertFalse(ClassService.changeJob(player, Mitofus.id("blacksmith")), "not to the same job");
+        helper.assertTrue(ClassService.changeJob(player, Mitofus.id("farmer")), "the first change is free");
+        helper.assertValueEqual(ClassService.currentJob(player), java.util.Optional.of(Mitofus.id("farmer")), "now a farmer");
+        helper.assertFalse(SkillService.get(player).knows(Mitofus.id("iron_guard")), "the blacksmith's skill goes with the job");
+        helper.assertFalse(ClassService.changeJob(player, Mitofus.id("fisher")), "the second change needs gold");
+        Wallet.add(player, Money.iron(JobDefinition.DEFAULT_CHANGE_COST));
+        helper.assertTrue(ClassService.changeJob(player, Mitofus.id("fisher")), "with the gold it works");
+        helper.assertValueEqual(Wallet.totalCopper(player), 0L, "and the gold is paid");
         helper.succeed();
     }
 
