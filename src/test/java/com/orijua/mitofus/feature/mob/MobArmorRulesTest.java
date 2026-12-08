@@ -7,17 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MobArmorRulesTest {
     @Test
-    void armorIsShownInMitofus() {
-        assertTrue(MobArmorRules.showArmor(true, 8));
-    }
-
-    @Test
-    void theRealWorldIsVanillaAndShowsNoArmor() {
-        assertFalse(MobArmorRules.showArmor(false, 8));
+    void armorIsShownInEveryWorld() {
+        assertTrue(MobArmorRules.showArmor(8));
     }
 
     @Test
     void noArmorShowsNothing() {
-        assertFalse(MobArmorRules.showArmor(true, 0));
+        assertFalse(MobArmorRules.showArmor(0));
     }
 }

@@ -268,12 +268,17 @@ public final class MitofusOnlyTests {
     // ---- Mobs and loot ----
 
     private static boolean spawnedWithALevel(GameTestHelper helper) {
+        return spawnedLevel(helper).isLeveled();
+    }
+
+    /** The level a zombie gets when it spawns at the test's corner (it is never added to the world). */
+    private static com.orijua.mitofus.feature.mob.MobLevel spawnedLevel(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Zombie zombie = EntityType.ZOMBIE.create(level);
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
         zombie.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
         EventHooks.finalizeMobSpawn(zombie, level, level.getCurrentDifficultyAt(pos), MobSpawnType.COMMAND, null);
-        return com.orijua.mitofus.feature.mob.MobLevelService.get((Mob) zombie).isLeveled();
+        return com.orijua.mitofus.feature.mob.MobLevelService.get((Mob) zombie);
     }
 
     /** Vanilla bosses count as bosses through the boss tag (built on c:bosses), so fear, stun and mob levels leave them alone. */
@@ -285,10 +290,20 @@ public final class MitofusOnlyTests {
         helper.succeed();
     }
 
+    /** One overworld band of exactly {@code level}, so the test does not depend on how far from spawn it runs. */
+    static com.orijua.mitofus.core.config.OutsideBalance outsideAt(int level, double lootMultiplier) {
+        var range = new com.orijua.mitofus.core.config.OutsideBalance.LevelRange(level, level);
+        return new com.orijua.mitofus.core.config.OutsideBalance(List.of(new com.orijua.mitofus.core.config.OutsideBalance.Band(0, range)),
+                range, range, 1000, lootMultiplier);
+    }
+
     @GameTest(template = TestSupport.EMPTY)
-    public static void mobsSpawnedInTheRealWorldHaveNoLevel(GameTestHelper helper) {
-        realWorld(helper, () -> helper.assertFalse(spawnedWithALevel(helper), "a vanilla mob in the real world"));
-        mitofus(helper, () -> helper.assertTrue(spawnedWithALevel(helper), "in Mitofus it gets a level"));
+    public static void mobsSpawnedInTheRealWorldGetTheirZoneLevel(GameTestHelper helper) {
+        realWorld(helper, () -> com.orijua.mitofus.core.config.OutsideBalance.withOverride(outsideAt(17, 0.5), () -> {
+            var rolled = spawnedLevel(helper);
+            helper.assertTrue(rolled.isLeveled() && rolled.level() == 17, "a hostile mob in the real world gets its zone's level: " + rolled);
+        }));
+        mitofus(helper, () -> helper.assertTrue(spawnedWithALevel(helper), "in Mitofus it gets a level too"));
         helper.succeed();
     }
 
@@ -300,18 +315,56 @@ public final class MitofusOnlyTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void lootEquipmentIsNotRatedInTheRealWorld(GameTestHelper helper) {
+    public static void lootEquipmentIsRatedOutsideWithTheLootMultiplier(GameTestHelper helper) {
         RateEquipmentModifier modifier = new RateEquipmentModifier(new LootItemCondition[0], "chests/", 0, ItemRating.NORMAL);
-        realWorld(helper, () -> {
+        realWorld(helper, () -> com.orijua.mitofus.core.config.OutsideBalance.withOverride(outsideAt(1, 0.0), () -> {
             ObjectArrayList<ItemStack> loot = new ObjectArrayList<>(List.of(new ItemStack(Items.IRON_SWORD)));
             modifier.apply(loot, lootContext(helper));
-            helper.assertFalse(loot.get(0).has(ModDataComponents.ITEM_RATING), "no rating in the real world");
-        });
+            helper.assertFalse(loot.get(0).has(ModDataComponents.ITEM_RATING), "a 0 multiplier rates nothing outside");
+        }));
+        realWorld(helper, () -> com.orijua.mitofus.core.config.OutsideBalance.withOverride(outsideAt(1, 1.0), () -> {
+            ObjectArrayList<ItemStack> loot = new ObjectArrayList<>(List.of(new ItemStack(Items.IRON_SWORD)));
+            modifier.apply(loot, lootContext(helper));
+            helper.assertTrue(loot.get(0).has(ModDataComponents.ITEM_RATING), "a 1 multiplier rates every piece outside");
+        }));
         mitofus(helper, () -> {
             ObjectArrayList<ItemStack> loot = new ObjectArrayList<>(List.of(new ItemStack(Items.IRON_SWORD)));
             modifier.apply(loot, lootContext(helper));
             helper.assertTrue(loot.get(0).has(ModDataComponents.ITEM_RATING), "rated in Mitofus");
         });
+        helper.succeed();
+    }
+
+    /** Pieces from a real vanilla chest table, rolled {@code times} times outside Mitofus: {rated, all equipment}. */
+    private static int[] rollChestOutside(GameTestHelper helper, double lootMultiplier, int times) {
+        int[] counts = new int[2];
+        realWorld(helper, () -> com.orijua.mitofus.core.config.OutsideBalance.withOverride(outsideAt(1, lootMultiplier), () -> {
+            var table = helper.getLevel().getServer().reloadableRegistries().getLootTable(BuiltInLootTables.END_CITY_TREASURE);
+            for (int i = 0; i < times; i++) {
+                LootParams params = new LootParams.Builder(helper.getLevel())
+                        .withParameter(LootContextParams.ORIGIN, helper.absoluteVec(new Vec3(0.5, 1, 0.5)))
+                        .create(LootContextParamSets.CHEST);
+                for (ItemStack stack : table.getRandomItems(params)) {
+                    if (com.orijua.mitofus.feature.equipment.EquipmentService.isEquipment(stack)) {
+                        counts[1]++;
+                        if (stack.has(ModDataComponents.ITEM_RATING)) {
+                            counts[0]++;
+                        }
+                    }
+                }
+            }
+        }));
+        return counts;
+    }
+
+    /** The whole path a real chest takes (the vanilla table plus the global loot modifier), outside Mitofus. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void realChestLootIsRatedOutside(GameTestHelper helper) {
+        int[] all = rollChestOutside(helper, 1.0, 40);
+        helper.assertTrue(all[1] > 0, "40 End city chests hold some equipment");
+        helper.assertTrue(all[0] == all[1], "at 1 every piece is rated: " + all[0] + " of " + all[1]);
+        int[] half = rollChestOutside(helper, 0.5, 40);
+        helper.assertTrue(half[0] > 0 && half[0] < half[1], "at 0.5 some but not all are rated: " + half[0] + " of " + half[1]);
         helper.succeed();
     }
 

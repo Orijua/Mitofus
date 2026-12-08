@@ -59,6 +59,7 @@ class BalanceDataTest {
         assertShippedIsDefault("appraisal", AppraisalBalance.CODEC, AppraisalBalance.DEFAULT);
         assertShippedIsDefault("mob", MobBalance.CODEC, MobBalance.DEFAULT);
         assertShippedIsDefault("stun", StunBalance.CODEC, StunBalance.DEFAULT);
+        assertShippedIsDefault("outside", OutsideBalance.CODEC, OutsideBalance.DEFAULT);
         assertShippedIsDefault("apprentice", ApprenticeBalance.CODEC, ApprenticeBalance.DEFAULT);
         assertShippedIsDefault("story", ContestBalance.CODEC, ContestBalance.DEFAULT);
         assertShippedIsDefault("progression", Balance.CODEC, Balance.DEFAULT);
@@ -115,6 +116,22 @@ class BalanceDataTest {
         JsonObject oneStep = shipped("passive_xp");
         oneStep.addProperty("one_xp_from_level", 5); // not above full_xp_until_level: a single step, as before
         assertEquals(5, parse(PassiveXpBalance.CODEC, oneStep).getOrThrow().oneXpFromLevel());
+    }
+
+    @Test
+    void outsideRefusesBadZonesAndNumbers() throws IOException {
+        Codec<OutsideBalance> c = OutsideBalance.CODEC;
+        assertRefused("outside", c, "a loot multiplier above 1", j -> j.addProperty("loot_multiplier", 1.1));
+        assertRefused("outside", c, "a negative loot multiplier", j -> j.addProperty("loot_multiplier", -0.1));
+        assertRefused("outside", c, "a negative cap", j -> j.addProperty("starter_cap_above_player", -1));
+        assertRefused("outside", c, "a fractional cap", j -> j.addProperty("starter_cap_above_player", 2.5));
+        assertRefused("outside", c, "a Nether range upside down", j -> j.getAsJsonObject("nether").addProperty("min_level", 31));
+        assertRefused("outside", c, "an End range from level 0", j -> j.getAsJsonObject("end").addProperty("min_level", 0));
+        assertRefused("outside", c, "no overworld band", j -> j.add("overworld", new com.google.gson.JsonArray()));
+        assertRefused("outside", c, "a first band away from spawn", j -> j.getAsJsonArray("overworld").get(0).getAsJsonObject().addProperty("from_blocks", 10));
+        assertRefused("outside", c, "bands out of order", j -> j.getAsJsonArray("overworld").get(2).getAsJsonObject().addProperty("from_blocks", 500));
+        assertRefused("outside", c, "a band upside down", j -> j.getAsJsonArray("overworld").get(1).getAsJsonObject().addProperty("max_level", 4));
+        assertRefused("outside", c, "a missing Nether", j -> j.remove("nether"));
     }
 
     @Test

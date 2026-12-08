@@ -2,6 +2,7 @@ package com.orijua.mitofus.feature.equipment;
 
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.MobBalance;
+import com.orijua.mitofus.core.config.OutsideBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.mob.BoneLord;
@@ -64,18 +65,29 @@ public final class LootEvents {
 
     private static void onLivingDrops(LivingDropsEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || ProgressionEvents.creditedKiller(mob, event.getSource()) == null
-                || !MitofusWorld.is(mob.level()) || !MobLevelService.get(mob).elite()) {
+                || !MobLevelService.get(mob).elite()) {
             return;
         }
         RandomSource random = mob.getRandom();
         MobBalance rules = MobBalance.current();
         double chance = EliteDropRules.chance(rules.eliteEquipmentChance(), rules.eliteDropMinChance(),
-                rules.eliteDropDecay(), MobLevelService.get(mob).level());
+                rules.eliteDropDecay(), MobLevelService.get(mob).level()) * lootFactor(mob.level());
         if (random.nextDouble() >= chance) {
             return;
         }
         eliteDrop((ServerLevel) mob.level(), random, MobLevelService.get(mob).level()).ifPresent(stack ->
                 event.getDrops().add(new ItemEntity(mob.level(), mob.getX(), mob.getY(), mob.getZ(), stack)));
+    }
+
+    /** How much of Mitofus's loot luck applies here: all of it in Mitofus, {@link OutsideBalance#lootMultiplier()} elsewhere. */
+    public static double lootFactor(net.minecraft.world.level.Level level) {
+        return MitofusWorld.is(level) ? 1.0 : OutsideBalance.current().lootMultiplier();
+    }
+
+    /** Whether one chest weapon or armour piece is rated here: always in Mitofus, with the outside chance elsewhere. */
+    public static boolean ratesLootHere(net.minecraft.world.level.Level level, RandomSource random) {
+        double factor = lootFactor(level);
+        return factor >= 1.0 || random.nextDouble() < factor;
     }
 
     /**
