@@ -194,16 +194,21 @@ public final class VfxTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void slowedAndWeakenedPlayExactlyLikeVanilla(GameTestHelper helper) {
-        Zombie vanilla = still(helper, 0.5, 2.5);
-        Zombie mitofus = still(helper, 2.5, 2.5);
-        vanilla.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 1));
-        vanilla.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 1));
-        mitofus.addEffect(new MobEffectInstance(com.orijua.mitofus.core.registry.ModEffects.SLOWED, 200, 1));
-        mitofus.addEffect(new MobEffectInstance(com.orijua.mitofus.core.registry.ModEffects.WEAKENED, 200, 1));
-        helper.assertTrue(Math.abs(vanilla.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)
-                - mitofus.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)) < 1e-9, "same speed as Slowness II");
-        helper.assertTrue(Math.abs(vanilla.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)
-                - mitofus.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)) < 1e-9, "same attack as Weakness II");
+        // One zombie, measured under each effect in turn: zombies spawn with random bonuses (babies are faster).
+        Zombie zombie = still(helper, 0.5, 2.5);
+        var speed = net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED;
+        var attack = net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE;
+        zombie.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 1));
+        zombie.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 0));
+        double vanillaSpeed = zombie.getAttributeValue(speed);
+        double vanillaAttack = zombie.getAttributeValue(attack);
+        zombie.removeAllEffects();
+        zombie.addEffect(new MobEffectInstance(com.orijua.mitofus.core.registry.ModEffects.SLOWED, 200, 1));
+        zombie.addEffect(new MobEffectInstance(com.orijua.mitofus.core.registry.ModEffects.WEAKENED, 200, 0));
+        helper.assertTrue(Math.abs(vanillaSpeed - zombie.getAttributeValue(speed)) < 1e-9,
+                "same speed as Slowness II: " + vanillaSpeed + " vs " + zombie.getAttributeValue(speed));
+        helper.assertTrue(Math.abs(vanillaAttack - zombie.getAttributeValue(attack)) < 1e-9,
+                "same attack as Weakness I: " + vanillaAttack + " vs " + zombie.getAttributeValue(attack));
         helper.succeed();
     }
 
