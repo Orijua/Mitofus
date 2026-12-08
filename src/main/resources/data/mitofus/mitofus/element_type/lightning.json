@@ -7,6 +7,8 @@
     "mitofus:water"
   ],
   "vfx": {
+    "equip": "mitofus:transform/lightning",
+    "unequip": "mitofus:transform/lightning_unequip",
     "aura_steps": [
       {
         "level": 1,

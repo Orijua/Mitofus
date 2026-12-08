@@ -91,6 +91,12 @@ public class MitofusClient {
         modEventBus.addListener(com.orijua.mitofus.feature.form.client.FormAuraLayer::registerDefinitions);
         modEventBus.addListener(com.orijua.mitofus.feature.form.client.FormAuraLayer::addLayers);
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.form.client.FormAuras::tick);
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
+            com.orijua.mitofus.feature.vfx.client.VfxTimelines.tick();
+            com.orijua.mitofus.feature.vfx.client.VfxCameraSequence.tick();
+        });
+        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.vfx.client.VfxCameraSequence::onMovementInput);
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.feature.vfx.client.VfxTimelines.clear());
         modEventBus.addListener(MitofusClient::onRegisterKeys);
         modEventBus.addListener(MitofusClient::onRegisterScreens);
         modEventBus.addListener(MitofusClient::onRegisterGuiLayers);

@@ -48,6 +48,10 @@ public final class VfxParticles {
         sprite(event, ModParticles.AURA_ROCK.get(), VfxSpriteParticle.Motion.HOVER, false);
         sprite(event, ModParticles.AURA_GLINT.get(), VfxSpriteParticle.Motion.FLICKER, true);
         sprite(event, ModParticles.AURA_SMOKE.get(), VfxSpriteParticle.Motion.HOVER, false);
+        for (var ground : List.of(ModParticles.GROUND_CIRCLE, ModParticles.SHOCKWAVE)) {
+            event.registerSpriteSet(ground.get(), sprites -> (options, level, x, y, z, xd, yd, zd) ->
+                    new GroundParticle(level, x, y, z, options, sprites));
+        }
         for (DeferredHolder<ParticleType<?>, SimpleParticleType> impact : List.of(ModParticles.STEEL_IMPACT, ModParticles.FIRE_IMPACT,
                 ModParticles.WATER_IMPACT, ModParticles.LIGHTNING_IMPACT, ModParticles.EARTH_IMPACT, ModParticles.LIGHT_IMPACT,
                 ModParticles.SHADOW_IMPACT)) {

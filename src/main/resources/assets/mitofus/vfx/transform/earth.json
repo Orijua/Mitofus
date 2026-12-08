@@ -1,0 +1,24 @@
+{
+  "sequence": {
+    "ticks": 40,
+    "camera": true,
+    "beats": [
+      {
+        "at": 0,
+        "cue": "mitofus:transform/earth_start"
+      },
+      {
+        "at": 0,
+        "cue": "mitofus:transform/earth_charge",
+        "every": 3,
+        "until": 32,
+        "reach": 2.0
+      },
+      {
+        "at": 32,
+        "cue": "mitofus:transform/earth_burst",
+        "reach": 1.5
+      }
+    ]
+  }
+}

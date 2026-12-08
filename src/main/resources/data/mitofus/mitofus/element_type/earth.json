@@ -7,6 +7,8 @@
     "mitofus:lightning"
   ],
   "vfx": {
+    "equip": "mitofus:transform/earth",
+    "unequip": "mitofus:transform/earth_unequip",
     "aura_steps": [
       {
         "level": 1,

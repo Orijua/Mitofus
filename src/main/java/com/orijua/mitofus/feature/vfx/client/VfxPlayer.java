@@ -43,7 +43,12 @@ public final class VfxPlayer {
     }
 
     private static void play(ClientLevel level, Minecraft minecraft, VfxCue cue, VfxPayload payload) {
-        playLayers(level, minecraft, cue.layers(), payload);
+        cue.sequence().ifPresent(sequence -> VfxTimelines.start(level, minecraft, sequence, payload.source()));
+        playLayers(level, minecraft, cue.layers(), payload, true);
+        playSounds(level, cue, payload);
+    }
+
+    private static void playSounds(ClientLevel level, VfxCue cue, VfxPayload payload) {
         RandomSource random = level.random;
         Vec3 origin = new Vec3(payload.x(), payload.y(), payload.z());
         Vec3 soundAt = soundPosition(level, payload, origin);
@@ -63,12 +68,26 @@ public final class VfxPlayer {
         if (minecraft.level == null || layers.isEmpty()) {
             return;
         }
-        VfxPayload at = new VfxPayload(AROUND, entity.getId(), entity.getX(), entity.getY(), entity.getZ(),
-                entity.getVisualRotationYInDegrees(), 0, reach, 0, (byte) 0, (byte) 0, (byte) 0);
-        playLayers(minecraft.level, minecraft, layers, at);
+        playLayers(minecraft.level, minecraft, layers, around(entity, reach), true);
     }
 
-    private static void playLayers(ClientLevel level, Minecraft minecraft, List<VfxCue.Layer> layers, VfxPayload payload) {
+    /** A whole cue (layers and sounds) around an entity, for the beats of a sequence; {@code impact} allows its screen and camera layers. */
+    static void playAround(Entity entity, VfxCue cue, float reach, boolean impact) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) {
+            return;
+        }
+        VfxPayload at = around(entity, reach);
+        playLayers(minecraft.level, minecraft, cue.layers(), at, impact);
+        playSounds(minecraft.level, cue, at);
+    }
+
+    private static VfxPayload around(Entity entity, float reach) {
+        return new VfxPayload(AROUND, entity.getId(), entity.getX(), entity.getY(), entity.getZ(),
+                entity.getVisualRotationYInDegrees(), 0, reach, 0, (byte) 0, (byte) 0, (byte) 0);
+    }
+
+    private static void playLayers(ClientLevel level, Minecraft minecraft, List<VfxCue.Layer> layers, VfxPayload payload, boolean impact) {
         boolean own = minecraft.player != null && minecraft.player.getId() == payload.source();
         boolean visible = own ? VfxSettings.own() : VfxSettings.others();
         VfxRules.Intensity intensity = VfxSettings.intensity();
@@ -80,7 +99,7 @@ public final class VfxPlayer {
         for (VfxCue.Layer layer : layers) {
             if (layer.type() == VfxCue.LayerType.SCREEN || layer.type() == VfxCue.LayerType.CAMERA) {
                 // Impact feedback is for the player who acted, never for onlookers.
-                if (own) {
+                if (own && impact) {
                     if (layer.type() == VfxCue.LayerType.SCREEN) {
                         VfxImpact.screen(layer);
                     } else {
@@ -101,8 +120,14 @@ public final class VfxPlayer {
                     double x = point.x + random.nextGaussian() * layer.spread().get(0);
                     double y = point.y + random.nextGaussian() * layer.spread().get(1);
                     double z = point.z + random.nextGaussian() * layer.spread().get(2);
-                    level.addParticle(particle, x, y, z, random.nextGaussian() * layer.speed(),
-                            random.nextGaussian() * layer.speed(), random.nextGaussian() * layer.speed());
+                    if (layer.speed() < 0) {
+                        // Gathers: straight towards the event's position.
+                        Vec3 inward = origin.subtract(x, y, z).normalize().scale(-layer.speed());
+                        level.addParticle(particle, x, y, z, inward.x, inward.y, inward.z);
+                    } else {
+                        level.addParticle(particle, x, y, z, random.nextGaussian() * layer.speed(),
+                                random.nextGaussian() * layer.speed(), random.nextGaussian() * layer.speed());
+                    }
                 }
             }
         }

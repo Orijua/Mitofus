@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class VfxResourcesTest {
     private static final Path RESOURCES = Path.of("src/main/resources");
     private static final Path CUES = RESOURCES.resolve("assets/mitofus/vfx");
-    private static final Set<String> CUE_KEYS = Set.of("layers", "sound", "aura");
+    private static final Set<String> CUE_KEYS = Set.of("layers", "sound", "aura", "sequence");
     private static final Set<String> LAYER_KEYS = Set.of("type", "particle", "texture", "shape", "points", "count", "spread",
             "speed", "offset_y", "secondary", "essential_count", "style", "duration", "inner", "tilt", "camera");
     private static final Set<String> SHAPES = Set.of("point", "line", "arc", "ring");
@@ -76,8 +76,16 @@ class VfxResourcesTest {
                 String name = CUES.relativize(file).toString().replace('\\', '/');
                 JsonObject cue = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
                 cue.keySet().stream().filter(key -> !CUE_KEYS.contains(key)).forEach(key -> problems.add(name + ": unknown field " + key));
-                if (!cue.has("layers") && !cue.has("sound") && !cue.has("aura")) {
-                    problems.add(name + ": no layers, no sound and no aura");
+                if (!cue.has("layers") && !cue.has("sound") && !cue.has("aura") && !cue.has("sequence")) {
+                    problems.add(name + ": no layers, no sound, no aura and no sequence");
+                }
+                if (cue.has("sequence")) {
+                    for (JsonElement beat : cue.getAsJsonObject("sequence").getAsJsonArray("beats")) {
+                        String[] id = beat.getAsJsonObject().get("cue").getAsString().split(":", 2);
+                        if (!Files.isRegularFile(RESOURCES.resolve("assets/" + id[0] + "/vfx/" + id[1] + ".json"))) {
+                            problems.add(name + ": beat cue " + String.join(":", id) + " has no file");
+                        }
+                    }
                 }
                 if (cue.has("aura")) {
                     JsonObject aura = cue.getAsJsonObject("aura");

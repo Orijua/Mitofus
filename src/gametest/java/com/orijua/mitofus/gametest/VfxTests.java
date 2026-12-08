@@ -486,4 +486,56 @@ public final class VfxTests {
         helper.assertTrue(bytes <= 24, "look size " + bytes + " bytes");
         helper.succeed();
     }
+
+    /** Putting a form on sends its element's transformation cue once, taking it off sends the short burst once, and a refusal sends nothing. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void formsSendOneTransformationCueAndOneBurst(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.arcaneDuelist(helper, true);
+        ResourceLocation emberBlade = Mitofus.id("ember_blade");
+        List<VfxPayload> sent = new ArrayList<>();
+
+        com.orijua.mitofus.feature.vrhelmet.CombatClock.mark(player, player.server.getTickCount());
+        VfxEvents.recording(sent::add, () -> com.orijua.mitofus.feature.form.FormService.equip(player, emberBlade));
+        helper.assertTrue(sent.isEmpty(), "a form refused in combat sends nothing");
+        com.orijua.mitofus.feature.vrhelmet.CombatClock.mark(player, player.server.getTickCount() - 1000);
+
+        VfxEvents.recording(sent::add, () -> com.orijua.mitofus.feature.form.FormService.equip(player, emberBlade));
+        helper.assertValueEqual(sent.stream().map(VfxPayload::cue).toList(), List.of(Mitofus.id("transform/fire")), "equip cues");
+        helper.assertValueEqual(sent.get(0).source(), player.getId(), "on the player");
+
+        sent.clear();
+        VfxEvents.recording(sent::add, () -> com.orijua.mitofus.feature.form.FormService.setLevel(player, emberBlade, 60));
+        helper.assertTrue(sent.isEmpty(), "a level change is no transformation");
+
+        VfxEvents.recording(sent::add, () -> com.orijua.mitofus.feature.form.FormService.unequip(player));
+        helper.assertValueEqual(sent.stream().map(VfxPayload::cue).toList(), List.of(Mitofus.id("transform/fire_unequip")), "unequip cues");
+        helper.succeed();
+    }
+
+    /** Every element's transformation is a two-second camera sequence whose beats decode, ending with a burst after the charge. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void everyElementHasATransformationThatDecodes(GameTestHelper helper) {
+        for (var entry : Definitions.all(helper.getLevel(), ModDatapackRegistries.ELEMENT_TYPE)) {
+            var vfx = entry.value().vfx();
+            helper.assertTrue(vfx.equip().isPresent() && vfx.unequip().isPresent(), entry.id() + " has equip and unequip cues");
+            VfxCue.Sequence sequence = cue(vfx.equip().get().getPath()).sequence().orElseThrow();
+            helper.assertTrue(sequence.camera() && sequence.ticks() == 40 && sequence.lastBeat() == 32, entry.id() + " sequence timing");
+            for (VfxCue.Beat beat : sequence.beats()) {
+                cue(beat.cue().getPath());
+            }
+            cue(vfx.unequip().get().getPath());
+        }
+        helper.succeed();
+    }
+
+    /** The ground particle travels with its colour, sizes and life. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void groundParticlesKeepTheirOptions(GameTestHelper helper) {
+        var type = com.orijua.mitofus.core.registry.ModParticles.GROUND_CIRCLE.get();
+        var options = new com.orijua.mitofus.feature.vfx.GroundParticleOptions(type, 0xF97316, 0.6f, 2.2f, 36);
+        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+        ParticleTypes.STREAM_CODEC.encode(buffer, options);
+        helper.assertValueEqual(ParticleTypes.STREAM_CODEC.decode(buffer), options, "round trip");
+        helper.succeed();
+    }
 }
