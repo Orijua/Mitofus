@@ -502,4 +502,64 @@ public final class VfxTests {
         int frame = content + 2;
         return frame + (frame < 128 ? 1 : 2);
     }
+
+    /** Equipping, levelling and taking off a form keep the look other players read in step, and nothing else changes it. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theFormLookFollowsTheEquippedFormAndItsAuraSteps(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.arcaneDuelist(helper, true);
+        ResourceLocation emberBlade = Mitofus.id("ember_blade");
+        helper.assertTrue(player.getData(com.orijua.mitofus.core.registry.ModAttachments.FORM_LOOK).element().isEmpty(), "no form, no look");
+
+        helper.assertTrue(com.orijua.mitofus.feature.form.FormService.equip(player, emberBlade)
+                == com.orijua.mitofus.feature.form.FormService.Result.OK, "equipped");
+        com.orijua.mitofus.feature.form.FormLook look = player.getData(com.orijua.mitofus.core.registry.ModAttachments.FORM_LOOK);
+        helper.assertValueEqual(look, new com.orijua.mitofus.feature.form.FormLook(Optional.of(Mitofus.id("fire")), 1), "a new fire form");
+
+        for (int[] levelStep : new int[][]{{29, 1}, {30, 2}, {60, 3}, {99, 3}, {100, 4}}) {
+            com.orijua.mitofus.feature.form.FormService.setLevel(player, emberBlade, levelStep[0]);
+            helper.assertValueEqual(player.getData(com.orijua.mitofus.core.registry.ModAttachments.FORM_LOOK).step(), levelStep[1],
+                    "aura step at form level " + levelStep[0]);
+        }
+
+        helper.assertTrue(com.orijua.mitofus.feature.form.FormService.unequip(player)
+                == com.orijua.mitofus.feature.form.FormService.Result.OK, "taken off");
+        helper.assertValueEqual(player.getData(com.orijua.mitofus.core.registry.ModAttachments.FORM_LOOK),
+                com.orijua.mitofus.feature.form.FormLook.NONE, "no form, no look again");
+        helper.succeed();
+    }
+
+    /** The six elements step their aura at form levels 1, 30, 60 and 100, and every aura cue decodes with registered particles. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void everyElementHasFourAuraStepsWithCuesThatDecode(GameTestHelper helper) {
+        int elements = 0;
+        for (var entry : Definitions.all(helper.getLevel(), ModDatapackRegistries.ELEMENT_TYPE)) {
+            var steps = entry.value().vfx().auraSteps();
+            helper.assertValueEqual(steps.stream().map(com.orijua.mitofus.feature.form.ElementVfx.AuraStep::level).toList(),
+                    List.of(1, 30, 60, 100), entry.id() + " aura step levels");
+            for (var step : steps) {
+                VfxCue cue = cue(step.cue().getPath());
+                helper.assertTrue(cue.aura().isPresent() && cue.aura().get().overlay().isPresent(), step.cue() + " is an aura with a body layer");
+                cue.aura().get().pulse().ifPresent(pulse -> cue(pulse.getPath()));
+                for (VfxCue.Layer layer : cue.layers()) {
+                    layer.particle().ifPresent(p -> helper.assertTrue(BuiltInRegistries.PARTICLE_TYPE.getKey(p.getType()) != null,
+                            step.cue() + " draws an unregistered particle"));
+                }
+            }
+            elements++;
+        }
+        helper.assertValueEqual(elements, 6, "elements");
+        helper.succeed();
+    }
+
+    /** The look of a player is a few bytes: it is the only form state other players receive. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theFormLookIsAFewBytes(GameTestHelper helper) {
+        var buffer = Unpooled.buffer();
+        var look = new com.orijua.mitofus.feature.form.FormLook(Optional.of(Mitofus.id("lightning")), 4);
+        com.orijua.mitofus.feature.form.FormLook.STREAM_CODEC.encode(buffer, look);
+        int bytes = buffer.readableBytes();
+        helper.assertValueEqual(com.orijua.mitofus.feature.form.FormLook.STREAM_CODEC.decode(buffer), look, "round trip");
+        helper.assertTrue(bytes <= 24, "look size " + bytes + " bytes");
+        helper.succeed();
+    }
 }

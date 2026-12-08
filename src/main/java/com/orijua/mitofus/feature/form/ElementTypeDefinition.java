@@ -16,10 +16,11 @@ import java.util.List;
  *   <li>{@code advantage}: the damage bonus of an attack of this type against a type it is strong against (default 15%).</li>
  *   <li>{@code disadvantage}: the damage penalty of an attack of this type against a type that is strong against it (default 10%).</li>
  *   <li>{@code color}: RGB, for the icon and the name of mobs and forms.</li>
+ *   <li>{@code vfx}: the look of the forms of this element, see {@link ElementVfx}.</li>
  * </ul>
  */
 public record ElementTypeDefinition(Component name, int color, List<ResourceLocation> strongAgainst, double advantage,
-                                    double disadvantage) {
+                                    double disadvantage, ElementVfx vfx) {
     public static final double DEFAULT_ADVANTAGE = 0.15;
     public static final double DEFAULT_DISADVANTAGE = 0.10;
 
@@ -28,6 +29,12 @@ public record ElementTypeDefinition(Component name, int color, List<ResourceLoca
             Codec.intRange(0, 0xFFFFFF).optionalFieldOf("color", 0xFFFFFF).forGetter(ElementTypeDefinition::color),
             ResourceLocation.CODEC.listOf().optionalFieldOf("strong_against", List.of()).forGetter(ElementTypeDefinition::strongAgainst),
             Codec.doubleRange(0.0, 5.0).optionalFieldOf("advantage", DEFAULT_ADVANTAGE).forGetter(ElementTypeDefinition::advantage),
-            Codec.doubleRange(0.0, 0.95).optionalFieldOf("disadvantage", DEFAULT_DISADVANTAGE).forGetter(ElementTypeDefinition::disadvantage)
+            Codec.doubleRange(0.0, 0.95).optionalFieldOf("disadvantage", DEFAULT_DISADVANTAGE).forGetter(ElementTypeDefinition::disadvantage),
+            ElementVfx.CODEC.optionalFieldOf("vfx", ElementVfx.NONE).forGetter(ElementTypeDefinition::vfx)
     ).apply(instance, ElementTypeDefinition::new));
+
+    /** A type with no look of its own. */
+    public ElementTypeDefinition(Component name, int color, List<ResourceLocation> strongAgainst, double advantage, double disadvantage) {
+        this(name, color, strongAgainst, advantage, disadvantage, ElementVfx.NONE);
+    }
 }

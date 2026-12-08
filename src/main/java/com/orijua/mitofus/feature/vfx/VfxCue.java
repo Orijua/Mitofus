@@ -27,12 +27,84 @@ import java.util.Optional;
  * particles at points built from the event (see {@link Shape}); sounds play once per event and never scale with the
  * intensity setting. Counts are written for Medium, the default intensity, so the default settings draw them as written.
  */
-public record VfxCue(List<Layer> layers, List<Sound> sounds) {
+public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura) {
     public static final Codec<VfxCue> CODEC = RecordCodecBuilder.<VfxCue>create(instance -> instance.group(
             Layer.CODEC.listOf().optionalFieldOf("layers", List.of()).forGetter(VfxCue::layers),
-            Sound.CODEC.listOf().optionalFieldOf("sound", List.of()).forGetter(VfxCue::sounds)
-    ).apply(instance, VfxCue::new)).validate(cue -> cue.layers.isEmpty() && cue.sounds.isEmpty()
-            ? DataResult.error(() -> "a cue needs at least one layer or one sound") : DataResult.success(cue));
+            Sound.CODEC.listOf().optionalFieldOf("sound", List.of()).forGetter(VfxCue::sounds),
+            Aura.CODEC.optionalFieldOf("aura").forGetter(VfxCue::aura)
+    ).apply(instance, VfxCue::new)).validate(VfxCue::validate);
+
+    /** A cue played once per event. */
+    public VfxCue(List<Layer> layers, List<Sound> sounds) {
+        this(layers, sounds, Optional.empty());
+    }
+
+    private static DataResult<VfxCue> validate(VfxCue cue) {
+        if (cue.layers.isEmpty() && cue.sounds.isEmpty() && cue.aura.isEmpty()) {
+            return DataResult.error(() -> "a cue needs at least one layer, one sound or an aura");
+        }
+        if (cue.aura.isPresent() && cue.aura.get().firstPerson().stream().anyMatch(index -> index >= cue.layers.size())) {
+            return DataResult.error(() -> "aura first_person names a layer the cue does not have");
+        }
+        return DataResult.success(cue);
+    }
+
+    /**
+     * Makes the cue a form aura, played over and over on every visible player wearing a form of its element (see
+     * {@code form.ElementVfx}) instead of once per event.
+     * <ul>
+     *   <li>{@code interval}: ticks between two plays of the layers; each player starts at its own offset.</li>
+     *   <li>{@code first_person}: the indices of the layers still played for your own aura in first person (the feet).</li>
+     *   <li>{@code overlay}: the body layer, see {@link Overlay}.</li>
+     *   <li>{@code pulse} every {@code pulse_every} ticks: an extra cue, such as a ring at the feet.</li>
+     * </ul>
+     */
+    public record Aura(int interval, List<Integer> firstPerson, Optional<Overlay> overlay, Optional<ResourceLocation> pulse,
+                       int pulseEvery) {
+        public static final Codec<Aura> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.intRange(1, 100).optionalFieldOf("interval", 6).forGetter(Aura::interval),
+                Codec.intRange(0, 31).listOf().optionalFieldOf("first_person", List.of()).forGetter(Aura::firstPerson),
+                Overlay.CODEC.optionalFieldOf("overlay").forGetter(Aura::overlay),
+                ResourceLocation.CODEC.optionalFieldOf("pulse").forGetter(Aura::pulse),
+                Codec.intRange(20, 1200).optionalFieldOf("pulse_every", 60).forGetter(Aura::pulseEvery)
+        ).apply(instance, Aura::new));
+    }
+
+    /**
+     * A texture drawn over the player's body, a little larger than armor so it shows over it, glowing in the dark and
+     * scrolling by {@code scroll} [u, v] texture widths per tick. {@code alpha} is its strength at Medium intensity.
+     */
+    public record Overlay(ResourceLocation texture, float alpha, List<Float> scroll, Blend blend) {
+        private static final Codec<List<Float>> SCROLL = Codec.floatRange(-0.1f, 0.1f).listOf().validate(list -> list.size() == 2
+                ? DataResult.success(list) : DataResult.error(() -> "scroll takes [u, v]"));
+
+        public static final Codec<Overlay> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                ResourceLocation.CODEC.fieldOf("texture").forGetter(Overlay::texture),
+                Codec.floatRange(0, 1).optionalFieldOf("alpha", 0.5f).forGetter(Overlay::alpha),
+                SCROLL.optionalFieldOf("scroll", List.of(0f, 0.01f)).forGetter(Overlay::scroll),
+                Blend.CODEC.optionalFieldOf("blend", Blend.ADDITIVE).forGetter(Overlay::blend)
+        ).apply(instance, Overlay::new));
+    }
+
+    /** How a body layer mixes with what is under it. */
+    public enum Blend implements StringRepresentable {
+        /** Adds light, like the charged creeper: fire, lightning, light, water. */
+        ADDITIVE("additive"),
+        /** Covers like paint, so it can also darken: shadow, earth. */
+        TRANSLUCENT("translucent");
+
+        public static final Codec<Blend> CODEC = StringRepresentable.fromEnum(Blend::values);
+        private final String name;
+
+        Blend(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name;
+        }
+    }
 
     /** Where a layer's particles start. */
     public enum Shape implements StringRepresentable {

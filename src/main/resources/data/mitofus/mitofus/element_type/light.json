@@ -3,5 +3,27 @@
     "translate": "element.mitofus.light"
   },
   "color": 16776960,
-  "strong_against": ["mitofus:shadow"]
+  "strong_against": [
+    "mitofus:shadow"
+  ],
+  "vfx": {
+    "aura_steps": [
+      {
+        "level": 1,
+        "cue": "mitofus:aura/light_1"
+      },
+      {
+        "level": 30,
+        "cue": "mitofus:aura/light_2"
+      },
+      {
+        "level": 60,
+        "cue": "mitofus:aura/light_3"
+      },
+      {
+        "level": 100,
+        "cue": "mitofus:aura/light_4"
+      }
+    ]
+  }
 }

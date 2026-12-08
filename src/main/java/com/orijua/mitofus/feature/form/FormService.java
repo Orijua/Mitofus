@@ -243,6 +243,7 @@ public final class FormService {
             }
         }
         ActiveTraits.apply(player);
+        FormLooks.refresh(player);
     }
 
     /** What the server does with a click on the Forms tab: wears the form or takes it off, and says why when it cannot. */

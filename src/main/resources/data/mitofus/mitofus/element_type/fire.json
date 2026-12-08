@@ -3,5 +3,27 @@
     "translate": "element.mitofus.fire"
   },
   "color": 15158332,
-  "strong_against": ["mitofus:earth"]
+  "strong_against": [
+    "mitofus:earth"
+  ],
+  "vfx": {
+    "aura_steps": [
+      {
+        "level": 1,
+        "cue": "mitofus:aura/fire_1"
+      },
+      {
+        "level": 30,
+        "cue": "mitofus:aura/fire_2"
+      },
+      {
+        "level": 60,
+        "cue": "mitofus:aura/fire_3"
+      },
+      {
+        "level": 100,
+        "cue": "mitofus:aura/fire_4"
+      }
+    ]
+  }
 }

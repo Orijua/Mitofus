@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class VfxResourcesTest {
     private static final Path RESOURCES = Path.of("src/main/resources");
     private static final Path CUES = RESOURCES.resolve("assets/mitofus/vfx");
-    private static final Set<String> CUE_KEYS = Set.of("layers", "sound");
+    private static final Set<String> CUE_KEYS = Set.of("layers", "sound", "aura");
     private static final Set<String> LAYER_KEYS = Set.of("type", "particle", "texture", "shape", "points", "count", "spread",
             "speed", "offset_y", "secondary", "essential_count", "style", "duration", "inner", "tilt", "camera");
     private static final Set<String> SHAPES = Set.of("point", "line", "arc", "ring");
@@ -71,13 +71,28 @@ class VfxResourcesTest {
     @Test
     void cueFilesOnlyUseKnownFieldsAndShapes() throws IOException {
         TreeSet<String> problems = new TreeSet<>();
-        try (Stream<Path> files = Files.list(CUES)) {
-            for (Path file : files.toList()) {
-                String name = file.getFileName().toString();
+        try (Stream<Path> files = Files.walk(CUES)) {
+            for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
+                String name = CUES.relativize(file).toString().replace('\\', '/');
                 JsonObject cue = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
                 cue.keySet().stream().filter(key -> !CUE_KEYS.contains(key)).forEach(key -> problems.add(name + ": unknown field " + key));
-                if (!cue.has("layers") && !cue.has("sound")) {
-                    problems.add(name + ": no layers and no sound");
+                if (!cue.has("layers") && !cue.has("sound") && !cue.has("aura")) {
+                    problems.add(name + ": no layers, no sound and no aura");
+                }
+                if (cue.has("aura")) {
+                    JsonObject aura = cue.getAsJsonObject("aura");
+                    if (aura.has("overlay")) {
+                        String[] texture = aura.getAsJsonObject("overlay").get("texture").getAsString().split(":", 2);
+                        if (!Files.isRegularFile(RESOURCES.resolve("assets/" + texture[0] + "/" + texture[1]))) {
+                            problems.add(name + ": overlay texture " + String.join(":", texture) + " has no file");
+                        }
+                    }
+                    if (aura.has("pulse")) {
+                        String[] pulse = aura.get("pulse").getAsString().split(":", 2);
+                        if (!Files.isRegularFile(RESOURCES.resolve("assets/" + pulse[0] + "/vfx/" + pulse[1] + ".json"))) {
+                            problems.add(name + ": pulse cue " + String.join(":", pulse) + " has no file");
+                        }
+                    }
                 }
                 if (cue.has("layers")) {
                     for (JsonElement element : cue.getAsJsonArray("layers")) {
@@ -169,7 +184,14 @@ class VfxResourcesTest {
             for (String key : object.keySet()) {
                 JsonElement value = object.get(key);
                 if (key.equals("vfx") && value.isJsonObject()) {
-                    value.getAsJsonObject().entrySet().forEach(entry -> into.add(entry.getValue().getAsString()));
+                    for (var entry : value.getAsJsonObject().entrySet()) {
+                        if (entry.getValue().isJsonArray()) {
+                            // aura_steps: each step names its cue.
+                            entry.getValue().getAsJsonArray().forEach(step -> into.add(step.getAsJsonObject().get("cue").getAsString()));
+                        } else {
+                            into.add(entry.getValue().getAsString());
+                        }
+                    }
                 } else {
                     collect(value, into);
                 }

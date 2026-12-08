@@ -1317,6 +1317,7 @@
   "mitofus.configuration.vfx_impact_frames": "Destellos de impacto",
   "mitofus.configuration.vfx_camera_shake": "Sacudida de cámara",
   "mitofus.configuration.vfx_hit_stop": "Pausa de impacto",
+  "mitofus.configuration.vfx_form_aura": "Auras de forma",
   "effect.mitofus.slowed": "Ralentizado",
   "effect.mitofus.weakened": "Debilitado"
 }

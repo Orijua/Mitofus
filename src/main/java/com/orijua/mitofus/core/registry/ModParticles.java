@@ -33,6 +33,13 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> EARTH_GRIT = simple("earth_grit");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LIGHT_MOTE = simple("light_mote");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SHADOW_WISP = simple("shadow_wisp");
+    /** Second sprite of the form auras (form level 60 and up), one per element. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> AURA_FLAME = simple("aura_flame");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> AURA_BUBBLE = simple("aura_bubble");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> AURA_ARC = simple("aura_arc");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> AURA_ROCK = simple("aura_rock");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> AURA_GLINT = simple("aura_glint");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> AURA_SMOKE = simple("aura_smoke");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> WATER_IMPACT = simple("water_impact");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LIGHTNING_IMPACT = simple("lightning_impact");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> EARTH_IMPACT = simple("earth_impact");

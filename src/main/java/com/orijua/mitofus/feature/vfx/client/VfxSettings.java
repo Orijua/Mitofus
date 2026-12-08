@@ -26,6 +26,7 @@ public final class VfxSettings {
     private static final ModConfigSpec.EnumValue<VfxRules.ImpactFrames> IMPACT_FRAMES;
     private static final ModConfigSpec.BooleanValue CAMERA_SHAKE;
     private static final ModConfigSpec.BooleanValue HIT_STOP;
+    private static final ModConfigSpec.BooleanValue FORM_AURA;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -52,6 +53,10 @@ public final class VfxSettings {
         HIT_STOP = builder.comment("Simulated hit-stop on those moments: Mitofus particles and trails hold still for a few frames.")
                 .translation("mitofus.configuration.vfx_hit_stop")
                 .define("hit_stop", true);
+        FORM_AURA = builder.comment("Form auras: the element particles and the body layer of players wearing a form.",
+                        "Intensity and the own and others settings still apply.")
+                .translation("mitofus.configuration.vfx_form_aura")
+                .define("form_aura", true);
         builder.pop();
         SPEC = builder.build();
     }
@@ -81,6 +86,10 @@ public final class VfxSettings {
 
     public static boolean hitStop() {
         return !SPEC.isLoaded() || HIT_STOP.get();
+    }
+
+    public static boolean formAura() {
+        return !SPEC.isLoaded() || FORM_AURA.get();
     }
 
     public static FirstPersonTrails firstPersonTrails() {

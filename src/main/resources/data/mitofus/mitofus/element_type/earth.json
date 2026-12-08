@@ -3,5 +3,27 @@
     "translate": "element.mitofus.earth"
   },
   "color": 9136404,
-  "strong_against": ["mitofus:lightning"]
+  "strong_against": [
+    "mitofus:lightning"
+  ],
+  "vfx": {
+    "aura_steps": [
+      {
+        "level": 1,
+        "cue": "mitofus:aura/earth_1"
+      },
+      {
+        "level": 30,
+        "cue": "mitofus:aura/earth_2"
+      },
+      {
+        "level": 60,
+        "cue": "mitofus:aura/earth_3"
+      },
+      {
+        "level": 100,
+        "cue": "mitofus:aura/earth_4"
+      }
+    ]
+  }
 }

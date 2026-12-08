@@ -199,4 +199,26 @@ class VfxRulesTest {
         assertEquals(3.5 / 2, VfxRules.lineDistance(2, 3, 3.5), 1e-12);
         assertEquals(3.5 * 3 / 4, VfxRules.lineDistance(3, 3, 3.5), 1e-12);
     }
+
+    @Test
+    void bodyLayerScalesWithIntensityAndNeverPassesFull() {
+        assertEquals(0.5f, VfxRules.overlayAlpha(0.5f, Intensity.MEDIUM, true), 1e-6);
+        assertEquals(0.5f * 25 / 60, VfxRules.overlayAlpha(0.5f, Intensity.LOW, true), 1e-6);
+        assertEquals(1.0f, VfxRules.overlayAlpha(0.7f, Intensity.HIGH, true), 1e-6);
+        assertEquals(0f, VfxRules.overlayAlpha(0.7f, Intensity.OFF, true), 1e-6);
+        assertEquals(0f, VfxRules.overlayAlpha(0.7f, Intensity.HIGH, false), 1e-6);
+    }
+
+    @Test
+    void auraPlaysOncePerIntervalAndPlayersAreOutOfStep() {
+        int plays = 0;
+        for (long tick = 0; tick < 60; tick++) {
+            if (VfxRules.auraDue(tick, 7, 6)) {
+                plays++;
+            }
+        }
+        assertEquals(10, plays);
+        assertTrue(VfxRules.auraDue(-7 + 12, 7, 6));
+        assertFalse(VfxRules.auraDue(0, 7, 6) && VfxRules.auraDue(0, 8, 6));
+    }
 }
