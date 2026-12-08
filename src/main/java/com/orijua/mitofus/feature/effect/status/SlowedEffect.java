@@ -19,11 +19,11 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
-/** Slowed: the same as vanilla Slowness (15 % less speed per level), with the Mitofus status particles. Given by Mitofus skills, statuses and items. */
+/** Slowed: the same as vanilla Slowness (15 % less speed per level, the same float value as vanilla), with the Mitofus status particles. Given by Mitofus skills, statuses and items. */
 public class SlowedEffect extends MobEffect {
     public SlowedEffect() {
         super(MobEffectCategory.HARMFUL, 0x0369A1);
-        addAttributeModifier(Attributes.MOVEMENT_SPEED, Mitofus.id("effect.slowed.speed"), -0.15, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        addAttributeModifier(Attributes.MOVEMENT_SPEED, Mitofus.id("effect.slowed.speed"), -0.15F, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
     @Override
