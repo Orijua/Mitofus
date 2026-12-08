@@ -2,7 +2,6 @@ package com.orijua.mitofus.compat.jade;
 
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.feature.mob.MobArmorRules;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Mob;
@@ -26,7 +25,7 @@ enum MobArmorProvider implements IEntityComponentProvider {
             return;
         }
         int armor = mob.getArmorValue();
-        if (MobArmorRules.showArmor(MitofusWorld.is(mob.level()), armor)) {
+        if (MobArmorRules.showArmor(armor)) {
             tooltip.add(Component.translatable("jade.mitofus.armor", armor));
         }
     }

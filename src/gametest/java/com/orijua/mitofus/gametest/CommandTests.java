@@ -168,12 +168,15 @@ public final class CommandTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void debugSpawnIsRefusedOutsideMitofus(GameTestHelper helper) {
+    public static void debugSpawnWorksOutsideMitofus(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         MitofusOnlyTests.realWorld(helper, () -> {
             run(helper, player, "mitofus spawn minecraft:zombie elite 10");
-            helper.assertTrue(helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class,
-                    player.getBoundingBox().inflate(6)).isEmpty(), "nothing spawns in the real world");
+            var zombies = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class, player.getBoundingBox().inflate(6));
+            helper.assertTrue(zombies.size() == 1, "one zombie spawns in the real world: " + zombies.size());
+            var leveled = com.orijua.mitofus.feature.mob.MobLevelService.get(zombies.get(0));
+            helper.assertTrue(leveled.elite() && leveled.level() == 10, "an elite of level 10: " + leveled);
+            zombies.forEach(net.minecraft.world.entity.Entity::discard);
         });
         helper.succeed();
     }

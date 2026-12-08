@@ -114,6 +114,22 @@ public final class EliteDropTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
+    public static void outsideMitofusTheLootMultiplierScalesTheChance(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        MitofusOnlyTests.realWorld(helper, () -> {
+            com.orijua.mitofus.core.config.OutsideBalance.withOverride(MitofusOnlyTests.outsideAt(5, 0.0), () -> {
+                List<ItemStack> pieces = killZombie(helper, true, 1.0, zombie -> player.damageSources().playerAttack(player));
+                helper.assertTrue(pieces.isEmpty(), "a 0 multiplier outside never drops the piece, got " + pieces);
+            });
+            com.orijua.mitofus.core.config.OutsideBalance.withOverride(MitofusOnlyTests.outsideAt(5, 1.0), () -> {
+                List<ItemStack> pieces = killZombie(helper, true, 1.0, zombie -> player.damageSources().playerAttack(player));
+                helper.assertTrue(pieces.size() == 1, "a 1 multiplier outside keeps the full chance, got " + pieces);
+            });
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
     public static void regularMobKilledByAPlayerDropsNoPiece(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         List<ItemStack> pieces = killZombie(helper, false, 1.0, zombie -> player.damageSources().playerAttack(player));

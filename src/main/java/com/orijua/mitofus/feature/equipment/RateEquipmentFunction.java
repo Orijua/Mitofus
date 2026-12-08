@@ -4,7 +4,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.orijua.mitofus.core.registry.ModLoot;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -47,7 +46,7 @@ public final class RateEquipmentFunction extends LootItemConditionalFunction {
 
     @Override
     protected ItemStack run(ItemStack stack, LootContext context) {
-        if (MitofusWorld.is(context.getLevel())) {
+        if (LootEvents.ratesLootHere(context.getLevel(), context.getRandom())) {
             net.minecraft.server.level.ServerPlayer finder = context.getParamOrNull(LootContextParams.LAST_DAMAGE_PLAYER) instanceof net.minecraft.server.level.ServerPlayer killer
                     ? killer
                     : context.getParamOrNull(LootContextParams.THIS_ENTITY) instanceof net.minecraft.server.level.ServerPlayer opener ? opener : null;

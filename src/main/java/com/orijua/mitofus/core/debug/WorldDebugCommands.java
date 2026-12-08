@@ -19,7 +19,6 @@ import com.orijua.mitofus.feature.progression.ProgressionEvents;
 import com.orijua.mitofus.feature.progression.ProgressionRules;
 import com.orijua.mitofus.feature.smithing.ItemForgedEvent;
 import com.orijua.mitofus.feature.world.MitofusWorld;
-import com.orijua.mitofus.feature.world.MitofusOnly;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.commands.CommandBuildContext;
@@ -120,13 +119,9 @@ public final class WorldDebugCommands {
      * Hires an apprentice of the given grade where the player stands, as a contract would (the smithing level still
      * limits how many), optionally with the smithing level he has learned ({@code level} &lt; 0: a new one's).
      */
-    /** Spawns a mob two blocks in front of the player with the given level, elite or not (it has no random roll). Only in Mitofus, where levels exist. */
+    /** Spawns a mob two blocks in front of the player with the given level, elite or not (it has no random roll). Works in every world. */
     private static int spawnLeveledMob(CommandContext<CommandSourceStack> ctx, boolean elite) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
-        if (!MitofusWorld.is(player.level())) {
-            ctx.getSource().sendFailure(Component.translatable(MitofusOnly.WARNING_KEY));
-            return 0;
-        }
         EntityType<?> type = ResourceArgument.getEntityType(ctx, "mob").value();
         if (!(type.create(player.serverLevel()) instanceof net.minecraft.world.entity.Mob mob)) {
             throw NOT_A_MOB.create();

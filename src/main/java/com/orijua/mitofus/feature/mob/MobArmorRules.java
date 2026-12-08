@@ -1,11 +1,11 @@
 package com.orijua.mitofus.feature.mob;
 
-/** When a mob's armor is shown to the player: only inside Mitofus; the real world is vanilla and shows nothing. */
+/** When a mob's armor is shown to the player: whenever it has some, in every world. */
 public final class MobArmorRules {
     private MobArmorRules() {
     }
 
-    public static boolean showArmor(boolean inMitofus, int armor) {
-        return inMitofus && armor > 0;
+    public static boolean showArmor(int armor) {
+        return armor > 0;
     }
 }
