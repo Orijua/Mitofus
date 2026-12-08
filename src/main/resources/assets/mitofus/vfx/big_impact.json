@@ -21,8 +21,8 @@
     },
     {
       "type": "screen",
-      "texture": "mitofus:impact_lines",
-      "duration": 3
+      "texture": "mitofus:skill_impact_lines",
+      "duration": 4
     },
     {
       "type": "camera",

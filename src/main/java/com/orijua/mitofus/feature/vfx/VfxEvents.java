@@ -96,8 +96,20 @@ public final class VfxEvents {
                 .map(tag -> ResourceLocation.tryParse(tag.substring(prefix.length())));
     }
 
-    /** The critical-hit cue, on the target of a melee critical hit. */
+    /** The last critical cue sent: attacker, target and game time. A vanilla and a Mitofus critical on one hit play once. */
+    private static int lastCritAttacker = -1;
+    private static int lastCritTarget = -1;
+    private static long lastCritTime = Long.MIN_VALUE;
+
+    /** The critical-hit cue, on the target of a melee critical hit; once per hit, however many criticals it rolls. */
     public static void crit(Entity attacker, Entity target) {
+        long time = attacker.level().getGameTime();
+        if (attacker.getId() == lastCritAttacker && target.getId() == lastCritTarget && time == lastCritTime) {
+            return;
+        }
+        lastCritAttacker = attacker.getId();
+        lastCritTarget = target.getId();
+        lastCritTime = time;
         Vec3 direction = target.getBoundingBox().getCenter().subtract(attacker.getEyePosition());
         send(attacker, payload(MELEE_CRIT, attacker, target.getBoundingBox().getCenter(), direction, 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT));
     }

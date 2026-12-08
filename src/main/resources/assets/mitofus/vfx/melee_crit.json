@@ -20,16 +20,10 @@
       "speed": 0.12
     },
     {
-      "type": "screen",
-      "texture": "mitofus:impact_lines",
-      "duration": 3
-    },
-    {
       "type": "camera",
       "camera": {
-        "shake": 0.8,
-        "shake_ticks": 4,
-        "hit_stop": 2
+        "shake": 0.5,
+        "shake_ticks": 3
       }
     }
   ]
