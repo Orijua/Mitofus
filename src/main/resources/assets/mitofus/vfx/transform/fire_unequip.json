@@ -1,0 +1,37 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:fire_ember"
+      },
+      "count": 14,
+      "spread": [
+        0.2,
+        0.4,
+        0.2
+      ],
+      "offset_y": 1.0,
+      "speed": 0.15
+    },
+    {
+      "particle": {
+        "type": "mitofus:shockwave",
+        "color": 16347926,
+        "from": 0.4,
+        "to": 1.8,
+        "life": 6
+      },
+      "essential_count": 1
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:block.beacon.deactivate",
+      "volume": 0.6,
+      "pitch": [
+        1.1,
+        1.3
+      ]
+    }
+  ]
+}

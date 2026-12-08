@@ -34,6 +34,26 @@ public final class FormLooks {
         }).orElse(FormLook.NONE);
     }
 
+    /** The equip cue of the form's element, if it has one: the transformation. */
+    public static void playEquip(ServerPlayer player, net.minecraft.resources.ResourceLocation form) {
+        elementOf(player, form).ifPresent(element -> vfx(player, element).equip()
+                .ifPresent(cue -> com.orijua.mitofus.feature.vfx.VfxEvents.form(player, cue, Optional.of(element))));
+    }
+
+    /** The unequip cue of the form's element, if it has one: a short burst. */
+    public static void playUnequip(ServerPlayer player, net.minecraft.resources.ResourceLocation form) {
+        elementOf(player, form).ifPresent(element -> vfx(player, element).unequip()
+                .ifPresent(cue -> com.orijua.mitofus.feature.vfx.VfxEvents.form(player, cue, Optional.of(element))));
+    }
+
+    private static Optional<net.minecraft.resources.ResourceLocation> elementOf(ServerPlayer player, net.minecraft.resources.ResourceLocation form) {
+        return Definitions.get(player.level(), ModDatapackRegistries.FORM, form).map(FormDefinition::type);
+    }
+
+    private static ElementVfx vfx(ServerPlayer player, net.minecraft.resources.ResourceLocation element) {
+        return Definitions.get(player.level(), ModDatapackRegistries.ELEMENT_TYPE, element).map(ElementTypeDefinition::vfx).orElse(ElementVfx.NONE);
+    }
+
     /** Sends the look only if it changed. */
     public static void refresh(ServerPlayer player) {
         FormLook look = of(player);

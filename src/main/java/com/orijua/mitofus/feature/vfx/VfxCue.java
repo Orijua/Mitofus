@@ -27,26 +27,70 @@ import java.util.Optional;
  * particles at points built from the event (see {@link Shape}); sounds play once per event and never scale with the
  * intensity setting. Counts are written for Medium, the default intensity, so the default settings draw them as written.
  */
-public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura) {
+public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura, Optional<Sequence> sequence) {
     public static final Codec<VfxCue> CODEC = RecordCodecBuilder.<VfxCue>create(instance -> instance.group(
             Layer.CODEC.listOf().optionalFieldOf("layers", List.of()).forGetter(VfxCue::layers),
             Sound.CODEC.listOf().optionalFieldOf("sound", List.of()).forGetter(VfxCue::sounds),
-            Aura.CODEC.optionalFieldOf("aura").forGetter(VfxCue::aura)
+            Aura.CODEC.optionalFieldOf("aura").forGetter(VfxCue::aura),
+            Sequence.CODEC.optionalFieldOf("sequence").forGetter(VfxCue::sequence)
     ).apply(instance, VfxCue::new)).validate(VfxCue::validate);
 
     /** A cue played once per event. */
     public VfxCue(List<Layer> layers, List<Sound> sounds) {
-        this(layers, sounds, Optional.empty());
+        this(layers, sounds, Optional.empty(), Optional.empty());
     }
 
     private static DataResult<VfxCue> validate(VfxCue cue) {
-        if (cue.layers.isEmpty() && cue.sounds.isEmpty() && cue.aura.isEmpty()) {
-            return DataResult.error(() -> "a cue needs at least one layer, one sound or an aura");
+        if (cue.layers.isEmpty() && cue.sounds.isEmpty() && cue.aura.isEmpty() && cue.sequence.isEmpty()) {
+            return DataResult.error(() -> "a cue needs at least one layer, one sound, an aura or a sequence");
         }
         if (cue.aura.isPresent() && cue.aura.get().firstPerson().stream().anyMatch(index -> index >= cue.layers.size())) {
             return DataResult.error(() -> "aura first_person names a layer the cue does not have");
         }
         return DataResult.success(cue);
+    }
+
+    /**
+     * Makes the cue a short timeline on the acting entity: each beat plays another cue {@code at} a tick, once or
+     * {@code every} so many ticks {@code until} a tick, from the entity's feet and following it. {@code reach} sizes the
+     * beat's rings. With {@code camera}, your own sequence also turns your view to the front third person and holds you
+     * still for {@code ticks} (the transformation of a form); moving, attacking or being hit ends that early.
+     * The entity's form aura waits for the last beat. If the entity is in the air, in water or riding when it starts,
+     * only the last beat plays.
+     */
+    public record Sequence(int ticks, boolean camera, List<Beat> beats) {
+        public static final Codec<Sequence> CODEC = RecordCodecBuilder.<Sequence>create(instance -> instance.group(
+                Codec.intRange(1, 200).optionalFieldOf("ticks", 40).forGetter(Sequence::ticks),
+                Codec.BOOL.optionalFieldOf("camera", false).forGetter(Sequence::camera),
+                Beat.CODEC.listOf().fieldOf("beats").forGetter(Sequence::beats)
+        ).apply(instance, Sequence::new)).validate(sequence -> sequence.beats.isEmpty()
+                ? DataResult.error(() -> "a sequence needs at least one beat")
+                : sequence.beats.stream().anyMatch(beat -> beat.at >= sequence.ticks)
+                ? DataResult.error(() -> "a beat starts after the sequence ends") : DataResult.success(sequence));
+
+        /** The tick of the last beat to start: the burst, after which the aura shows. */
+        public int lastBeat() {
+            return beats.stream().mapToInt(Beat::at).max().orElse(0);
+        }
+    }
+
+    /** One beat of a {@link Sequence}: {@code cue} at tick {@code at}, again {@code every} ticks while the tick is below {@code until} (0 = once). */
+    public record Beat(int at, ResourceLocation cue, int every, int until, float reach) {
+        public static final Codec<Beat> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.intRange(0, 200).optionalFieldOf("at", 0).forGetter(Beat::at),
+                ResourceLocation.CODEC.fieldOf("cue").forGetter(Beat::cue),
+                Codec.intRange(0, 200).optionalFieldOf("every", 0).forGetter(Beat::every),
+                Codec.intRange(0, 200).optionalFieldOf("until", 0).forGetter(Beat::until),
+                Codec.floatRange(0.1f, 16).optionalFieldOf("reach", 1f).forGetter(Beat::reach)
+        ).apply(instance, Beat::new));
+
+        /** Whether this beat plays on tick {@code tick} of its sequence. */
+        public boolean playsAt(int tick) {
+            if (tick == at) {
+                return true;
+            }
+            return every > 0 && tick > at && tick < until && (tick - at) % every == 0;
+        }
     }
 
     /**
@@ -186,7 +230,8 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura
     /**
      * One layer of a cue.
      * <p>{@code particles}: each point draws {@code count} particles spread at random (gaussian) by {@code spread} blocks per
-     * axis, with a random speed of about {@code speed}, as a vanilla particle packet does. {@code particle} is required.
+     * axis, with a random speed of about {@code speed}, as a vanilla particle packet does. A negative {@code speed} sends
+     * them instead straight towards the event's position at that speed (a ring that gathers inwards). {@code particle} is required.
      * <p>{@code trail}: a slash trail drawn from the strip sprite of the particle type {@code texture}, from {@code inner}
      * of the reach to the full reach, across the event's cone (or along its direction for a thrust); the head takes
      * {@code duration} ticks, then the tail follows in as many. {@code tilt} rolls the swing plane in degrees.
@@ -208,7 +253,7 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura
                 Codec.intRange(1, 32).optionalFieldOf("points", 1).forGetter(Layer::points),
                 Codec.intRange(1, 256).optionalFieldOf("count", 1).forGetter(Layer::count),
                 Codec.floatRange(0, 8).listOf().optionalFieldOf("spread", List.of(0f, 0f, 0f)).forGetter(Layer::spread),
-                Codec.floatRange(0, 4).optionalFieldOf("speed", 0f).forGetter(Layer::speed),
+                Codec.floatRange(-4, 4).optionalFieldOf("speed", 0f).forGetter(Layer::speed),
                 Codec.floatRange(-4, 4).optionalFieldOf("offset_y", 0f).forGetter(Layer::offsetY),
                 Codec.BOOL.optionalFieldOf("secondary", false).forGetter(Layer::secondary),
                 Codec.intRange(0, 256).optionalFieldOf("essential_count", 0).forGetter(Layer::essentialCount),

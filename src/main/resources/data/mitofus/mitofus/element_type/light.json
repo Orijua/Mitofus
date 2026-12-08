@@ -7,6 +7,8 @@
     "mitofus:shadow"
   ],
   "vfx": {
+    "equip": "mitofus:transform/light",
+    "unequip": "mitofus:transform/light_unequip",
     "aura_steps": [
       {
         "level": 1,

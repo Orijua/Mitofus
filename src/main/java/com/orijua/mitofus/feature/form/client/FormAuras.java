@@ -44,9 +44,11 @@ public final class FormAuras {
                 .filter(cue -> cue.aura().isPresent());
     }
 
-    /** Whether the aura of this player may show at all: the setting is on, and the player is neither hidden nor a spectator. */
+    /** Whether the aura of this player may show now: the setting is on, the player is neither hidden nor a spectator, and not transforming. */
     public static boolean shown(Player player) {
-        return VfxSettings.formAura() && !player.isInvisible() && !player.isSpectator();
+        // While the player transforms, the aura waits for the burst.
+        return VfxSettings.formAura() && !player.isInvisible() && !player.isSpectator()
+                && !com.orijua.mitofus.feature.vfx.client.VfxTimelines.holdsAura(player);
     }
 
     public static void tick(ClientTickEvent.Post event) {

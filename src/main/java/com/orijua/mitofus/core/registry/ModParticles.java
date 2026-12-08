@@ -40,6 +40,11 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> AURA_ROCK = simple("aura_rock");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> AURA_GLINT = simple("aura_glint");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> AURA_SMOKE = simple("aura_smoke");
+    /** Flat on the ground, tinted by the cue: the circle under a transforming player and the shockwave of its burst. */
+    public static final DeferredHolder<ParticleType<?>, ParticleType<com.orijua.mitofus.feature.vfx.GroundParticleOptions>> GROUND_CIRCLE =
+            ground("ground_circle");
+    public static final DeferredHolder<ParticleType<?>, ParticleType<com.orijua.mitofus.feature.vfx.GroundParticleOptions>> SHOCKWAVE =
+            ground("shockwave");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> WATER_IMPACT = simple("water_impact");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LIGHTNING_IMPACT = simple("lightning_impact");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> EARTH_IMPACT = simple("earth_impact");
@@ -69,5 +74,20 @@ public final class ModParticles {
 
     private static DeferredHolder<ParticleType<?>, SimpleParticleType> simple(String name) {
         return PARTICLE_TYPES.register(name, () -> new SimpleParticleType(false));
+    }
+
+    private static DeferredHolder<ParticleType<?>, ParticleType<com.orijua.mitofus.feature.vfx.GroundParticleOptions>> ground(String name) {
+        return PARTICLE_TYPES.register(name, () -> new ParticleType<com.orijua.mitofus.feature.vfx.GroundParticleOptions>(false) {
+            @Override
+            public com.mojang.serialization.MapCodec<com.orijua.mitofus.feature.vfx.GroundParticleOptions> codec() {
+                return com.orijua.mitofus.feature.vfx.GroundParticleOptions.codec(this);
+            }
+
+            @Override
+            public net.minecraft.network.codec.StreamCodec<? super net.minecraft.network.RegistryFriendlyByteBuf,
+                    com.orijua.mitofus.feature.vfx.GroundParticleOptions> streamCodec() {
+                return com.orijua.mitofus.feature.vfx.GroundParticleOptions.streamCodec(this);
+            }
+        });
     }
 }

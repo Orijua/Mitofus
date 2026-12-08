@@ -1,0 +1,35 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:water_drop"
+      },
+      "shape": "ring",
+      "points": 8,
+      "count": 1,
+      "spread": [
+        0.1,
+        0.35,
+        0.1
+      ],
+      "offset_y": 0.4,
+      "speed": -0.09
+    },
+    {
+      "particle": {
+        "type": "mitofus:aura_bubble"
+      },
+      "shape": "ring",
+      "points": 4,
+      "count": 1,
+      "spread": [
+        0.1,
+        0.3,
+        0.1
+      ],
+      "offset_y": 1.0,
+      "speed": -0.06,
+      "secondary": true
+    }
+  ]
+}

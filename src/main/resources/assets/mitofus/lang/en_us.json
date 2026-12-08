@@ -1318,6 +1318,7 @@
   "mitofus.configuration.vfx_camera_shake": "Camera shake",
   "mitofus.configuration.vfx_hit_stop": "Hit-stop",
   "mitofus.configuration.vfx_form_aura": "Form auras",
+  "mitofus.configuration.vfx_transform_sequence": "Transformation sequence",
   "effect.mitofus.slowed": "Slowed",
   "effect.mitofus.weakened": "Weakened"
 }

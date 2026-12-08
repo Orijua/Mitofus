@@ -7,6 +7,8 @@
     "mitofus:earth"
   ],
   "vfx": {
+    "equip": "mitofus:transform/fire",
+    "unequip": "mitofus:transform/fire_unequip",
     "aura_steps": [
       {
         "level": 1,

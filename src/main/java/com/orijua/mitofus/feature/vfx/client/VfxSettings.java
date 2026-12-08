@@ -27,6 +27,7 @@ public final class VfxSettings {
     private static final ModConfigSpec.BooleanValue CAMERA_SHAKE;
     private static final ModConfigSpec.BooleanValue HIT_STOP;
     private static final ModConfigSpec.BooleanValue FORM_AURA;
+    private static final ModConfigSpec.BooleanValue TRANSFORM_SEQUENCE;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -57,6 +58,10 @@ public final class VfxSettings {
                         "Intensity and the own and others settings still apply.")
                 .translation("mitofus.configuration.vfx_form_aura")
                 .define("form_aura", true);
+        TRANSFORM_SEQUENCE = builder.comment("When you put on a form, the view turns to face you and you stand still for two seconds",
+                        "while you transform. Moving, attacking or being hit ends it. Off keeps the particles and sounds only.")
+                .translation("mitofus.configuration.vfx_transform_sequence")
+                .define("transform_sequence", true);
         builder.pop();
         SPEC = builder.build();
     }
@@ -90,6 +95,10 @@ public final class VfxSettings {
 
     public static boolean formAura() {
         return !SPEC.isLoaded() || FORM_AURA.get();
+    }
+
+    public static boolean transformSequence() {
+        return !SPEC.isLoaded() || TRANSFORM_SEQUENCE.get();
     }
 
     public static FirstPersonTrails firstPersonTrails() {

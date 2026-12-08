@@ -1,0 +1,71 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:fire_impact"
+      },
+      "count": 1,
+      "offset_y": 1.0,
+      "essential_count": 1
+    },
+    {
+      "particle": {
+        "type": "mitofus:fire_ember"
+      },
+      "count": 24,
+      "spread": [
+        0.2,
+        0.4,
+        0.2
+      ],
+      "offset_y": 1.0,
+      "speed": 0.25
+    },
+    {
+      "particle": {
+        "type": "mitofus:aura_flame"
+      },
+      "count": 8,
+      "spread": [
+        0.3,
+        0.5,
+        0.3
+      ],
+      "offset_y": 1.0,
+      "speed": 0.15,
+      "secondary": true
+    },
+    {
+      "particle": {
+        "type": "mitofus:shockwave",
+        "color": 16347926,
+        "from": 0.5,
+        "to": 4.5,
+        "life": 10
+      },
+      "essential_count": 1
+    },
+    {
+      "type": "screen",
+      "texture": "mitofus:impact_lines",
+      "duration": 2
+    },
+    {
+      "type": "camera",
+      "camera": {
+        "shake": 0.8,
+        "shake_ticks": 4
+      }
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:entity.blaze.shoot",
+      "volume": 0.8,
+      "pitch": [
+        0.95,
+        1.05
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:ground_circle",
+        "color": 9133302,
+        "from": 0.6,
+        "to": 2.2,
+        "life": 36
+      },
+      "essential_count": 1
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:entity.warden.sonic_charge",
+      "volume": 0.6,
+      "pitch": [
+        0.9,
+        1.1
+      ]
+    }
+  ]
+}

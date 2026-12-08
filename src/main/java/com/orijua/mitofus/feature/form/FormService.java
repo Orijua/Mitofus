@@ -150,8 +150,13 @@ public final class FormService {
     }
 
     private static void setEquipped(ServerPlayer player, Optional<ResourceLocation> id) {
+        Optional<ResourceLocation> before = forms(player).equipped();
         player.setData(ModAttachments.PLAYER_FORMS, forms(player).withEquipped(id));
         sync(player);
+        if (!before.equals(id)) {
+            // Taking the old form off plays only when nothing replaces it: putting on a form shows the transformation.
+            id.ifPresentOrElse(form -> FormLooks.playEquip(player, form), () -> before.ifPresent(form -> FormLooks.playUnequip(player, form)));
+        }
     }
 
     /** Called when a grade quest gives a form as its reward. */

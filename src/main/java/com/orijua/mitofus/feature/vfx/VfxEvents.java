@@ -102,6 +102,12 @@ public final class VfxEvents {
         send(attacker, payload(MELEE_CRIT, attacker, target.getBoundingBox().getCenter(), direction, 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT));
     }
 
+    /** A form cue (put on or taken off) on the player, from their feet and facing their body. */
+    public static void form(Entity player, ResourceLocation cue, Optional<ResourceLocation> element) {
+        Vec3 facing = Vec3.directionFromRotation(0, player.getVisualRotationYInDegrees());
+        send(player, payload(cue, player, player.position(), facing, 1, 0, element, 0, (byte) 0));
+    }
+
     static VfxPayload payload(ResourceLocation cue, Entity caster, Vec3 origin, Vec3 direction, double reach, double arc,
                               Optional<ResourceLocation> element, int level, byte flags) {
         Vec3 unit = direction.lengthSqr() < 1.0E-9 ? new Vec3(0, 0, 1) : direction.normalize();
