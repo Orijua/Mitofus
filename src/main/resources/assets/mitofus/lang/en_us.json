@@ -1316,5 +1316,7 @@
   "mitofus.configuration.y": "Vertical position",
   "mitofus.configuration.vfx_impact_frames": "Impact frames",
   "mitofus.configuration.vfx_camera_shake": "Camera shake",
-  "mitofus.configuration.vfx_hit_stop": "Hit-stop"
+  "mitofus.configuration.vfx_hit_stop": "Hit-stop",
+  "effect.mitofus.slowed": "Slowed",
+  "effect.mitofus.weakened": "Weakened"
 }

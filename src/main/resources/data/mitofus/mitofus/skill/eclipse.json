@@ -19,7 +19,7 @@
       "strength_scaling": 0.03,
       "target_effects": [
         {
-          "id": "minecraft:weakness",
+          "id": "mitofus:weakened",
           "amplifier": 1,
           "duration": 100
         }

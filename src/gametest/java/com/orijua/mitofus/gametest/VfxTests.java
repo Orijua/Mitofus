@@ -180,6 +180,42 @@ public final class VfxTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
+    public static void mitofusStatusesShowMitofusParticles(GameTestHelper helper) {
+        java.util.Map<net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>, String> particles = java.util.Map.of(
+                com.orijua.mitofus.core.registry.ModEffects.BLEEDING, "status_blood",
+                com.orijua.mitofus.core.registry.ModEffects.BURNING, "status_ember",
+                com.orijua.mitofus.core.registry.ModEffects.CURSED, "status_wisp",
+                com.orijua.mitofus.core.registry.ModEffects.STUNNED, "status_star",
+                com.orijua.mitofus.core.registry.ModEffects.BLACKSMITH_RAGE, "status_ember",
+                com.orijua.mitofus.core.registry.ModEffects.SLOWED, "status_slow",
+                com.orijua.mitofus.core.registry.ModEffects.WEAKENED, "status_dull");
+        particles.forEach((effect, particle) -> helper.assertTrue(BuiltInRegistries.PARTICLE_TYPE.getKey(
+                        new MobEffectInstance(effect, 100).getParticleOptions().getType()).equals(Mitofus.id(particle)),
+                effect.getRegisteredName() + " shows " + particle));
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void slowedAndWeakenedPlayExactlyLikeVanilla(GameTestHelper helper) {
+        // One zombie, measured under each effect in turn: zombies spawn with random bonuses (babies are faster).
+        Zombie zombie = still(helper, 0.5, 2.5);
+        var speed = net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED;
+        var attack = net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE;
+        zombie.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 1));
+        zombie.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 0));
+        double vanillaSpeed = zombie.getAttributeValue(speed);
+        double vanillaAttack = zombie.getAttributeValue(attack);
+        zombie.removeAllEffects();
+        zombie.addEffect(new MobEffectInstance(com.orijua.mitofus.core.registry.ModEffects.SLOWED, 200, 1));
+        zombie.addEffect(new MobEffectInstance(com.orijua.mitofus.core.registry.ModEffects.WEAKENED, 200, 0));
+        helper.assertTrue(Math.abs(vanillaSpeed - zombie.getAttributeValue(speed)) < 1e-9,
+                "same speed as Slowness II: " + vanillaSpeed + " vs " + zombie.getAttributeValue(speed));
+        helper.assertTrue(Math.abs(vanillaAttack - zombie.getAttributeValue(attack)) < 1e-9,
+                "same attack as Weakness I: " + vanillaAttack + " vs " + zombie.getAttributeValue(attack));
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
     public static void eachFireballCarriesItsTrailAndItsHitAndKillCues(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         Vfx vfx = new Vfx(Optional.empty(), Optional.of(HIT), Optional.empty(), Optional.of(CAST));

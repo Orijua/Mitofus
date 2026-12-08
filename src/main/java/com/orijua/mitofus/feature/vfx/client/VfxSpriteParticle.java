@@ -27,7 +27,9 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
         /** Stays where it appears: a short flash. */
         IMPACT,
         /** Falls like a drop or a chip of stone. */
-        DROP
+        DROP,
+        /** Rises slowly and twinkles: the stun stars. */
+        STAR
     }
 
     private final SpriteSet sprites;
@@ -60,6 +62,12 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
                 lifetime = 10 + random.nextInt(5);
                 gravity = 1.0f;
                 friction = 0.95f;
+                quadSize = 0.1f;
+            }
+            case STAR -> {
+                lifetime = 14 + random.nextInt(5);
+                gravity = -0.015f;
+                friction = 0.9f;
                 quadSize = 0.1f;
             }
             case IMPACT -> {
