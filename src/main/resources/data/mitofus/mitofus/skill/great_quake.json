@@ -23,7 +23,10 @@
           "amplifier": 2,
           "duration": 60
         }
-      ]
+      ],
+      "vfx": {
+        "hit": "mitofus:big_impact"
+      }
     }
   ]
 }

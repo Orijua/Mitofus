@@ -1308,5 +1308,8 @@
   "mitofus.configuration.vfx_first_person_trails": "Tus estelas en primera persona",
   "mitofus.configuration.quest_tracker": "Panel de misiones",
   "mitofus.configuration.x": "Posición horizontal",
-  "mitofus.configuration.y": "Posición vertical"
+  "mitofus.configuration.y": "Posición vertical",
+  "mitofus.configuration.vfx_impact_frames": "Destellos de impacto",
+  "mitofus.configuration.vfx_camera_shake": "Sacudida de cámara",
+  "mitofus.configuration.vfx_hit_stop": "Pausa de impacto"
 }

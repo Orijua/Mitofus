@@ -198,6 +198,54 @@ public final class VfxTests {
         helper.assertTrue(hits.size() == 1 && (hits.get(0).flags() & VfxPayload.FLAG_HIT) != 0, "one hit cue, for the hit that landed: " + hits.size());
         helper.assertTrue(new Vec3(hits.get(0).x(), hits.get(0).y(), hits.get(0).z()).distanceTo(hit.getBoundingBox().getCenter()) < 1e-3,
                 "on the zombie that was hit");
+        helper.assertTrue(sent.stream().noneMatch(p -> p.cue().equals(VfxEvents.DEFAULT_KILL)), "nobody died: no finisher");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aKillingHitPlaysTheFinisher(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        AreaDamageEffect effect = new AreaDamageEffect(5, 360, 1.0, 0, 0, List.of(), 0.0);
+        Zombie zombie = still(helper, 0.5, 2.5);
+        zombie.setHealth(0.5f);
+        List<VfxPayload> sent = record(() -> effect.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)));
+        List<VfxPayload> kills = sent.stream().filter(p -> p.cue().equals(VfxEvents.DEFAULT_KILL)).toList();
+        helper.assertTrue(zombie.isDeadOrDying(), "the hit killed the zombie");
+        helper.assertTrue(kills.size() == 1 && (kills.get(0).flags() & VfxPayload.FLAG_HIT) != 0 && kills.get(0).source() == player.getId(),
+                "one finisher, from the player who killed: " + kills.size());
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aMeleeCriticalSendsTheCriticalCue(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Zombie zombie = still(helper, 0.5, 2.5);
+        List<VfxPayload> sent = record(() -> VfxEvents.crit(player, zombie));
+        helper.assertTrue(sent.size() == 1 && sent.get(0).cue().equals(VfxEvents.MELEE_CRIT)
+                && (sent.get(0).flags() & VfxPayload.FLAG_HIT) != 0, "one critical cue on the target");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void bigSkillsAndImpactMomentsCarryImpactFrames(GameTestHelper helper) {
+        for (String skill : List.of("great_quake", "great_wave", "firestorm_burst", "inferno_burst", "sunburst", "eclipse",
+                "skysplit_strike", "bisection")) {
+            Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, Mitofus.id(skill)).orElseThrow().effects().stream()
+                    .filter(e -> e instanceof AreaDamageEffect)
+                    .forEach(e -> helper.assertTrue(((AreaDamageEffect) e).vfx().flatMap(Vfx::hit).equals(Optional.of(Mitofus.id("big_impact"))),
+                            skill + " hits show the big impact"));
+        }
+        for (String name : List.of("finisher", "big_impact", "melee_crit")) {
+            VfxCue moment = cue(name);
+            helper.assertTrue(moment.layers().stream().anyMatch(l -> l.type() == VfxCue.LayerType.SCREEN
+                    && l.texture().equals(Optional.of(Mitofus.id("impact_lines"))) && l.duration() == 3), name + " has the impact frame");
+            helper.assertTrue(moment.layers().stream().anyMatch(l -> l.type() == VfxCue.LayerType.CAMERA
+                    && l.camera().map(c -> c.shake() > 0 && c.hitStop() > 0).orElse(false)), name + " shakes and holds");
+        }
+        helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"layers\":[{\"type\":\"camera\"}]}")).isError(),
+                "a camera layer needs its camera object");
+        helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"layers\":[{\"type\":\"screen\"}]}")).isError(),
+                "a screen layer needs its texture");
         helper.succeed();
     }
 

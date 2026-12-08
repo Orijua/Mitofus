@@ -59,10 +59,15 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds) {
         }
     }
 
-    /** What a layer draws: particles, or a slash trail. */
+    /**
+     * What a layer draws: particles, a slash trail, an impact frame on the screen, or a camera shake and hit-stop.
+     * {@code screen} and {@code camera} layers play only for the player who acted.
+     */
     public enum LayerType implements StringRepresentable {
         PARTICLES("particles"),
-        TRAIL("trail");
+        TRAIL("trail"),
+        SCREEN("screen"),
+        CAMERA("camera");
 
         public static final Codec<LayerType> CODEC = StringRepresentable.fromEnum(LayerType::values);
         private final String name;
@@ -101,13 +106,16 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds) {
      * <p>{@code trail}: a slash trail drawn from the strip sprite of the particle type {@code texture}, from {@code inner}
      * of the reach to the full reach, across the event's cone (or along its direction for a thrust); the head takes
      * {@code duration} ticks, then the tail follows in as many. {@code tilt} rolls the swing plane in degrees.
+     * <p>{@code screen}: an impact frame over the acting player's screen, frames
+     * {@code assets/<namespace>/textures/gui/vfx/<texture path>_<n>.png}, one per tick for {@code duration} ticks, with a
+     * stepped flash. {@code camera}: see {@link Camera}.
      *
      * @param secondary      dropped at Low intensity
      * @param essentialCount drawn at every point whatever the intensity and visibility settings (0: not essential)
      */
     public record Layer(LayerType type, Optional<ParticleOptions> particle, Optional<ResourceLocation> texture, Shape shape,
                         int points, int count, List<Float> spread, float speed, float offsetY, boolean secondary,
-                        int essentialCount, TrailStyle style, int duration, float inner, float tilt) {
+                        int essentialCount, TrailStyle style, int duration, float inner, float tilt, Optional<Camera> camera) {
         public static final Codec<Layer> CODEC = RecordCodecBuilder.<Layer>create(instance -> instance.group(
                 LayerType.CODEC.optionalFieldOf("type", LayerType.PARTICLES).forGetter(Layer::type),
                 ParticleTypes.CODEC.optionalFieldOf("particle").forGetter(Layer::particle),
@@ -123,7 +131,8 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds) {
                 TrailStyle.CODEC.optionalFieldOf("style", TrailStyle.SWEEP).forGetter(Layer::style),
                 Codec.intRange(1, 20).optionalFieldOf("duration", 4).forGetter(Layer::duration),
                 Codec.floatRange(0, 0.95f).optionalFieldOf("inner", 0.55f).forGetter(Layer::inner),
-                Codec.floatRange(-90, 90).optionalFieldOf("tilt", 0f).forGetter(Layer::tilt)
+                Codec.floatRange(-90, 90).optionalFieldOf("tilt", 0f).forGetter(Layer::tilt),
+                Camera.CODEC.optionalFieldOf("camera").forGetter(Layer::camera)
         ).apply(instance, Layer::new)).validate(Layer::check);
 
         private static DataResult<Layer> check(Layer layer) {
@@ -136,11 +145,26 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds) {
             if (layer.type == LayerType.PARTICLES && layer.particle.isEmpty()) {
                 return DataResult.error(() -> "a particles layer needs a particle");
             }
-            if (layer.type == LayerType.TRAIL && layer.texture.isEmpty()) {
-                return DataResult.error(() -> "a trail layer needs a texture");
+            if ((layer.type == LayerType.TRAIL || layer.type == LayerType.SCREEN) && layer.texture.isEmpty()) {
+                return DataResult.error(() -> "a " + layer.type.getSerializedName() + " layer needs a texture");
+            }
+            if (layer.type == LayerType.CAMERA && layer.camera.isEmpty()) {
+                return DataResult.error(() -> "a camera layer needs a camera object");
             }
             return DataResult.success(layer);
         }
+    }
+
+    /**
+     * A camera layer: a shake of {@code shake} degrees that dies out over {@code shakeTicks}, and a simulated hit-stop that
+     * holds Mitofus particles and trails still for {@code hitStop} ticks. Only the acting player's camera; never gameplay.
+     */
+    public record Camera(float shake, int shakeTicks, int hitStop) {
+        public static final Codec<Camera> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.floatRange(0, 4).optionalFieldOf("shake", 0f).forGetter(Camera::shake),
+                Codec.intRange(0, 20).optionalFieldOf("shake_ticks", 4).forGetter(Camera::shakeTicks),
+                Codec.intRange(0, 5).optionalFieldOf("hit_stop", 0).forGetter(Camera::hitStop)
+        ).apply(instance, Camera::new));
     }
 
     /** A sound event played once at the event's position; {@code pitch} is one value or a [min, max] range. */

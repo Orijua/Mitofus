@@ -20,15 +20,21 @@ import java.util.Optional;
  * The visual cues an effect names, by moment, e.g. {"cast": "mitofus:flame_slash", "hit": "mitofus:impact"}. A cue is a
  * client resource ({@code assets/<namespace>/vfx/<path>.json}); the server only sends its ID. {@code cast} plays once per
  * cast, even when nothing is hit; without it the effect type's default cue plays. {@code hit} plays on each target whose
- * hit the server confirmed; without it nothing plays on hits.
+ * hit the server confirmed; without it nothing plays on hits. {@code kill} plays as well when that hit kills the target;
+ * without it the default finisher plays.
  */
-public record Vfx(Optional<ResourceLocation> cast, Optional<ResourceLocation> hit) {
+public record Vfx(Optional<ResourceLocation> cast, Optional<ResourceLocation> hit, Optional<ResourceLocation> kill) {
     public static final Codec<Vfx> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ResourceLocation.CODEC.optionalFieldOf("cast").forGetter(Vfx::cast),
-            ResourceLocation.CODEC.optionalFieldOf("hit").forGetter(Vfx::hit)
+            ResourceLocation.CODEC.optionalFieldOf("hit").forGetter(Vfx::hit),
+            ResourceLocation.CODEC.optionalFieldOf("kill").forGetter(Vfx::kill)
     ).apply(instance, Vfx::new));
 
+    public Vfx(Optional<ResourceLocation> cast, Optional<ResourceLocation> hit) {
+        this(cast, hit, Optional.empty());
+    }
+
     public static Vfx ofCast(ResourceLocation cast) {
-        return new Vfx(Optional.of(cast), Optional.empty());
+        return new Vfx(Optional.of(cast), Optional.empty(), Optional.empty());
     }
 }

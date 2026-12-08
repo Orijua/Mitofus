@@ -1,0 +1,17 @@
+{
+  "layers": [
+    {
+      "type": "screen",
+      "texture": "mitofus:impact_lines",
+      "duration": 3
+    },
+    {
+      "type": "camera",
+      "camera": {
+        "shake": 1.2,
+        "shake_ticks": 5,
+        "hit_stop": 2
+      }
+    }
+  ]
+}

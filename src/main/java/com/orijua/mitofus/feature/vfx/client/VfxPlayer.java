@@ -49,6 +49,17 @@ public final class VfxPlayer {
         Vec3 direction = new Vec3(d[0], d[1], d[2]);
 
         for (VfxCue.Layer layer : cue.layers()) {
+            if (layer.type() == VfxCue.LayerType.SCREEN || layer.type() == VfxCue.LayerType.CAMERA) {
+                // Impact feedback is for the player who acted, never for onlookers.
+                if (own) {
+                    if (layer.type() == VfxCue.LayerType.SCREEN) {
+                        VfxImpact.screen(layer);
+                    } else {
+                        layer.camera().ifPresent(VfxImpact::camera);
+                    }
+                }
+                continue;
+            }
             if (layer.type() == VfxCue.LayerType.TRAIL) {
                 trail(level, minecraft, layer, payload, origin, d, own, visible, intensity);
                 continue;

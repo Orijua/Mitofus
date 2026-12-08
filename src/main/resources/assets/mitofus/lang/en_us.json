@@ -1308,5 +1308,8 @@
   "mitofus.configuration.vfx_first_person_trails": "Own trails in first person",
   "mitofus.configuration.quest_tracker": "Quest panel",
   "mitofus.configuration.x": "Horizontal position",
-  "mitofus.configuration.y": "Vertical position"
+  "mitofus.configuration.y": "Vertical position",
+  "mitofus.configuration.vfx_impact_frames": "Impact frames",
+  "mitofus.configuration.vfx_camera_shake": "Camera shake",
+  "mitofus.configuration.vfx_hit_stop": "Hit-stop"
 }

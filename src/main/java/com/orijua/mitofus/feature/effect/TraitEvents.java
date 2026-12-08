@@ -61,6 +61,9 @@ public final class TraitEvents {
         double critChance = ActiveTraits.total(bonuses, level, BonusType.CRIT_CHANCE);
         if (critChance > 0 && attacker.getRandom().nextDouble() < critChance) {
             multiplier *= BASE_CRIT_MULTIPLIER + ActiveTraits.total(bonuses, level, BonusType.CRIT_DAMAGE);
+            if (event.getSource().getDirectEntity() == attacker) {
+                com.orijua.mitofus.feature.vfx.VfxEvents.crit(attacker, target);
+            }
         }
         if (multiplier != 1) {
             event.setAmount((float) (event.getAmount() * multiplier));

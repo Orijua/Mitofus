@@ -23,6 +23,9 @@ public final class VfxSettings {
     private static final ModConfigSpec.BooleanValue OWN;
     private static final ModConfigSpec.BooleanValue OTHERS;
     private static final ModConfigSpec.EnumValue<FirstPersonTrails> FIRST_PERSON_TRAILS;
+    private static final ModConfigSpec.EnumValue<VfxRules.ImpactFrames> IMPACT_FRAMES;
+    private static final ModConfigSpec.BooleanValue CAMERA_SHAKE;
+    private static final ModConfigSpec.BooleanValue HIT_STOP;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -39,6 +42,16 @@ public final class VfxSettings {
         FIRST_PERSON_TRAILS = builder.comment("Your own slash trails in first person: FULL, TRIMMED (outer part only) or HIDDEN.")
                 .translation("mitofus.configuration.vfx_first_person_trails")
                 .defineEnum("first_person_trails", FirstPersonTrails.TRIMMED);
+        IMPACT_FRAMES = builder.comment("Impact frames on your finishing blows, big skill hits and critical hits: OFF, SUBTLE or FULL.",
+                        "They never flash more than about three times a second.")
+                .translation("mitofus.configuration.vfx_impact_frames")
+                .defineEnum("impact_frames", VfxRules.ImpactFrames.SUBTLE);
+        CAMERA_SHAKE = builder.comment("Short camera shake on those moments. Only the view moves, never your aim.")
+                .translation("mitofus.configuration.vfx_camera_shake")
+                .define("camera_shake", true);
+        HIT_STOP = builder.comment("Simulated hit-stop on those moments: Mitofus particles and trails hold still for a few frames.")
+                .translation("mitofus.configuration.vfx_hit_stop")
+                .define("hit_stop", true);
         builder.pop();
         SPEC = builder.build();
     }
@@ -56,6 +69,18 @@ public final class VfxSettings {
 
     public static boolean others() {
         return !SPEC.isLoaded() || OTHERS.get();
+    }
+
+    public static VfxRules.ImpactFrames impactFrames() {
+        return SPEC.isLoaded() ? IMPACT_FRAMES.get() : VfxRules.ImpactFrames.SUBTLE;
+    }
+
+    public static boolean cameraShake() {
+        return !SPEC.isLoaded() || CAMERA_SHAKE.get();
+    }
+
+    public static boolean hitStop() {
+        return !SPEC.isLoaded() || HIT_STOP.get();
     }
 
     public static FirstPersonTrails firstPersonTrails() {

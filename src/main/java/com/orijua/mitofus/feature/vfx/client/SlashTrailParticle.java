@@ -99,6 +99,9 @@ final class SlashTrailParticle extends Particle {
 
     @Override
     public void tick() {
+        if (VfxImpact.frozen()) {
+            return;
+        }
         if (age++ >= lifetime) {
             remove();
         }
@@ -106,7 +109,7 @@ final class SlashTrailParticle extends Particle {
 
     @Override
     public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
-        double[] span = VfxRules.trailSpan(age + partialTicks, duration);
+        double[] span = VfxRules.trailSpan(age + (VfxImpact.frozen() ? 0 : partialTicks), duration);
         double tail = span[0];
         double head = span[1];
         if (head - tail < 1e-3) {
