@@ -340,6 +340,23 @@ public final class VfxTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
+    public static void aVanillaAndAMitofusCriticalOnOneHitPlayOnce(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Zombie zombie = still(helper, 0.5, 2.5);
+        Zombie other = still(helper, 1.5, 2.5);
+        List<VfxPayload> sent = record(() -> {
+            VfxEvents.crit(player, zombie);
+            VfxEvents.crit(player, zombie);
+            VfxEvents.crit(player, other);
+        });
+        helper.assertTrue(sent.size() == 2, "one critical cue per target and hit: " + sent.size());
+        helper.runAfterDelay(1, () -> {
+            helper.assertTrue(record(() -> VfxEvents.crit(player, zombie)).size() == 1, "the next hit plays again");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
     public static void bigSkillsAndImpactMomentsCarryImpactFrames(GameTestHelper helper) {
         for (String skill : List.of("great_quake", "great_wave", "firestorm_burst", "inferno_burst", "sunburst", "eclipse",
                 "skysplit_strike", "bisection")) {
@@ -349,14 +366,22 @@ public final class VfxTests {
                                     .equals(Optional.of(Mitofus.id(BIG_IMPACTS.get(skill)))),
                             skill + " hits show the big impact"));
         }
+        // Big skills have their own, longer impact lines; the finishing blow keeps the plain ones.
         for (String name : List.of("finisher", "big_impact", "lightning_big_impact", "earth_big_impact", "water_big_impact",
-                "fire_big_impact", "light_big_impact", "shadow_big_impact", "melee_crit")) {
+                "fire_big_impact", "light_big_impact", "shadow_big_impact")) {
+            String frames = name.equals("finisher") ? "impact_lines" : "skill_impact_lines";
+            int duration = name.equals("finisher") ? 3 : 4;
             VfxCue moment = cue(name);
             helper.assertTrue(moment.layers().stream().anyMatch(l -> l.type() == VfxCue.LayerType.SCREEN
-                    && l.texture().equals(Optional.of(Mitofus.id("impact_lines"))) && l.duration() == 3), name + " has the impact frame");
+                    && l.texture().equals(Optional.of(Mitofus.id(frames))) && l.duration() == duration), name + " has its impact frame");
             helper.assertTrue(moment.layers().stream().anyMatch(l -> l.type() == VfxCue.LayerType.CAMERA
                     && l.camera().map(c -> c.shake() > 0 && c.hitStop() > 0).orElse(false)), name + " shakes and holds");
         }
+        // The critical stays discreet: star, sparks and a short shake, no impact frame to take from a skill.
+        VfxCue crit = cue("melee_crit");
+        helper.assertTrue(crit.layers().stream().noneMatch(l -> l.type() == VfxCue.LayerType.SCREEN), "a critical has no impact frame");
+        helper.assertTrue(crit.layers().stream().anyMatch(l -> l.type() == VfxCue.LayerType.CAMERA
+                && l.camera().map(c -> c.shake() > 0 && c.shake() < 1 && c.shakeTicks() <= 3).orElse(false)), "a critical shakes briefly");
         helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"layers\":[{\"type\":\"camera\"}]}")).isError(),
                 "a camera layer needs its camera object");
         helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"layers\":[{\"type\":\"screen\"}]}")).isError(),

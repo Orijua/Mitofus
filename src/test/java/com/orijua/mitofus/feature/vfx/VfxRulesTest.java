@@ -153,6 +153,21 @@ class VfxRulesTest {
     }
 
     @Test
+    void aStrongerImpactFrameInTheSameTickReplacesTheWeakerOne() {
+        assertTrue(VfxRules.impactFrameAllowed(100, 100, 4, 3), "a big skill after a finisher on the same hit");
+        assertFalse(VfxRules.impactFrameAllowed(100, 100, 3, 4), "a finisher after a big skill keeps the big one");
+        assertFalse(VfxRules.impactFrameAllowed(101, 100, 4, 3), "a tick later the flash limit holds");
+        assertTrue(VfxRules.impactFrameAllowed(107, 100, 3, 4));
+    }
+
+    @Test
+    void aWeakerShakeNeverCutsAStrongerOneShort() {
+        assertFalse(VfxRules.shakeReplaces(0.5, 1.5), "a critical's shake under a big skill's");
+        assertTrue(VfxRules.shakeReplaces(1.5, 0.5));
+        assertTrue(VfxRules.shakeReplaces(0.5, 0), "a new shake once the last one is over");
+    }
+
+    @Test
     void subtleImpactFramesAreShorterAndHalfAsStrong() {
         assertEquals(2, VfxRules.ImpactFrames.SUBTLE.frames(3));
         assertEquals(3, VfxRules.ImpactFrames.FULL.frames(3));

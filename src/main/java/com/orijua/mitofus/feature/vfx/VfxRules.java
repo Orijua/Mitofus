@@ -194,6 +194,20 @@ public final class VfxRules {
         return now - last >= IMPACT_FRAME_GAP;
     }
 
+    /**
+     * Whether an impact frame of {@code frames} frames may start {@code now}, the previous one ({@code lastFrames}
+     * frames) having started at {@code last}. Two cues of one hit arrive in the same tick: the longer, stronger frame
+     * replaces the weaker one, so a finishing blow or another cue sent first never takes a big skill's frame.
+     */
+    public static boolean impactFrameAllowed(long now, long last, int frames, int lastFrames) {
+        return impactFrameAllowed(now, last) || (now == last && frames > lastFrames);
+    }
+
+    /** Whether a new shake of {@code amplitude} replaces one still shaking at {@code current}: the stronger one wins. */
+    public static boolean shakeReplaces(double amplitude, double current) {
+        return amplitude >= current;
+    }
+
     /** Flash opacity (0-255, stepped) for frame {@code index} of {@code frames}: strongest first, none on the last. */
     public static int flashAlpha(int index, int frames, float strength) {
         if (index >= frames - 1) {

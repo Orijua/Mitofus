@@ -34,6 +34,7 @@ public final class VfxImpact {
     private static long frameStart = -1000;
     private static ResourceLocation frameTexture;
     private static int frameCount;
+    private static int frameDuration;
     private static float frameStrength;
     private static long shakeStart = -1000;
     private static float shakeAmplitude;
@@ -58,17 +59,20 @@ public final class VfxImpact {
 
     static void screen(VfxCue.Layer layer) {
         VfxRules.ImpactFrames mode = VfxSettings.impactFrames();
-        if (mode == VfxRules.ImpactFrames.OFF || layer.texture().isEmpty() || !VfxRules.impactFrameAllowed(ticks, frameStart)) {
+        if (mode == VfxRules.ImpactFrames.OFF || layer.texture().isEmpty()
+                || !VfxRules.impactFrameAllowed(ticks, frameStart, layer.duration(), frameDuration)) {
             return;
         }
         frameStart = ticks;
+        frameDuration = layer.duration();
         frameTexture = layer.texture().get();
         frameCount = mode.frames(layer.duration());
         frameStrength = mode.strength();
     }
 
     static void camera(VfxCue.Camera camera) {
-        if (VfxSettings.cameraShake() && camera.shake() > 0) {
+        if (VfxSettings.cameraShake() && camera.shake() > 0
+                && VfxRules.shakeReplaces(camera.shake(), VfxRules.shake(shakeAmplitude, ticks - shakeStart, shakeTicks))) {
             shakeStart = ticks;
             shakeAmplitude = camera.shake();
             shakeTicks = camera.shakeTicks();
