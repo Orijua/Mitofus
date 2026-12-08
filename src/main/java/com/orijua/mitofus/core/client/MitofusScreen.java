@@ -1,140 +1,172 @@
 package com.orijua.mitofus.core.client;
 
+import com.orijua.mitofus.feature.economy.client.WalletRow;
 import com.orijua.mitofus.feature.progression.client.StatusTab;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** The Mitofus window (key K): a panel with one button per tab on top and the active tab below. */
+/**
+ * The character journal (key K): four group icons on the left, the group's name and its view tabs on top, the open
+ * view in the body and a bottom bar with the wallet (on Status) and the close button. Where everything sits is in
+ * {@link JournalLayout}.
+ */
 public class MitofusScreen extends Screen implements MitofusStyledScreen {
-    /** Width of the window unless the open tab asks for more ({@link MitofusTab#panelWidth}). */
+    /** Width a view's content wanted in the old window; the journal adds its icon column ({@link MitofusTab#panelWidth}). */
     public static final int PANEL_WIDTH = 320;
-    /** Height of the window unless the screen is smaller ({@link PanelFit}). */
-    private static final int WANTED_HEIGHT = 210;
-    private static final int TAB_BAR_HEIGHT = 26;
-    /** Room around a tab title inside its button. */
-    private static final int TAB_PADDING = 14;
-    private int lastTab;
-    private static final int[][] GROUPS = {{0, 4}, {1, 3, 2}, {5}, {7, 8, 6}};
-    private static final String[] GROUP_NAMES = {"character", "power", "quests", "economy"};
-    private static final net.minecraft.world.item.Item[] ICONS = {
-            net.minecraft.world.item.Items.ARMOR_STAND, net.minecraft.world.item.Items.IRON_SWORD,
-            net.minecraft.world.item.Items.PAPER, net.minecraft.world.item.Items.GOLD_INGOT};
-    private final java.util.List<net.minecraft.client.gui.components.AbstractWidget> statusWidgets = new java.util.ArrayList<>();
-    private int scroll;
-    private int maxScroll;
-
-    private int group() {
-        for (int i = 0; i < GROUPS.length; i++)
-            for (int view : GROUPS[i]) if (view == lastTab) return i;
-        throw new IllegalStateException("Unknown journal view");
-    }
-
-    private int bodyTop() { return top + 44; }
-    private int bodyBottom() { return top + panelHeight - 4; }
-    private boolean inBody(double x, double y) {
-        return x >= left + 32 && x < left + panelWidth - 4 && y >= bodyTop() && y < bodyBottom();
-    }
-
-    private void scrollTo(int value) {
-        int next = Math.clamp(value, 0, maxScroll);
-        int delta = scroll - next;
-        current().top += delta;
-        for (var widget : statusWidgets) widget.setY(widget.getY() + delta);
-        scroll = next;
-    }
-
-    @Override
-    public void setFocused(net.minecraft.client.gui.components.events.GuiEventListener focus) {
-        super.setFocused(focus);
-        if (focus instanceof net.minecraft.client.gui.components.AbstractWidget w && statusWidgets.contains(w)) {
-            if (w.getY() < bodyTop()) scrollTo(scroll + w.getY() - bodyTop());
-            else if (w.getBottom() > bodyBottom()) scrollTo(scroll + w.getBottom() - bodyBottom());
-        }
-    }
+    /** Room the old window kept around its content, replaced by the journal's own margins. */
+    private static final int OLD_MARGINS = 16;
+    private static final int SCROLL_STEP = 18;
+    private static final int FRAME = 0xff80643e;
+    private static final int SURFACE = 0xff141210;
+    private static final int PANEL = 0xff241e18;
+    private static final int GOLD = 0xffdfbd80;
+    /** Placeholder icons until the journal's own art is drawn. */
+    private static final Item[] ICONS = {Items.ARMOR_STAND, Items.IRON_SWORD, Items.PAPER, Items.GOLD_INGOT};
 
     private final List<MitofusTab> tabs;
-    private int left;
-    private int top;
-    private int panelWidth;
-    private int panelHeight;
+    /** Widgets of a view taller than the body: they move with the scroll and are drawn clipped to the body. */
+    private final List<AbstractWidget> bodyWidgets = new ArrayList<>();
+    private int view;
+    private int scroll;
+    private int maxScroll;
+    private JournalLayout.Geometry geometry = new JournalLayout.Geometry(0, 0, 0, 0);
 
     public MitofusScreen(List<Supplier<MitofusTab>> tabFactories) {
         super(Component.translatable("screen.mitofus.status"));
         this.tabs = tabFactories.stream().map(Supplier::get).toList();
-        lastTab = Math.min(lastTab, tabs.size() - 1);
+        if (tabs.size() != JournalLayout.VIEW_COUNT) {
+            throw new IllegalStateException("The journal groups expect " + JournalLayout.VIEW_COUNT + " views, got " + tabs.size());
+        }
     }
 
-    /** Opens on the first tab of the given type, e.g. the Quests tab when talking to an NPC. */
+    /** Opens on the first view of the given type, e.g. Quests when talking to an NPC. K always opens on Status. */
     public MitofusScreen showing(Class<? extends MitofusTab> type) {
-        for (int i = 0; i < tabs.size(); i++) {
+        for (int i = tabs.size() - 1; i >= 0; i--) {
             if (type.isInstance(tabs.get(i))) {
-                lastTab = i;
+                view = i;
             }
         }
         return this;
     }
 
     private MitofusTab current() {
-        return tabs.get(lastTab);
+        return tabs.get(view);
+    }
+
+    private int group() {
+        return JournalLayout.groupOf(view);
     }
 
     @Override
     protected void init() {
-        statusWidgets.clear();
-        PanelFit.Size size = PanelFit.fit(Math.max(448, current().panelWidth() + 38), 248, width, height);
-        panelWidth = size.width();
-        panelHeight = size.height();
-        left = (width - panelWidth) / 2;
-        top = (height - panelHeight) / 2;
+        bodyWidgets.clear();
+        geometry = JournalLayout.fit(current().panelWidth() - OLD_MARGINS + JournalLayout.RAIL_WIDTH + 8, width, height);
+        JournalLayout.Geometry g = geometry;
         int group = group();
-        for (int i = 0; i < GROUPS.length; i++) {
-            int destination = GROUPS[i][0];
-            Component name = Component.translatable("journal.mitofus." + GROUP_NAMES[i]);
+        for (int i = 0; i < JournalLayout.GROUP_NAMES.length; i++) {
+            int destination = JournalLayout.firstView(i);
+            Component name = groupName(i);
             Button button = Button.builder(Component.empty(), b -> select(destination))
                     .createNarration(unused -> name.copy())
-                    .bounds(left + 4, top + 24 + i * 24, 23, 23)
+                    .bounds(g.left() + 4, g.iconY(i), JournalLayout.ICON_SIZE, JournalLayout.ICON_SIZE)
                     .tooltip(Tooltip.create(name)).build(MitofusButton::new);
             button.active = group != i;
             addRenderableWidget(button);
         }
         addRenderableWidget(Button.builder(Component.literal("×"), b -> onClose())
-                .bounds(left + panelWidth - 22, top + 3, 18, 17)
+                .bounds(g.right() - JournalLayout.CLOSE_SIZE - 4, g.top() + 3, JournalLayout.CLOSE_SIZE, 17)
                 .tooltip(Tooltip.create(Component.translatable("journal.mitofus.close"))).build(MitofusButton::new));
-        int x = left + 32;
-        if (GROUPS[group].length > 1) {
-            for (int index : GROUPS[group]) {
-                Component label = tabs.get(index).title();
-                int w = font.width(label) + 10;
-                Button button = Button.builder(label, b -> select(index)).bounds(x, top + 23, w, 17)
-                        .build(MitofusButton::new);
-                button.active = index != lastTab;
-                addRenderableWidget(button);
-                x += w + 2;
-            }
-        }
-        int visible = bodyBottom() - bodyTop();
-        boolean status = current() instanceof StatusTab;
-        int contentHeight = status ? Math.max(188, visible) : visible;
+        Component close = Component.translatable("journal.mitofus.close");
+        int closeWidth = font.width(close) + 12;
+        addRenderableWidget(Button.builder(close, b -> onClose())
+                .bounds(g.right() - closeWidth - 4, g.barTop() + 2, closeWidth, 16).build(MitofusButton::new));
+        addViewTabs(group);
+
+        int visible = g.bodyBottom() - g.bodyTop();
+        int contentHeight = Math.max(visible, current().contentHeight(g.contentWidth(), visible));
         maxScroll = contentHeight - visible;
-        scroll = Math.min(scroll, maxScroll);
-        current().init(left + 33, bodyTop() - scroll, panelWidth - 40, contentHeight, widget -> {
-            if (status) {
-                statusWidgets.add(widget);
+        scroll = Math.clamp(scroll, 0, maxScroll);
+        boolean clipped = maxScroll > 0;
+        current().init(g.contentLeft(), g.bodyTop() - scroll, g.contentWidth(), clipped ? contentHeight : visible, widget -> {
+            if (clipped) {
+                bodyWidgets.add(widget);
                 addWidget(widget);
-            } else addRenderableWidget(widget);
+            } else {
+                addRenderableWidget(widget);
+            }
         });
     }
+
+    /** The group's name, then a text tab per view; a group with a single view (Quests) shows only its name. */
+    private void addViewTabs(int group) {
+        JournalLayout.Geometry g = geometry;
+        Component heading = groupName(group);
+        int x = g.contentLeft() + font.width(heading) + 10;
+        int count = JournalLayout.viewsIn(group);
+        if (count < 2) {
+            return;
+        }
+        int first = JournalLayout.firstView(group);
+        int[] natural = new int[count];
+        for (int i = 0; i < count; i++) {
+            natural[i] = font.width(tabs.get(first + i).title()) + JournalLayout.TAB_PADDING;
+        }
+        int closeLeft = g.right() - JournalLayout.CLOSE_SIZE - 8;
+        int[] widths = JournalLayout.tabWidths(natural, closeLeft - x);
+        for (int i = 0; i < count; i++) {
+            int index = first + i;
+            Component title = tabs.get(index).title();
+            Button button = Button.builder(UiStyle.ellipsize(font, title, widths[i] - 4), b -> select(index))
+                    .bounds(x, g.top() + JournalLayout.TABS_Y, widths[i], JournalLayout.TAB_HEIGHT)
+                    .tooltip(widths[i] < natural[i] ? Tooltip.create(title) : null)
+                    .build(MitofusButton::new);
+            button.active = index != view;
+            addRenderableWidget(button);
+            x += widths[i] + JournalLayout.TAB_GAP;
+        }
+    }
+
+    private static Component groupName(int group) {
+        return Component.translatable("journal.mitofus." + JournalLayout.GROUP_NAMES[group]);
+    }
+
     private void select(int index) {
         scroll = 0;
-        lastTab = index;
+        view = index;
         rebuildWidgets();
+    }
+
+    /** Moves the scrolling body by {@code next - scroll}: the view's text and its widgets together. */
+    private void scrollTo(int next) {
+        next = Math.clamp(next, 0, maxScroll);
+        int delta = scroll - next;
+        current().top += delta;
+        for (AbstractWidget widget : bodyWidgets) {
+            widget.setY(widget.getY() + delta);
+        }
+        scroll = next;
+    }
+
+    /** A widget focused with the keyboard is scrolled into sight. */
+    @Override
+    public void setFocused(GuiEventListener focus) {
+        super.setFocused(focus);
+        if (focus instanceof AbstractWidget widget && bodyWidgets.contains(widget)) {
+            scrollTo(JournalLayout.scrollToShow(scroll, widget.getY() + scroll, widget.getBottom() + scroll,
+                    geometry.bodyTop(), geometry.bodyBottom(), maxScroll));
+        }
     }
 
     @Override
@@ -145,12 +177,15 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
         current().tick();
     }
 
+    /** One wheel turn moves one thing: the scrolling body when the view is taller, else the view's own list. */
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (!inBody(mouseX, mouseY)) return false;
-        if (maxScroll > 0 && scrollY != 0) {
-            scrollTo(scroll + (scrollY > 0 ? -18 : 18));
-            return true;
+        if (maxScroll > 0) {
+            if (geometry.inBody(mouseX, mouseY) && scrollY != 0) {
+                scrollTo(scroll + (scrollY > 0 ? -SCROLL_STEP : SCROLL_STEP));
+                return true;
+            }
+            return false;
         }
         if (current().mouseScrolled(scrollY)) {
             rebuildWidgets();
@@ -159,14 +194,14 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
-    /** Ctrl+Tab goes to the next tab and Ctrl+Shift+Tab to the previous; any other key goes to the open tab. */
+    /** Ctrl+Tab goes to the next view and Ctrl+Shift+Tab to the previous; any other key goes to the open view. */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_TAB && hasControlDown()) {
-            select(Math.floorMod(lastTab + (hasShiftDown() ? -1 : 1), tabs.size()));
+            select(JournalLayout.step(view, hasShiftDown() ? -1 : 1));
             return true;
         }
-        // Enter belongs to the focused button, if any; the arrows and pages go to the tab before vanilla moves the focus with them.
+        // Enter belongs to the focused button, if any; the arrows and pages go to the view before vanilla moves the focus with them.
         boolean enter = keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER;
         if (!enter && current().keyPressed(keyCode, modifiers)) {
             rebuildWidgets();
@@ -184,9 +219,13 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (!statusWidgets.isEmpty() && !inBody(mouseX, mouseY)) {
-            for (var child : children()) {
-                if (!statusWidgets.contains(child) && child.mouseClicked(mouseX, mouseY, button)) return true;
+        // Body widgets scrolled out of sight are hidden: a click outside the body only reaches the frame's buttons.
+        if (!bodyWidgets.isEmpty() && !geometry.inBody(mouseX, mouseY)) {
+            for (GuiEventListener child : children()) {
+                if (!bodyWidgets.contains(child) && child.mouseClicked(mouseX, mouseY, button)) {
+                    setFocused(child);
+                    return true;
+                }
             }
             return false;
         }
@@ -217,35 +256,53 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
         return super.mouseReleased(mouseX, mouseY, button) || changed;
     }
 
+    /** An opaque dark surface (no world behind) and the journal's bronze frame, title and group heading. */
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.fill(0, 0, width, height, 0xff141210);
-        graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xff866842);
-        graphics.fill(left+1, top+1, left+panelWidth-1, top+panelHeight-1, 0xff241e18);
-        graphics.drawString(font, Component.translatable("journal.mitofus." + GROUP_NAMES[group()]), left+6, top+8, 0xffdfbd80);
+        JournalLayout.Geometry g = geometry;
+        graphics.fill(0, 0, width, height, SURFACE);
+        graphics.fill(g.left(), g.top(), g.right(), g.bottom(), FRAME);
+        graphics.fill(g.left() + 1, g.top() + 1, g.right() - 1, g.bottom() - 1, PANEL);
+        graphics.fill(g.left() + 3, g.top() + JournalLayout.RAIL_TOP - 2, g.left() + JournalLayout.RAIL_WIDTH - 2,
+                g.barTop() - 2, SURFACE);
+        graphics.fill(g.left() + 4, g.barTop(), g.right() - 4, g.barTop() + 1, FRAME);
+        graphics.drawCenteredString(font, Component.translatable("journal.mitofus.title"), (g.left() + g.right()) / 2,
+                g.top() + JournalLayout.TITLE_Y, GOLD);
+        graphics.drawString(font, groupName(group()), g.contentLeft(), g.top() + JournalLayout.TABS_Y + 5, GOLD);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
+        JournalLayout.Geometry g = geometry;
         for (int i = 0; i < ICONS.length; i++) {
-            graphics.renderItem(ICONS[i].getDefaultInstance(), left + 7, top + 27 + i * 24);
+            graphics.renderItem(ICONS[i].getDefaultInstance(), g.left() + 7, g.iconY(i) + 3);
         }
-        int mark = top + 24 + group() * 24;
-        graphics.fill(left+3, mark, left+5, mark+23, 0xffdfbd80);
+        int mark = g.iconY(group());
+        graphics.fill(g.left() + 1, mark, g.left() + 3, mark + JournalLayout.ICON_SIZE, GOLD);
         if (current() instanceof StatusTab) {
-            graphics.enableScissor(left+32, bodyTop(), left+panelWidth-3, bodyBottom());
-            for (var w : statusWidgets) w.render(graphics, mouseX, inBody(mouseX, mouseY) ? mouseY : -1000, partialTick);
-            current().render(graphics, mouseX, inBody(mouseX, mouseY) ? mouseY : -1000);
-            graphics.disableScissor();
-            if (maxScroll > 0) {
-                int h = bodyBottom() - bodyTop();
-                int thumb = h*h/(h+maxScroll);
-                int y = bodyTop() + scroll*(h-thumb)/maxScroll;
-                graphics.fill(left+panelWidth-4,y,left+panelWidth-2,y+thumb,0xffdfbd80);
+            Component walletTip = WalletRow.render(graphics, font, minecraft.player, g.contentLeft(), g.barTop() + 7,
+                    g.contentWidth() / 2, mouseX, mouseY);
+            if (walletTip != null) {
+                setTooltipForNextRenderPass(font.split(walletTip, 200));
             }
-        } else current().render(graphics, mouseX, mouseY);
+        }
+        if (maxScroll == 0) {
+            current().render(graphics, mouseX, mouseY);
+            return;
+        }
+        // Outside the body the pointer is off the view, so hidden widgets and text show no hover.
+        int bodyMouseY = g.inBody(mouseX, mouseY) ? mouseY : -1000;
+        graphics.enableScissor(g.contentLeft() - 1, g.bodyTop(), g.right() - 3, g.bodyBottom());
+        for (AbstractWidget widget : bodyWidgets) {
+            widget.render(graphics, mouseX, bodyMouseY, partialTick);
+        }
+        current().render(graphics, mouseX, bodyMouseY);
+        graphics.disableScissor();
+        int h = g.bodyBottom() - g.bodyTop();
+        int thumb = Math.max(8, h * h / (h + maxScroll));
+        int y = g.bodyTop() + scroll * (h - thumb) / maxScroll;
+        graphics.fill(g.right() - 4, y, g.right() - 2, y + thumb, GOLD);
     }
 
     @Override
