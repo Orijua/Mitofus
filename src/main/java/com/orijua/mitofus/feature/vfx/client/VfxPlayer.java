@@ -20,6 +20,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -40,7 +41,10 @@ public final class VfxPlayer {
     }
 
     private static void play(ClientLevel level, Minecraft minecraft, VfxCue cue, VfxPayload payload) {
-        boolean own = minecraft.player != null && minecraft.player.getId() == payload.source();
+        // A projectile acts for its owner: own effects, others' effects and impact frames follow the one who shot it.
+        Entity source = level.getEntity(payload.source());
+        int actor = source instanceof Projectile projectile && projectile.getOwner() != null ? projectile.getOwner().getId() : payload.source();
+        boolean own = minecraft.player != null && minecraft.player.getId() == actor;
         boolean visible = own ? VfxSettings.own() : VfxSettings.others();
         VfxRules.Intensity intensity = VfxSettings.intensity();
         RandomSource random = level.random;
@@ -57,6 +61,12 @@ public final class VfxPlayer {
                     } else {
                         layer.camera().ifPresent(VfxImpact::camera);
                     }
+                }
+                continue;
+            }
+            if (layer.type() == VfxCue.LayerType.FOLLOW) {
+                if (source != null) {
+                    minecraft.particleEngine.add(new VfxFollowEmitter(level, source, layer, visible));
                 }
                 continue;
             }

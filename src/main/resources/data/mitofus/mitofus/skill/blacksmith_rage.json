@@ -18,7 +18,10 @@
           "duration": 600
         }
       ],
-      "duration_per_level": 10
+      "duration_per_level": 10,
+      "vfx": {
+        "cast": "mitofus:fire_buff"
+      }
     }
   ]
 }

@@ -18,7 +18,10 @@
           "duration": 200
         }
       ],
-      "duration_per_level": 10
+      "duration_per_level": 10,
+      "vfx": {
+        "cast": "mitofus:steel_buff"
+      }
     }
   ]
 }
