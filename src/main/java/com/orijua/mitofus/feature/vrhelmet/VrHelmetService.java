@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.vrhelmet;
 
+import com.orijua.mitofus.feature.guide.FirstStepsGuide;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.world.MitofusWorld;
@@ -104,6 +105,7 @@ public final class VrHelmetService {
         player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.connected"), true);
         if (spawn.get().source() == VrHelmetRules.Source.COVADONGA) {
             showArrivalTitle(player);
+            FirstStepsGuide.firstArrival(player);
         }
         return true;
     }

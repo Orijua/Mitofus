@@ -1,5 +1,6 @@
 package com.orijua.mitofus.core.registry;
 
+import com.orijua.mitofus.feature.guide.GuideState;
 import com.mojang.serialization.Codec;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.save.PreservedAttachments;
@@ -162,6 +163,10 @@ public final class ModAttachments {
     /** Whether the player already got their starter VR helmet (see VR helmet.StarterVrHelmet). Server-only, kept on death. */
     public static final Supplier<AttachmentType<Boolean>> STARTER_VR_HELMET_GIVEN =
             serverData("starter_vrhelmet_given", () -> false, Codec.BOOL);
+
+    /** Where the player is in the first-steps guide (see guide.FirstStepsGuide). Server-only, kept on death. */
+    public static final Supplier<AttachmentType<GuideState>> GUIDE =
+            serverData("guide", () -> GuideState.NEW, GuideState.CODEC);
 
     /**
      * The pieces of the daily offer the player already bought today (see economy.OfferShop): one unit per

@@ -38,6 +38,7 @@
     storage: {rows: 2, number: 123456, items: {Items: [{Slot: 0b, id: "minecraft:stone", count: 3}]}},
     xp_rate: {minutes: [I; 12, 30], current_xp: 5, current_seconds: 20},
     starter_vrhelmet_given: 1b,
+    guide: {status_opened: 1b, k_hints_shown: 3},
     offer_bought: {day: 14L, positions: [I; 3]},
     unreadable_attachments: {mana: {raw: "unreadable sample"}},
     save_version: 1,

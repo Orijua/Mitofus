@@ -1,5 +1,6 @@
 package com.orijua.mitofus.core.network;
 
+import com.orijua.mitofus.feature.guide.StatusOpenedPayload;
 import com.orijua.mitofus.feature.economy.ClientOffer;
 import com.orijua.mitofus.feature.economy.OfferBuyPayload;
 import com.orijua.mitofus.feature.economy.OfferRequestPayload;
@@ -57,6 +58,7 @@ public final class ModNetwork {
         registrar.playToServer(BuyTalentPayload.TYPE, BuyTalentPayload.STREAM_CODEC, ServerPayloadHandler::buyTalent);
         registrar.playToServer(ChangeBranchPayload.TYPE, ChangeBranchPayload.STREAM_CODEC, ServerPayloadHandler::changeBranch);
         registrar.playToServer(ChooseJobPayload.TYPE, ChooseJobPayload.STREAM_CODEC, ServerPayloadHandler::chooseJob);
+        registrar.playToServer(StatusOpenedPayload.TYPE, StatusOpenedPayload.STREAM_CODEC, ServerPayloadHandler::statusOpened);
         registrar.playToServer(QuestActionPayload.TYPE, QuestActionPayload.STREAM_CODEC, ServerPayloadHandler::questAction);
         registrar.playToServer(CoachTripPayload.TYPE, CoachTripPayload.STREAM_CODEC, ServerPayloadHandler::coachTrip);
         registrar.playToServer(StoragePayload.TYPE, StoragePayload.STREAM_CODEC, ServerPayloadHandler::storage);

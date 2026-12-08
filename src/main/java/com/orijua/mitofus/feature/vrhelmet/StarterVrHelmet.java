@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.vrhelmet;
 
+import com.orijua.mitofus.feature.guide.FirstStepsGuide;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModItems;
 import net.minecraft.network.chat.Component;
@@ -38,6 +39,7 @@ public final class StarterVrHelmet {
             player.drop(vrhelmet, false);
         }
         player.sendSystemMessage(Component.translatable("message.mitofus.vrhelmet.starter_free"));
+        FirstStepsGuide.welcome(player);
         return true;
     }
 }
