@@ -177,6 +177,37 @@ public final class VfxTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
+    public static void mitofusStatusesShowMitofusParticles(GameTestHelper helper) {
+        java.util.Map<net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>, String> particles = java.util.Map.of(
+                com.orijua.mitofus.core.registry.ModEffects.BLEEDING, "status_blood",
+                com.orijua.mitofus.core.registry.ModEffects.BURNING, "status_ember",
+                com.orijua.mitofus.core.registry.ModEffects.CURSED, "status_wisp",
+                com.orijua.mitofus.core.registry.ModEffects.STUNNED, "status_star",
+                com.orijua.mitofus.core.registry.ModEffects.BLACKSMITH_RAGE, "status_ember",
+                com.orijua.mitofus.core.registry.ModEffects.SLOWED, "status_slow",
+                com.orijua.mitofus.core.registry.ModEffects.WEAKENED, "status_dull");
+        particles.forEach((effect, particle) -> helper.assertTrue(BuiltInRegistries.PARTICLE_TYPE.getKey(
+                        new MobEffectInstance(effect, 100).getParticleOptions().getType()).equals(Mitofus.id(particle)),
+                effect.getRegisteredName() + " shows " + particle));
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void slowedAndWeakenedPlayExactlyLikeVanilla(GameTestHelper helper) {
+        Zombie vanilla = still(helper, 0.5, 2.5);
+        Zombie mitofus = still(helper, 2.5, 2.5);
+        vanilla.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 1));
+        vanilla.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 1));
+        mitofus.addEffect(new MobEffectInstance(com.orijua.mitofus.core.registry.ModEffects.SLOWED, 200, 1));
+        mitofus.addEffect(new MobEffectInstance(com.orijua.mitofus.core.registry.ModEffects.WEAKENED, 200, 1));
+        helper.assertTrue(Math.abs(vanilla.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)
+                - mitofus.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)) < 1e-9, "same speed as Slowness II");
+        helper.assertTrue(Math.abs(vanilla.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)
+                - mitofus.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)) < 1e-9, "same attack as Weakness II");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
     public static void aCueNeedsSomethingToShow(GameTestHelper helper) {
         helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{}")).isError(), "an empty cue is refused");
         helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(

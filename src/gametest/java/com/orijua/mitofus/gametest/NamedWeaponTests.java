@@ -117,7 +117,7 @@ public final class NamedWeaponTests {
     public static void onHitOptionsApplyTheirStatus(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         Map<String, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>> statuses = Map.of(
-                "slow_on_hit", MobEffects.MOVEMENT_SLOWDOWN, "burn_on_hit", ModEffects.BURNING, "bleeding", ModEffects.BLEEDING);
+                "slow_on_hit", ModEffects.SLOWED, "burn_on_hit", ModEffects.BURNING, "bleeding", ModEffects.BLEEDING);
         statuses.forEach((option, status) -> {
             Zombie target = helper.spawn(EntityType.ZOMBIE, 2, 1, 2);
             ItemOptionDefinition def = Definitions.get(helper.getLevel(), ModDatapackRegistries.ITEM_OPTION, Mitofus.id(option)).orElseThrow();
@@ -135,11 +135,11 @@ public final class NamedWeaponTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DRY_AMBER_SWORD.get()));
         Zombie target = helper.spawn(EntityType.ZOMBIE, 2, 1, 2);
         TestSupport.inWorld(helper, true, () -> {
-            for (int i = 0; i < 200 && !target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN); i++) {
+            for (int i = 0; i < 200 && !target.hasEffect(ModEffects.SLOWED); i++) {
                 NeoForge.EVENT_BUS.post(new LivingDamageEvent.Post(target, new DamageContainer(player.damageSources().playerAttack(player), 1f)));
             }
         });
-        helper.assertTrue(target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "the sword should slow at 25%");
+        helper.assertTrue(target.hasEffect(ModEffects.SLOWED), "the sword should slow at 25%");
         helper.succeed();
     }
 
@@ -572,7 +572,7 @@ public final class NamedWeaponTests {
                 "tooltip.mitofus.signature_draw.faster") && wicker.get(indexOf(wicker, "tooltip.mitofus.signature_draw.faster"))
                 .getString().contains("20%"), "draw speed: " + wicker);
         int mark = indexOf(wicker, "tooltip.mitofus.signature_mark");
-        helper.assertTrue(mark >= 0 && wicker.get(mark).toString().contains(MobEffects.MOVEMENT_SLOWDOWN.value().getDescriptionId()),
+        helper.assertTrue(mark >= 0 && wicker.get(mark).toString().contains(ModEffects.SLOWED.value().getDescriptionId()),
                 "mark names its effect: " + wicker);
         List<Component> falconer = EquipmentTooltip.lines(new ItemStack(ModItems.FALCONERS_BOW.get()), registries, null);
         helper.assertTrue(indexOf(falconer, "tooltip.mitofus.signature_homing") >= 0, "homing: " + falconer);

@@ -146,6 +146,20 @@ class VfxResourcesTest {
         }
     }
 
+    @Test
+    void mitofusDataGivesMitofusSlowedAndWeakenedNotTheVanillaOnes() throws IOException {
+        TreeSet<String> vanilla = new TreeSet<>();
+        try (Stream<Path> files = Files.walk(RESOURCES.resolve("data/mitofus"))) {
+            for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
+                String text = Files.readString(file);
+                if (text.contains("\"minecraft:slowness\"") || text.contains("\"minecraft:weakness\"")) {
+                    vanilla.add(RESOURCES.relativize(file).toString());
+                }
+            }
+        }
+        assertTrue(vanilla.isEmpty(), "Mitofus content giving vanilla Slowness or Weakness: " + vanilla);
+    }
+
     /** Every string under a "vfx" object, anywhere in a data file. */
     private static void collect(JsonElement json, List<String> into) {
         if (json.isJsonArray()) {

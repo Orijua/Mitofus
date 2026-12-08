@@ -13,4 +13,10 @@ public class CursedEffect extends MobEffect {
         addAttributeModifier(Attributes.ATTACK_DAMAGE, Mitofus.id("effect.cursed.attack_damage"), -0.2,
                 AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
+
+    /** Shown on whoever has the effect: the Mitofus status particle instead of the potion swirl. */
+    @Override
+    public net.minecraft.core.particles.ParticleOptions createParticleOptions(net.minecraft.world.effect.MobEffectInstance effect) {
+        return com.orijua.mitofus.core.registry.ModParticles.STATUS_WISP.get();
+    }
 }

@@ -41,6 +41,12 @@ public final class VfxParticles {
         sprite(event, ModParticles.EARTH_GRIT.get(), VfxSpriteParticle.Motion.DROP, false);
         sprite(event, ModParticles.LIGHT_MOTE.get(), VfxSpriteParticle.Motion.EMBER, true);
         sprite(event, ModParticles.SHADOW_WISP.get(), VfxSpriteParticle.Motion.EMBER, true);
+        status(event, ModParticles.STATUS_BLOOD.get(), VfxSpriteParticle.Motion.DROP, false);
+        status(event, ModParticles.STATUS_EMBER.get(), VfxSpriteParticle.Motion.EMBER, true);
+        status(event, ModParticles.STATUS_WISP.get(), VfxSpriteParticle.Motion.EMBER, true);
+        status(event, ModParticles.STATUS_STAR.get(), VfxSpriteParticle.Motion.STAR, true);
+        status(event, ModParticles.STATUS_SLOW.get(), VfxSpriteParticle.Motion.DROP, false);
+        status(event, ModParticles.STATUS_DULL.get(), VfxSpriteParticle.Motion.DROP, false);
         for (DeferredHolder<ParticleType<?>, SimpleParticleType> impact : List.of(ModParticles.STEEL_IMPACT, ModParticles.FIRE_IMPACT,
                 ModParticles.WATER_IMPACT, ModParticles.LIGHTNING_IMPACT, ModParticles.EARTH_IMPACT, ModParticles.LIGHT_IMPACT,
                 ModParticles.SHADOW_IMPACT)) {
@@ -56,6 +62,16 @@ public final class VfxParticles {
     private static void sprite(RegisterParticleProvidersEvent event, SimpleParticleType type, VfxSpriteParticle.Motion motion, boolean bright) {
         event.registerSpriteSet(type, sprites -> (options, level, x, y, z, xd, yd, zd) ->
                 new VfxSpriteParticle(level, x, y, z, xd, yd, zd, sprites, motion, bright));
+    }
+
+    /**
+     * A status particle: vanilla spawns it on entities with the effect, with a velocity meant for the potion swirl, so the
+     * velocity is ignored. The intensity setting thins it out (Off: none), as for every other Mitofus particle.
+     */
+    private static void status(RegisterParticleProvidersEvent event, SimpleParticleType type, VfxSpriteParticle.Motion motion, boolean bright) {
+        event.registerSpriteSet(type, sprites -> (options, level, x, y, z, xd, yd, zd) ->
+                level.random.nextDouble() < Math.min(1.0, VfxSettings.intensity().factor())
+                        ? new VfxSpriteParticle(level, x, y, z, 0, 0, 0, sprites, motion, bright) : null);
     }
 
     /** A trail type keeps its sprite set for the trail layers and never spawns a particle of its own. */
