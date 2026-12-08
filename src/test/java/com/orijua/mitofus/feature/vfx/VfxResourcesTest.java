@@ -137,7 +137,9 @@ class VfxResourcesTest {
 
     @Test
     void theFourPilotSkillsNameTheirCastAndHitCues() throws IOException {
-        for (String skill : List.of("heavy_strike", "heavy_strike_sweep", "heavy_strike_counter", "flame_slash")) {
+        for (String skill : List.of("heavy_strike", "heavy_strike_sweep", "heavy_strike_counter", "flame_slash", "tide_cut", "abyss_cut",
+                "storm_strike", "skysplit_strike", "thunder_dash", "sky_dash", "stone_strike", "mountain_strike", "radiant_cut",
+                "shadow_slash", "blazing_cut", "rending_slash", "sancho_link", "bisection")) {
             JsonObject vfx = JsonParser.parseString(Files.readString(RESOURCES.resolve("data/mitofus/mitofus/skill/" + skill + ".json")))
                     .getAsJsonObject().getAsJsonArray("effects").get(0).getAsJsonObject().getAsJsonObject("vfx");
             assertTrue(vfx != null && vfx.has("cast") && vfx.has("hit"), skill + " names a cast and a hit cue");

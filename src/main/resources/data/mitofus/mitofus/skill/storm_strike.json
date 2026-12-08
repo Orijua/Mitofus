@@ -16,7 +16,11 @@
       "range": 7.0,
       "cone_degrees": 90,
       "damage_multiplier": 3.0,
-      "strength_scaling": 0.03
+      "strength_scaling": 0.03,
+      "vfx": {
+        "cast": "mitofus:lightning_sweep",
+        "hit": "mitofus:lightning_impact"
+      }
     }
   ]
 }

@@ -23,7 +23,11 @@
           "amplifier": 0,
           "duration": 100
         }
-      ]
+      ],
+      "vfx": {
+        "cast": "mitofus:light_sweep",
+        "hit": "mitofus:light_impact"
+      }
     }
   ]
 }

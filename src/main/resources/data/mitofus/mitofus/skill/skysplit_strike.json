@@ -18,7 +18,8 @@
       "damage_multiplier": 4.2,
       "strength_scaling": 0.03,
       "vfx": {
-        "hit": "mitofus:big_impact"
+        "cast": "mitofus:lightning_sweep",
+        "hit": "mitofus:lightning_big_impact"
       }
     }
   ]

@@ -18,7 +18,11 @@
       "damage_multiplier": 1.0,
       "strength_scaling": 0.03,
       "dexterity_scaling": 0.02,
-      "damage_multiplier_per_level": 0.02
+      "damage_multiplier_per_level": 0.02,
+      "vfx": {
+        "cast": "mitofus:sweeping_strike",
+        "hit": "mitofus:steel_impact"
+      }
     }
   ]
 }

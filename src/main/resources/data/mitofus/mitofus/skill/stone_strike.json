@@ -16,7 +16,11 @@
       "range": 3.0,
       "cone_degrees": 40,
       "damage_multiplier": 1.9,
-      "strength_scaling": 0.03
+      "strength_scaling": 0.03,
+      "vfx": {
+        "cast": "mitofus:earth_strike",
+        "hit": "mitofus:earth_impact"
+      }
     }
   ]
 }

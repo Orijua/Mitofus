@@ -28,9 +28,24 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FIRE_EMBER = simple("fire_ember");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STEEL_IMPACT = simple("steel_impact");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FIRE_IMPACT = simple("fire_impact");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> WATER_DROP = simple("water_drop");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LIGHTNING_SPARK = simple("lightning_spark");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> EARTH_GRIT = simple("earth_grit");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LIGHT_MOTE = simple("light_mote");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SHADOW_WISP = simple("shadow_wisp");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> WATER_IMPACT = simple("water_impact");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LIGHTNING_IMPACT = simple("lightning_impact");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> EARTH_IMPACT = simple("earth_impact");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LIGHT_IMPACT = simple("light_impact");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SHADOW_IMPACT = simple("shadow_impact");
     /** Slash trail strips: never spawned as particles; a cue's trail layer draws with their sprite. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRAIL_STEEL = simple("trail_steel");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRAIL_FIRE = simple("trail_fire");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRAIL_WATER = simple("trail_water");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRAIL_LIGHTNING = simple("trail_lightning");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRAIL_EARTH = simple("trail_earth");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRAIL_LIGHT = simple("trail_light");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRAIL_SHADOW = simple("trail_shadow");
 
     private ModParticles() {
     }

@@ -13,11 +13,15 @@ package com.orijua.mitofus.feature.vfx.client;
 import com.orijua.mitofus.core.registry.ModParticles;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 
+import net.neoforged.neoforge.registries.DeferredHolder;
+
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -29,17 +33,29 @@ public final class VfxParticles {
     }
 
     public static void register(RegisterParticleProvidersEvent event) {
-        sprite(event, ModParticles.STEEL_SPARK.get(), VfxSpriteParticle.Motion.SPARK);
-        sprite(event, ModParticles.FIRE_EMBER.get(), VfxSpriteParticle.Motion.EMBER);
-        sprite(event, ModParticles.STEEL_IMPACT.get(), VfxSpriteParticle.Motion.IMPACT);
-        sprite(event, ModParticles.FIRE_IMPACT.get(), VfxSpriteParticle.Motion.IMPACT);
-        trail(event, ModParticles.TRAIL_STEEL.getId(), ModParticles.TRAIL_STEEL.get());
-        trail(event, ModParticles.TRAIL_FIRE.getId(), ModParticles.TRAIL_FIRE.get());
+        // Brightness follows the art rules: sparks, fire, lightning, light and magic glow; drops and earth take world light.
+        sprite(event, ModParticles.STEEL_SPARK.get(), VfxSpriteParticle.Motion.SPARK, true);
+        sprite(event, ModParticles.FIRE_EMBER.get(), VfxSpriteParticle.Motion.EMBER, true);
+        sprite(event, ModParticles.WATER_DROP.get(), VfxSpriteParticle.Motion.DROP, false);
+        sprite(event, ModParticles.LIGHTNING_SPARK.get(), VfxSpriteParticle.Motion.SPARK, true);
+        sprite(event, ModParticles.EARTH_GRIT.get(), VfxSpriteParticle.Motion.DROP, false);
+        sprite(event, ModParticles.LIGHT_MOTE.get(), VfxSpriteParticle.Motion.EMBER, true);
+        sprite(event, ModParticles.SHADOW_WISP.get(), VfxSpriteParticle.Motion.EMBER, true);
+        for (DeferredHolder<ParticleType<?>, SimpleParticleType> impact : List.of(ModParticles.STEEL_IMPACT, ModParticles.FIRE_IMPACT,
+                ModParticles.WATER_IMPACT, ModParticles.LIGHTNING_IMPACT, ModParticles.EARTH_IMPACT, ModParticles.LIGHT_IMPACT,
+                ModParticles.SHADOW_IMPACT)) {
+            sprite(event, impact.get(), VfxSpriteParticle.Motion.IMPACT, true);
+        }
+        for (DeferredHolder<ParticleType<?>, SimpleParticleType> trail : List.of(ModParticles.TRAIL_STEEL, ModParticles.TRAIL_FIRE,
+                ModParticles.TRAIL_WATER, ModParticles.TRAIL_LIGHTNING, ModParticles.TRAIL_EARTH, ModParticles.TRAIL_LIGHT,
+                ModParticles.TRAIL_SHADOW)) {
+            trail(event, trail.getId(), trail.get());
+        }
     }
 
-    private static void sprite(RegisterParticleProvidersEvent event, SimpleParticleType type, VfxSpriteParticle.Motion motion) {
+    private static void sprite(RegisterParticleProvidersEvent event, SimpleParticleType type, VfxSpriteParticle.Motion motion, boolean bright) {
         event.registerSpriteSet(type, sprites -> (options, level, x, y, z, xd, yd, zd) ->
-                new VfxSpriteParticle(level, x, y, z, xd, yd, zd, sprites, motion));
+                new VfxSpriteParticle(level, x, y, z, xd, yd, zd, sprites, motion, bright));
     }
 
     /** A trail type keeps its sprite set for the trail layers and never spawns a particle of its own. */

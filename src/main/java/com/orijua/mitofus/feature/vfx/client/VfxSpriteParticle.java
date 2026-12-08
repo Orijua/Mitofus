@@ -16,7 +16,7 @@ import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.renderer.LightTexture;
 
-/** A Mitofus sprite particle: its frames play once over its life, it glows in the dark, and it moves as its kind says. */
+/** A Mitofus sprite particle: its frames play once over its life, and it moves and lights up as its kind says. */
 public final class VfxSpriteParticle extends TextureSheetParticle {
     /** How a particle moves and how long it lives. */
     public enum Motion {
@@ -25,14 +25,20 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
         /** Drifts and rises, flickering. */
         EMBER,
         /** Stays where it appears: a short flash. */
-        IMPACT
+        IMPACT,
+        /** Falls like a drop or a chip of stone. */
+        DROP
     }
 
     private final SpriteSet sprites;
+    private final boolean bright;
 
-    VfxSpriteParticle(ClientLevel level, double x, double y, double z, double xd, double yd, double zd, SpriteSet sprites, Motion motion) {
+    /** @param bright glows in the dark (sparks, fire, lightning, light, magic); otherwise it takes world light (drops, earth) */
+    VfxSpriteParticle(ClientLevel level, double x, double y, double z, double xd, double yd, double zd, SpriteSet sprites, Motion motion,
+                      boolean bright) {
         super(level, x, y, z);
         this.sprites = sprites;
+        this.bright = bright;
         this.xd = xd;
         this.yd = yd;
         this.zd = zd;
@@ -49,6 +55,12 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
                 friction = 0.9f;
                 quadSize = 0.1f;
                 this.yd += 0.02;
+            }
+            case DROP -> {
+                lifetime = 10 + random.nextInt(5);
+                gravity = 1.0f;
+                friction = 0.95f;
+                quadSize = 0.1f;
             }
             case IMPACT -> {
                 lifetime = 6;
@@ -86,6 +98,6 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
 
     @Override
     protected int getLightColor(float partialTick) {
-        return LightTexture.FULL_BRIGHT;
+        return bright ? LightTexture.FULL_BRIGHT : super.getLightColor(partialTick);
     }
 }

@@ -1,0 +1,23 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:lightning_impact"
+      },
+      "count": 1,
+      "essential_count": 1
+    },
+    {
+      "particle": {
+        "type": "mitofus:lightning_spark"
+      },
+      "count": 4,
+      "spread": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "speed": 0.15
+    }
+  ]
+}

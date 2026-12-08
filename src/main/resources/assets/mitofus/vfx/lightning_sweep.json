@@ -1,0 +1,36 @@
+{
+  "layers": [
+    {
+      "type": "trail",
+      "texture": "mitofus:trail_lightning",
+      "style": "sweep",
+      "duration": 3,
+      "inner": 0.55,
+      "tilt": 20,
+      "offset_y": -0.3
+    },
+    {
+      "particle": {
+        "type": "mitofus:lightning_spark"
+      },
+      "shape": "arc",
+      "points": 6,
+      "count": 1,
+      "spread": [
+        0.15,
+        0.15,
+        0.15
+      ],
+      "speed": 0.12,
+      "tilt": 20,
+      "offset_y": -0.3
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:entity.player.attack.sweep",
+      "volume": 1.0,
+      "pitch": 0.8
+    }
+  ]
+}

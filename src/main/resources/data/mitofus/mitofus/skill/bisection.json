@@ -17,6 +17,7 @@
       "damage_multiplier": 3.0,
       "strength_scaling": 0.03,
       "vfx": {
+        "cast": "mitofus:counterblow",
         "hit": "mitofus:big_impact"
       }
     }
