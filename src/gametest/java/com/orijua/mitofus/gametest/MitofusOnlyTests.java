@@ -47,6 +47,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -760,20 +762,29 @@ public final class MitofusOnlyTests {
         helper.succeed();
     }
 
+    /**
+     * Stat allocation works in every world (Mitofus-docs#231). The payload goes through its stream codec first, as it
+     * does on a real connection, so a codec fault cannot hide behind a direct call.
+     */
     @GameTest(template = TestSupport.EMPTY)
-    public static void allocatingStatPointsIsIgnoredInTheRealWorld(GameTestHelper helper) {
+    public static void allocatingStatPointsWorksInEveryWorld(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        ProgressionService.set(player, PlayerStats.DEFAULT.withProgress(1, 0, 5));
-        AllocateStatPayload payload = new AllocateStatPayload(StatType.STRENGTH, 1);
+        ProgressionService.set(player, PlayerStats.DEFAULT.withProgress(1, 0, 4));
+        ByteBuf buffer = Unpooled.buffer();
+        AllocateStatPayload.STREAM_CODEC.encode(buffer, new AllocateStatPayload(List.of(1, 0, 0, 0, 1)));
+        AllocateStatPayload payload = AllocateStatPayload.STREAM_CODEC.decode(buffer);
+        helper.assertTrue(payload.amounts().equals(List.of(1, 0, 0, 0, 1)), "the codec keeps the distribution: " + payload.amounts());
         realWorld(helper, () -> {
             invokeHandler("allocateStat", AllocateStatPayload.class, payload, player);
-            helper.assertTrue(ProgressionService.get(player).freePoints() == 5 && ProgressionService.get(player).strength() == 0,
-                    "no points spent in the real world: " + ProgressionService.get(player));
+            PlayerStats after = ProgressionService.get(player);
+            helper.assertTrue(after.freePoints() == 2 && after.strength() == 1 && after.dexterity() == 1,
+                    "both points are spent in the real world: " + after);
         });
         mitofus(helper, () -> {
             invokeHandler("allocateStat", AllocateStatPayload.class, payload, player);
-            helper.assertTrue(ProgressionService.get(player).freePoints() == 4 && ProgressionService.get(player).strength() == 1,
-                    "in Mitofus one point is spent: " + ProgressionService.get(player));
+            PlayerStats after = ProgressionService.get(player);
+            helper.assertTrue(after.freePoints() == 0 && after.strength() == 2 && after.dexterity() == 2,
+                    "and in Mitofus: " + after);
         });
         helper.succeed();
     }

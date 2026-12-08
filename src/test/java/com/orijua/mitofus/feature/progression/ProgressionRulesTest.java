@@ -30,7 +30,7 @@ class ProgressionRulesTest {
         ProgressionRules.XpResult result = ProgressionRules.addXp(B, PlayerStats.DEFAULT, 180);
         assertEquals(3, result.stats().level());
         assertEquals(5, result.stats().xp());
-        assertEquals(20, result.stats().freePoints());
+        assertEquals(6, result.stats().freePoints());
         assertEquals(2, result.levelsGained());
     }
 
@@ -39,11 +39,13 @@ class ProgressionRulesTest {
         ProgressionRules.XpResult below = ProgressionRules.addXp(B, PlayerStats.DEFAULT, 74);
         assertEquals(1, below.stats().level());
         assertEquals(74, below.stats().xp());
+        assertEquals(2, below.stats().freePoints());
         assertEquals(0, below.levelsGained());
 
         ProgressionRules.XpResult exact = ProgressionRules.addXp(B, PlayerStats.DEFAULT, 75);
         assertEquals(2, exact.stats().level());
         assertEquals(0, exact.stats().xp());
+        assertEquals(4, exact.stats().freePoints());
         assertEquals(1, exact.levelsGained());
     }
 
@@ -53,12 +55,30 @@ class ProgressionRulesTest {
     }
 
     @Test
+    void confirmedDistributionSpendsPointsOnMultipleStatsTogether() {
+        PlayerStats spent = ProgressionRules.allocate(PlayerStats.DEFAULT, List.of(1, 0, 0, 0, 1));
+        assertEquals(1, spent.strength());
+        assertEquals(1, spent.dexterity());
+        assertEquals(0, spent.freePoints());
+    }
+
+    @Test
+    void invalidDistributionDoesNotSpendEarlierEntries() {
+        PlayerStats original = PlayerStats.DEFAULT;
+        assertSame(original, ProgressionRules.allocate(original, List.of(1, 0, 0, 0, 2)));
+        assertSame(original, ProgressionRules.allocate(original, List.of(1, 0, 0, 0, -1)));
+        assertSame(original, ProgressionRules.allocate(original, List.of(1)));
+        assertSame(original, ProgressionRules.allocate(original, List.of(0, 0, 0, 0, 0)));
+    }
+
+    @Test
     void allocateSpendsOnePoint() {
         PlayerStats stats = PlayerStats.DEFAULT.withProgress(2, 0, 5);
         PlayerStats spent = ProgressionRules.allocate(stats, StatType.DEXTERITY);
         assertEquals(1, spent.dexterity());
         assertEquals(4, spent.freePoints());
-        assertSame(PlayerStats.DEFAULT, ProgressionRules.allocate(PlayerStats.DEFAULT, StatType.DEXTERITY), "no points, no change");
+        PlayerStats empty = spent.withProgress(2, 0, 0);
+        assertSame(empty, ProgressionRules.allocate(empty, StatType.DEXTERITY), "no points, no change");
     }
 
     @Test
@@ -82,6 +102,9 @@ class ProgressionRulesTest {
         assertEquals(0, refunded.strength());
         assertEquals(0, refunded.dexterity());
         assertEquals(5, refunded.level());
+
+        PlayerStats spentAtLevelOne = ProgressionRules.allocate(PlayerStats.DEFAULT, StatType.AGILITY, 2);
+        assertEquals(PlayerStats.DEFAULT, ProgressionRules.refundAll(spentAtLevelOne));
     }
 
     @Test

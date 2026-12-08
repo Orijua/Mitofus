@@ -1,5 +1,6 @@
 package com.orijua.mitofus.core.client;
 
+import com.orijua.mitofus.feature.progression.client.StatusTab;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -161,6 +162,24 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         current().render(graphics, mouseX, mouseY);
+    }
+
+    @Override
+    public void onClose() {
+        for (MitofusTab tab : tabs) {
+            if (tab instanceof StatusTab status && status.hasPendingAllocation()) {
+                minecraft.setScreen(new MitofusConfirmScreen(this,
+                        Component.translatable("screen.mitofus.discard_allocation"),
+                        Component.translatable("screen.mitofus.discard_allocation_detail"), status::discardAllocation) {
+                    @Override
+                    public void onClose() {
+                        minecraft.setScreen(status.hasPendingAllocation() ? MitofusScreen.this : null);
+                    }
+                });
+                return;
+            }
+        }
+        super.onClose();
     }
 
     @Override

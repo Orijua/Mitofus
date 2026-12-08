@@ -35,8 +35,7 @@ public record Balance(
         float manaRegenPerIntelligence) {
 
     public static final Balance DEFAULT = new Balance(
-            // 10 points per level , each worth half of what it was with 5: the same power per level.
-            10, 1.0, 2.0, 1.0, 0.25, 50, 25,
+            2, 1.0, 2.0, 1.0, 0.25, 50, 25,
             20.0f, 2.5f, 1.0f, 0.1f);
 
     public Balance {

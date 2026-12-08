@@ -1,5 +1,5 @@
 {
-  "stat_points_per_level": 10,
+  "stat_points_per_level": 2,
   "kill_xp_multiplier": 1.0,
   "kill_xp_per_attack_damage": 2.0,
   "kill_xp_per_armor": 1.0,
