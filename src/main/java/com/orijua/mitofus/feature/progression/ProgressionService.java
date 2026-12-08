@@ -197,12 +197,13 @@ public final class ProgressionService {
         player.setData(ModAttachments.MANA, maxMana(player));
     }
 
-    /** Spends up to {@code amount} free points; the rule caps it at what's left and ignores bad amounts from the client. */
-    public static void allocatePoints(ServerPlayer player, StatType stat, int amount) {
+    public static void allocatePoints(ServerPlayer player, List<Integer> amounts) {
         PlayerStats before = get(player);
-        PlayerStats after = ProgressionRules.allocate(before, stat, amount);
+        PlayerStats after = ProgressionRules.allocate(before, amounts);
         if (after != before) {
             set(player, after);
+        } else {
+            player.displayClientMessage(Component.translatable("message.mitofus.allocation_rejected"), false);
         }
     }
 

@@ -55,6 +55,23 @@ class ProgressionRulesTest {
     }
 
     @Test
+    void confirmedDistributionSpendsPointsOnMultipleStatsTogether() {
+        PlayerStats spent = ProgressionRules.allocate(PlayerStats.DEFAULT, List.of(1, 0, 0, 0, 1));
+        assertEquals(1, spent.strength());
+        assertEquals(1, spent.dexterity());
+        assertEquals(0, spent.freePoints());
+    }
+
+    @Test
+    void invalidDistributionDoesNotSpendEarlierEntries() {
+        PlayerStats original = PlayerStats.DEFAULT;
+        assertSame(original, ProgressionRules.allocate(original, List.of(1, 0, 0, 0, 2)));
+        assertSame(original, ProgressionRules.allocate(original, List.of(1, 0, 0, 0, -1)));
+        assertSame(original, ProgressionRules.allocate(original, List.of(1)));
+        assertSame(original, ProgressionRules.allocate(original, List.of(0, 0, 0, 0, 0)));
+    }
+
+    @Test
     void allocateSpendsOnePoint() {
         PlayerStats stats = PlayerStats.DEFAULT.withProgress(2, 0, 5);
         PlayerStats spent = ProgressionRules.allocate(stats, StatType.DEXTERITY);

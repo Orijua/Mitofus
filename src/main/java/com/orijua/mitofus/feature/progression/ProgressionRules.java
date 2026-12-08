@@ -204,4 +204,21 @@ public final class ProgressionRules {
         return stats.with(stat, stats.get(stat) + spent)
                 .withProgress(stats.level(), stats.xp(), stats.freePoints() - spent);
     }
+
+    /** Applies a complete distribution, or returns the original stats when any entry is invalid. */
+    public static PlayerStats allocate(PlayerStats stats, List<Integer> amounts) {
+        StatType[] types = StatType.values();
+        if (amounts.size() != types.length) {
+            return stats;
+        }
+        PlayerStats result = stats;
+        for (StatType stat : types) {
+            int amount = amounts.get(stat.ordinal());
+            if (amount < 0 || amount > result.freePoints() || (long) result.get(stat) + amount > Integer.MAX_VALUE) {
+                return stats;
+            }
+            result = allocate(result, stat, amount);
+        }
+        return result;
+    }
 }

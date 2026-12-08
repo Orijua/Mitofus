@@ -80,7 +80,7 @@ final class ServerPayloadHandler {
 
     static void allocateStat(AllocateStatPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
-            ProgressionService.allocatePoints(player, payload.stat(), payload.amount());
+            ProgressionService.allocatePoints(player, payload.amounts());
         }
     }
 

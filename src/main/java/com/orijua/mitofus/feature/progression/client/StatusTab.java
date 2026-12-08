@@ -39,15 +39,19 @@ import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** Level, XP, resources and the five stats with "+" buttons. */
+/** Level, XP, resources and a provisional attribute distribution. */
 public class StatusTab extends MitofusTab {
     private static final int STATS_TOP = StatusLayout.STATS_TOP;
     private static final int COIN_ICON = 9;
 
     private final List<Button> plusButtons = new ArrayList<>();
+    private final List<Button> minusButtons = new ArrayList<>();
+    private final int[] pending = new int[StatType.values().length];
+    private Button confirm;
     /** Height of each stat row: 18 when the window has room, tighter when the screen is small. */
     private int statRow = StatusLayout.MAX_STAT_ROW;
 
@@ -62,25 +66,69 @@ public class StatusTab extends MitofusTab {
     @Override
     protected void addWidgets(Consumer<AbstractWidget> addWidget) {
         plusButtons.clear();
+        minusButtons.clear();
         statRow = StatusLayout.statRow(height, StatType.values().length);
         StatType[] types = StatType.values();
         for (int i = 0; i < types.length; i++) {
             StatType stat = types[i];
-            Button button = Button.builder(Component.literal("+"),
-                            b -> PacketDistributor.sendToServer(new AllocateStatPayload(stat, pointsPerClick())))
-                    .bounds(left + width - 18, top + STATS_TOP + i * statRow - 4, 16, Math.min(16, statRow))
+            int y = top + STATS_TOP + i * statRow - 4;
+            Button plus = Button.builder(Component.literal("+"), b -> adjust(stat, true))
+                    .bounds(left + width - 18, y, 16, Math.min(16, statRow))
                     .tooltip(Tooltip.create(Component.translatable("screen.mitofus.allocate_hint")))
                     .build(MitofusButton::new);
-            plusButtons.add(button);
-            addWidget.accept(button);
+            Button minus = Button.builder(Component.literal("−"), b -> adjust(stat, false))
+                    .bounds(left + width - 36, y, 16, Math.min(16, statRow))
+                    .tooltip(Tooltip.create(Component.translatable("screen.mitofus.unallocate_hint")))
+                    .build(MitofusButton::new);
+            minusButtons.add(minus);
+            plusButtons.add(plus);
+            addWidget.accept(minus);
+            addWidget.accept(plus);
         }
+        confirm = Button.builder(Component.translatable("screen.mitofus.confirm_allocation"), b -> confirmAllocation())
+                .bounds(left + width - 116, top + StatusLayout.POINTS_Y - 4, 114, 16)
+                .build(MitofusButton::new);
+        addWidget.accept(confirm);
         tick();
     }
 
     @Override
     public void tick() {
-        boolean hasPoints = stats().freePoints() > 0;
-        plusButtons.forEach(button -> button.active = hasPoints);
+        int total = pendingPoints();
+        int available = stats().freePoints();
+        plusButtons.forEach(button -> button.active = total < available);
+        for (int i = 0; i < pending.length; i++) {
+            minusButtons.get(i).active = pending[i] > 0;
+        }
+        confirm.active = total > 0 && total <= available;
+    }
+
+    private int pendingPoints() {
+        return Arrays.stream(pending).sum();
+    }
+
+    public boolean hasPendingAllocation() {
+        return pendingPoints() > 0;
+    }
+
+    public void discardAllocation() {
+        Arrays.fill(pending, 0);
+    }
+
+    private void adjust(StatType stat, boolean add) {
+        int index = stat.ordinal();
+        if (add) {
+            pending[index] += Math.min(pointsPerClick(), Math.max(0, stats().freePoints() - pendingPoints()));
+        } else {
+            pending[index] = Math.max(0, pending[index] - pointsPerClick());
+        }
+        tick();
+    }
+
+    private void confirmAllocation() {
+        PacketDistributor.sendToServer(new AllocateStatPayload(Arrays.stream(pending).boxed().toList()));
+        discardAllocation();
+        tick();
     }
 
     @Override
@@ -98,21 +146,27 @@ public class StatusTab extends MitofusTab {
         boolean overXp = mouseX >= left && mouseX < left + width && mouseY >= top - 2 && mouseY < top + 10;
 
         renderMana(graphics, half);
-        UiStyle.text(graphics, font(), Component.translatable("screen.mitofus.free_points", stats.freePoints()), left,
-                top + StatusLayout.POINTS_Y, stats.freePoints() > 0 ? UiStyle.GOOD : UiStyle.MUTED);
+        int available = Math.max(0, stats.freePoints() - pendingPoints());
+        UiStyle.text(graphics, font(), Component.translatable("screen.mitofus.free_points", available), left,
+                top + StatusLayout.POINTS_Y, available > 0 ? UiStyle.GOOD : UiStyle.MUTED);
 
         StatType[] types = StatType.values();
         StatType hovered = null;
         for (int i = 0; i < types.length; i++) {
             int y = top + STATS_TOP + i * statRow;
             UiStyle.text(graphics, font(), types[i].displayName(), left, y, UiStyle.TEXT);
-            UiStyle.text(graphics, font(), Component.literal(String.valueOf(stats.get(types[i]))), left + width - 60, y, UiStyle.GOLD);
+            int proposed = pending[i];
+            String value = String.valueOf(stats.get(types[i]));
+            if (proposed > 0) {
+                value += " +" + proposed;
+            }
+            UiStyle.text(graphics, font(), Component.literal(value), left + width - 100, y, UiStyle.GOLD);
             int bonus = effective.get(types[i]) - stats.get(types[i]);
             // A penalty (title "Noble Scourge": -50 intelligence) shows in red; the total never goes below 0.
             if (bonus != 0) {
-                UiStyle.text(graphics, font(), Component.literal((bonus > 0 ? "+" : "") + bonus), left + width - 42, y, bonus > 0 ? UiStyle.GOOD : UiStyle.BAD);
+                UiStyle.text(graphics, font(), Component.literal((bonus > 0 ? "+" : "") + bonus), left + width - 61, y, bonus > 0 ? UiStyle.GOOD : UiStyle.BAD);
             }
-            if (mouseX >= left && mouseX < left + width - 20 && mouseY >= y - 4 && mouseY < y + statRow - 4) {
+            if (mouseX >= left && mouseX < left + width - 36 && mouseY >= y - 4 && mouseY < y + statRow - 4) {
                 hovered = types[i];
             }
         }
@@ -205,7 +259,7 @@ public class StatusTab extends MitofusTab {
                 max <= 0 ? 0f : mana / max, UiStyle.MANA);
     }
 
-    /** Control: 100 points, Shift: 10, plain click: 1. The server spends only what's left. */
+    /** Control: 100 points, Shift: 10, plain click: 1. */
     private static int pointsPerClick() {
         return Screen.hasControlDown() ? 100 : Screen.hasShiftDown() ? 10 : 1;
     }

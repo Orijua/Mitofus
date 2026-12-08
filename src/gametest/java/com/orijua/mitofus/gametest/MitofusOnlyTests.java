@@ -764,16 +764,17 @@ public final class MitofusOnlyTests {
     public static void allocatingStatPointsIsIgnoredInTheRealWorld(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         ProgressionService.set(player, PlayerStats.DEFAULT.withProgress(1, 0, 5));
-        AllocateStatPayload payload = new AllocateStatPayload(StatType.STRENGTH, 1);
+        AllocateStatPayload payload = new AllocateStatPayload(List.of(1, 0, 0, 0, 1));
         realWorld(helper, () -> {
             invokeHandler("allocateStat", AllocateStatPayload.class, payload, player);
-            helper.assertTrue(ProgressionService.get(player).freePoints() == 5 && ProgressionService.get(player).strength() == 0,
+            helper.assertTrue(ProgressionService.get(player).equals(PlayerStats.DEFAULT.withProgress(1, 0, 5)),
                     "no points spent in the real world: " + ProgressionService.get(player));
         });
         mitofus(helper, () -> {
             invokeHandler("allocateStat", AllocateStatPayload.class, payload, player);
-            helper.assertTrue(ProgressionService.get(player).freePoints() == 4 && ProgressionService.get(player).strength() == 1,
-                    "in Mitofus one point is spent: " + ProgressionService.get(player));
+            PlayerStats after = ProgressionService.get(player);
+            helper.assertTrue(after.freePoints() == 3 && after.strength() == 1 && after.dexterity() == 1,
+                    "in Mitofus both points are spent: " + after);
         });
         helper.succeed();
     }
