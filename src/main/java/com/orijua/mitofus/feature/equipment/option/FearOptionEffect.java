@@ -43,8 +43,8 @@ public record FearOptionEffect(double radius, int duration) implements OptionEff
             }
             int monsterLevel = Math.max(1, MobLevelService.get(monster).level());
             if (wearerLevel - monsterLevel >= value) {
-                monster.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, duration, 1), wearer);
-                monster.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, duration, 0), wearer);
+                monster.addEffect(new MobEffectInstance(com.orijua.mitofus.core.registry.ModEffects.SLOWED, duration, 1), wearer);
+                monster.addEffect(new MobEffectInstance(com.orijua.mitofus.core.registry.ModEffects.WEAKENED, duration, 0), wearer);
             }
         }
     }

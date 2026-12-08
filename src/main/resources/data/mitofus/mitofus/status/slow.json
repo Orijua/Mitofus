@@ -2,7 +2,7 @@
   "name": {
     "translate": "status.mitofus.slow"
   },
-  "effect": "minecraft:slowness",
+  "effect": "mitofus:slowed",
   "duration_ticks": 100,
   "max_duration_ticks": 300,
   "intensity": 1,

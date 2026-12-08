@@ -27,4 +27,10 @@ public class BleedingEffect extends MobEffect {
         entity.hurt(source, amplifier + 1);
         return true;
     }
+
+    /** Shown on whoever has the effect: the Mitofus status particle instead of the potion swirl. */
+    @Override
+    public net.minecraft.core.particles.ParticleOptions createParticleOptions(net.minecraft.world.effect.MobEffectInstance effect) {
+        return com.orijua.mitofus.core.registry.ModParticles.STATUS_BLOOD.get();
+    }
 }

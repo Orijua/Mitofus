@@ -185,7 +185,9 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura
         PARTICLES("particles"),
         TRAIL("trail"),
         SCREEN("screen"),
-        CAMERA("camera");
+        CAMERA("camera"),
+        /** Emits {@code particle} each tick on the moving entity the event names (a projectile) for up to {@code duration} ticks. */
+        FOLLOW("follow");
 
         public static final Codec<LayerType> CODEC = StringRepresentable.fromEnum(LayerType::values);
         private final String name;
@@ -256,7 +258,7 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura
                 Codec.BOOL.optionalFieldOf("secondary", false).forGetter(Layer::secondary),
                 Codec.intRange(0, 256).optionalFieldOf("essential_count", 0).forGetter(Layer::essentialCount),
                 TrailStyle.CODEC.optionalFieldOf("style", TrailStyle.SWEEP).forGetter(Layer::style),
-                Codec.intRange(1, 20).optionalFieldOf("duration", 4).forGetter(Layer::duration),
+                Codec.intRange(1, 100).optionalFieldOf("duration", 4).forGetter(Layer::duration),
                 Codec.floatRange(0, 0.95f).optionalFieldOf("inner", 0.55f).forGetter(Layer::inner),
                 Codec.floatRange(-90, 90).optionalFieldOf("tilt", 0f).forGetter(Layer::tilt),
                 Camera.CODEC.optionalFieldOf("camera").forGetter(Layer::camera)
@@ -269,7 +271,7 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura
             if (layer.essentialCount > layer.count) {
                 return DataResult.error(() -> "essential_count cannot exceed count");
             }
-            if (layer.type == LayerType.PARTICLES && layer.particle.isEmpty()) {
+            if ((layer.type == LayerType.PARTICLES || layer.type == LayerType.FOLLOW) && layer.particle.isEmpty()) {
                 return DataResult.error(() -> "a particles layer needs a particle");
             }
             if ((layer.type == LayerType.TRAIL || layer.type == LayerType.SCREEN) && layer.texture.isEmpty()) {

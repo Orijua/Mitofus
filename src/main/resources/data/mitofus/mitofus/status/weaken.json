@@ -2,7 +2,7 @@
   "name": {
     "translate": "status.mitofus.weaken"
   },
-  "effect": "minecraft:weakness",
+  "effect": "mitofus:weakened",
   "duration_ticks": 100,
   "max_duration_ticks": 300,
   "intensity": 1,
