@@ -145,6 +145,34 @@ class VfxRulesTest {
     }
 
     @Test
+    void impactFramesNeverFlashMoreThanAboutThreeTimesASecond() {
+        assertTrue(VfxRules.impactFrameAllowed(100, -1000));
+        assertFalse(VfxRules.impactFrameAllowed(106, 100), "six ticks after the last one: too soon");
+        assertTrue(VfxRules.impactFrameAllowed(107, 100));
+        assertTrue(20.0 / VfxRules.IMPACT_FRAME_GAP < 3, "under three flashes a second");
+    }
+
+    @Test
+    void subtleImpactFramesAreShorterAndHalfAsStrong() {
+        assertEquals(2, VfxRules.ImpactFrames.SUBTLE.frames(3));
+        assertEquals(3, VfxRules.ImpactFrames.FULL.frames(3));
+        assertEquals(0, VfxRules.ImpactFrames.OFF.frames(3));
+        assertEquals(128, VfxRules.flashAlpha(0, 3, 1f));
+        assertEquals(64, VfxRules.flashAlpha(1, 3, 1f));
+        assertEquals(0, VfxRules.flashAlpha(2, 3, 1f), "no flash on the last frame");
+        assertEquals(64, VfxRules.flashAlpha(0, 2, 0.5f));
+        assertEquals(0, VfxRules.flashAlpha(1, 2, 0.5f));
+    }
+
+    @Test
+    void theShakeDiesOutEvenly() {
+        assertEquals(1.2, VfxRules.shake(1.2, 0, 4), 1e-12);
+        assertEquals(0.6, VfxRules.shake(1.2, 2, 4), 1e-12);
+        assertEquals(0, VfxRules.shake(1.2, 4, 4), 1e-12);
+        assertEquals(0, VfxRules.shake(1.2, 1, 0), 1e-12);
+    }
+
+    @Test
     void lineMatchesTheOldSweepPoints() {
         // The old sweep drew three points at a quarter, a half and three quarters of the reach.
         assertEquals(3.5 / 4, VfxRules.lineDistance(1, 3, 3.5), 1e-12);

@@ -109,6 +109,9 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
             anyAccepted |= accepted;
             if (accepted) {
                 VfxEvents.hit(caster, vfx, target, look, element, context.skillLevel());
+                if (target.isDeadOrDying()) {
+                    VfxEvents.kill(caster, vfx, target, look, element, context.skillLevel());
+                }
             }
             if (onHitOnly && !accepted) {
                 continue;

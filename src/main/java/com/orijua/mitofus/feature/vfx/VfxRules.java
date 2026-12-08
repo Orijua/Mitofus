@@ -133,6 +133,57 @@ public final class VfxRules {
     /** Trimmed first-person trails start at this fraction of the reach, so they never cover the crosshair. */
     public static final double FIRST_PERSON_TRIMMED_INNER = 0.8;
 
+    /** Impact frame setting: Off, Subtle (default: two frames, half strength) or Full. */
+    public enum ImpactFrames {
+        OFF(0, 0f), SUBTLE(2, 0.5f), FULL(Integer.MAX_VALUE, 1f);
+
+        private final int maxFrames;
+        private final float strength;
+
+        ImpactFrames(int maxFrames, float strength) {
+            this.maxFrames = maxFrames;
+            this.strength = strength;
+        }
+
+        /** How many of a layer's frames show. */
+        public int frames(int layerFrames) {
+            return Math.min(layerFrames, maxFrames);
+        }
+
+        /** Opacity multiplier of the lines and the flash. */
+        public float strength() {
+            return strength;
+        }
+    }
+
+    /**
+     * Fewest ticks between two impact frames. However many hits land, the screen never flashes more than about three
+     * times a second, the usual safe limit for photosensitive players.
+     */
+    public static final int IMPACT_FRAME_GAP = 7;
+
+    /** Whether a new impact frame may start {@code now}, the previous one having started at {@code last}. */
+    public static boolean impactFrameAllowed(long now, long last) {
+        return now - last >= IMPACT_FRAME_GAP;
+    }
+
+    /** Flash opacity (0-255, stepped) for frame {@code index} of {@code frames}: strongest first, none on the last. */
+    public static int flashAlpha(int index, int frames, float strength) {
+        if (index >= frames - 1) {
+            return 0;
+        }
+        int[] steps = {128, 64};
+        return Math.round(steps[Math.min(index, steps.length - 1)] * strength);
+    }
+
+    /** Shake size in degrees {@code elapsed} ticks into a shake of {@code ticks}: it dies out evenly to nothing. */
+    public static double shake(double amplitude, double elapsed, int ticks) {
+        if (ticks <= 0 || elapsed >= ticks) {
+            return 0;
+        }
+        return amplitude * (1 - Math.max(0, elapsed) / ticks);
+    }
+
     private static double[] normalize(double x, double y, double z) {
         double length = Math.sqrt(x * x + y * y + z * z);
         return length < 1e-9 ? new double[]{0, 0, 1} : new double[]{x / length, y / length, z / length};

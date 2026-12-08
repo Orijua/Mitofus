@@ -34,12 +34,13 @@ class VfxResourcesTest {
     private static final Path CUES = RESOURCES.resolve("assets/mitofus/vfx");
     private static final Set<String> CUE_KEYS = Set.of("layers", "sound");
     private static final Set<String> LAYER_KEYS = Set.of("type", "particle", "texture", "shape", "points", "count", "spread",
-            "speed", "offset_y", "secondary", "essential_count", "style", "duration", "inner", "tilt");
+            "speed", "offset_y", "secondary", "essential_count", "style", "duration", "inner", "tilt", "camera");
     private static final Set<String> SHAPES = Set.of("point", "line", "arc");
-    private static final Set<String> TYPES = Set.of("particles", "trail");
+    private static final Set<String> TYPES = Set.of("particles", "trail", "screen", "camera");
     private static final Path PARTICLES = RESOURCES.resolve("assets/mitofus/particles");
     /** The default cues the effect types fall back to (VfxEvents). */
-    private static final List<String> DEFAULTS = List.of("mitofus:default_area_damage", "mitofus:default_projectile", "mitofus:default_self_buff");
+    private static final List<String> DEFAULTS = List.of("mitofus:default_area_damage", "mitofus:default_projectile", "mitofus:default_self_buff",
+            "mitofus:finisher", "mitofus:melee_crit");
 
     @Test
     void everyReferencedCueHasAFile() throws IOException {
@@ -87,13 +88,24 @@ class VfxResourcesTest {
                             problems.add(name + ": unknown layer type " + type);
                         } else if (type.equals("particles") && !layer.has("particle")) {
                             problems.add(name + ": a particles layer without particle");
-                        } else if (type.equals("trail") && !layer.has("texture")) {
-                            problems.add(name + ": a trail layer without texture");
-                        }
-                        String particle = type.equals("trail") ? layer.get("texture").getAsString()
-                                : layer.getAsJsonObject("particle").get("type").getAsString();
-                        if (particle.startsWith("mitofus:") && !Files.isRegularFile(PARTICLES.resolve(particle.substring(8) + ".json"))) {
-                            problems.add(name + ": Mitofus particle " + particle + " has no particles/<id>.json");
+                        } else if ((type.equals("trail") || type.equals("screen")) && !layer.has("texture")) {
+                            problems.add(name + ": a " + type + " layer without texture");
+                        } else if (type.equals("camera") && !layer.has("camera")) {
+                            problems.add(name + ": a camera layer without camera");
+                        } else if (type.equals("screen")) {
+                            String[] id = layer.get("texture").getAsString().split(":", 2);
+                            int frames = layer.has("duration") ? layer.get("duration").getAsInt() : 4;
+                            for (int i = 0; i < frames; i++) {
+                                if (!Files.isRegularFile(RESOURCES.resolve("assets/" + id[0] + "/textures/gui/vfx/" + id[1] + "_" + i + ".png"))) {
+                                    problems.add(name + ": impact frame " + id[1] + "_" + i + ".png is missing");
+                                }
+                            }
+                        } else if (type.equals("particles") || type.equals("trail")) {
+                            String particle = type.equals("trail") ? layer.get("texture").getAsString()
+                                    : layer.getAsJsonObject("particle").get("type").getAsString();
+                            if (particle.startsWith("mitofus:") && !Files.isRegularFile(PARTICLES.resolve(particle.substring(8) + ".json"))) {
+                                problems.add(name + ": Mitofus particle " + particle + " has no particles/<id>.json");
+                            }
                         }
                         if (layer.has("shape") && !SHAPES.contains(layer.get("shape").getAsString())) {
                             problems.add(name + ": unknown shape " + layer.get("shape").getAsString());

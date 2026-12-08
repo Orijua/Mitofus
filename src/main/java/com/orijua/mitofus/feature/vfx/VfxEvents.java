@@ -28,6 +28,10 @@ public final class VfxEvents {
     public static final ResourceLocation DEFAULT_AREA_DAMAGE = Mitofus.id("default_area_damage");
     public static final ResourceLocation DEFAULT_PROJECTILE = Mitofus.id("default_projectile");
     public static final ResourceLocation DEFAULT_SELF_BUFF = Mitofus.id("default_self_buff");
+    /** Played with the hit cue when a skill's hit kills: the impact frame of a finishing blow. */
+    public static final ResourceLocation DEFAULT_KILL = Mitofus.id("finisher");
+    /** A critical hit in melee (a vanilla jump critical or a Mitofus critical). */
+    public static final ResourceLocation MELEE_CRIT = Mitofus.id("melee_crit");
 
     /** Test seam: when set, every event is also handed to it. Game tests only. */
     private static Consumer<VfxPayload> recorder;
@@ -49,6 +53,18 @@ public final class VfxEvents {
     public static void hit(Entity caster, Optional<Vfx> vfx, Entity target, Vec3 direction, Optional<ResourceLocation> element, int level) {
         vfx.flatMap(Vfx::hit).ifPresent(cue ->
                 send(caster, payload(cue, caster, target.getBoundingBox().getCenter(), direction, 0, 0, element, level, VfxPayload.FLAG_HIT)));
+    }
+
+    /** The finishing-blow cue, on a target the server confirmed was killed by this hit: {@code vfx.kill}, or the default. */
+    public static void kill(Entity caster, Optional<Vfx> vfx, Entity target, Vec3 direction, Optional<ResourceLocation> element, int level) {
+        ResourceLocation cue = vfx.flatMap(Vfx::kill).orElse(DEFAULT_KILL);
+        send(caster, payload(cue, caster, target.getBoundingBox().getCenter(), direction, 0, 0, element, level, VfxPayload.FLAG_HIT));
+    }
+
+    /** The critical-hit cue, on the target of a melee critical hit. */
+    public static void crit(Entity attacker, Entity target) {
+        Vec3 direction = target.getBoundingBox().getCenter().subtract(attacker.getEyePosition());
+        send(attacker, payload(MELEE_CRIT, attacker, target.getBoundingBox().getCenter(), direction, 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT));
     }
 
     static VfxPayload payload(ResourceLocation cue, Entity caster, Vec3 origin, Vec3 direction, double reach, double arc,

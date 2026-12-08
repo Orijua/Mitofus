@@ -86,6 +86,8 @@ public class MitofusClient {
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
                 event.registerReloadListener(com.orijua.mitofus.feature.vfx.client.VfxCues.INSTANCE));
         modEventBus.addListener(com.orijua.mitofus.feature.vfx.client.VfxParticles::register);
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> com.orijua.mitofus.feature.vfx.client.VfxImpact.tick());
+        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.vfx.client.VfxImpact::onCameraAngles);
         modEventBus.addListener(MitofusClient::onRegisterKeys);
         modEventBus.addListener(MitofusClient::onRegisterScreens);
         modEventBus.addListener(MitofusClient::onRegisterGuiLayers);
@@ -153,6 +155,7 @@ public class MitofusClient {
         event.registerAbove(Mitofus.id("mana"), Mitofus.id("xp"), mitofusOnly(new XpHudLayer()));
         event.registerAbove(Mitofus.id("xp"), Mitofus.id("form"), mitofusOnly(new FormHudLayer()));
         event.registerAbove(VanillaGuiLayers.HOTBAR, Mitofus.id("skill_slots"), mitofusOnly(new SkillSlotsHudLayer()));
+        event.registerAboveAll(Mitofus.id("impact_frame"), com.orijua.mitofus.feature.vfx.client.VfxImpact::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, Mitofus.id("quest_tracker"), mitofusOnly(new QuestTrackerHudLayer()));
         event.registerAbove(Mitofus.id("quest_tracker"), Mitofus.id("system_notification"), mitofusOnly(new SystemNotificationHudLayer()));
     }

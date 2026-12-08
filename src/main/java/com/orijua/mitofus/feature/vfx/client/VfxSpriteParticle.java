@@ -66,6 +66,13 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
 
     @Override
     public void tick() {
+        if (VfxImpact.frozen()) {
+            // Simulated hit-stop: hold still, with no leftover interpolation.
+            xo = x;
+            yo = y;
+            zo = z;
+            return;
+        }
         super.tick();
         if (!removed) {
             setSpriteFromAge(sprites);

@@ -1,0 +1,36 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:steel_impact"
+      },
+      "count": 1,
+      "essential_count": 1
+    },
+    {
+      "particle": {
+        "type": "mitofus:steel_spark"
+      },
+      "count": 4,
+      "spread": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "speed": 0.12
+    },
+    {
+      "type": "screen",
+      "texture": "mitofus:impact_lines",
+      "duration": 3
+    },
+    {
+      "type": "camera",
+      "camera": {
+        "shake": 0.8,
+        "shake_ticks": 4,
+        "hit_stop": 2
+      }
+    }
+  ]
+}
