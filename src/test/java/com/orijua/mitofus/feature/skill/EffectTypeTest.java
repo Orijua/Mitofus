@@ -35,6 +35,7 @@ class EffectTypeTest {
         Map<EffectType, Boolean> expected = Map.of(
                 EffectType.AREA_DAMAGE, true,
                 EffectType.PROJECTILE, true,
+                EffectType.STONE_SKIN, false,
                 EffectType.SELF_BUFF, false);
         assertEquals(expected.keySet(), Set.of(EffectType.values()), "a new kind must be classified in dealsDamage() and here");
         for (Map.Entry<EffectType, Boolean> entry : expected.entrySet()) {

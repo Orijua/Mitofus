@@ -1,0 +1,9 @@
+{
+  "name": {"translate": "form.mitofus.stonewarden_pilot"},
+  "description": {"translate": "skill.mitofus.stone_skin_active.desc"},
+  "class": "mitofus:swordsman",
+  "unlock_level": 1,
+  "source": "level",
+  "type": "mitofus:earth",
+  "skills": ["mitofus:stone_skin_active"]
+}
