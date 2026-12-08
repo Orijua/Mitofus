@@ -70,6 +70,7 @@ public final class SkillTests {
         helper.assertTrue(result == SkillService.Result.SUCCESS, "skill should fire, got " + result);
         helper.assertTrue(front.getHealth() < front.getMaxHealth(), "the one in front is hit");
         helper.assertTrue(side.getHealth() == side.getMaxHealth(), "the one to the side is not");
+        helper.assertTrue(player.swinging && player.swingingArm == InteractionHand.MAIN_HAND, "the cast swings the weapon arm");
         helper.succeed();
     }
 

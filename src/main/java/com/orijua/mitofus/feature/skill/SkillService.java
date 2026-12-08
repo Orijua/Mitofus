@@ -20,6 +20,7 @@ import com.orijua.mitofus.feature.progression.ProgressionService;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -174,6 +175,10 @@ public final class SkillService {
         SkillMastery mastery = player.getData(ModAttachments.SKILL_MASTERY);
         int level = grows ? mastery.level(id) : 1;
         EffectEngine.Outcome outcome = EffectEngine.run(played.effects(), played.conditions(), context.withSkillLevel(level).withMagnitude((float) tuning.damage()));
+        if (played.swingsArm()) {
+            // The vanilla arm swing, seen by the caster and everyone tracking them; poses, if installed, play on top.
+            player.swing(InteractionHand.MAIN_HAND, true);
+        }
         if (grows && outcome == EffectEngine.Outcome.ACTED) {
             recordUse(player, id, skill, mastery, level);
         }
