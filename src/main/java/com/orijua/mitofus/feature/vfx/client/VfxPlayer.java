@@ -131,6 +131,15 @@ public final class VfxPlayer {
                 }
                 yield points;
             }
+            case RING -> {
+                double[][] directions = VfxRules.ringDirections(Math.max(3, layer.points()));
+                List<Vec3> points = new ArrayList<>(layer.points());
+                for (int i = 0; i < layer.points(); i++) {
+                    double[] d = directions[i];
+                    points.add(origin.add(new Vec3(d[0], 0, d[2]).scale(reach * VfxCue.Shape.ARC_RADIUS)).add(lift));
+                }
+                yield points;
+            }
             case ARC -> {
                 double[][] directions = VfxRules.arcDirections(direction.x, direction.y, direction.z, payload.arc(), layer.tilt(),
                         Math.max(1, layer.points() - 1));

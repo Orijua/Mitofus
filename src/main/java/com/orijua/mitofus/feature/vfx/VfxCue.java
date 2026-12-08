@@ -41,7 +41,9 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds) {
         /** {@code points} evenly spaced points along the direction, within the reach, never at either end. */
         LINE("line"),
         /** {@code points} evenly spaced points along the arc of the event's cone, at {@link #ARC_RADIUS} of the reach, in the layer's tilted plane. */
-        ARC("arc");
+        ARC("arc"),
+        /** {@code points} evenly spaced points on a level circle around the event's position, at {@link #ARC_RADIUS} of the reach. */
+        RING("ring");
 
         /** Fraction of the reach where {@code arc} points lie: on the trail's band. */
         public static final double ARC_RADIUS = 0.85;
@@ -82,9 +84,17 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds) {
         }
     }
 
-    /** How a trail moves: a sweep across the cone (right to left, or mirrored), or a straight thrust along the direction. */
+    /**
+     * How a trail moves: a sweep across the cone (right to left, or mirrored), a straight thrust along the direction, or a
+     * level ring around the event's position that expands to the reach ({@code ring}) or closes in from it ({@code ring_inward}).
+     */
     public enum TrailStyle implements StringRepresentable {
-        SWEEP("sweep"), SWEEP_MIRRORED("sweep_mirrored"), THRUST("thrust");
+        SWEEP("sweep"), SWEEP_MIRRORED("sweep_mirrored"), THRUST("thrust"), RING("ring"), RING_INWARD("ring_inward");
+
+        public boolean ring() {
+            return this == RING || this == RING_INWARD;
+        }
+
 
         public static final Codec<TrailStyle> CODEC = StringRepresentable.fromEnum(TrailStyle::values);
         private final String name;

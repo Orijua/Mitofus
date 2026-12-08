@@ -1,0 +1,42 @@
+{
+  "layers": [
+    {
+      "type": "trail",
+      "texture": "mitofus:trail_earth",
+      "style": "ring",
+      "duration": 5,
+      "inner": 0.6,
+      "offset_y": -1.5
+    },
+    {
+      "type": "trail",
+      "texture": "mitofus:trail_earth",
+      "style": "ring",
+      "duration": 9,
+      "inner": 0.6,
+      "offset_y": -1.5
+    },
+    {
+      "particle": {
+        "type": "mitofus:earth_grit"
+      },
+      "shape": "ring",
+      "points": 16,
+      "count": 2,
+      "spread": [
+        0.15,
+        0.05,
+        0.15
+      ],
+      "speed": 0.1,
+      "offset_y": -1.4
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:entity.player.attack.sweep",
+      "volume": 1.0,
+      "pitch": 0.8
+    }
+  ]
+}

@@ -25,7 +25,8 @@
         }
       ],
       "vfx": {
-        "hit": "mitofus:big_impact"
+        "cast": "mitofus:shadow_double_ring_inward",
+        "hit": "mitofus:shadow_big_impact"
       }
     },
     {

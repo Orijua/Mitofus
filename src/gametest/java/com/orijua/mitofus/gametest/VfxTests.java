@@ -67,6 +67,11 @@ public final class VfxTests {
     private static final EffectSource SOURCE = new EffectSource(EffectSource.Kind.BOSS, Mitofus.id("test"), Component.literal("test"));
     private static final ResourceLocation CAST = Mitofus.id("test_cast");
     private static final ResourceLocation HIT = Mitofus.id("test_hit");
+    /** The impact frame cue each big skill's hits play, in its element. */
+    private static final java.util.Map<String, String> BIG_IMPACTS = java.util.Map.of("great_quake", "earth_big_impact",
+            "great_wave", "water_big_impact", "firestorm_burst", "fire_big_impact", "inferno_burst", "fire_big_impact",
+            "sunburst", "light_big_impact", "eclipse", "shadow_big_impact", "skysplit_strike", "lightning_big_impact",
+            "bisection", "big_impact");
 
     private VfxTests() {
     }
@@ -127,6 +132,9 @@ public final class VfxTests {
             helper.assertTrue(cast.sounds().size() == 1, name + " keeps one sound");
         }
         helper.assertTrue(cue("counterblow").layers().get(0).style() == VfxCue.TrailStyle.THRUST, "the counter is a thrust");
+        helper.assertTrue(cue("earth_double_ring").layers().stream()
+                .filter(l -> l.type() == VfxCue.LayerType.TRAIL && l.style() == VfxCue.TrailStyle.RING).count() == 2, "a big ring skill sends two waves");
+        helper.assertTrue(cue("shadow_double_ring_inward").layers().get(0).style() == VfxCue.TrailStyle.RING_INWARD, "the Eclipse closes in");
         helper.assertTrue(cue("flame_slash").layers().get(0).texture().equals(Optional.of(Mitofus.id("trail_fire"))), "the Flame Slash trail is fire");
         for (String name : List.of("steel_impact", "steel_impact_strong", "fire_impact")) {
             VfxCue.Layer star = cue(name).layers().get(0);
@@ -262,10 +270,11 @@ public final class VfxTests {
             Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, Mitofus.id(skill)).orElseThrow().effects().stream()
                     .filter(e -> e instanceof AreaDamageEffect)
                     .forEach(e -> helper.assertTrue(((AreaDamageEffect) e).vfx().flatMap(Vfx::hit)
-                                    .equals(Optional.of(Mitofus.id(skill.equals("skysplit_strike") ? "lightning_big_impact" : "big_impact"))),
+                                    .equals(Optional.of(Mitofus.id(BIG_IMPACTS.get(skill)))),
                             skill + " hits show the big impact"));
         }
-        for (String name : List.of("finisher", "big_impact", "lightning_big_impact", "melee_crit")) {
+        for (String name : List.of("finisher", "big_impact", "lightning_big_impact", "earth_big_impact", "water_big_impact",
+                "fire_big_impact", "light_big_impact", "shadow_big_impact", "melee_crit")) {
             VfxCue moment = cue(name);
             helper.assertTrue(moment.layers().stream().anyMatch(l -> l.type() == VfxCue.LayerType.SCREEN
                     && l.texture().equals(Optional.of(Mitofus.id("impact_lines"))) && l.duration() == 3), name + " has the impact frame");

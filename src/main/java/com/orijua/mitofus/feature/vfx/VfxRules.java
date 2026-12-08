@@ -125,6 +125,33 @@ public final class VfxRules {
         return visible && intensity != Intensity.OFF;
     }
 
+    /** Unit directions on a level circle, {@code segments} steps all the way round. */
+    public static double[][] ringDirections(int segments) {
+        int steps = Math.max(3, segments);
+        double[][] directions = new double[steps + 1][];
+        for (int i = 0; i <= steps; i++) {
+            double angle = 2 * Math.PI * i / steps;
+            directions[i] = new double[]{Math.cos(angle), 0, Math.sin(angle)};
+        }
+        return directions;
+    }
+
+    /**
+     * Inner and outer radius of a ring band, as fractions of the reach, for a trail span {tail, head}. Outwards, the band's
+     * leading edge is the outer one and travels to the reach; inwards, the leading edge is the inner one and travels to the
+     * centre. The band is at most {@code band} wide; as the tail catches up it thins out and is gone.
+     */
+    public static double[] ringRadii(double tail, double head, double band, boolean inward) {
+        if (inward) {
+            double inner = 1 - head;
+            double outer = Math.min(1 - tail, inner + band);
+            return new double[]{inner, outer};
+        }
+        double outer = head;
+        double inner = Math.max(tail, head - band);
+        return new double[]{inner, outer};
+    }
+
     /** Inner edge of a trail as a fraction of the reach: own trails in first person, trimmed, keep only the outer band. */
     public static double trailInner(double inner, boolean ownFirstPersonTrimmed) {
         return ownFirstPersonTrimmed ? Math.max(inner, FIRST_PERSON_TRIMMED_INNER) : inner;
