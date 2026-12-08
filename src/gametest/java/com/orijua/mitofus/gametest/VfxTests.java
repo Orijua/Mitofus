@@ -153,11 +153,14 @@ public final class VfxTests {
         int checked = 0;
         for (var entry : Definitions.all(helper.getLevel(), ModDatapackRegistries.SKILL)) {
             for (Effect effect : entry.value().effects()) {
-                if (!(effect instanceof AreaDamageEffect area) || area.vfx().isEmpty()) {
+                Optional<Vfx> named = effect instanceof AreaDamageEffect area ? area.vfx()
+                        : effect instanceof ProjectileEffect projectile ? projectile.vfx()
+                        : effect instanceof SelfBuffEffect buff ? buff.vfx() : Optional.empty();
+                if (named.isEmpty()) {
                     continue;
                 }
-                Vfx vfx = area.vfx().get();
-                for (Optional<ResourceLocation> id : List.of(vfx.cast(), vfx.hit(), vfx.kill())) {
+                Vfx vfx = named.get();
+                for (Optional<ResourceLocation> id : List.of(vfx.cast(), vfx.hit(), vfx.kill(), vfx.launch())) {
                     if (id.isEmpty()) {
                         continue;
                     }
@@ -173,6 +176,43 @@ public final class VfxTests {
             }
         }
         helper.assertTrue(checked >= 30, "the skills name their cues: " + checked);
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void eachFireballCarriesItsTrailAndItsHitAndKillCues(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Vfx vfx = new Vfx(Optional.empty(), Optional.of(HIT), Optional.empty(), Optional.of(CAST));
+        List<VfxPayload> shot = record(() -> new ProjectileEffect(2, 1.0, 0.0, Optional.of(vfx))
+                .apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)));
+        List<VfxPayload> launches = shot.stream().filter(p -> p.cue().equals(CAST)).toList();
+        helper.assertTrue(shot.stream().filter(p -> p.cue().equals(VfxEvents.DEFAULT_PROJECTILE)).count() == 1, "one cast sound");
+        helper.assertTrue(launches.size() == 2 && launches.stream().allMatch(p -> p.source() != player.getId()),
+                "one trail per fireball, following the fireball: " + launches.size());
+
+        Zombie zombie = still(helper, 0.5, 2.5);
+        net.minecraft.world.entity.projectile.SmallFireball fireball = new net.minecraft.world.entity.projectile.SmallFireball(
+                helper.getLevel(), player, new Vec3(0, 0, 1));
+        VfxEvents.launch(fireball, player, Optional.of(vfx), new Vec3(0, 0, 1), 1);
+        List<VfxPayload> hit = record(() -> zombie.hurt(helper.getLevel().damageSources().fireball(fireball, player), 2f));
+        helper.assertTrue(hit.size() == 1 && hit.get(0).cue().equals(HIT) && hit.get(0).source() == player.getId(),
+                "its damage plays its hit cue, from the player who shot it: " + hit.size());
+        zombie.setHealth(0.5f);
+        zombie.invulnerableTime = 0;
+        List<VfxPayload> kill = record(() -> zombie.hurt(helper.getLevel().damageSources().fireball(fireball, player), 2f));
+        helper.assertTrue(kill.stream().anyMatch(p -> p.cue().equals(VfxEvents.DEFAULT_KILL)), "a kill plays the finisher");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aBuffDrawsItsElementRingAroundTheCaster(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        SelfBuffEffect shield = (SelfBuffEffect) Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, Mitofus.id("mana_shield"))
+                .orElseThrow().effects().stream().filter(e -> e instanceof SelfBuffEffect).findFirst().orElseThrow();
+        List<VfxPayload> sent = record(() -> shield.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)));
+        helper.assertTrue(sent.size() == 1 && sent.get(0).cue().equals(Mitofus.id("water_buff")) && sent.get(0).reach() == 1.5f,
+                "Mana Shield draws the water ring, 1.5 blocks round");
+        helper.assertTrue(cue("water_buff").layers().get(0).style() == VfxCue.TrailStyle.RING_INWARD, "it closes in on the caster");
         helper.succeed();
     }
 

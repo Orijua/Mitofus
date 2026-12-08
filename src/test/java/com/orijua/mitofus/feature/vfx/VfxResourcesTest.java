@@ -36,7 +36,7 @@ class VfxResourcesTest {
     private static final Set<String> LAYER_KEYS = Set.of("type", "particle", "texture", "shape", "points", "count", "spread",
             "speed", "offset_y", "secondary", "essential_count", "style", "duration", "inner", "tilt", "camera");
     private static final Set<String> SHAPES = Set.of("point", "line", "arc", "ring");
-    private static final Set<String> TYPES = Set.of("particles", "trail", "screen", "camera");
+    private static final Set<String> TYPES = Set.of("particles", "trail", "screen", "camera", "follow");
     private static final Path PARTICLES = RESOURCES.resolve("assets/mitofus/particles");
     /** The default cues the effect types fall back to (VfxEvents). */
     private static final List<String> DEFAULTS = List.of("mitofus:default_area_damage", "mitofus:default_projectile", "mitofus:default_self_buff",
@@ -86,8 +86,8 @@ class VfxResourcesTest {
                         String type = layer.has("type") ? layer.get("type").getAsString() : "particles";
                         if (!TYPES.contains(type)) {
                             problems.add(name + ": unknown layer type " + type);
-                        } else if (type.equals("particles") && !layer.has("particle")) {
-                            problems.add(name + ": a particles layer without particle");
+                        } else if ((type.equals("particles") || type.equals("follow")) && !layer.has("particle")) {
+                            problems.add(name + ": a " + type + " layer without particle");
                         } else if ((type.equals("trail") || type.equals("screen")) && !layer.has("texture")) {
                             problems.add(name + ": a " + type + " layer without texture");
                         } else if (type.equals("camera") && !layer.has("camera")) {
@@ -100,7 +100,7 @@ class VfxResourcesTest {
                                     problems.add(name + ": impact frame " + id[1] + "_" + i + ".png is missing");
                                 }
                             }
-                        } else if (type.equals("particles") || type.equals("trail")) {
+                        } else if (type.equals("particles") || type.equals("follow") || type.equals("trail")) {
                             String particle = type.equals("trail") ? layer.get("texture").getAsString()
                                     : layer.getAsJsonObject("particle").get("type").getAsString();
                             if (particle.startsWith("mitofus:") && !Files.isRegularFile(PARTICLES.resolve(particle.substring(8) + ".json"))) {
