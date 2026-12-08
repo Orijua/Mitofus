@@ -1,5 +1,11 @@
 {
   "item.mitofus.helmet": "Connection Helmet",
+  "item.mitofus.helmet.tooltip": "Right-click: go to Mitofus from the overworld, or back",
+  "item.mitofus.attuned_helmet": "Attuned Helmet",
+  "item.mitofus.attuned_helmet.tooltip": "Right-click: go to Mitofus from any dimension, or back",
+  "item.mitofus.ender_lens": "Ender Lens",
+  "item.mitofus.ender_lens.tooltip": "Through it, the world looks like what it always was: a game",
+  "item.mitofus.ender_lens.use": "Smithing template: attunes a helmet (with an ender pearl)",
   "itemGroup.mitofus": "Mitofus",
   "item.mitofus.raw_wolfram": "Raw Wolfram",
   "item.mitofus.wolfram_ingot": "Wolfram Ingot",

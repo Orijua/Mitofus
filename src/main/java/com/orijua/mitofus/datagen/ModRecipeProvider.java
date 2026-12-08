@@ -19,6 +19,7 @@ import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
+import net.minecraft.data.recipes.SmithingTransformRecipeBuilder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
@@ -58,6 +59,11 @@ final class ModRecipeProvider extends RecipeProvider {
                 .define('G', Items.GLASS).define('B', ItemTags.BEDS).define('I', Items.IRON_INGOT).define('R', Items.REDSTONE)
                 .unlockedBy("has_redstone", has(Items.REDSTONE))
                 .save(output, Mitofus.id("helmet"));
+        // The attuned helmet: the Ender Lens from an End City as the template, the helmet and an ender pearl.
+        SmithingTransformRecipeBuilder.smithing(Ingredient.of(ModItems.ENDER_LENS.get()), Ingredient.of(ModItems.HELMET.get()),
+                        Ingredient.of(Items.ENDER_PEARL), RecipeCategory.MISC, ModItems.ATTUNED_HELMET.get())
+                .unlocks("has_ender_lens", has(ModItems.ENDER_LENS.get()))
+                .save(output, Mitofus.id("attuned_helmet"));
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.SMITHING_ANVIL.get())
                 .pattern("III").pattern(" i ").pattern("iii")
                 .define('I', Items.IRON_BLOCK).define('i', ModItems.MITHRIL_INGOT.get())

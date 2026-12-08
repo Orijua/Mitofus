@@ -1,3 +1,4 @@
-// 1.21.1	2026-11-21T08:05:26.831383223	Global Loot Modifiers : mitofus
+// 1.21.1	2026-12-08T19:42:54.786299792	Global Loot Modifiers : mitofus
+c492b2c01bb3f9a4c7ac42e9cb0e44b78d18c6f0 data/mitofus/loot_modifiers/end_city_ender_lens.json
 90ea3e497dde92d500660230881b045402ef7bd9 data/mitofus/loot_modifiers/rate_chest_equipment.json
-a51ac244f951c1d052fbce65166d7346c1b2444d data/neoforge/loot_modifiers/global_loot_modifiers.json
+9b076e08ea630c6fd17e2450658ff98e22cdcc66 data/neoforge/loot_modifiers/global_loot_modifiers.json

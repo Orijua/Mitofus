@@ -18,6 +18,15 @@ class VrHelmetRulesTest {
     private static final BlockPos SAVED = new BlockPos(-300, 80, 512);
 
     @Test
+    void theBasicHelmetConnectsOnlyFromTheOverworldAndTheAttunedOneFromAnywhere() {
+        assertAll(
+                () -> assertTrue(VrHelmetRules.connectsFrom(true, false)),
+                () -> assertFalse(VrHelmetRules.connectsFrom(false, false)),
+                () -> assertTrue(VrHelmetRules.connectsFrom(false, true)),
+                () -> assertTrue(VrHelmetRules.connectsFrom(true, true)));
+    }
+
+    @Test
     void theFirstConnectionLandsInCovadonga() {
         VrHelmetRules.Spawn spawn = VrHelmetRules.spawn(Optional.empty(), Optional.of(COVADONGA)).orElseThrow();
         assertEquals(COVADONGA, spawn.pos());

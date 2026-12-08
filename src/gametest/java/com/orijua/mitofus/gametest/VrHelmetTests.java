@@ -30,6 +30,13 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SmithingRecipeInput;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.NeoForge;
@@ -160,11 +167,11 @@ public final class VrHelmetTests {
         player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
         player.getInventory().setItem(1, new ItemStack(ModItems.HELMET.get()));
         inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
-            helper.assertTrue(VrHelmetService.use(player) == VrHelmetService.Result.LEFT, "inside Mitofus the helmet takes you out");
+            helper.assertTrue(VrHelmetService.use(player, false) == VrHelmetService.Result.LEFT, "inside Mitofus the helmet takes you out");
             helper.assertTrue(VrHelmetService.state(player).lastSave().isPresent(), "and remembers where");
         });
         outsideMitofus(helper, () -> {
-            helper.assertTrue(VrHelmetService.use(player) == VrHelmetService.Result.NO_MITOFUS, "without a Mitofus dimension it says so");
+            helper.assertTrue(VrHelmetService.use(player, false) == VrHelmetService.Result.NO_MITOFUS, "without a Mitofus dimension it says so");
         });
         helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 3, "the inventory is untouched");
         helper.assertTrue(player.getInventory().countItem(ModItems.HELMET.get()) == 1, "and the helmet is not used up");
@@ -202,14 +209,66 @@ public final class VrHelmetTests {
         helper.assertTrue(nether != null, "the test server has a Nether");
         ServerPlayer inNether = TestSupport.fakePlayerIn(nether);
         outsideMitofus(helper, () -> {
-            helper.assertTrue(VrHelmetService.use(inNether) == VrHelmetService.Result.NOT_OVERWORLD, "in the Nether the helmet does nothing");
+            helper.assertTrue(VrHelmetService.use(inNether, false) == VrHelmetService.Result.NOT_OVERWORLD, "in the Nether the helmet does nothing");
             ServerLevel end = server.getLevel(Level.END);
             if (end != null) {
-                helper.assertTrue(VrHelmetService.use(TestSupport.fakePlayerIn(end)) == VrHelmetService.Result.NOT_OVERWORLD, "nor in the End");
+                helper.assertTrue(VrHelmetService.use(TestSupport.fakePlayerIn(end), false) == VrHelmetService.Result.NOT_OVERWORLD, "nor in the End");
             }
             ServerPlayer inOverworld = TestSupport.fakePlayer(helper);
-            helper.assertTrue(VrHelmetService.use(inOverworld) != VrHelmetService.Result.NOT_OVERWORLD, "the overworld is still allowed");
+            helper.assertTrue(VrHelmetService.use(inOverworld, false) != VrHelmetService.Result.NOT_OVERWORLD, "the overworld is still allowed");
         });
+        helper.succeed();
+    }
+
+    /** Mitofus-docs#331: the attuned helmet also goes in from the Nether and the End. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theAttunedHelmetGoesInFromAnyDimension(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel nether = server.getLevel(Level.NETHER);
+        helper.assertTrue(nether != null, "the test server has a Nether");
+        helper.assertTrue(ModItems.ATTUNED_HELMET.get().attuned() && !ModItems.HELMET.get().attuned(), "only the attuned helmet is attuned");
+        outsideMitofus(helper, () -> {
+            // Past the dimension check, the test world has no Mitofus dimension: that is the next answer.
+            helper.assertTrue(VrHelmetService.use(TestSupport.fakePlayerIn(nether), true) == VrHelmetService.Result.NO_MITOFUS,
+                    "in the Nether the attuned helmet tries to connect");
+            ServerLevel end = server.getLevel(Level.END);
+            if (end != null) {
+                helper.assertTrue(VrHelmetService.use(TestSupport.fakePlayerIn(end), true) == VrHelmetService.Result.NO_MITOFUS,
+                        "and in the End");
+            }
+        });
+        helper.succeed();
+    }
+
+    /** The smithing table turns the helmet into the attuned helmet with the Ender Lens and an ender pearl. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theEnderLensAttunesTheHelmetOnTheSmithingTable(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        SmithingRecipeInput input = new SmithingRecipeInput(new ItemStack(ModItems.ENDER_LENS.get()),
+                new ItemStack(ModItems.HELMET.get()), new ItemStack(Items.ENDER_PEARL));
+        ItemStack result = level.getRecipeManager().getRecipeFor(RecipeType.SMITHING, input, level)
+                .map(holder -> holder.value().assemble(input, level.registryAccess())).orElse(ItemStack.EMPTY);
+        helper.assertTrue(result.is(ModItems.ATTUNED_HELMET.get()), "the result is the attuned helmet, got " + result);
+        helper.succeed();
+    }
+
+    /** The table added to End City treasure chests gives the Ender Lens and nothing else. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theEndCityTableHoldsTheEnderLens(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        LootTable table = level.getServer().reloadableRegistries()
+                .getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Mitofus.id("chests/end_city_ender_lens")));
+        helper.assertTrue(table != LootTable.EMPTY, "the table exists");
+        LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, helper.absoluteVec(Vec3.ZERO))
+                .create(LootContextParamSets.CHEST);
+        int lenses = 0;
+        for (int i = 0; i < 200; i++) {
+            for (ItemStack stack : table.getRandomItems(params)) {
+                helper.assertTrue(stack.is(ModItems.ENDER_LENS.get()), "only the lens, got " + stack);
+                lenses += stack.getCount();
+            }
+        }
+        helper.assertTrue(lenses > 20 && lenses < 140, "about 35 % of 200 rolls, got " + lenses);
         helper.succeed();
     }
 
@@ -218,7 +277,7 @@ public final class VrHelmetTests {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         outsideMitofus(helper, () -> {
             helper.assertTrue(MitofusWorld.of(helper.getLevel().getServer()).isEmpty(), "an old world has no Mitofus dimension");
-            helper.assertTrue(VrHelmetService.use(player) == VrHelmetService.Result.NO_MITOFUS,
+            helper.assertTrue(VrHelmetService.use(player, false) == VrHelmetService.Result.NO_MITOFUS,
                     "so the helmet has nowhere to go");
         });
 

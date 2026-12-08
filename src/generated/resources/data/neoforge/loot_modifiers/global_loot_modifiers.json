@@ -1,6 +1,7 @@
 {
   "entries": [
-    "mitofus:rate_chest_equipment"
+    "mitofus:rate_chest_equipment",
+    "mitofus:end_city_ender_lens"
   ],
   "replace": false
 }

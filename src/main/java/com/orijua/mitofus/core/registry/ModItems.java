@@ -1,6 +1,7 @@
 package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.feature.vrhelmet.EnderLensItem;
 import com.orijua.mitofus.feature.vrhelmet.HelmetItem;
 import com.orijua.mitofus.feature.equipment.EnhanceMaterial;
 import com.orijua.mitofus.feature.equipment.EnhanceMaterialItem;
@@ -148,9 +149,15 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> SMITHING_ANVIL = ITEMS.registerSimpleBlockItem(ModBlocks.SMITHING_ANVIL);
     public static final DeferredItem<BlockItem> SMELTER = ITEMS.registerSimpleBlockItem(ModBlocks.SMELTER);
-    // The connection helmets (feature/VR helmet): put one on (right-click) to connect; the body lies down where you are.
+    // The helmet, the door to Mitofus (feature/vrhelmet): right-click to go in or out. The attuned helmet (smithing table,
+    // Ender Lens template) also connects from the Nether and the End (Mitofus-docs#331).
     public static final DeferredItem<HelmetItem> HELMET = ITEMS.registerItem("helmet",
-            HelmetItem::new, new Item.Properties().stacksTo(1));
+            p -> new HelmetItem(false, p), new Item.Properties().stacksTo(1));
+    public static final DeferredItem<HelmetItem> ATTUNED_HELMET = ITEMS.registerItem("attuned_helmet",
+            p -> new HelmetItem(true, p), new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+    // The End artifact: found in End City chests, the template that attunes the helmet.
+    public static final DeferredItem<EnderLensItem> ENDER_LENS = ITEMS.registerItem("ender_lens",
+            EnderLensItem::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
 
     // The weapon stone keeps the old id so saved items and quests still work; the others are new (feature/equipment).
     public static final DeferredItem<EnhanceMaterialItem> ENHANCEMENT_STONE = ITEMS.registerItem("enhancement_stone",
