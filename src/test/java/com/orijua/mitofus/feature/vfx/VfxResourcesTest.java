@@ -35,7 +35,7 @@ class VfxResourcesTest {
     private static final Set<String> CUE_KEYS = Set.of("layers", "sound");
     private static final Set<String> LAYER_KEYS = Set.of("type", "particle", "texture", "shape", "points", "count", "spread",
             "speed", "offset_y", "secondary", "essential_count", "style", "duration", "inner", "tilt", "camera");
-    private static final Set<String> SHAPES = Set.of("point", "line", "arc");
+    private static final Set<String> SHAPES = Set.of("point", "line", "arc", "ring");
     private static final Set<String> TYPES = Set.of("particles", "trail", "screen", "camera");
     private static final Path PARTICLES = RESOURCES.resolve("assets/mitofus/particles");
     /** The default cues the effect types fall back to (VfxEvents). */
