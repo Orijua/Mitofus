@@ -5,7 +5,6 @@ import com.orijua.mitofus.core.save.PreservedAttachments;
 import com.orijua.mitofus.feature.economy.CoinPurse;
 import com.orijua.mitofus.feature.economy.MoneyText;
 import com.orijua.mitofus.feature.quest.QuestService;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -135,7 +134,7 @@ public final class StorageService {
     }
 
     private static boolean inReach(ServerPlayer player, StorekeeperNpc keeper) {
-        return MitofusWorld.is(player.level()) && withinReach(keeper, player);
+        return withinReach(keeper, player);
     }
 
     /** Whether the player is close enough to the storekeeper to keep using the storage. */

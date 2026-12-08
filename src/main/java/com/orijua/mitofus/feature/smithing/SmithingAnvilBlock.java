@@ -1,7 +1,5 @@
 package com.orijua.mitofus.feature.smithing;
 
-import com.orijua.mitofus.feature.world.MitofusWorld;
-import com.orijua.mitofus.feature.world.MitofusOnly;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
@@ -27,12 +25,6 @@ public class SmithingAnvilBlock extends Block {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        if (!MitofusWorld.is(level)) {
-            if (!level.isClientSide) {
-                MitofusOnly.warn(player);
-            }
-            return InteractionResult.sidedSuccess(level.isClientSide);
-        }
         if (!level.isClientSide) {
             player.openMenu(state.getMenuProvider(level, pos));
         }

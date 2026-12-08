@@ -273,17 +273,18 @@ public final class QuestTests {
         helper.succeed();
     }
 
+    /** Quests work in every world (Mitofus-docs#231), so a stray loan is purged outside Mitofus too. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void aLoanOutsideMitofusIsNotTouched(GameTestHelper helper) {
+    public static void aStrayLoanIsPurgedOutsideMitofusToo(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         player.getInventory().add(loan(TALENTS));
         MitofusWorld.standIn(null);
         try {
-            helper.assertTrue(LoanGuard.purge(player) == 0, "the purge does not run in the real world");
+            helper.assertTrue(LoanGuard.purge(player) == 1, "the purge runs in the real world");
         } finally {
             MitofusWorld.restoreStandIn();
         }
-        helper.assertTrue(player.getInventory().countItem(ModItems.RULERS_SWORD.get()) == 1, "untouched");
+        helper.assertTrue(player.getInventory().countItem(ModItems.RULERS_SWORD.get()) == 0, "the loan is gone");
         helper.succeed();
     }
 

@@ -9,8 +9,6 @@ import com.orijua.mitofus.feature.quest.PlayerQuests;
 import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.quest.goal.GoalTracker;
 import com.orijua.mitofus.feature.skill.PlayerSkills;
-import com.orijua.mitofus.feature.world.MitofusWorld;
-import com.orijua.mitofus.feature.world.MitofusOnly;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -31,10 +29,6 @@ public final class OrbeAurifero {
 
     /** Reads the book the player carries (and spends it); false if they carry none or the legacy can't be taken. */
     public static boolean read(ServerPlayer player) {
-        if (!MitofusWorld.is(player.level())) {
-            MitofusOnly.warn(player);
-            return false;
-        }
         Inventory inventory = player.getInventory();
         int slot = -1;
         for (int i = 0; i < inventory.getContainerSize() && slot < 0; i++) {

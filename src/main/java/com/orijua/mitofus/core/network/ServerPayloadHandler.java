@@ -53,8 +53,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /**
  * Every client → server packet lands here and is forwarded to a service.
  * Payloads only carry data; services re-check every rule, since the client can't be trusted.
- * Most systems work in every world (Mitofus-docs#231). The packets of the systems that are still Mitofus-only check
- * {@code MitofusWorld.is(player.level())}.
+ * Every packet works in every world (Mitofus-docs#231); a system that belongs to Mitofus only checks
+ * {@code MitofusWorld.is(player.level())} in its service.
  */
 final class ServerPayloadHandler {
     private ServerPayloadHandler() {
@@ -149,14 +149,14 @@ final class ServerPayloadHandler {
     }
 
     static void questsSeen(QuestsSeenPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             QuestService.markDiscoveriesSeen(player);
         }
     }
 
     /** From the Quests tab: quests with a giver are refused here (QuestService checks it). */
     static void questAction(QuestActionPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             switch (payload.action()) {
                 case ACCEPT -> QuestService.accept(player, payload.quest());
                 case CLAIM -> QuestService.claim(player, payload.quest());
@@ -168,7 +168,7 @@ final class ServerPayloadHandler {
 
     /** From an NPC's quest window; QuestService checks the NPC gives that quest and stands within reach. */
     static void npcQuest(NpcQuestPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             Entity npc = player.level().getEntity(payload.npc());
             switch (payload.action()) {
                 case ACCEPT -> QuestService.accept(player, payload.quest(), npc);
@@ -179,7 +179,7 @@ final class ServerPayloadHandler {
     }
 
     static void npcTrade(NpcTradePayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())
+        if (context.player() instanceof ServerPlayer player
                 && player.level().getEntity(payload.npc()) instanceof BlacksmithNpc smith
                 && smith.distanceToSqr(player) <= QuestService.GIVER_REACH * QuestService.GIVER_REACH) {
             smith.startTrading(player);
@@ -199,14 +199,14 @@ final class ServerPayloadHandler {
     }
 
     static void readOrbeAurifero(ReadOrbePayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             OrbeAurifero.read(player);
         }
     }
 
     /** Starting the contest: at Mencia, standing near her. */
     static void startContest(StartContestPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())
+        if (context.player() instanceof ServerPlayer player
                 && player.level().getEntity(payload.mencia()) instanceof MenciaNpc mencia
                 && mencia.distanceToSqr(player) <= QuestService.GIVER_REACH * QuestService.GIVER_REACH) {
             VelascoContest.start(player);
@@ -239,7 +239,7 @@ final class ServerPayloadHandler {
 
     /** From an apprentice's window: only his master, standing near him. */
     static void apprenticeAction(ApprenticeActionPayload payload, IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player) || !MitofusWorld.is(player.level())
+        if (!(context.player() instanceof ServerPlayer player)
                 || !(player.level().getEntity(payload.apprentice()) instanceof ApprenticeSmith apprentice)
                 || !apprentice.isOwnedBy(player) || apprentice.distanceToSqr(player) > ApprenticeSmith.WINDOW_REACH * ApprenticeSmith.WINDOW_REACH) {
             return;

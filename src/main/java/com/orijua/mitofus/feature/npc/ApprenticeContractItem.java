@@ -8,8 +8,6 @@ import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.economy.Money;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.quest.goal.GoalTracker;
-import com.orijua.mitofus.feature.world.MitofusWorld;
-import com.orijua.mitofus.feature.world.MitofusOnly;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -54,10 +52,6 @@ public class ApprenticeContractItem extends Item {
 
     /** Hires an apprentice standing at {@code at}, if the player may have one more; empty (with a message) if not. */
     public static Optional<ApprenticeSmith> hire(ServerPlayer player, BlockPos at) {
-        if (!MitofusWorld.is(player.level())) {
-            MitofusOnly.warn(player);
-            return Optional.empty();
-        }
         ApprenticeRoster.apply(player); // the ones who died meanwhile no longer take a place
         List<UUID> hired = player.getData(ModAttachments.APPRENTICES);
         int level = ProgressionService.effectiveSmithingLevel(player);

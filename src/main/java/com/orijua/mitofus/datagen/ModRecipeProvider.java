@@ -10,10 +10,6 @@ import com.orijua.mitofus.feature.smelting.MeltingRecipe;
 import com.orijua.mitofus.feature.smelting.SmelterRules;
 import com.orijua.mitofus.feature.smithing.ForgingExtras;
 import com.orijua.mitofus.feature.smithing.ForgingRecipe;
-import com.orijua.mitofus.feature.world.MitofusShapedRecipe;
-import com.orijua.mitofus.feature.world.MitofusShapelessRecipe;
-import net.minecraft.advancements.Advancement;
-import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
@@ -29,11 +25,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.ShapedRecipe;
-import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.ItemLike;
-import net.neoforged.neoforge.common.conditions.ICondition;
 
 import java.util.List;
 import java.util.Map;
@@ -54,32 +46,12 @@ final class ModRecipeProvider extends RecipeProvider {
         forging(output);
     }
 
-    /**
-     * Wraps the output so the crafting recipes saved through it become Mitofus-only: the builders still make the
-     * recipe and its unlock advancement, and the recipe is swapped for its Mitofus-only twin on the way out.
-     */
-    private static RecipeOutput mitofusOnly(RecipeOutput output) {
-        return new RecipeOutput() {
-            @Override
-            public void accept(ResourceLocation id, Recipe<?> recipe, AdvancementHolder advancement, ICondition... conditions) {
-                Recipe<?> swapped = recipe instanceof ShapedRecipe shaped ? new MitofusShapedRecipe(shaped)
-                        : recipe instanceof ShapelessRecipe shapeless ? new MitofusShapelessRecipe(shapeless) : recipe;
-                output.accept(id, swapped, advancement, conditions);
-            }
-
-            @Override
-            public Advancement.Builder advancement() {
-                return output.advancement();
-            }
-        };
-    }
-
     private void crafting(RecipeOutput output) {
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.SMELTER.get())
                 .pattern("BBB").pattern("BFB").pattern("iii")
                 .define('B', Items.BRICKS).define('F', Items.BLAST_FURNACE).define('i', Items.IRON_INGOT)
                 .unlockedBy("has_blast_furnace", has(Items.BLAST_FURNACE))
-                .save(mitofusOnly(output), Mitofus.id("smelter"));
+                .save(output, Mitofus.id("smelter"));
         // The basic helmet (own design): glass for the visor, a bed to lie on, iron and redstone for the circuits.
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.HELMET.get())
                 .pattern("GGG").pattern("IBI").pattern("IRI")
@@ -90,23 +62,23 @@ final class ModRecipeProvider extends RecipeProvider {
                 .pattern("III").pattern(" i ").pattern("iii")
                 .define('I', Items.IRON_BLOCK).define('i', ModItems.MITHRIL_INGOT.get())
                 .unlockedBy("has_mithril_ingot", has(ModItems.MITHRIL_INGOT.get()))
-                .save(mitofusOnly(output), Mitofus.id("smithing_anvil"));
+                .save(output, Mitofus.id("smithing_anvil"));
         ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.WORKSHOP_LEDGER.get())
                 .requires(Items.BOOK).requires(Items.IRON_INGOT)
                 .unlockedBy("has_apprentice_contract", has(ModItems.APPRENTICE_CONTRACT.get()))
-                .save(mitofusOnly(output), Mitofus.id("workshop_ledger"));
+                .save(output, Mitofus.id("workshop_ledger"));
         ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.ENHANCEMENT_STONE.get(), 2)
                 .requires(ModItems.MITHRIL_INGOT.get()).requires(Items.AMETHYST_SHARD)
                 .unlockedBy("has_mithril_ingot", has(ModItems.MITHRIL_INGOT.get()))
-                .save(mitofusOnly(output), Mitofus.id("enhancement_stone"));
+                .save(output, Mitofus.id("enhancement_stone"));
         ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.RESPEC_SCROLL.get())
                 .requires(Items.PAPER).requires(Items.LAPIS_LAZULI).requires(ModItems.MITHRIL_INGOT.get())
                 .unlockedBy("has_mithril_ingot", has(ModItems.MITHRIL_INGOT.get()))
-                .save(mitofusOnly(output), Mitofus.id("respec_scroll"));
+                .save(output, Mitofus.id("respec_scroll"));
         ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.TALENT_SCROLL.get())
                 .requires(Items.PAPER).requires(Items.LAPIS_LAZULI).requires(Items.AMETHYST_SHARD)
                 .unlockedBy("has_amethyst_shard", has(Items.AMETHYST_SHARD))
-                .save(mitofusOnly(output), Mitofus.id("talent_scroll"));
+                .save(output, Mitofus.id("talent_scroll"));
     }
 
     /**

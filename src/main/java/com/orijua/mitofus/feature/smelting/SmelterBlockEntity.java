@@ -5,7 +5,6 @@ import com.orijua.mitofus.core.registry.ModBlockEntities;
 import com.orijua.mitofus.core.registry.ModRecipes;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.quest.goal.GoalTracker;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -171,9 +170,6 @@ public class SmelterBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, SmelterBlockEntity smelter) {
-        if (!MitofusWorld.is(level)) {
-            return; // inert in the real world: what is inside waits there
-        }
         smelter.tick((ServerLevel) level, pos, state);
     }
 

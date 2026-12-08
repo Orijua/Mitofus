@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -18,7 +17,7 @@ import java.util.Map;
  * What is lent for a quest only lives while that quest is active. Reclaiming on abandon, complete or fail only reaches
  * what the player carries at that moment; this guard closes the rest: a loan that ends up in an inventory whose quest
  * is not active (picked up from a chest or the ground, taken from another player, brought back by a failed quest in the
- * real world) disappears. It only runs in Mitofus, like the quests.
+ * real world) disappears. It runs in every world, like the quests.
  */
 public final class LoanGuard {
     private LoanGuard() {
@@ -26,9 +25,6 @@ public final class LoanGuard {
 
     /** Removes the loans of quests that are not active for the player. Returns how many stacks were removed. */
     public static int purge(ServerPlayer player) {
-        if (!MitofusWorld.is(player.level())) {
-            return 0;
-        }
         PlayerQuests quests = QuestService.get(player);
         ResourceLocation[] first = new ResourceLocation[1];
         Map<ResourceLocation, List<ItemStack>> allowed = new HashMap<>();

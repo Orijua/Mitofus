@@ -7,22 +7,16 @@ import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModItems;
-import com.orijua.mitofus.feature.economy.TradeSaturation;
-import com.orijua.mitofus.feature.economy.TradeSellPayload;
-import com.orijua.mitofus.feature.economy.TradeService;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.equipment.RateEquipmentModifier;
 import com.orijua.mitofus.feature.mob.MobKilledEvent;
 import com.orijua.mitofus.feature.npc.ApprenticeContractItem;
 import com.orijua.mitofus.feature.npc.ApprenticeSmith;
 import com.orijua.mitofus.feature.npc.BlacksmithNpc;
-import com.orijua.mitofus.feature.sancho.OrbeAurifero;
 import com.orijua.mitofus.feature.sancho.SanchoStory;
 import com.orijua.mitofus.feature.sancho.ReadOrbePayload;
 import com.orijua.mitofus.feature.quest.NpcQuestPayload;
 import com.orijua.mitofus.feature.quest.QuestDeadlines;
-import com.orijua.mitofus.feature.quest.goal.GoalTracker;
-import com.orijua.mitofus.feature.quest.goal.KillGoal;
 import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.progression.AllocateStatPayload;
 import com.orijua.mitofus.feature.progression.ClassService;
@@ -34,17 +28,13 @@ import com.orijua.mitofus.feature.progression.TitleService;
 import com.orijua.mitofus.feature.skill.SkillService;
 import com.orijua.mitofus.feature.smelting.SmelterBlockEntity;
 import com.orijua.mitofus.feature.smelting.SmelterMenu;
-import com.orijua.mitofus.feature.smelting.SmelterRules;
 import com.orijua.mitofus.feature.smithing.SmithingAnvilMenu;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import com.orijua.mitofus.feature.world.MitofusOnly;
-import com.orijua.mitofus.feature.world.MitofusShapedRecipe;
-import com.orijua.mitofus.feature.world.MitofusShapelessRecipe;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
 import io.netty.buffer.ByteBuf;
@@ -68,7 +58,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -98,8 +87,6 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
-import java.util.TreeSet;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -385,35 +372,16 @@ public final class MitofusOnlyTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void theModsCraftingRecipesOnlyMatchInMitofusExceptTheHelmet(GameTestHelper helper) {
+    public static void theModsCraftingRecipesMatchInEveryWorld(GameTestHelper helper) {
         ItemStack e = ItemStack.EMPTY;
         ItemStack block = new ItemStack(Items.IRON_BLOCK);
         ItemStack mithril = new ItemStack(ModItems.MITHRIL_INGOT.get());
         CraftingInput anvilGrid = grid(block, block.copy(), block.copy(), e, mithril, e, mithril.copy(), mithril.copy(), mithril.copy());
         CraftingRecipe anvil = recipe(helper, "smithing_anvil");
-        helper.assertTrue(anvil instanceof MitofusShapedRecipe, "the anvil recipe is Mitofus-only");
-        helper.assertTrue(recipe(helper, "smelter") instanceof MitofusShapedRecipe, "the smelter too");
-        for (String path : new String[]{"workshop_ledger", "enhancement_stone", "respec_scroll"}) {
-            helper.assertTrue(recipe(helper, path) instanceof MitofusShapelessRecipe, path + " is Mitofus-only");
-        }
-        helper.assertFalse(recipe(helper, "helmet") instanceof MitofusShapedRecipe, "the vrhelmet recipe is plain");
-
-        ItemStack glass = new ItemStack(Items.GLASS);
-        ItemStack iron = new ItemStack(Items.IRON_INGOT);
-        CraftingInput vrHelmetGrid = grid(glass, glass.copy(), glass.copy(), iron, new ItemStack(Items.WHITE_BED), iron.copy(),
-                iron.copy(), new ItemStack(Items.REDSTONE), iron.copy());
-        CraftingRecipe vrhelmet = recipe(helper, "helmet");
-
         CraftingInput ledgerGrid = grid(new ItemStack(Items.BOOK), new ItemStack(Items.IRON_INGOT), e, e, e, e, e, e, e);
         realWorld(helper, () -> {
-            helper.assertFalse(anvil.matches(anvilGrid, helper.getLevel()), "the anvil recipe does not match in the real world");
-            helper.assertFalse(recipe(helper, "workshop_ledger").matches(ledgerGrid, helper.getLevel()), "nor the ledger");
-            helper.assertTrue(vrhelmet.matches(vrHelmetGrid, helper.getLevel()), "the vrhelmet can be crafted in the real world");
-        });
-        mitofus(helper, () -> {
-            helper.assertTrue(anvil.matches(anvilGrid, helper.getLevel()), "the anvil recipe matches in Mitofus");
+            helper.assertTrue(anvil.matches(anvilGrid, helper.getLevel()), "the anvil recipe matches outside Mitofus");
             helper.assertTrue(recipe(helper, "workshop_ledger").matches(ledgerGrid, helper.getLevel()), "and the ledger");
-            helper.assertTrue(vrhelmet.matches(vrHelmetGrid, helper.getLevel()), "and the vrhelmet");
         });
         helper.succeed();
     }
@@ -425,30 +393,7 @@ public final class MitofusOnlyTests {
                 ModBlocks.AZURITE_ORE, ModBlocks.DEEPSLATE_AZURITE_ORE);
     }
 
-    /**
-     * The exceptions of {@link MitofusOnly} are strings (the helmet); here they are checked against what is really
-     * registered. Catches a renamed exception and any mod object that would escape the restriction (ores included).
-     */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void onlyTheRealWorldDevicesWorkThere(GameTestHelper helper) {
-        Set<ResourceLocation> expectedItems = new TreeSet<>(List.of(com.orijua.mitofus.core.registry.ModItems.HELMET.getId()));
-        Set<ResourceLocation> expectedBlocks = new TreeSet<>();
-        Set<ResourceLocation> actualItems = new TreeSet<>();
-        for (ResourceLocation id : BuiltInRegistries.ITEM.keySet()) {
-            if (id.getNamespace().equals(Mitofus.MODID) && !MitofusOnly.isMitofusItem(id)) {
-                actualItems.add(id);
-            }
-        }
-        helper.assertTrue(actualItems.equals(expectedItems), "items that work in the real world: " + actualItems + ", expected " + expectedItems);
-        Set<ResourceLocation> actualBlocks = new TreeSet<>();
-        for (ResourceLocation id : BuiltInRegistries.BLOCK.keySet()) {
-            if (id.getNamespace().equals(Mitofus.MODID) && !MitofusOnly.blocksPlacement(id)) {
-                actualBlocks.add(id);
-            }
-        }
-        helper.assertTrue(actualBlocks.equals(expectedBlocks), "blocks that can be placed in the real world: " + actualBlocks + ", expected " + expectedBlocks);
-        helper.succeed();
-    }
+
 
     /** The three ores only generate in Mitofus: each loaded placed feature carries the mitofus_only filter. */
     @GameTest(template = TestSupport.EMPTY)
@@ -471,19 +416,14 @@ public final class MitofusOnlyTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void theAnvilAndTheSmelterCannotBePlacedInTheRealWorld(GameTestHelper helper) {
+    public static void theModsBlocksCanBePlacedInEveryWorld(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         realWorld(helper, () -> {
-            helper.assertTrue(placeCancelled(helper, player, ModBlocks.SMITHING_ANVIL.get()), "the anvil: cancelled");
-            helper.assertTrue(placeCancelled(helper, player, ModBlocks.SMELTER.get()), "the smelter: cancelled");
+            helper.assertFalse(placeCancelled(helper, player, ModBlocks.SMITHING_ANVIL.get()), "the anvil");
+            helper.assertFalse(placeCancelled(helper, player, ModBlocks.SMELTER.get()), "the smelter");
             for (var ore : oreBlocks()) {
-                helper.assertTrue(placeCancelled(helper, player, ore.get()), ore.getId().getPath() + ": cancelled");
+                helper.assertFalse(placeCancelled(helper, player, ore.get()), ore.getId().getPath());
             }
-            helper.assertFalse(placeCancelled(helper, player, net.minecraft.world.level.block.Blocks.STONE), "a vanilla block: allowed");
-        });
-        mitofus(helper, () -> {
-            helper.assertFalse(placeCancelled(helper, player, ModBlocks.SMITHING_ANVIL.get()), "the anvil is allowed in Mitofus");
-            helper.assertFalse(placeCancelled(helper, player, ModBlocks.SMELTER.get()), "and the smelter");
         });
         helper.succeed();
     }
@@ -494,24 +434,12 @@ public final class MitofusOnlyTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void theModsItemsDoNothingOnRightClickInTheRealWorld(GameTestHelper helper) {
+    public static void theModsItemsWorkOnRightClickInEveryWorld(GameTestHelper helper) {
         MenuSpy player = spy(helper);
         realWorld(helper, () -> {
-            helper.assertTrue(rightClickCancelled(player, new ItemStack(ModItems.RESPEC_SCROLL.get())), "the respec scroll: inert");
-            helper.assertTrue(player.warned(), "and the player is told (action bar)");
-            player.clearMessage();
-            helper.assertFalse(rightClickCancelled(player, new ItemStack(Items.IRON_SWORD)), "a vanilla item works");
-            helper.assertTrue(player.lastMessage == null, "with no warning");
-            helper.assertTrue(rightClickCancelled(player, new ItemStack(ModItems.WORKSHOP_LEDGER.get())), "the ledger: inert");
-            helper.assertFalse(rightClickCancelled(player, new ItemStack(ModItems.HELMET.get())), "the helmet works");
-            helper.assertTrue(rightClickCancelled(player, new ItemStack(ModBlocks.WOLFRAM_ORE.get())), "an ore block: inert");
-            helper.assertFalse(rightClickCancelled(player, new ItemStack(Items.IRON_SWORD)), "a vanilla item works");
-            helper.assertFalse(rightClickCancelled(player, ItemStack.EMPTY), "an empty hand works");
-        });
-        mitofus(helper, () -> {
-            player.clearMessage();
-            helper.assertFalse(rightClickCancelled(player, new ItemStack(ModItems.RESPEC_SCROLL.get())), "in Mitofus it works");
-            helper.assertTrue(player.lastMessage == null, "and nobody is warned");
+            helper.assertFalse(rightClickCancelled(player, new ItemStack(ModItems.RESPEC_SCROLL.get())), "the respec scroll");
+            helper.assertFalse(rightClickCancelled(player, new ItemStack(ModItems.WORKSHOP_LEDGER.get())), "the ledger");
+            helper.assertFalse(player.warned(), "nobody is warned");
         });
         helper.succeed();
     }
@@ -563,56 +491,37 @@ public final class MitofusOnlyTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void theAnvilOpensNoMenuInTheRealWorld(GameTestHelper helper) {
+    public static void theAnvilOpensItsMenuInEveryWorld(GameTestHelper helper) {
         MenuSpy player = spy(helper);
         BlockPos anvil = new BlockPos(1, 1, 1);
         helper.setBlock(anvil, ModBlocks.SMITHING_ANVIL.get());
         BlockState state = helper.getBlockState(anvil);
         realWorld(helper, () -> {
-            InteractionResult result = state.useWithoutItem(helper.getLevel(), player, hit(helper, anvil));
-            helper.assertTrue(result.consumesAction(), "the click is consumed");
-            helper.assertTrue(player.opened == 0, "but no menu opens");
-        });
-        mitofus(helper, () -> {
             state.useWithoutItem(helper.getLevel(), player, hit(helper, anvil));
-            helper.assertTrue(player.opened == 1 && player.last.createMenu(1, player.getInventory(), player) instanceof SmithingAnvilMenu, "in Mitofus the menu opens");
+            helper.assertTrue(player.opened == 1 && player.last.createMenu(1, player.getInventory(), player) instanceof SmithingAnvilMenu, "the menu opens outside Mitofus");
         });
         helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void theSmelterOpensNoMenuAndDoesNotAdvanceInTheRealWorld(GameTestHelper helper) {
+    public static void theSmelterOpensAndBurnsInEveryWorld(GameTestHelper helper) {
         MenuSpy player = spy(helper);
         BlockPos pos = new BlockPos(1, 1, 1);
         helper.setBlock(pos, ModBlocks.SMELTER.get());
         SmelterBlockEntity smelter = helper.getBlockEntity(pos);
         BlockState state = helper.getBlockState(pos);
-        realWorld(helper, () -> {
-            state.useWithoutItem(helper.getLevel(), player, hit(helper, pos));
-            helper.assertTrue(player.opened == 0, "no menu in the real world");
-        });
-        mitofus(helper, () -> {
-            state.useWithoutItem(helper.getLevel(), player, hit(helper, pos));
-            helper.assertTrue(player.opened == 1 && player.last instanceof SmelterBlockEntity, "the menu opens in Mitofus");
-        });
-
         smelter.items().setItem(SmelterBlockEntity.INPUT, new ItemStack(Items.RAW_IRON));
         smelter.items().setItem(SmelterBlockEntity.FUEL, new ItemStack(Items.STICK, 5));
         SmelterMenu menu = new SmelterMenu(1, player.getInventory(), smelter,
                 net.minecraft.world.inventory.ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(pos)));
         helper.assertTrue(menu.clickMenuButton(player, SmelterMenu.AUTO_BUTTON), "the fire is lit");
         realWorld(helper, () -> {
+            state.useWithoutItem(helper.getLevel(), player, hit(helper, pos));
+            helper.assertTrue(player.opened == 1 && player.last instanceof SmelterBlockEntity, "the menu opens outside Mitofus");
             for (int i = 0; i < 40; i++) {
                 SmelterBlockEntity.serverTick(helper.getLevel(), helper.absolutePos(pos), helper.getLevel().getBlockState(helper.absolutePos(pos)), smelter);
             }
-            helper.assertTrue(smelter.items().getItem(SmelterBlockEntity.FUEL).getCount() == 5, "no fuel burns in the real world");
-            helper.assertTrue(smelter.temperature() == SmelterRules.AMBIENT, "and it does not heat up: " + smelter.temperature());
-        });
-        mitofus(helper, () -> {
-            for (int i = 0; i < 40; i++) {
-                SmelterBlockEntity.serverTick(helper.getLevel(), helper.absolutePos(pos), helper.getLevel().getBlockState(helper.absolutePos(pos)), smelter);
-            }
-            helper.assertTrue(smelter.items().getItem(SmelterBlockEntity.FUEL).getCount() < 5, "in Mitofus the fuel burns");
+            helper.assertTrue(smelter.items().getItem(SmelterBlockEntity.FUEL).getCount() < 5, "and the fuel burns");
         });
         helper.succeed();
     }
@@ -620,23 +529,13 @@ public final class MitofusOnlyTests {
     // ---- Apprentices ----
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void hiringAnApprenticeFailsInTheRealWorldAndKeepsTheContract(GameTestHelper helper) {
+    public static void anApprenticeCanBeHiredInEveryWorld(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         ProgressionService.set(player, PlayerStats.DEFAULT.withSmithingXp(50 * 50 * 10));
-        helper.assertTrue(ProgressionService.effectiveSmithingLevel(player) >= 50, "level 50 smith");
         BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
         realWorld(helper, () -> {
-            helper.assertTrue(ApprenticeContractItem.hire(player, at).isEmpty(), "hire gives nothing");
-            ItemStack contract = new ItemStack(ModItems.APPRENTICE_CONTRACT.get());
-            player.setItemInHand(InteractionHand.MAIN_HAND, contract);
-            InteractionResult result = contract.getItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit(helper, new BlockPos(1, 0, 1))));
-            helper.assertTrue(result == InteractionResult.FAIL, "using it fails");
-            helper.assertTrue(contract.getCount() == 1, "the contract is not spent");
-            helper.assertTrue(player.getData(ModAttachments.APPRENTICES).isEmpty(), "nobody hired");
-        });
-        mitofus(helper, () -> {
             Optional<ApprenticeSmith> hired = ApprenticeContractItem.hire(player, at);
-            helper.assertTrue(hired.isPresent(), "in Mitofus he is hired");
+            helper.assertTrue(hired.isPresent(), "hired outside Mitofus");
             hired.get().discard();
         });
         helper.succeed();
@@ -669,28 +568,12 @@ public final class MitofusOnlyTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void aModItemOnABlockDoesNotActButTheBlockStillReacts(GameTestHelper helper) {
+    public static void aModItemOnABlockIsUsedAsUsualInEveryWorld(GameTestHelper helper) {
         MenuSpy player = spy(helper);
         BlockPos pos = new BlockPos(1, 1, 1);
         realWorld(helper, () -> {
             PlayerInteractEvent.RightClickBlock scroll = rightClickBlock(helper, player, new ItemStack(ModItems.RESPEC_SCROLL.get()), pos);
-            helper.assertTrue(scroll.getUseItem() == TriState.FALSE, "the mod item does nothing");
-            helper.assertTrue(scroll.getUseBlock() != TriState.FALSE && !scroll.isCanceled(), "but the block still reacts");
-            helper.assertTrue(player.warned(), "and the player is told");
-            player.clearMessage();
-            PlayerInteractEvent.RightClickBlock vrhelmet = rightClickBlock(helper, player, new ItemStack(ModItems.HELMET.get()), pos);
-            helper.assertTrue(vrhelmet.getUseItem() == TriState.DEFAULT, "the helmet is used as usual");
-            PlayerInteractEvent.RightClickBlock ore = rightClickBlock(helper, player, new ItemStack(ModBlocks.MITHRIL_ORE.get()), pos);
-            helper.assertTrue(ore.getUseItem() == TriState.FALSE, "an ore block does nothing either");
-            helper.assertTrue(player.warned(), "and the player is told");
-            player.clearMessage();
-            PlayerInteractEvent.RightClickBlock sword = rightClickBlock(helper, player, new ItemStack(Items.IRON_SWORD), pos);
-            helper.assertTrue(sword.getUseItem() == TriState.DEFAULT, "a vanilla item too");
-            helper.assertTrue(player.lastMessage == null, "the vrhelmet and vanilla items do not warn");
-        });
-        mitofus(helper, () -> {
-            PlayerInteractEvent.RightClickBlock scroll = rightClickBlock(helper, player, new ItemStack(ModItems.RESPEC_SCROLL.get()), pos);
-            helper.assertTrue(scroll.getUseItem() == TriState.DEFAULT, "in Mitofus the mod item is used as usual");
+            helper.assertTrue(scroll.getUseItem() == TriState.DEFAULT, "the mod item is used as usual");
             helper.assertTrue(player.lastMessage == null, "with no warning");
         });
         helper.succeed();
@@ -702,20 +585,11 @@ public final class MitofusOnlyTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void theModsNpcsDoNotAnswerToRightClickInTheRealWorld(GameTestHelper helper) {
+    public static void theModsNpcsAnswerToRightClickInEveryWorld(GameTestHelper helper) {
         MenuSpy player = spy(helper);
         BlacksmithNpc smith = TestSupport.smith(helper);
-        net.minecraft.world.entity.npc.Villager villager = helper.spawn(EntityType.VILLAGER, 1, 1, 1);
         realWorld(helper, () -> {
-            helper.assertTrue(entityInteractCancelled(player, smith), "the blacksmith: refused");
-            helper.assertTrue(player.warned(), "and the player is told");
-            helper.assertTrue(player.interactOn(smith, InteractionHand.MAIN_HAND) == InteractionResult.FAIL, "interactOn gives FAIL");
-            player.clearMessage();
-            helper.assertFalse(entityInteractCancelled(player, villager), "a vanilla villager: untouched");
-            helper.assertTrue(player.lastMessage == null, "with no warning");
-        });
-        mitofus(helper, () -> {
-            helper.assertFalse(entityInteractCancelled(player, smith), "in Mitofus the blacksmith answers");
+            helper.assertFalse(entityInteractCancelled(player, smith), "the blacksmith answers outside Mitofus");
             helper.assertTrue(player.interactOn(smith, InteractionHand.MAIN_HAND) != InteractionResult.FAIL, "interactOn is not refused");
         });
         helper.succeed();
@@ -740,21 +614,7 @@ public final class MitofusOnlyTests {
         }
     }
 
-    @GameTest(template = TestSupport.EMPTY)
-    public static void tradeSellOutsideMitofusTouchesNothing(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        ItemStack sword = new ItemStack(Items.IRON_SWORD);
-        sword.set(ModDataComponents.ITEM_RATING, ItemRating.EPIC);
-        player.getInventory().setItem(3, sword.copy());
-        TradeSellPayload payload = new TradeSellPayload(java.util.List.of(new TradeSellPayload.Entry(3, sword.copy(), 16)));
-        realWorld(helper, () -> {
-            invokeHandler("tradeSell", TradeSellPayload.class, payload, player);
-            helper.assertTrue(ItemStack.matches(player.getInventory().getItem(3), sword), "the sword stays in the real world");
-            helper.assertTrue(player.getInventory().countItem(ModItems.GOLD_COIN.get()) == 0, "nothing paid");
-            helper.assertTrue(TradeService.saturation(player).equals(TradeSaturation.EMPTY), "nothing counted");
-        });
-        helper.succeed();
-    }
+
 
     /**
      * Stat allocation works in every world (Mitofus-docs#231). The payload goes through its stream codec first, as it
@@ -784,40 +644,27 @@ public final class MitofusOnlyTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void readingSanchosBookIsRefusedInTheRealWorld(GameTestHelper helper) {
+    public static void readingSanchosBookWorksInEveryWorld(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        PlayerStats before = PlayerStats.DEFAULT.withProgress(5, 10, 7);
-        ProgressionService.set(player, before);
+        ProgressionService.set(player, PlayerStats.DEFAULT.withProgress(5, 10, 7));
         player.getInventory().add(new ItemStack(ModItems.ORBE_AURIFERO.get()));
         realWorld(helper, () -> {
             invokeHandler("readOrbeAurifero", ReadOrbePayload.class, new ReadOrbePayload(), player);
-            helper.assertTrue(player.getInventory().countItem(ModItems.ORBE_AURIFERO.get()) == 1, "the book is still there");
-            helper.assertTrue(ProgressionService.get(player).equals(before), "the stats are untouched: " + ProgressionService.get(player));
-            helper.assertFalse(QuestService.get(player).isCompleted(SanchoStory.LEGACY), "the legacy is not completed");
-            helper.assertFalse(OrbeAurifero.read(player), "and OrbeAurifero.read refuses by itself");
-            helper.assertTrue(player.getInventory().countItem(ModItems.ORBE_AURIFERO.get()) == 1, "still untouched");
-        });
-        mitofus(helper, () -> {
-            invokeHandler("readOrbeAurifero", ReadOrbePayload.class, new ReadOrbePayload(), player);
-            helper.assertTrue(player.getInventory().countItem(ModItems.ORBE_AURIFERO.get()) == 0, "in Mitofus the book is spent");
+            helper.assertTrue(player.getInventory().countItem(ModItems.ORBE_AURIFERO.get()) == 0, "the book is spent outside Mitofus");
             helper.assertTrue(ProgressionService.get(player).level() == 1, "and the level is 1: " + ProgressionService.get(player));
         });
         helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void npcQuestIsIgnoredInTheRealWorld(GameTestHelper helper) {
+    public static void npcQuestsWorkInEveryWorld(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         BlacksmithNpc smith = TestSupport.smith(helper);
         ResourceLocation firewood = Mitofus.id("smith_firewood");
         NpcQuestPayload payload = new NpcQuestPayload(smith.getId(), firewood, NpcQuestPayload.Action.ACCEPT);
         realWorld(helper, () -> {
             invokeHandler("npcQuest", NpcQuestPayload.class, payload, player);
-            helper.assertFalse(QuestService.get(player).isActive(firewood), "the quest is not accepted in the real world");
-        });
-        mitofus(helper, () -> {
-            invokeHandler("npcQuest", NpcQuestPayload.class, payload, player);
-            helper.assertTrue(QuestService.get(player).isActive(firewood), "in Mitofus it is");
+            helper.assertTrue(QuestService.get(player).isActive(firewood), "accepted outside Mitofus");
         });
         helper.succeed();
     }

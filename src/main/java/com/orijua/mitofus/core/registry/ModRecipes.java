@@ -3,8 +3,6 @@ package com.orijua.mitofus.core.registry;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.feature.smelting.MeltingRecipe;
 import com.orijua.mitofus.feature.smithing.ForgingRecipe;
-import com.orijua.mitofus.feature.world.MitofusShapedRecipe;
-import com.orijua.mitofus.feature.world.MitofusShapelessRecipe;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -29,12 +27,6 @@ public final class ModRecipes {
 
     public static final DeferredHolder<RecipeSerializer<?>, MeltingRecipe.Serializer> MELTING_SERIALIZER =
             RECIPE_SERIALIZERS.register("melting", MeltingRecipe.Serializer::new);
-
-    public static final DeferredHolder<RecipeSerializer<?>, MitofusShapedRecipe.Serializer> MITOFUS_SHAPED_SERIALIZER =
-            RECIPE_SERIALIZERS.register("mitofus_shaped", MitofusShapedRecipe.Serializer::new);
-
-    public static final DeferredHolder<RecipeSerializer<?>, MitofusShapelessRecipe.Serializer> MITOFUS_SHAPELESS_SERIALIZER =
-            RECIPE_SERIALIZERS.register("mitofus_shapeless", MitofusShapelessRecipe.Serializer::new);
 
     private ModRecipes() {
     }

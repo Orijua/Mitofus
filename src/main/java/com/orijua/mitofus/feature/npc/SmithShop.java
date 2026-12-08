@@ -4,7 +4,6 @@ import com.orijua.mitofus.feature.economy.CarriedItems;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.economy.Money;
 import com.orijua.mitofus.feature.economy.Wallet;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
@@ -29,7 +28,7 @@ public final class SmithShop {
 
     /** What happened to an order. */
     public enum Result {
-        OK, OUTSIDE_MITOFUS, NOT_TRADING, STALE, SOLD_OUT, NOT_ENOUGH
+        OK, NOT_TRADING, STALE, SOLD_OUT, NOT_ENOUGH
     }
 
     /** Opens the shop window for {@code player}: the offers go with the opening packet. */
@@ -47,12 +46,9 @@ public final class SmithShop {
     /**
      * Closes deal {@code index} for {@code player}, who saw it give {@code seenResult} for {@code seenCostA} of the first cost
      * and {@code seenCostB} of the second (0 if it has none).
-     * Checked in this order: Mitofus, that Smith trades with this player, the index, what was seen, and the money.
+     * Checked in this order: that Smith trades with this player, the index, what was seen, and the money.
      */
     public static Result buy(ServerPlayer player, BlacksmithNpc smith, int index, ItemStack seenResult, int seenCostA, int seenCostB) {
-        if (!MitofusWorld.is(player.level())) {
-            return Result.OUTSIDE_MITOFUS;
-        }
         if (smith.getTradingPlayer() != player) {
             return Result.NOT_TRADING;
         }
@@ -121,7 +117,7 @@ public final class SmithShop {
             case NOT_ENOUGH -> Optional.of(Component.translatable("message.mitofus.smith_shop.not_enough"));
             case SOLD_OUT -> Optional.of(Component.translatable("message.mitofus.smith_shop.sold_out"));
             case STALE -> Optional.of(Component.translatable("message.mitofus.smith_shop.stale"));
-            case OUTSIDE_MITOFUS, NOT_TRADING -> Optional.empty();
+            case NOT_TRADING -> Optional.empty();
         };
     }
 

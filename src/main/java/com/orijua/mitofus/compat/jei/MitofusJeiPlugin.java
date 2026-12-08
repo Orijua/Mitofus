@@ -3,15 +3,12 @@ package com.orijua.mitofus.compat.jei;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModRecipes;
-import com.orijua.mitofus.feature.world.MitofusShapedRecipe;
-import com.orijua.mitofus.feature.world.MitofusShapelessRecipe;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
-import mezz.jei.api.registration.IVanillaCategoryExtensionRegistration;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -34,12 +31,6 @@ public final class MitofusJeiPlugin implements IModPlugin {
     public void registerCategories(IRecipeCategoryRegistration registration) {
         IGuiHelper gui = registration.getJeiHelpers().getGuiHelper();
         registration.addRecipeCategories(new ForgingCategory(gui), new MeltingCategory(gui));
-    }
-
-    @Override
-    public void registerVanillaCategoryExtensions(IVanillaCategoryExtensionRegistration registration) {
-        registration.getCraftingCategory().addExtension(MitofusShapedRecipe.class, new MitofusCraftingExtension<>(false));
-        registration.getCraftingCategory().addExtension(MitofusShapelessRecipe.class, new MitofusCraftingExtension<>(true));
     }
 
     @Override
