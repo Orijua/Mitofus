@@ -180,7 +180,7 @@ public final class VfxTests {
     public static void aCueNeedsSomethingToShow(GameTestHelper helper) {
         helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{}")).isError(), "an empty cue is refused");
         helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
-                "{\"layers\":[{\"particle\":{\"type\":\"minecraft:flame\"},\"shape\":\"ring\"}]}")).isError(), "unknown shape");
+                "{\"layers\":[{\"particle\":{\"type\":\"minecraft:flame\"},\"shape\":\"column\"}]}")).isError(), "unknown shape");
         helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
                 "{\"layers\":[{\"particle\":{\"type\":\"minecraft:flame\"},\"count\":2,\"essential_count\":3}]}")).isError(),
                 "essential count above count");
