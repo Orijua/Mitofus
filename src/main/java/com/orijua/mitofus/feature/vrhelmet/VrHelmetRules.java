@@ -5,7 +5,7 @@ import net.minecraft.core.BlockPos;
 import java.util.Optional;
 
 /**
- * The pure rules of the VR helmet (own design: the helmet is how Mitofus is entered and left for now).
+ * The pure rules of the helmet (own design: the helmet is the door to Mitofus, Mitofus-docs#331).
  */
 public final class VrHelmetRules {
     private VrHelmetRules() {
@@ -26,6 +26,14 @@ public final class VrHelmetRules {
             return Optional.of(new Spawn(lastSave.get(), Source.LAST_SAVE));
         }
         return covadonga.map(pos -> new Spawn(pos, Source.COVADONGA));
+    }
+
+    /**
+     * Whether the helmet connects to Mitofus from where the player is: the basic helmet from the overworld only, the
+     * attuned helmet from any dimension of the real world (the Nether, the End and other mods' dimensions too).
+     */
+    public static boolean connectsFrom(boolean inOverworld, boolean attuned) {
+        return inOverworld || attuned;
     }
 
     /**
