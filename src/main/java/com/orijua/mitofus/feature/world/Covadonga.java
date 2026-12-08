@@ -15,9 +15,10 @@ import java.util.Map;
  * new world, with the spawn on its square ({@link StartingVillage}). The place, Smith the blacksmith and the mountain
  * mine are; the layout, the chief and how the buildings look are our own design.
  * <p>
- * A square with a well and the firewood pile, and around it, joined by jigsaws: Smith's smithy (north), houses
- * (north and south), the chief's house (east) and the mine (west). Each side points at its own pool, so the smithy, the
- * chief and the mine always appear once.
+ * A square with a well and the firewood pile, and around it, joined by jigsaws: Smith's smithy and the tavern (north),
+ * the chief's house (east), the mine (west) and the main street (south). Along the street: houses, two vegetable gardens
+ * and a market stall, and the hermitage at its end. Every spot points at its own pool, so each building appears as many
+ * times as it has spots. Everyone who lives there is a resident villager ({@link #resident()}).
  */
 public final class Covadonga {
     public static final ResourceLocation STRUCTURE = Mitofus.id("covadonga");
@@ -27,11 +28,20 @@ public final class Covadonga {
     public static final String HOUSE = "covadonga/house";
     public static final String GARDEN_HOUSE = "covadonga/garden_house";
     public static final String MINE = "covadonga/mine";
+    public static final String STREET = "covadonga/street";
+    public static final String TAVERN = "covadonga/tavern";
+    public static final String STALL = "covadonga/stall";
+    public static final String VEGETABLE_GARDEN = "covadonga/vegetable_garden";
+    public static final String HERMITAGE = "covadonga/hermitage";
+    /** The spots on each side of the main street, counted from the square: house, stall or garden by side. */
+    static final String[] STREET_WEST = {"houses", "houses", "vegetable_garden", "houses", "houses"};
+    static final String[] STREET_EAST = {"stall", "houses", "vegetable_garden", "houses", "houses"};
     /** Covadonga's blacksmith, the mod's blacksmith NPC under his name. */
     public static final String SMITH_NAME = "Smith";
 
+    /** A spot on the square or the street where a building can stand. */
     private static final String PLAZA_JOINT = Mitofus.MODID + ":covadonga_plaza";
-    /** Every building joins the square through a jigsaw with this name, in the middle of its front. */
+    /** Every building (and the street) joins its spot through a jigsaw with this name, in the middle of its front. */
     private static final String ENTRY = Mitofus.MODID + ":covadonga_entry";
     private static final String NO_POOL = "minecraft:empty";
     private static final String PATH = "minecraft:dirt_path";
@@ -49,6 +59,11 @@ public final class Covadonga {
         pieces.put(HOUSE, house());
         pieces.put(GARDEN_HOUSE, gardenHouse());
         pieces.put(MINE, mine());
+        pieces.put(STREET, street());
+        pieces.put(TAVERN, tavern());
+        pieces.put(STALL, stall());
+        pieces.put(VEGETABLE_GARDEN, vegetableGarden());
+        pieces.put(HERMITAGE, hermitage());
         return pieces;
     }
 
@@ -77,9 +92,8 @@ public final class Covadonga {
         piece.entity(12, 1, 5, Mitofus.MODID + ":coachman", new CompoundTag());
         piece.entity(12, 1, 9, Mitofus.MODID + ":storekeeper", new CompoundTag());
         piece.jigsaw(3, 0, 0, "north_up", PLAZA_JOINT, ENTRY, pool("smithy"), PATH);
-        piece.jigsaw(11, 0, 0, "north_up", PLAZA_JOINT, ENTRY, pool("houses"), PATH);
-        piece.jigsaw(3, 0, 14, "south_up", PLAZA_JOINT, ENTRY, pool("houses"), PATH);
-        piece.jigsaw(11, 0, 14, "south_up", PLAZA_JOINT, ENTRY, pool("houses"), PATH);
+        piece.jigsaw(11, 0, 0, "north_up", PLAZA_JOINT, ENTRY, pool("tavern"), PATH);
+        piece.jigsaw(7, 0, 14, "south_up", PLAZA_JOINT, ENTRY, pool("street"), PATH);
         piece.jigsaw(14, 0, 7, "east_up", PLAZA_JOINT, ENTRY, pool("chief_house"), PATH);
         piece.jigsaw(0, 0, 7, "west_up", PLAZA_JOINT, ENTRY, pool("mine"), PATH);
         return piece;
@@ -172,8 +186,143 @@ public final class Covadonga {
         return front(piece, 3, 7);
     }
 
+    /**
+     * The main street: 5 wide and 41 long, with lamp posts. Five spots on each side, 8 blocks apart, take 7-wide
+     * buildings ({@link #STREET_WEST}, {@link #STREET_EAST}); the hermitage closes its far end.
+     */
+    static TemplateBuilder street() {
+        TemplateBuilder piece = new TemplateBuilder(5, 5, 41)
+                .fill(0, 0, 0, 4, 0, 40, PATH)
+                .fill(0, 1, 0, 4, 4, 40, "minecraft:air");
+        lampPost(piece, 0, 8);
+        lampPost(piece, 4, 16);
+        lampPost(piece, 0, 24);
+        lampPost(piece, 4, 32);
+        for (int i = 0; i < STREET_WEST.length; i++) {
+            int z = 36 - 8 * i;
+            piece.jigsaw(0, 0, z, "west_up", PLAZA_JOINT, ENTRY, pool(STREET_WEST[i]), PATH);
+            piece.jigsaw(4, 0, z, "east_up", PLAZA_JOINT, ENTRY, pool(STREET_EAST[i]), PATH);
+        }
+        piece.jigsaw(2, 0, 0, "north_up", PLAZA_JOINT, ENTRY, pool("hermitage"), PATH);
+        return front(piece, 2, 40);
+    }
+
+    /** The tavern, next to the smithy: a counter with barrels behind it, three tables with stools, and the keeper. */
+    static TemplateBuilder tavern() {
+        TemplateBuilder piece = new TemplateBuilder(9, 8, 11)
+                .fill(0, 0, 0, 8, 0, 9, "minecraft:spruce_planks")
+                .fill(0, 0, 10, 8, 0, 10, PATH)
+                .fill(0, 1, 0, 8, 7, 10, "minecraft:air")
+                .walls(0, 1, 0, 8, 1, 9, "minecraft:stone_bricks")
+                .walls(0, 2, 0, 8, 3, 9, "minecraft:spruce_planks")
+                .fill(0, 4, 0, 8, 4, 9, "minecraft:spruce_planks")
+                .fill(1, 5, 0, 7, 5, 9, "minecraft:dark_oak_planks")
+                .fill(2, 6, 0, 6, 6, 9, "minecraft:dark_oak_planks")
+                .fill(3, 7, 0, 5, 7, 9, "minecraft:dark_oak_slab[type=bottom]")
+                .set(0, 2, 3, "minecraft:glass_pane")
+                .set(0, 2, 6, "minecraft:glass_pane")
+                .set(8, 2, 3, "minecraft:glass_pane")
+                .set(8, 2, 6, "minecraft:glass_pane")
+                .set(2, 2, 9, "minecraft:glass_pane")
+                .set(6, 2, 9, "minecraft:glass_pane")
+                // The counter, with the keeper and the barrels behind it.
+                .fill(1, 1, 3, 4, 1, 3, "minecraft:stripped_spruce_log[axis=x]")
+                .fill(1, 1, 1, 4, 1, 1, "minecraft:barrel[facing=up]")
+                .set(1, 2, 1, "minecraft:barrel[facing=up]")
+                .set(7, 1, 1, "minecraft:crafting_table")
+                .set(2, 3, 5, "minecraft:lantern[hanging=true]")
+                .set(6, 3, 5, "minecraft:lantern[hanging=true]");
+        table(piece, 6, 3);
+        table(piece, 6, 7);
+        table(piece, 2, 7);
+        pillars(piece, 8, 9, "minecraft:spruce_log");
+        door(piece, 4, 9, "minecraft:spruce_door");
+        piece.entity(3, 1, 2, "minecraft:villager", resident());
+        return front(piece, 4, 10);
+    }
+
+    /** A market stall open to the street: a striped awning on posts, a counter with produce, and the seller. */
+    static TemplateBuilder stall() {
+        TemplateBuilder piece = new TemplateBuilder(5, 5, 6)
+                .fill(0, 0, 0, 4, 0, 5, PATH)
+                .fill(0, 1, 0, 4, 4, 5, "minecraft:air")
+                .fill(0, 1, 0, 0, 3, 0, "minecraft:oak_fence")
+                .fill(4, 1, 0, 4, 3, 0, "minecraft:oak_fence")
+                .fill(0, 1, 3, 0, 3, 3, "minecraft:oak_fence")
+                .fill(4, 1, 3, 4, 3, 3, "minecraft:oak_fence")
+                .fill(0, 4, 0, 4, 4, 3, "minecraft:red_wool")
+                .fill(1, 4, 0, 1, 4, 3, "minecraft:white_wool")
+                .fill(3, 4, 0, 3, 4, 3, "minecraft:white_wool")
+                .fill(1, 1, 3, 3, 1, 3, "minecraft:spruce_slab[type=top]")
+                .set(1, 2, 3, "minecraft:pumpkin")
+                .set(3, 2, 3, "minecraft:melon")
+                .set(1, 1, 0, "minecraft:barrel[facing=up]")
+                .set(3, 1, 0, "minecraft:hay_block[axis=y]");
+        piece.entity(2, 1, 1, "minecraft:villager", resident());
+        return front(piece, 2, 5);
+    }
+
+    /** A fenced vegetable garden: wheat, carrots, potatoes and beetroots around one water source, a composter, the gardener. */
+    static TemplateBuilder vegetableGarden() {
+        TemplateBuilder piece = new TemplateBuilder(7, 3, 9)
+                .fill(0, 0, 0, 6, 0, 7, "minecraft:grass_block")
+                .fill(0, 0, 8, 6, 0, 8, PATH)
+                .fill(0, 1, 0, 6, 2, 8, "minecraft:air")
+                .fill(1, 0, 1, 5, 0, 5, "minecraft:farmland[moisture=7]")
+                .set(3, 0, 3, "minecraft:water[level=0]")
+                .fill(1, 0, 6, 5, 0, 6, PATH)
+                .fill(1, 1, 1, 5, 1, 1, "minecraft:wheat[age=5]")
+                .fill(1, 1, 2, 5, 1, 2, "minecraft:carrots[age=5]")
+                .fill(1, 1, 3, 5, 1, 3, "minecraft:potatoes[age=5]")
+                .set(3, 1, 3, "minecraft:air")
+                .fill(1, 1, 4, 5, 1, 4, "minecraft:beetroots[age=2]")
+                .fill(1, 1, 5, 5, 1, 5, "minecraft:wheat[age=3]")
+                .walls(0, 1, 0, 6, 1, 7, "minecraft:oak_fence")
+                .set(3, 1, 7, "minecraft:oak_fence_gate[facing=south,in_wall=false,open=false,powered=false]")
+                .set(5, 1, 0, "minecraft:composter[level=0]");
+        piece.entity(1, 1, 6, "minecraft:villager", resident());
+        return front(piece, 3, 8);
+    }
+
+    /** The hermitage at the end of the street: stone, pews facing a small altar with candles, and a bell over the door. */
+    static TemplateBuilder hermitage() {
+        TemplateBuilder piece = new TemplateBuilder(7, 9, 12)
+                .fill(0, 0, 0, 6, 0, 10, "minecraft:stone_bricks")
+                .fill(0, 0, 11, 6, 0, 11, PATH)
+                .fill(0, 1, 0, 6, 8, 11, "minecraft:air")
+                .walls(0, 1, 0, 6, 4, 10, "minecraft:cobblestone")
+                .fill(0, 5, 0, 6, 5, 10, "minecraft:spruce_planks")
+                .fill(1, 6, 0, 5, 6, 10, "minecraft:spruce_planks")
+                .fill(2, 7, 0, 4, 7, 10, "minecraft:spruce_slab[type=bottom]")
+                // The belfry over the door.
+                .fill(2, 6, 10, 4, 8, 10, "minecraft:stone_bricks")
+                .set(3, 7, 10, "minecraft:bell[attachment=ceiling,facing=south,powered=false]")
+                .set(0, 2, 3, "minecraft:yellow_stained_glass_pane")
+                .set(0, 2, 7, "minecraft:yellow_stained_glass_pane")
+                .set(6, 2, 3, "minecraft:yellow_stained_glass_pane")
+                .set(6, 2, 7, "minecraft:yellow_stained_glass_pane")
+                .set(3, 1, 1, "minecraft:chiseled_stone_bricks")
+                .set(3, 2, 1, "minecraft:candle[candles=3,lit=true,waterlogged=false]")
+                .set(3, 4, 5, "minecraft:lantern[hanging=true]");
+        for (int z : new int[]{4, 6, 8}) {
+            piece.fill(1, 1, z, 2, 1, z, "minecraft:spruce_stairs[facing=south]")
+                    .fill(4, 1, z, 5, 1, z, "minecraft:spruce_stairs[facing=south]");
+        }
+        door(piece, 3, 10, "minecraft:spruce_door");
+        piece.entity(3, 1, 2, "minecraft:villager", resident());
+        return front(piece, 3, 11);
+    }
+
+    /** A table (a fence under a pressure plate) with a stool (a stair) on each side along x. */
+    private static void table(TemplateBuilder piece, int x, int z) {
+        piece.set(x, 1, z, "minecraft:oak_fence")
+                .set(x, 2, z, "minecraft:oak_pressure_plate")
+                .set(x - 1, 1, z, "minecraft:spruce_stairs[facing=west]")
+                .set(x + 1, 1, z, "minecraft:spruce_stairs[facing=east]");
+    }
+
     /** A resident of Covadonga: stays in the village and hides a talent (the scene,; that all hide one is own design; see view.Talents). */
-    private static CompoundTag resident() {
+    static CompoundTag resident() {
         CompoundTag villager = new CompoundTag();
         villager.putBoolean("PersistenceRequired", true);
         ListTag tags = new ListTag();
