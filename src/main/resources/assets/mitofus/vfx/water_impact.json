@@ -1,0 +1,23 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:water_impact"
+      },
+      "count": 1,
+      "essential_count": 1
+    },
+    {
+      "particle": {
+        "type": "mitofus:water_drop"
+      },
+      "count": 4,
+      "spread": [
+        0.15,
+        0.15,
+        0.15
+      ],
+      "speed": 0.08
+    }
+  ]
+}

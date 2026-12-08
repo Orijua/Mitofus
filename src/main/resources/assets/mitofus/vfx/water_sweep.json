@@ -1,0 +1,36 @@
+{
+  "layers": [
+    {
+      "type": "trail",
+      "texture": "mitofus:trail_water",
+      "style": "sweep",
+      "duration": 5,
+      "inner": 0.55,
+      "tilt": 20,
+      "offset_y": -0.3
+    },
+    {
+      "particle": {
+        "type": "mitofus:water_drop"
+      },
+      "shape": "arc",
+      "points": 6,
+      "count": 1,
+      "spread": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "speed": 0.03,
+      "tilt": 20,
+      "offset_y": -0.3
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:entity.player.attack.sweep",
+      "volume": 1.0,
+      "pitch": 0.8
+    }
+  ]
+}

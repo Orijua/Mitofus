@@ -1,0 +1,20 @@
+{
+  "layers": [
+    {
+      "type": "trail",
+      "texture": "mitofus:trail_lightning",
+      "style": "thrust",
+      "duration": 3,
+      "inner": 0.55,
+      "tilt": 0,
+      "offset_y": -0.3
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:entity.player.attack.sweep",
+      "volume": 1.0,
+      "pitch": 0.8
+    }
+  ]
+}

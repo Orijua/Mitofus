@@ -23,7 +23,11 @@
           "amplifier": 0,
           "duration": 60
         }
-      ]
+      ],
+      "vfx": {
+        "cast": "mitofus:flame_slash",
+        "hit": "mitofus:fire_impact"
+      }
     }
   ]
 }

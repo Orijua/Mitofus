@@ -139,6 +139,35 @@ public final class VfxTests {
         helper.succeed();
     }
 
+    /** Every cue a skill names decodes, and every particle or trail it draws is a registered particle type. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void everySkillCueDecodesWithRegisteredParticles(GameTestHelper helper) {
+        int checked = 0;
+        for (var entry : Definitions.all(helper.getLevel(), ModDatapackRegistries.SKILL)) {
+            for (Effect effect : entry.value().effects()) {
+                if (!(effect instanceof AreaDamageEffect area) || area.vfx().isEmpty()) {
+                    continue;
+                }
+                Vfx vfx = area.vfx().get();
+                for (Optional<ResourceLocation> id : List.of(vfx.cast(), vfx.hit(), vfx.kill())) {
+                    if (id.isEmpty()) {
+                        continue;
+                    }
+                    VfxCue cue = cue(id.get().getPath());
+                    for (VfxCue.Layer layer : cue.layers()) {
+                        layer.particle().ifPresent(p -> helper.assertTrue(BuiltInRegistries.PARTICLE_TYPE.getKey(p.getType()) != null,
+                                id.get() + " draws an unregistered particle"));
+                        layer.texture().filter(t -> layer.type() == VfxCue.LayerType.TRAIL).ifPresent(t ->
+                                helper.assertTrue(BuiltInRegistries.PARTICLE_TYPE.containsKey(t), id.get() + " draws an unregistered trail " + t));
+                    }
+                    checked++;
+                }
+            }
+        }
+        helper.assertTrue(checked >= 30, "the skills name their cues: " + checked);
+        helper.succeed();
+    }
+
     @GameTest(template = TestSupport.EMPTY)
     public static void aCueNeedsSomethingToShow(GameTestHelper helper) {
         helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{}")).isError(), "an empty cue is refused");
@@ -232,10 +261,11 @@ public final class VfxTests {
                 "skysplit_strike", "bisection")) {
             Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, Mitofus.id(skill)).orElseThrow().effects().stream()
                     .filter(e -> e instanceof AreaDamageEffect)
-                    .forEach(e -> helper.assertTrue(((AreaDamageEffect) e).vfx().flatMap(Vfx::hit).equals(Optional.of(Mitofus.id("big_impact"))),
+                    .forEach(e -> helper.assertTrue(((AreaDamageEffect) e).vfx().flatMap(Vfx::hit)
+                                    .equals(Optional.of(Mitofus.id(skill.equals("skysplit_strike") ? "lightning_big_impact" : "big_impact"))),
                             skill + " hits show the big impact"));
         }
-        for (String name : List.of("finisher", "big_impact", "melee_crit")) {
+        for (String name : List.of("finisher", "big_impact", "lightning_big_impact", "melee_crit")) {
             VfxCue moment = cue(name);
             helper.assertTrue(moment.layers().stream().anyMatch(l -> l.type() == VfxCue.LayerType.SCREEN
                     && l.texture().equals(Optional.of(Mitofus.id("impact_lines"))) && l.duration() == 3), name + " has the impact frame");

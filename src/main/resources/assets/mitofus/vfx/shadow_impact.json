@@ -1,0 +1,23 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:shadow_impact"
+      },
+      "count": 1,
+      "essential_count": 1
+    },
+    {
+      "particle": {
+        "type": "mitofus:shadow_wisp"
+      },
+      "count": 3,
+      "spread": [
+        0.15,
+        0.15,
+        0.15
+      ],
+      "speed": 0.03
+    }
+  ]
+}

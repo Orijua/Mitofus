@@ -1,0 +1,23 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:earth_impact"
+      },
+      "count": 1,
+      "essential_count": 1
+    },
+    {
+      "particle": {
+        "type": "mitofus:earth_grit"
+      },
+      "count": 4,
+      "spread": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "speed": 0.1
+    }
+  ]
+}
