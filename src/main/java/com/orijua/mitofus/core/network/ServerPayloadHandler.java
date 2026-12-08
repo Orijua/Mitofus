@@ -1,5 +1,7 @@
 package com.orijua.mitofus.core.network;
 
+import com.orijua.mitofus.feature.guide.FirstStepsGuide;
+import com.orijua.mitofus.feature.guide.StatusOpenedPayload;
 import com.orijua.mitofus.feature.economy.OfferBuyPayload;
 import com.orijua.mitofus.feature.economy.OfferRequestPayload;
 import com.orijua.mitofus.feature.economy.OfferService;
@@ -103,6 +105,12 @@ final class ServerPayloadHandler {
                 && player.level().getEntity(payload.npc()) instanceof VillageChiefNpc chief
                 && chief.distanceToSqr(player) <= QuestService.GIVER_REACH * QuestService.GIVER_REACH) {
             ClassService.changeBranch(player, payload.slot(), payload.branch());
+        }
+    }
+
+    static void statusOpened(StatusOpenedPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            FirstStepsGuide.statusOpened(player);
         }
     }
 

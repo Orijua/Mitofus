@@ -80,6 +80,7 @@ class SavedDataCompatibilityTest {
             Map.entry("unreadable_attachments", CompoundTag.CODEC),
             Map.entry("xp_rate", XpRate.CODEC),
             Map.entry("starter_vrhelmet_given", Codec.BOOL),
+            Map.entry("guide", com.orijua.mitofus.feature.guide.GuideState.CODEC),
             Map.entry("offer_bought", OfferBought.CODEC),
             Map.entry("save_version", Codec.INT),
             Map.entry("from_spawner", Codec.BOOL),

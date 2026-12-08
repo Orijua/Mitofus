@@ -10,6 +10,7 @@
 
 package com.orijua.mitofus;
 
+import com.orijua.mitofus.feature.guide.FirstStepsGuide;
 import com.mojang.logging.LogUtils;
 import com.orijua.mitofus.core.debug.DebugCommands;
 import com.orijua.mitofus.core.network.ModNetwork;
@@ -146,6 +147,7 @@ public class Mitofus {
         MaterialFinds.register(NeoForge.EVENT_BUS);
         CombatClock.register(NeoForge.EVENT_BUS);
         StarterVrHelmet.register(NeoForge.EVENT_BUS);
+        FirstStepsGuide.register(NeoForge.EVENT_BUS);
         WorldSeparation.register(NeoForge.EVENT_BUS);
         Restraint.register(NeoForge.EVENT_BUS);
         MitofusOnlyEvents.register(NeoForge.EVENT_BUS);

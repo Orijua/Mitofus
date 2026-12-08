@@ -1,5 +1,7 @@
 package com.orijua.mitofus.gametest;
 
+import com.orijua.mitofus.core.config.GuideBalance;
+import com.orijua.mitofus.feature.guide.FirstStepsGuide;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.registry.ModAttachments;
@@ -132,6 +134,18 @@ public final class VrHelmetTests {
         helper.assertTrue(player.getInventory().countItem(ModItems.HELMET.get()) == 1, "one vrhelmet in the inventory");
         helper.assertFalse(StarterVrHelmet.giveIfFirstTime(player), "never again");
         helper.assertTrue(player.getInventory().countItem(ModItems.HELMET.get()) == 1, "still one vrhelmet");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theKHintShowsUntilTheCharacterWindowIsOpened(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        player.tickCount = GuideBalance.DEFAULT.kHintIntervalSeconds() * 20;
+        helper.assertTrue(FirstStepsGuide.tickHint(player), "a new player gets the hint");
+        helper.assertTrue(FirstStepsGuide.state(player).kHintsShown() == 1, "it is counted");
+        FirstStepsGuide.statusOpened(player);
+        helper.assertTrue(FirstStepsGuide.state(player).statusOpened(), "opening K is saved");
+        helper.assertFalse(FirstStepsGuide.tickHint(player), "no hint once K was opened");
         helper.succeed();
     }
 

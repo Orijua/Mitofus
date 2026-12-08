@@ -74,7 +74,7 @@ public class StatusTab extends MitofusTab {
             int y = top + STATS_TOP + i * statRow - 4;
             Button plus = Button.builder(Component.literal("+"), b -> adjust(stat, true))
                     .bounds(left + width - 18, y, 16, Math.min(16, statRow))
-                    .tooltip(Tooltip.create(Component.translatable("screen.mitofus.allocate_hint")))
+                    .tooltip(Tooltip.create(describe(stat).copy().append("\n").append(Component.translatable("screen.mitofus.allocate_hint"))))
                     .build(MitofusButton::new);
             Button minus = Button.builder(Component.literal("−"), b -> adjust(stat, false))
                     .bounds(left + width - 36, y, 16, Math.min(16, statRow))

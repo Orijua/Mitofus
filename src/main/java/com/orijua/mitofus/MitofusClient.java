@@ -10,6 +10,7 @@
 
 package com.orijua.mitofus;
 
+import com.orijua.mitofus.feature.guide.StatusOpenedPayload;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.orijua.mitofus.core.client.MitofusTabs;
 import com.orijua.mitofus.core.client.MitofusTooltips;
@@ -193,6 +194,7 @@ public class MitofusClient {
             // Held still, the screen would be closed in the same tick: do not open it.
             if (!Restraint.isRestrained(minecraft.player)) {
                 minecraft.setScreen(MitofusTabs.createScreen());
+                PacketDistributor.sendToServer(StatusOpenedPayload.INSTANCE);
             }
         }
         for (int slot = 0; slot < PlayerSkills.SLOT_COUNT; slot++) {

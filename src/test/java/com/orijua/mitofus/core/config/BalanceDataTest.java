@@ -53,6 +53,7 @@ class BalanceDataTest {
         assertShippedIsDefault("storage", StorageBalance.CODEC, StorageBalance.DEFAULT);
         assertShippedIsDefault("smith_shop", SmithShopBalance.CODEC, SmithShopBalance.DEFAULT);
         assertShippedIsDefault("coach", CoachBalance.CODEC, CoachBalance.DEFAULT);
+        assertShippedIsDefault("guide", GuideBalance.CODEC, GuideBalance.DEFAULT);
         assertShippedIsDefault("enhancement", EnhanceBalance.CODEC, EnhanceBalance.DEFAULT);
         assertShippedIsDefault("rarity", RarityBalance.CODEC, RarityBalance.DEFAULT);
         assertShippedIsDefault("equip_level", EquipLevelBalance.CODEC, EquipLevelBalance.DEFAULT);
@@ -278,6 +279,8 @@ class BalanceDataTest {
         assertRefused("smith_shop", SmithShopBalance.CODEC, "a mithril sale above a stack", j -> j.addProperty("mithril_sale_gold", 65));
         assertRefused("coach", CoachBalance.CODEC, "a trip longer than a minute", j -> j.addProperty("travel_seconds", 61));
         assertRefused("coach", CoachBalance.CODEC, "a fare of 0", j -> j.addProperty("base_iron", 0));
+        assertRefused("guide", GuideBalance.CODEC, "a hint every second", j -> j.addProperty("k_hint_interval_seconds", 1));
+        assertRefused("guide", GuideBalance.CODEC, "negative hints", j -> j.addProperty("k_hint_times", -1));
     }
 
     @Test
