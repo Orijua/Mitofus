@@ -335,6 +335,39 @@ public final class MitofusOnlyTests {
         helper.succeed();
     }
 
+    /** Pieces from a real vanilla chest table, rolled {@code times} times outside Mitofus: {rated, all equipment}. */
+    private static int[] rollChestOutside(GameTestHelper helper, double lootMultiplier, int times) {
+        int[] counts = new int[2];
+        realWorld(helper, () -> com.orijua.mitofus.core.config.OutsideBalance.withOverride(outsideAt(1, lootMultiplier), () -> {
+            var table = helper.getLevel().getServer().reloadableRegistries().getLootTable(BuiltInLootTables.END_CITY_TREASURE);
+            for (int i = 0; i < times; i++) {
+                LootParams params = new LootParams.Builder(helper.getLevel())
+                        .withParameter(LootContextParams.ORIGIN, helper.absoluteVec(new Vec3(0.5, 1, 0.5)))
+                        .create(LootContextParamSets.CHEST);
+                for (ItemStack stack : table.getRandomItems(params)) {
+                    if (com.orijua.mitofus.feature.equipment.EquipmentService.isEquipment(stack)) {
+                        counts[1]++;
+                        if (stack.has(ModDataComponents.ITEM_RATING)) {
+                            counts[0]++;
+                        }
+                    }
+                }
+            }
+        }));
+        return counts;
+    }
+
+    /** The whole path a real chest takes (the vanilla table plus the global loot modifier), outside Mitofus. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void realChestLootIsRatedOutside(GameTestHelper helper) {
+        int[] all = rollChestOutside(helper, 1.0, 40);
+        helper.assertTrue(all[1] > 0, "40 End city chests hold some equipment");
+        helper.assertTrue(all[0] == all[1], "at 1 every piece is rated: " + all[0] + " of " + all[1]);
+        int[] half = rollChestOutside(helper, 0.5, 40);
+        helper.assertTrue(half[0] > 0 && half[0] < half[1], "at 0.5 some but not all are rated: " + half[0] + " of " + half[1]);
+        helper.succeed();
+    }
+
     // ---- Equipment and D1 (passive bonuses) ----
 
     private static List<String> modOnAttribute(ServerPlayer player, Holder<Attribute> attribute) {
