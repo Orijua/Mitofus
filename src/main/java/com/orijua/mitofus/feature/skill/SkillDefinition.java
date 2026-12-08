@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.orijua.mitofus.feature.effect.Condition;
 import com.orijua.mitofus.feature.effect.ConditionType;
 import com.orijua.mitofus.feature.effect.Effect;
+import com.orijua.mitofus.feature.effect.EffectType;
 import com.orijua.mitofus.feature.effect.Trait;
 import com.orijua.mitofus.feature.talent.TalentEffects;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -53,6 +54,11 @@ public record SkillDefinition(
     /** Whether any of its effects hurts others (refused while the caster is stunned). */
     public boolean dealsDamage() {
         return effects.stream().anyMatch(effect -> effect.type().dealsDamage());
+    }
+
+    /** Whether casting it swings the weapon arm: any skill with a strike ({@code area_damage}). */
+    public boolean swingsArm() {
+        return effects.stream().anyMatch(effect -> effect.type() == EffectType.AREA_DAMAGE);
     }
 
     /** Whether it needs the creature the caster looks at. */

@@ -28,6 +28,7 @@ public final class VfxSettings {
     private static final ModConfigSpec.BooleanValue HIT_STOP;
     private static final ModConfigSpec.BooleanValue FORM_AURA;
     private static final ModConfigSpec.BooleanValue TRANSFORM_SEQUENCE;
+    private static final ModConfigSpec.BooleanValue SKILL_POSES;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -62,6 +63,10 @@ public final class VfxSettings {
                         "while you transform. Moving, attacking or being hit ends it. Off keeps the particles and sounds only.")
                 .translation("mitofus.configuration.vfx_transform_sequence")
                 .define("transform_sequence", true);
+        SKILL_POSES = builder.comment("Body poses when players cast skills. Needs the optional Player Animation Library mod;",
+                        "without it skills show the arm swing and the trail only.")
+                .translation("mitofus.configuration.vfx_skill_poses")
+                .define("skill_poses", true);
         builder.pop();
         SPEC = builder.build();
     }
@@ -99,6 +104,10 @@ public final class VfxSettings {
 
     public static boolean transformSequence() {
         return !SPEC.isLoaded() || TRANSFORM_SEQUENCE.get();
+    }
+
+    public static boolean skillPoses() {
+        return !SPEC.isLoaded() || SKILL_POSES.get();
     }
 
     public static FirstPersonTrails firstPersonTrails() {
