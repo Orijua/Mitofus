@@ -106,7 +106,7 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
         }
         addRenderableWidget(Button.builder(Component.literal("×"), b -> onClose())
                 .bounds(left + panelWidth - 22, top + 3, 18, 17)
-                .tooltip(Tooltip.create(Component.translatable("gui.close"))).build(MitofusButton::new));
+                .tooltip(Tooltip.create(Component.translatable("journal.mitofus.close"))).build(MitofusButton::new));
         int x = left + 32;
         if (GROUPS[group].length > 1) {
             for (int index : GROUPS[group]) {
