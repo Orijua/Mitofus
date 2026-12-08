@@ -21,6 +21,7 @@ import com.orijua.mitofus.core.registry.ModCreativeTabs;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModEffects;
+import com.orijua.mitofus.core.registry.ModParticles;
 import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.core.registry.ModLoot;
@@ -85,6 +86,7 @@ public class Mitofus {
         ModArmorMaterials.ARMOR_MATERIALS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModEffects.EFFECTS.register(modEventBus);
+        ModParticles.PARTICLE_TYPES.register(modEventBus);
         ModEntities.ENTITIES.register(modEventBus);
         ModDataComponents.DATA_COMPONENTS.register(modEventBus);
         ModAttachments.ATTACHMENT_TYPES.register(modEventBus);

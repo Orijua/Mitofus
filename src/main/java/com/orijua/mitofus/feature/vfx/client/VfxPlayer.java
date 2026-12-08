@@ -15,6 +15,7 @@ import com.orijua.mitofus.feature.vfx.VfxPayload;
 import com.orijua.mitofus.feature.vfx.VfxRules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -48,14 +49,19 @@ public final class VfxPlayer {
         Vec3 direction = new Vec3(d[0], d[1], d[2]);
 
         for (VfxCue.Layer layer : cue.layers()) {
-            for (Vec3 point : points(layer, origin, direction, payload.reach())) {
+            if (layer.type() == VfxCue.LayerType.TRAIL) {
+                trail(level, minecraft, layer, payload, origin, d, own, visible, intensity);
+                continue;
+            }
+            ParticleOptions particle = layer.particle().orElseThrow();
+            for (Vec3 point : points(layer, origin, direction, payload)) {
                 int count = VfxRules.scaledCount(layer.count(), layer.essentialCount(), layer.secondary(), intensity, visible, random.nextDouble());
                 for (int i = 0; i < count; i++) {
                     // As a vanilla particle packet spreads its particles, so a cue matches the server particles it replaced.
                     double x = point.x + random.nextGaussian() * layer.spread().get(0);
                     double y = point.y + random.nextGaussian() * layer.spread().get(1);
                     double z = point.z + random.nextGaussian() * layer.spread().get(2);
-                    level.addParticle(layer.particle(), x, y, z, random.nextGaussian() * layer.speed(),
+                    level.addParticle(particle, x, y, z, random.nextGaussian() * layer.speed(),
                             random.nextGaussian() * layer.speed(), random.nextGaussian() * layer.speed());
                 }
             }
@@ -78,7 +84,32 @@ public final class VfxPlayer {
         return source != null ? Vec3.atCenterOf(source.blockPosition()) : origin;
     }
 
-    static List<Vec3> points(VfxCue.Layer layer, Vec3 origin, Vec3 direction, double reach) {
+    /** Draws a trail layer, unless the settings hide it (Off, hidden effects, or own trails hidden in first person). */
+    private static void trail(ClientLevel level, Minecraft minecraft, VfxCue.Layer layer, VfxPayload payload, Vec3 origin,
+                              double[] look, boolean own, boolean visible, VfxRules.Intensity intensity) {
+        if (!VfxRules.drawTrail(intensity, visible)) {
+            return;
+        }
+        boolean ownFirstPerson = own && minecraft.options.getCameraType().isFirstPerson();
+        VfxSettings.FirstPersonTrails mode = VfxSettings.firstPersonTrails();
+        if (ownFirstPerson && mode == VfxSettings.FirstPersonTrails.HIDDEN) {
+            return;
+        }
+        Entity viewer = level.getEntity(payload.source());
+        if (viewer == null) {
+            viewer = minecraft.player;
+        }
+        if (viewer == null) {
+            return;
+        }
+        double inner = VfxRules.trailInner(layer.inner(), ownFirstPerson && mode == VfxSettings.FirstPersonTrails.TRIMMED);
+        Entity eyes = viewer;
+        layer.texture().flatMap(VfxParticles::trailSprites).ifPresent(sprites -> minecraft.particleEngine.add(
+                new SlashTrailParticle(level, eyes, sprites.get(0, 1), layer, origin, look, payload.reach(), payload.arc(), inner)));
+    }
+
+    static List<Vec3> points(VfxCue.Layer layer, Vec3 origin, Vec3 direction, VfxPayload payload) {
+        double reach = payload.reach();
         Vec3 lift = new Vec3(0, layer.offsetY(), 0);
         return switch (layer.shape()) {
             case POINT -> List.of(origin.add(lift));
@@ -88,6 +119,15 @@ public final class VfxPlayer {
                     points.add(origin.add(direction.scale(VfxRules.lineDistance(i, layer.points(), reach))).add(lift));
                 }
                 yield points;
+            }
+            case ARC -> {
+                double[][] directions = VfxRules.arcDirections(direction.x, direction.y, direction.z, payload.arc(), layer.tilt(),
+                        Math.max(1, layer.points() - 1));
+                List<Vec3> points = new ArrayList<>(directions.length);
+                for (double[] d : directions) {
+                    points.add(origin.add(new Vec3(d[0], d[1], d[2]).scale(reach * VfxCue.Shape.ARC_RADIUS)).add(lift));
+                }
+                yield layer.points() == 1 ? List.of(origin.add(direction.scale(reach * VfxCue.Shape.ARC_RADIUS)).add(lift)) : points;
             }
         };
     }

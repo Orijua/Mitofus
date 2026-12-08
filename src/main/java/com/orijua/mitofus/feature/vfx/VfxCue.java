@@ -20,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * What one moment looks and sounds like: a client resource at {@code assets/<namespace>/vfx/<path>.json}. Layers draw
@@ -38,7 +39,12 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds) {
         /** At the event's position. */
         POINT("point"),
         /** {@code points} evenly spaced points along the direction, within the reach, never at either end. */
-        LINE("line");
+        LINE("line"),
+        /** {@code points} evenly spaced points along the arc of the event's cone, at {@link #ARC_RADIUS} of the reach, in the layer's tilted plane. */
+        ARC("arc");
+
+        /** Fraction of the reach where {@code arc} points lie: on the trail's band. */
+        public static final double ARC_RADIUS = 0.85;
 
         public static final Codec<Shape> CODEC = StringRepresentable.fromEnum(Shape::values);
         private final String name;
@@ -53,9 +59,10 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds) {
         }
     }
 
-    /** The only layer type so far; the trail arrives with the second step of the visual effects standard. */
+    /** What a layer draws: particles, or a slash trail. */
     public enum LayerType implements StringRepresentable {
-        PARTICLES("particles");
+        PARTICLES("particles"),
+        TRAIL("trail");
 
         public static final Codec<LayerType> CODEC = StringRepresentable.fromEnum(LayerType::values);
         private final String name;
@@ -70,18 +77,41 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds) {
         }
     }
 
+    /** How a trail moves: a sweep across the cone (right to left, or mirrored), or a straight thrust along the direction. */
+    public enum TrailStyle implements StringRepresentable {
+        SWEEP("sweep"), SWEEP_MIRRORED("sweep_mirrored"), THRUST("thrust");
+
+        public static final Codec<TrailStyle> CODEC = StringRepresentable.fromEnum(TrailStyle::values);
+        private final String name;
+
+        TrailStyle(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name;
+        }
+    }
+
     /**
-     * A group of particles. Each point draws {@code count} particles spread at random (gaussian) by {@code spread} blocks
-     * per axis, with a random speed of about {@code speed}, as a vanilla particle packet does.
+     * One layer of a cue.
+     * <p>{@code particles}: each point draws {@code count} particles spread at random (gaussian) by {@code spread} blocks per
+     * axis, with a random speed of about {@code speed}, as a vanilla particle packet does. {@code particle} is required.
+     * <p>{@code trail}: a slash trail drawn from the strip sprite of the particle type {@code texture}, from {@code inner}
+     * of the reach to the full reach, across the event's cone (or along its direction for a thrust); the head takes
+     * {@code duration} ticks, then the tail follows in as many. {@code tilt} rolls the swing plane in degrees.
      *
      * @param secondary      dropped at Low intensity
      * @param essentialCount drawn at every point whatever the intensity and visibility settings (0: not essential)
      */
-    public record Layer(LayerType type, ParticleOptions particle, Shape shape, int points, int count, List<Float> spread,
-                        float speed, float offsetY, boolean secondary, int essentialCount) {
+    public record Layer(LayerType type, Optional<ParticleOptions> particle, Optional<ResourceLocation> texture, Shape shape,
+                        int points, int count, List<Float> spread, float speed, float offsetY, boolean secondary,
+                        int essentialCount, TrailStyle style, int duration, float inner, float tilt) {
         public static final Codec<Layer> CODEC = RecordCodecBuilder.<Layer>create(instance -> instance.group(
                 LayerType.CODEC.optionalFieldOf("type", LayerType.PARTICLES).forGetter(Layer::type),
-                ParticleTypes.CODEC.fieldOf("particle").forGetter(Layer::particle),
+                ParticleTypes.CODEC.optionalFieldOf("particle").forGetter(Layer::particle),
+                ResourceLocation.CODEC.optionalFieldOf("texture").forGetter(Layer::texture),
                 Shape.CODEC.optionalFieldOf("shape", Shape.POINT).forGetter(Layer::shape),
                 Codec.intRange(1, 32).optionalFieldOf("points", 1).forGetter(Layer::points),
                 Codec.intRange(1, 256).optionalFieldOf("count", 1).forGetter(Layer::count),
@@ -89,12 +119,28 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds) {
                 Codec.floatRange(0, 4).optionalFieldOf("speed", 0f).forGetter(Layer::speed),
                 Codec.floatRange(-4, 4).optionalFieldOf("offset_y", 0f).forGetter(Layer::offsetY),
                 Codec.BOOL.optionalFieldOf("secondary", false).forGetter(Layer::secondary),
-                Codec.intRange(0, 256).optionalFieldOf("essential_count", 0).forGetter(Layer::essentialCount)
-        ).apply(instance, Layer::new)).validate(layer -> layer.spread.size() != 3
-                ? DataResult.error(() -> "spread needs three values (x, y, z)")
-                : layer.essentialCount > layer.count
-                ? DataResult.error(() -> "essential_count cannot exceed count")
-                : DataResult.success(layer));
+                Codec.intRange(0, 256).optionalFieldOf("essential_count", 0).forGetter(Layer::essentialCount),
+                TrailStyle.CODEC.optionalFieldOf("style", TrailStyle.SWEEP).forGetter(Layer::style),
+                Codec.intRange(1, 20).optionalFieldOf("duration", 4).forGetter(Layer::duration),
+                Codec.floatRange(0, 0.95f).optionalFieldOf("inner", 0.55f).forGetter(Layer::inner),
+                Codec.floatRange(-90, 90).optionalFieldOf("tilt", 0f).forGetter(Layer::tilt)
+        ).apply(instance, Layer::new)).validate(Layer::check);
+
+        private static DataResult<Layer> check(Layer layer) {
+            if (layer.spread.size() != 3) {
+                return DataResult.error(() -> "spread needs three values (x, y, z)");
+            }
+            if (layer.essentialCount > layer.count) {
+                return DataResult.error(() -> "essential_count cannot exceed count");
+            }
+            if (layer.type == LayerType.PARTICLES && layer.particle.isEmpty()) {
+                return DataResult.error(() -> "a particles layer needs a particle");
+            }
+            if (layer.type == LayerType.TRAIL && layer.texture.isEmpty()) {
+                return DataResult.error(() -> "a trail layer needs a texture");
+            }
+            return DataResult.success(layer);
+        }
     }
 
     /** A sound event played once at the event's position; {@code pitch} is one value or a [min, max] range. */

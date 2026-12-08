@@ -25,7 +25,11 @@
       "damage_multiplier": 2.0,
       "strength_scaling": 0.03,
       "damage_multiplier_per_level": 0.02,
-      "target_only": true
+      "target_only": true,
+      "vfx": {
+        "cast": "mitofus:counterblow",
+        "hit": "mitofus:steel_impact_strong"
+      }
     }
   ]
 }
