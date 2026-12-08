@@ -8,7 +8,6 @@ import com.orijua.mitofus.feature.progression.ClassSlot;
 import com.orijua.mitofus.feature.progression.PlayerClasses;
 import com.orijua.mitofus.feature.skill.CounterWindow;
 import com.orijua.mitofus.feature.skill.SkillService;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,9 +38,6 @@ public final class TalentService {
      * player is told why. Only works in the world of Mitofus.
      */
     public static TalentRules.Buy buy(ServerPlayer player, int slot, ResourceLocation node) {
-        if (!MitofusWorld.is(player.level())) {
-            return TalentRules.Buy.UNKNOWN;
-        }
         PlayerClasses classes = ClassService.classes(player);
         Optional<ClassSlot> placed = classes.slot(slot);
         if (placed.isEmpty()) {
@@ -87,9 +83,6 @@ public final class TalentService {
 
     /** @return false if {@code node} is not a variant node that the class in {@code slot} owns (nothing changed). */
     public static boolean toggleVariant(ServerPlayer player, int slot, ResourceLocation node) {
-        if (!MitofusWorld.is(player.level())) {
-            return false;
-        }
         PlayerClasses classes = ClassService.classes(player);
         Optional<ClassSlot> placed = classes.slot(slot);
         Map<ResourceLocation, TalentDefinition> all = all(player.level());

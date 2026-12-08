@@ -2,16 +2,13 @@ package com.orijua.mitofus.feature.effect;
 
 import java.util.List;
 
-/** The single entry point for running an {@link Effect}. Everything works only in Mitofus. */
+/** The single entry point for running an {@link Effect}. It works in every world (Mitofus-docs#231). */
 public final class EffectEngine {
     private EffectEngine() {
     }
 
-    /** Whether the engine would run effects with these conditions: in Mitofus and every condition true. */
+    /** Whether the engine would run effects with these conditions: every condition true. */
     public static boolean canApply(List<Condition> conditions, EffectContext context) {
-        if (!InMitofusCondition.INSTANCE.test(context)) {
-            return false;
-        }
         for (Condition condition : conditions) {
             if (!condition.test(context)) {
                 return false;
@@ -22,7 +19,7 @@ public final class EffectEngine {
 
     /** What running a list of effects came to. */
     public enum Outcome {
-        /** Not in Mitofus, or a condition failed: nothing ran. */
+        /** A condition failed: nothing ran. */
         REFUSED,
         /** It ran but no effect did anything (a cone that hit nobody). */
         IDLE,

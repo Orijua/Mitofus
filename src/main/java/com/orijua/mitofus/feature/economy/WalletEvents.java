@@ -1,6 +1,5 @@
 package com.orijua.mitofus.feature.economy;
 
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -18,7 +17,7 @@ public final class WalletEvents {
     }
 
     private static void onTick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % PERIOD == 0 && MitofusWorld.is(player.level())) {
+        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % PERIOD == 0) {
             Wallet.absorb(player);
         }
     }

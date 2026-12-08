@@ -360,8 +360,6 @@ public final class GoldCurrencyTests {
         helper.assertTrue(SmithShop.buy(player, smith, 99, seenScroll, 4, 0) == SmithShop.Result.STALE, "an index out of range is stale");
         helper.assertTrue(SmithShop.buy(player, smith, -1, seenScroll, 4, 0) == SmithShop.Result.STALE, "and a negative one");
         helper.assertTrue(SmithShop.buy(other, smith, scroll, seenScroll, 4, 0) == SmithShop.Result.NOT_TRADING, "Smith trades with another player");
-        VrHelmetTests.outsideMitofus(helper, () ->
-                helper.assertTrue(SmithShop.buy(player, smith, scroll, seenScroll, 4, 0) == SmithShop.Result.OUTSIDE_MITOFUS, "not in the real world"));
         helper.assertTrue(carried(player) == 10 && player.getInventory().countItem(ModItems.RESPEC_SCROLL.get()) == 0
                 && smith.getOffers().get(scroll).getUses() == 0, "nothing moved in any refusal");
 

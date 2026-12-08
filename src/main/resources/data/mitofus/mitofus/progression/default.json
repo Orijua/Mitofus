@@ -9,5 +9,7 @@
   "base_mana": 20.0,
   "mana_per_intelligence": 2.5,
   "base_mana_regen": 1.0,
-  "mana_regen_per_intelligence": 0.1
+  "mana_regen_per_intelligence": 0.1,
+  "starting_stat_points": 2,
+  "outside_xp_multiplier": 0.75
 }

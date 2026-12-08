@@ -99,16 +99,15 @@ public final class EffectEngineTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void engineRefusesOutsideMitofus(GameTestHelper helper) {
+    public static void engineWorksInEveryWorld(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         Effect buff = new SelfBuffEffect(List.of(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100)));
         VrHelmetTests.outsideMitofus(helper, () -> {
-            boolean applied = EffectEngine.apply(buff, EffectContext.of(player, SOURCE, PlayerStats.DEFAULT));
-            helper.assertFalse(applied, "the engine says nothing was applied");
-            helper.assertFalse(player.hasEffect(MobEffects.DAMAGE_RESISTANCE), "and nothing was");
+            helper.assertTrue(EffectEngine.apply(buff, EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)), "it applies outside Mitofus");
+            helper.assertTrue(player.hasEffect(MobEffects.DAMAGE_RESISTANCE), "the buff is on");
+            helper.assertFalse(EffectEngine.apply(buff, List.of(com.orijua.mitofus.feature.effect.InMitofusCondition.INSTANCE),
+                    EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)), "unless the data asks for in_mitofus");
         });
-        helper.assertTrue(EffectEngine.apply(buff, EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)), "in Mitofus it applies");
-        helper.assertTrue(player.hasEffect(MobEffects.DAMAGE_RESISTANCE), "the buff is on");
         helper.succeed();
     }
 

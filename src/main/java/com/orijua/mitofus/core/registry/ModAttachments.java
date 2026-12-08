@@ -48,7 +48,7 @@ public final class ModAttachments {
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, Mitofus.MODID);
 
     public static final Supplier<AttachmentType<PlayerStats>> PLAYER_STATS =
-            playerData("player_stats", () -> PlayerStats.DEFAULT, PlayerStats.CODEC, PlayerStats.STREAM_CODEC, true);
+            playerData("player_stats", () -> PlayerStats.starting(com.orijua.mitofus.core.config.Balance.current()), PlayerStats.CODEC, PlayerStats.STREAM_CODEC, true);
 
     public static final Supplier<AttachmentType<PlayerSkills>> PLAYER_SKILLS =
             playerData("player_skills", () -> PlayerSkills.EMPTY, PlayerSkills.CODEC, PlayerSkills.STREAM_CODEC, true);

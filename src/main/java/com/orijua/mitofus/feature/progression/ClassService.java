@@ -10,7 +10,6 @@ import com.orijua.mitofus.feature.economy.Wallet;
 import com.orijua.mitofus.feature.skill.SkillService;
 import com.orijua.mitofus.feature.talent.TalentEffects;
 import com.orijua.mitofus.feature.talent.TalentService;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,9 +48,6 @@ public final class ClassService {
      * basic class, or if the slot is closed, taken (a choice is never changed), out of range, or the class is already in another slot.
      */
     public static boolean chooseClass(ServerPlayer player, int slot, ResourceLocation classId) {
-        if (!MitofusWorld.is(player.level())) {
-            return false;
-        }
         Optional<PlayerClassDefinition> definition = Definitions.get(player.level(), ModDatapackRegistries.PLAYER_CLASS, classId);
         if (definition.isEmpty() || !definition.get().selectable()) {
             return false;
@@ -76,9 +72,6 @@ public final class ClassService {
      * @return false if the rules refuse it or the purse cannot pay it (the player is told why); nothing changes then.
      */
     public static boolean changeBranch(ServerPlayer player, int slot, ResourceLocation branch) {
-        if (!MitofusWorld.is(player.level())) {
-            return false;
-        }
         Optional<PlayerClassDefinition> definition = Definitions.get(player.level(), ModDatapackRegistries.PLAYER_CLASS, branch);
         if (definition.isEmpty() || !definition.get().selectable()) {
             return false;
@@ -145,9 +138,6 @@ public final class ClassService {
      * why) if there is no such slot, the class is already held or it doesn't exist; the quest itself is not blocked by this.
      */
     public static boolean grantClass(ServerPlayer player, ResourceLocation classId) {
-        if (!MitofusWorld.is(player.level())) {
-            return false;
-        }
         Optional<PlayerClassDefinition> definition = Definitions.get(player.level(), ModDatapackRegistries.PLAYER_CLASS, classId);
         PlayerClasses classes = classes(player);
         if (definition.isEmpty() || classes.hasClass(classId)) {
@@ -164,7 +154,7 @@ public final class ClassService {
 
     /** Debug: puts any class in any slot (0 to 2) regardless of level, replacing what was there; the class cannot be in another slot already. */
     public static boolean forceClass(ServerPlayer player, int slot, ResourceLocation classId) {
-        if (!MitofusWorld.is(player.level()) || slot < 0 || slot >= ClassSlotRules.MAX_SLOTS) {
+        if (slot < 0 || slot >= ClassSlotRules.MAX_SLOTS) {
             return false;
         }
         Optional<PlayerClassDefinition> definition = Definitions.get(player.level(), ModDatapackRegistries.PLAYER_CLASS, classId);
@@ -192,9 +182,6 @@ public final class ClassService {
 
     /** Like {@link #chooseClass} for the job: once, only selectable ones, only in Mitofus. */
     public static boolean chooseJob(ServerPlayer player, ResourceLocation jobId) {
-        if (!MitofusWorld.is(player.level())) {
-            return false;
-        }
         Optional<JobDefinition> definition = Definitions.get(player.level(), ModDatapackRegistries.JOB, jobId);
         if (!ClassSlotRules.canChooseJob(classes(player)) || definition.isEmpty() || !definition.get().selectable()) {
             return false;
@@ -205,9 +192,6 @@ public final class ClassService {
 
     /** Sets the job regardless of how it is obtained (a quest's job_reward), replacing the current one. Skills already learned are kept. */
     public static boolean grantJob(ServerPlayer player, ResourceLocation jobId) {
-        if (!MitofusWorld.is(player.level())) {
-            return false;
-        }
         Optional<JobDefinition> definition = Definitions.get(player.level(), ModDatapackRegistries.JOB, jobId);
         if (definition.isEmpty()) {
             return false;
@@ -237,7 +221,7 @@ public final class ClassService {
     /** Raises the grade of the class in {@code slot} by one if the rules allow it ({@link ClassSlotRules#advance}). */
     public static ClassSlotRules.Advance advanceGrade(ServerPlayer player, int slot) {
         Optional<ClassSlot> placed = classes(player).slot(slot);
-        if (placed.isEmpty() || !MitofusWorld.is(player.level())) {
+        if (placed.isEmpty()) {
             return ClassSlotRules.Advance.NO_CLASS;
         }
         Optional<PlayerClassDefinition> definition = Definitions.get(player.level(), ModDatapackRegistries.PLAYER_CLASS, placed.get().classId());

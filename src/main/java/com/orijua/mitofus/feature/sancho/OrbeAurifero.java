@@ -9,8 +9,6 @@ import com.orijua.mitofus.feature.quest.PlayerQuests;
 import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.quest.goal.GoalTracker;
 import com.orijua.mitofus.feature.skill.PlayerSkills;
-import com.orijua.mitofus.feature.world.MitofusWorld;
-import com.orijua.mitofus.feature.world.MitofusOnly;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -31,10 +29,6 @@ public final class OrbeAurifero {
 
     /** Reads the book the player carries (and spends it); false if they carry none or the legacy can't be taken. */
     public static boolean read(ServerPlayer player) {
-        if (!MitofusWorld.is(player.level())) {
-            MitofusOnly.warn(player);
-            return false;
-        }
         Inventory inventory = player.getInventory();
         int slot = -1;
         for (int i = 0; i < inventory.getContainerSize() && slot < 0; i++) {
@@ -64,7 +58,8 @@ public final class OrbeAurifero {
 
         inventory.removeItem(slot, 1);
         PlayerStats before = ProgressionService.get(player);
-        ProgressionService.set(player, PlayerStats.DEFAULT.withProgress(1, 0, PlayerStats.DEFAULT.freePoints() + SanchoStory.BONUS_POINTS).withSmithingXp(before.smithingXp()));
+        PlayerStats fresh = PlayerStats.starting(com.orijua.mitofus.core.config.Balance.current());
+        ProgressionService.set(player, fresh.withProgress(1, 0, fresh.freePoints() + SanchoStory.BONUS_POINTS).withSmithingXp(before.smithingXp()));
         player.setData(ModAttachments.PLAYER_SKILLS, PlayerSkills.EMPTY);
 
         GoalTracker.milestone(player, SanchoStory.READ);

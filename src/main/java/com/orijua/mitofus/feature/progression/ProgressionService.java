@@ -7,7 +7,6 @@ import com.orijua.mitofus.feature.effect.ActiveTraits;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.synergy.SynergyService;
 import com.orijua.mitofus.feature.talent.TalentEffects;
-import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.equipment.AppraisalService;
 import com.orijua.mitofus.feature.equipment.EquipLevels;
@@ -107,9 +106,6 @@ public final class ProgressionService {
      */
     private static List<StatModifier> withActiveEquipment(Player player, List<StatModifier> base) {
         List<StatModifier> modifiers = new ArrayList<>(base);
-        if (!MitofusWorld.is(player.level())) {
-            return modifiers;
-        }
         List<ItemStack> pending = new ArrayList<>(EquipmentBonuses.wornEquipment(player));
         boolean changed = true;
         while (changed) {
@@ -139,13 +135,6 @@ public final class ProgressionService {
 
     /** Re-applies attribute modifiers; call after anything that changes effective stats (requirements may change too). */
     public static void refreshEffects(Player player) {
-        if (!MitofusWorld.is(player.level())) {
-            // The real world has no Mitofus bonuses; they come back when the player returns.
-            StatEffects.clear(player);
-            ActiveTraits.apply(player);
-            EquipmentBonuses.apply(player);
-            return;
-        }
         StatEffects.apply(player, effectiveStats(player));
         ActiveTraits.apply(player);
         EquipmentBonuses.apply(player);
@@ -162,9 +151,6 @@ public final class ProgressionService {
     }
 
     public static void awardXp(ServerPlayer player, int amount) {
-        if (!MitofusWorld.is(player.level())) {
-            return;
-        }
         ProgressionRules.XpResult result = ProgressionRules.addXp(Balance.current(), get(player), amount);
         XpRateService.record(player, amount);
         ClassService.awardClassXp(player, amount);
@@ -207,10 +193,10 @@ public final class ProgressionService {
         }
     }
 
-    /** Adds smithing experience, raised by the titles that boost it (Velasco's Disciple). */
+    /** Adds smithing experience, raised by the titles that boost it (Velasco's Disciple); less outside Mitofus. */
     public static void addSmithingXp(ServerPlayer player, int amount) {
         if (!MitofusWorld.is(player.level())) {
-            return;
+            amount = ProgressionRules.outsideXp(Balance.current(), amount);
         }
         PlayerStats stats = get(player);
         long total = (long) stats.smithingXp() + ProgressionRules.boostedSmithingXp(amount, titleSmithingXpBonus(player));

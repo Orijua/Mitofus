@@ -6,8 +6,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
-import com.orijua.mitofus.core.config.Balance;
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetRules;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
 import com.orijua.mitofus.feature.vrhelmet.WorldSeparation;
 import com.orijua.mitofus.feature.equipment.ItemRating;
@@ -24,7 +22,6 @@ import com.orijua.mitofus.feature.world.MitofusWorld;
 import com.orijua.mitofus.feature.world.MitofusOnly;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -90,7 +87,7 @@ public final class WorldDebugCommands {
     }
 
     private static int simulateKills(CommandContext<CommandSourceStack> ctx, int amount) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         EntityType<?> type = ResourceArgument.getEntityType(ctx, "entity").value();
         if (!(type.create(player.serverLevel()) instanceof LivingEntity sample)) {
             throw NOT_A_MOB.create();
@@ -108,7 +105,7 @@ public final class WorldDebugCommands {
     }
 
     private static int simulateForges(CommandContext<CommandSourceStack> ctx, int amount) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         String name = StringArgumentType.getString(ctx, "rating");
         ItemRating rating = Arrays.stream(ItemRating.values()).filter(r -> r.getSerializedName().equals(name)).findFirst()
                 .orElseThrow(() -> new SimpleCommandExceptionType(Component.translatable("message.mitofus.simulate_bad_rating", name)).create());

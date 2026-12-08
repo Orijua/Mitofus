@@ -2,7 +2,6 @@ package com.orijua.mitofus.feature.npc;
 
 import com.orijua.mitofus.core.registry.ModMenus;
 import com.orijua.mitofus.feature.quest.QuestService;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -67,7 +66,7 @@ public class SmithShopMenu extends AbstractContainerMenu {
         if (smith == null) {
             return true;
         }
-        return MitofusWorld.is(player.level()) && smith.isAlive() && smith.getTradingPlayer() == player
+        return smith.isAlive() && smith.getTradingPlayer() == player
                 && smith.distanceToSqr(player) <= QuestService.GIVER_REACH * QuestService.GIVER_REACH;
     }
 

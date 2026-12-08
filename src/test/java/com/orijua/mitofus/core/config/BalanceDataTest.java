@@ -83,6 +83,10 @@ class BalanceDataTest {
         assertRefused("progression", p, "a negative mana per intelligence", j -> j.addProperty("mana_per_intelligence", -2.5));
         assertRefused("progression", p, "a base regen above 1000", j -> j.addProperty("base_mana_regen", 1_000.5));
         assertRefused("progression", p, "a regen per intelligence above 100", j -> j.addProperty("mana_regen_per_intelligence", 101));
+        assertRefused("progression", p, "more than 100 starting points", j -> j.addProperty("starting_stat_points", 101));
+        assertRefused("progression", p, "fractional starting points", j -> j.addProperty("starting_stat_points", 2.5));
+        assertRefused("progression", p, "an outside XP multiplier above 1", j -> j.addProperty("outside_xp_multiplier", 1.01));
+        assertRefused("progression", p, "a negative outside XP multiplier", j -> j.addProperty("outside_xp_multiplier", -0.1));
         // Just over a limit, but equal to it once rounded to a float: refused as the old config refused it.
         assertRefused("progression", p, "a base mana just above 10000", j -> j.addProperty("base_mana", 10_000.0001));
         assertRefused("progression", p, "mana per intelligence just above 1000", j -> j.addProperty("mana_per_intelligence", 1_000.00001));

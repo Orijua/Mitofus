@@ -10,7 +10,6 @@ import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.skill.PlayerSkills;
 import com.orijua.mitofus.feature.skill.SkillService;
 import com.orijua.mitofus.feature.vrhelmet.CombatClock;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -87,17 +86,11 @@ public final class FormService {
 
     /** The equipped form's passive once its form level reaches it (also counts for the Mitofus world only). */
     public static Optional<ResourceLocation> equippedPassive(Player player) {
-        if (!MitofusWorld.is(player.level())) {
-            return Optional.empty();
-        }
         return equipped(player).flatMap(owned -> FormRules.unlockedPassive(owned.form(), owned.level()));
     }
 
     /** The damage bonus of the equipped form's type (0.1 = +10 %), 0 with no form or outside Mitofus. */
     public static double typeBonus(Player player) {
-        if (!MitofusWorld.is(player.level())) {
-            return 0;
-        }
         return equipped(player).map(owned -> FormRules.typeBonus(owned.form(), owned.level())).orElse(0.0);
     }
 

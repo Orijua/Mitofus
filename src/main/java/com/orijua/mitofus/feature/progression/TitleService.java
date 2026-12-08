@@ -4,7 +4,6 @@ import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.quest.goal.PlayerCounters;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,9 +20,6 @@ public final class TitleService {
 
     /** Grants every title whose goal is now met. Called by GoalTracker after any countable event. */
     public static void checkUnlocks(ServerPlayer player) {
-        if (!MitofusWorld.is(player.level())) {
-            return;
-        }
         PlayerIdentity identity = player.getData(ModAttachments.PLAYER_IDENTITY);
         PlayerCounters counters = player.getData(ModAttachments.PLAYER_COUNTERS);
         PlayerStats stats = ProgressionService.get(player);

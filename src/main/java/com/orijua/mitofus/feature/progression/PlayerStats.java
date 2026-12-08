@@ -21,7 +21,13 @@ public record PlayerStats(
         int dexterity,
         int smithingXp) {
 
-    public static final PlayerStats DEFAULT = new PlayerStats(1, 0, 2, 0, 0, 0, 0, 0, 0);
+    /** A new character with the default starting points; the game uses {@link #starting} with the data's balance. */
+    public static final PlayerStats DEFAULT = starting(com.orijua.mitofus.core.config.Balance.DEFAULT);
+
+    /** A new character: level 1, no XP, the balance's starting points and no stat raised. */
+    public static PlayerStats starting(com.orijua.mitofus.core.config.Balance balance) {
+        return new PlayerStats(1, 0, balance.startingStatPoints(), 0, 0, 0, 0, 0, 0);
+    }
 
     public static final Codec<PlayerStats> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.INT.fieldOf("level").forGetter(PlayerStats::level),

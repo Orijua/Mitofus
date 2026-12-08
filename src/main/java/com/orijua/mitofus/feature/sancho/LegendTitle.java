@@ -1,7 +1,6 @@
 package com.orijua.mitofus.feature.sancho;
 
 import com.orijua.mitofus.core.registry.ModAttachments;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -42,7 +41,7 @@ public final class LegendTitle {
     }
 
     private static void onDeath(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !has(player) || !MitofusWorld.is(player.level()) || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !has(player) || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return;
         }
         long now = player.level().getGameTime();
@@ -57,7 +56,7 @@ public final class LegendTitle {
     }
 
     private static void onEffect(MobEffectEvent.Applicable event) {
-        if (event.getEntity() instanceof Player player && !player.level().isClientSide && has(player) && MitofusWorld.is(player.level())
+        if (event.getEntity() instanceof Player player && !player.level().isClientSide && has(player)
                 && event.getEffectInstance().getEffect().value().getCategory() == MobEffectCategory.HARMFUL
                 && player.getRandom().nextDouble() < RESIST_CHANCE) {
             event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);

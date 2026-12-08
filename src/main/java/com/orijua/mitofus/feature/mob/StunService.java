@@ -34,7 +34,7 @@ public final class StunService {
 
     private static void onDamaged(LivingDamageEvent.Post event) {
         LivingEntity victim = event.getEntity();
-        if (!victim.isAlive() || victim instanceof BossMob || MitofusOnly.active(victim) || !isBlow(event.getSource())) {
+        if (!victim.isAlive() || BossMob.is(victim) || MitofusOnly.active(victim) || !isBlow(event.getSource())) {
             return;
         }
         StunBalance balance = StunBalance.current();

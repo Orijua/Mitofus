@@ -8,7 +8,6 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.equipment.option.RolledOption;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionService;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -42,13 +41,6 @@ public final class EquipmentBonuses {
 
     public static void apply(Player player) {
         removeAll(player);
-        if (!MitofusWorld.is(player.level())) {
-            // The real world gets no bonuses from the mod's equipment.
-            if (player.getHealth() > player.getMaxHealth()) {
-                player.setHealth(player.getMaxHealth());
-            }
-            return;
-        }
         PlayerStats stats = ProgressionService.statsForRequirements(player);
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack stack = player.getItemBySlot(slot);

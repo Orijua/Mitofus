@@ -1,7 +1,6 @@
 package com.orijua.mitofus.feature.npc;
 
 import com.orijua.mitofus.core.config.ApprenticeBalance;
-import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModItems;
@@ -22,8 +21,6 @@ import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.smithing.ForgingRecipe;
 import com.orijua.mitofus.feature.smithing.HammerRules;
 import com.orijua.mitofus.feature.smithing.SmithingHammers;
-import com.orijua.mitofus.feature.world.MitofusWorld;
-import com.orijua.mitofus.feature.world.MitofusOnly;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -329,12 +326,6 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
         if (!isAlive()) {
             return super.mobInteract(player, hand);
         }
-        if (!MitofusWorld.is(level())) {
-            if (!level().isClientSide) {
-                MitofusOnly.warn(player);
-            }
-            return InteractionResult.FAIL;
-        }
         ItemStack held = player.getItemInHand(hand);
         if (level().isClientSide) {
             if (isOwnedBy(player) && held.isEmpty()) {
@@ -563,7 +554,7 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (tickCount % WORK_STEP != 0 || !(level() instanceof ServerLevel level) || !MitofusWorld.is(level)) {
+        if (tickCount % WORK_STEP != 0 || !(level() instanceof ServerLevel level)) {
             return;
         }
         ServerPlayer master = master();

@@ -2,8 +2,6 @@ package com.orijua.mitofus.feature.smelting;
 
 import com.mojang.serialization.MapCodec;
 import com.orijua.mitofus.core.registry.ModBlockEntities;
-import com.orijua.mitofus.feature.world.MitofusWorld;
-import com.orijua.mitofus.feature.world.MitofusOnly;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Containers;
@@ -74,12 +72,6 @@ public class SmelterBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        if (!MitofusWorld.is(level)) {
-            if (!level.isClientSide) {
-                MitofusOnly.warn(player);
-            }
-            return InteractionResult.sidedSuccess(level.isClientSide);
-        }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof SmelterBlockEntity smelter) {
             player.openMenu(smelter);
         }

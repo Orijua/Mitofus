@@ -5,7 +5,6 @@ import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.quest.PlayerQuests;
 import com.orijua.mitofus.feature.quest.QuestDeadlines;
-import com.orijua.mitofus.feature.world.MitofusWorld;
 import com.orijua.mitofus.feature.quest.QuestDefinition;
 import com.orijua.mitofus.feature.quest.QuestService;
 import net.minecraft.client.DeltaTracker;
@@ -35,8 +34,7 @@ public final class QuestTrackerHudLayer implements LayeredDraw.Layer {
     public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
-        if (player == null || minecraft.options.hideGui || minecraft.getDebugOverlay().showDebugScreen()
-                || !MitofusWorld.is(player.level())) {
+        if (player == null || minecraft.options.hideGui || minecraft.getDebugOverlay().showDebugScreen()) {
             return;
         }
         List<Line> lines = lines(player);

@@ -46,7 +46,6 @@ import com.orijua.mitofus.feature.smelting.SmelterMenu;
 import com.orijua.mitofus.feature.smithing.ManualForgePayload;
 import com.orijua.mitofus.feature.smithing.SmithingAnvilMenu;
 import com.orijua.mitofus.feature.world.MitofusWorld;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -54,8 +53,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /**
  * Every client → server packet lands here and is forwarded to a service.
  * Payloads only carry data; services re-check every rule, since the client can't be trusted.
- * Every packet that changes Mitofus's state must check {@code MitofusWorld.is(player.level())} (the real world has none of it),
- * except the systems already opened to every world (Mitofus-docs#231): stat allocation.
+ * Every packet works in every world (Mitofus-docs#231); a system that belongs to Mitofus only checks
+ * {@code MitofusWorld.is(player.level())} in its service.
  */
 final class ServerPayloadHandler {
     private ServerPayloadHandler() {
@@ -68,18 +67,17 @@ final class ServerPayloadHandler {
     }
 
     static void assignSkill(AssignSkillPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             SkillService.assign(player, payload.slot(), payload.skill());
         }
     }
 
     static void equipForm(com.orijua.mitofus.feature.form.EquipFormPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             com.orijua.mitofus.feature.form.FormService.handle(player, payload.form());
         }
     }
 
-    /** Works in every world (Mitofus-docs#231): the points are the player's own, wherever the menu is opened. */
     static void allocateStat(AllocateStatPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
             ProgressionService.allocatePoints(player, payload.amounts());
@@ -87,21 +85,21 @@ final class ServerPayloadHandler {
     }
 
     static void chooseClass(ChooseClassPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             ClassService.chooseClass(player, payload.slot(), payload.playerClass());
         }
     }
 
     /** A click on a talent node: buys it, or switches an owned skill variant on or off (TalentService checks everything). */
     static void buyTalent(BuyTalentPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             TalentService.click(player, payload.slot(), payload.node());
         }
     }
 
     /** From the village chief's window: changes the branch of a slot (the player must stand near him; ClassService checks the rest). */
     static void changeBranch(ChangeBranchPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())
+        if (context.player() instanceof ServerPlayer player
                 && player.level().getEntity(payload.npc()) instanceof VillageChiefNpc chief
                 && chief.distanceToSqr(player) <= QuestService.GIVER_REACH * QuestService.GIVER_REACH) {
             ClassService.changeBranch(player, payload.slot(), payload.branch());
@@ -109,7 +107,7 @@ final class ServerPayloadHandler {
     }
 
     static void chooseJob(ChooseJobPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             ClassService.chooseJob(player, payload.job());
         }
     }
@@ -151,14 +149,14 @@ final class ServerPayloadHandler {
     }
 
     static void questsSeen(QuestsSeenPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             QuestService.markDiscoveriesSeen(player);
         }
     }
 
     /** From the Quests tab: quests with a giver are refused here (QuestService checks it). */
     static void questAction(QuestActionPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             switch (payload.action()) {
                 case ACCEPT -> QuestService.accept(player, payload.quest());
                 case CLAIM -> QuestService.claim(player, payload.quest());
@@ -170,7 +168,7 @@ final class ServerPayloadHandler {
 
     /** From an NPC's quest window; QuestService checks the NPC gives that quest and stands within reach. */
     static void npcQuest(NpcQuestPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             Entity npc = player.level().getEntity(payload.npc());
             switch (payload.action()) {
                 case ACCEPT -> QuestService.accept(player, payload.quest(), npc);
@@ -181,7 +179,7 @@ final class ServerPayloadHandler {
     }
 
     static void npcTrade(NpcTradePayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())
+        if (context.player() instanceof ServerPlayer player
                 && player.level().getEntity(payload.npc()) instanceof BlacksmithNpc smith
                 && smith.distanceToSqr(player) <= QuestService.GIVER_REACH * QuestService.GIVER_REACH) {
             smith.startTrading(player);
@@ -201,14 +199,14 @@ final class ServerPayloadHandler {
     }
 
     static void readOrbeAurifero(ReadOrbePayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())) {
+        if (context.player() instanceof ServerPlayer player) {
             OrbeAurifero.read(player);
         }
     }
 
     /** Starting the contest: at Mencia, standing near her. */
     static void startContest(StartContestPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && MitofusWorld.is(player.level())
+        if (context.player() instanceof ServerPlayer player
                 && player.level().getEntity(payload.mencia()) instanceof MenciaNpc mencia
                 && mencia.distanceToSqr(player) <= QuestService.GIVER_REACH * QuestService.GIVER_REACH) {
             VelascoContest.start(player);
@@ -241,7 +239,7 @@ final class ServerPayloadHandler {
 
     /** From an apprentice's window: only his master, standing near him. */
     static void apprenticeAction(ApprenticeActionPayload payload, IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player) || !MitofusWorld.is(player.level())
+        if (!(context.player() instanceof ServerPlayer player)
                 || !(player.level().getEntity(payload.apprentice()) instanceof ApprenticeSmith apprentice)
                 || !apprentice.isOwnedBy(player) || apprentice.distanceToSqr(player) > ApprenticeSmith.WINDOW_REACH * ApprenticeSmith.WINDOW_REACH) {
             return;

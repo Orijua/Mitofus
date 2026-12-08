@@ -95,13 +95,13 @@ public final class ClassSlotTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void classesCannotBeChosenOutsideMitofus(GameTestHelper helper) {
+    public static void classesAndJobsCanBeChosenOutsideMitofus(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         MitofusOnlyTests.realWorld(helper, () -> {
-            helper.assertFalse(ClassService.chooseClass(player, 0, SWORD), "refused in the real world");
-            helper.assertFalse(ClassService.chooseJob(player, BLACKSMITH), "the job too");
+            helper.assertTrue(ClassService.chooseClass(player, 0, SWORD), "chosen in the real world");
+            helper.assertTrue(ClassService.chooseJob(player, BLACKSMITH), "the job too");
         });
-        helper.assertTrue(classes(player).slots().isEmpty() && classes(player).job().isEmpty(), "nothing was set");
+        helper.assertTrue(classes(player).slots().size() == 1 && classes(player).job().isPresent(), "both were set");
         helper.succeed();
     }
 

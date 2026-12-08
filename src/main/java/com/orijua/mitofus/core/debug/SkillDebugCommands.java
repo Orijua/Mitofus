@@ -86,9 +86,6 @@ public final class SkillDebugCommands {
                                 .then(Commands.literal("reset").executes(ctx -> setMastery(ctx, 0)))));
     }
 
-    private static ServerPlayer mitofusPlayer(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        return DebugSupport.mitofusPlayer(ctx);
-    }
 
     private static int listPassives(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
@@ -116,7 +113,7 @@ public final class SkillDebugCommands {
     }
 
     private static int changePassive(CommandContext<CommandSourceStack> ctx, boolean give) throws CommandSyntaxException {
-        ServerPlayer player = mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         ResourceLocation id = ResourceLocationArgument.getId(ctx, "passive");
         if (Definitions.get(player.level(), ModDatapackRegistries.PASSIVE, id).isEmpty()) {
             ctx.getSource().sendFailure(Component.translatable("message.mitofus.debug_passive_unknown", id.toString()));
@@ -130,7 +127,7 @@ public final class SkillDebugCommands {
     }
 
     private static int learnSkill(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         ResourceLocation id = ResourceLocationArgument.getId(ctx, "skill");
         if (!SkillService.learn(player, id)) {
             ctx.getSource().sendFailure(Component.translatable("message.mitofus.debug_skill_not_learned", id.toString()));

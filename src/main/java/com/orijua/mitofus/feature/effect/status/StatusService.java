@@ -3,7 +3,6 @@ package com.orijua.mitofus.feature.effect.status;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModEffects;
-import com.orijua.mitofus.feature.world.MitofusOnly;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
@@ -31,7 +30,7 @@ public final class StatusService {
     public static boolean apply(@Nullable LivingEntity source, LivingEntity target, ResourceLocation statusId, double chance,
                                 Optional<Integer> intensity, Optional<Integer> duration) {
         Optional<StatusDefinition> found = Definitions.get(target.level(), ModDatapackRegistries.STATUS, statusId);
-        if (found.isEmpty() || !target.isAlive() || MitofusOnly.active(target)) {
+        if (found.isEmpty() || !target.isAlive()) {
             return false;
         }
         StatusDefinition status = found.get();

@@ -53,7 +53,7 @@ final class FormDebugCommands {
     }
 
     private static int resetForms(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         FormService.forceUnequip(player);
         player.setData(ModAttachments.PLAYER_FORMS, PlayerForms.EMPTY);
         ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_forms_reset"), false);
@@ -61,7 +61,7 @@ final class FormDebugCommands {
     }
 
     private static int setForm(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         ResourceLocation id = ResourceLocationArgument.getId(ctx, "form");
         if (!FormService.forceEquip(player, id)) {
             ctx.getSource().sendFailure(Component.translatable("message.mitofus.debug_form_unknown", id.toString()));
@@ -72,7 +72,7 @@ final class FormDebugCommands {
     }
 
     private static int setFormLevel(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         ResourceLocation id = ResourceLocationArgument.getId(ctx, "form");
         int level = IntegerArgumentType.getInteger(ctx, "level");
         if (!FormService.setLevel(player, id, level)) {
@@ -84,7 +84,7 @@ final class FormDebugCommands {
     }
 
     private static int giveForm(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         ResourceLocation id = ResourceLocationArgument.getId(ctx, "form");
         if (Definitions.get(player.level(), ModDatapackRegistries.FORM, id).isEmpty()) {
             ctx.getSource().sendFailure(Component.translatable("message.mitofus.debug_form_unknown", id.toString()));
@@ -96,14 +96,14 @@ final class FormDebugCommands {
     }
 
     private static int removeForm(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         FormService.forceUnequip(player);
         ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_form_removed"), false);
         return 1;
     }
 
     private static int listForms(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = DebugSupport.mitofusPlayer(ctx);
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
         List<FormCatalogue.Owned> owned = FormService.owned(player);
         if (owned.isEmpty()) {
             ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_form_none"), false);
