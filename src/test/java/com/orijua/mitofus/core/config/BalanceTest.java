@@ -12,7 +12,7 @@ class BalanceTest {
     @Test
     void theDefaultIsTheDesignedOne() {
         assertAll(
-                () -> assertEquals(10, D.statPointsPerLevel()),
+                () -> assertEquals(2, D.statPointsPerLevel()),
                 () -> assertEquals(1.0, D.killXpMultiplier()),
                 () -> assertEquals(2.0, D.killXpPerAttackDamage()),
                 () -> assertEquals(1.0, D.killXpPerArmor()),

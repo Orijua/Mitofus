@@ -40,7 +40,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * attachments in ModAttachments. The exception is one-off events with no state, like system windows.
  */
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "9"; // 9: visual cue events (VfxPayload)
+    private static final String PROTOCOL_VERSION = "10"; // 10: batch stat allocation
 
     private ModNetwork() {
     }

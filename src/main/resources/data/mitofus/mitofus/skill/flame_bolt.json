@@ -13,7 +13,11 @@
       "type": "projectile",
       "count": 3,
       "speed": 1.2,
-      "speed_per_level": 0.02
+      "speed_per_level": 0.02,
+      "vfx": {
+        "launch": "mitofus:fire_bolt_trail",
+        "hit": "mitofus:fire_impact"
+      }
     }
   ]
 }

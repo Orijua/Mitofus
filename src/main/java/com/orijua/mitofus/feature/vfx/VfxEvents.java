@@ -61,6 +61,41 @@ public final class VfxEvents {
         send(caster, payload(cue, caster, target.getBoundingBox().getCenter(), direction, 0, 0, element, level, VfxPayload.FLAG_HIT));
     }
 
+    /** Tag prefixes a Mitofus projectile carries, so its hit and kill cues can be sent when its damage lands. */
+    public static final String PROJECTILE_TAG = "mitofus.vfx";
+    private static final String HIT_TAG = "mitofus.vfx.hit=";
+    private static final String KILL_TAG = "mitofus.vfx.kill=";
+
+    /** The launch cue of one projectile, which follows it in flight; its hit and kill cues are kept on it for later. */
+    public static void launch(Entity projectile, Entity caster, Optional<Vfx> vfx, Vec3 direction, int level) {
+        projectile.addTag(PROJECTILE_TAG);
+        vfx.flatMap(Vfx::hit).ifPresent(cue -> projectile.addTag(HIT_TAG + cue));
+        vfx.flatMap(Vfx::kill).ifPresent(cue -> projectile.addTag(KILL_TAG + cue));
+        vfx.flatMap(Vfx::launch).ifPresent(cue ->
+                send(caster, payload(cue, projectile, projectile.position(), direction, 0, 0, Optional.empty(), level, (byte) 0)));
+    }
+
+    /** A Mitofus projectile's damage landed on {@code target}: its hit cue, if it has one. */
+    public static void projectileHit(Entity projectile, Entity owner, Entity target) {
+        cueTag(projectile, HIT_TAG).ifPresent(cue -> send(owner, payload(cue, owner, target.getBoundingBox().getCenter(),
+                projectile.getDeltaMovement(), 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT)));
+    }
+
+    /** A Mitofus projectile killed {@code target}: its kill cue, or the default finisher. */
+    public static void projectileKill(Entity projectile, Entity owner, Entity target) {
+        if (!projectile.getTags().contains(PROJECTILE_TAG)) {
+            return;
+        }
+        ResourceLocation cue = cueTag(projectile, KILL_TAG).orElse(DEFAULT_KILL);
+        send(owner, payload(cue, owner, target.getBoundingBox().getCenter(), projectile.getDeltaMovement(), 0, 0, Optional.empty(), 0,
+                VfxPayload.FLAG_HIT));
+    }
+
+    private static Optional<ResourceLocation> cueTag(Entity projectile, String prefix) {
+        return projectile.getTags().stream().filter(tag -> tag.startsWith(prefix)).findFirst()
+                .map(tag -> ResourceLocation.tryParse(tag.substring(prefix.length())));
+    }
+
     /** The critical-hit cue, on the target of a melee critical hit. */
     public static void crit(Entity attacker, Entity target) {
         Vec3 direction = target.getBoundingBox().getCenter().subtract(attacker.getEyePosition());

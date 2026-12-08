@@ -29,10 +29,10 @@ public final class ProgressionRules {
     }
 
     /** The points per level the per-point stat values are made for: a level gives the same power with any setting. */
-    public static final int REFERENCE_POINTS_PER_LEVEL = 10;
+    public static final int REFERENCE_POINTS_PER_LEVEL = Balance.DEFAULT.statPointsPerLevel();
 
     /**
-     * How much a stat point is worth with this {@code statPointsPerLevel} setting: a data file that still gives 5
+     * How much a stat point is worth with this {@code statPointsPerLevel} setting: a data file that gives half as many
      * points per level makes each point worth double, so characters keep the power per level they were made for.
      */
     public static double pointScale(int statPointsPerLevel) {
@@ -203,5 +203,22 @@ public final class ProgressionRules {
         }
         return stats.with(stat, stats.get(stat) + spent)
                 .withProgress(stats.level(), stats.xp(), stats.freePoints() - spent);
+    }
+
+    /** Applies a complete distribution, or returns the original stats when any entry is invalid. */
+    public static PlayerStats allocate(PlayerStats stats, List<Integer> amounts) {
+        StatType[] types = StatType.values();
+        if (amounts.size() != types.length) {
+            return stats;
+        }
+        PlayerStats result = stats;
+        for (StatType stat : types) {
+            int amount = amounts.get(stat.ordinal());
+            if (amount < 0 || amount > result.freePoints() || (long) result.get(stat) + amount > Integer.MAX_VALUE) {
+                return stats;
+            }
+            result = allocate(result, stat, amount);
+        }
+        return result;
     }
 }

@@ -19,7 +19,7 @@ import net.minecraft.world.entity.player.Inventory;
 
 /**
  * Reading Sancho's rare book: the reader becomes Sancho's successor, but goes back to level 1 with
- * every stat point and every skill of the old class gone, and {@link SanchoStory#BONUS_POINTS} points to spend. Smithing
+ * every stat point and every skill of the old class gone, and {@link SanchoStory#BONUS_POINTS} extra points to spend. Smithing
  * experience stays. Sancho's legacy is completed on the spot, which grants the legendary job, Guadalete's blueprint and, through its
  * milestone, the title "One Who Became a Legend". The legacy is checked first: a second book is refused untouched
  * (nothing is spent or reset) once the legacy is done, or if it can't be started. It only works in Mitofus: in the
@@ -64,7 +64,7 @@ public final class OrbeAurifero {
 
         inventory.removeItem(slot, 1);
         PlayerStats before = ProgressionService.get(player);
-        ProgressionService.set(player, PlayerStats.DEFAULT.withProgress(1, 0, SanchoStory.BONUS_POINTS).withSmithingXp(before.smithingXp()));
+        ProgressionService.set(player, PlayerStats.DEFAULT.withProgress(1, 0, PlayerStats.DEFAULT.freePoints() + SanchoStory.BONUS_POINTS).withSmithingXp(before.smithingXp()));
         player.setData(ModAttachments.PLAYER_SKILLS, PlayerSkills.EMPTY);
 
         GoalTracker.milestone(player, SanchoStory.READ);

@@ -12,7 +12,8 @@ import java.util.Optional;
 
 /**
  * Shoots small fireballs where the player looks, spread a little when {@code count} > 1. Optional {@code vfx.cast} replaces
- * the default look (the blaze shoot sound); {@code vfx.hit} is not used by projectiles yet.
+ * the default look (the blaze shoot sound); {@code launch} follows each fireball in flight, {@code hit} plays where its
+ * damage lands and {@code kill} (or the default finisher) when it kills.
  */
 public record ProjectileEffect(int count, double speed, double speedPerLevel, Optional<Vfx> vfx) implements Effect {
 
@@ -44,6 +45,7 @@ public record ProjectileEffect(int count, double speed, double speedPerLevel, Op
             SmallFireball fireball = new SmallFireball(context.level(), context.caster(), direction);
             fireball.setPos(start);
             context.level().addFreshEntity(fireball);
+            VfxEvents.launch(fireball, context.caster(), vfx, direction, context.skillLevel());
         }
         VfxEvents.cast(context.caster(), vfx, VfxEvents.DEFAULT_PROJECTILE, context.position(), look, 0, 0, Optional.empty(), context.skillLevel());
         return true;

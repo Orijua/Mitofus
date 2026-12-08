@@ -30,7 +30,10 @@
           "amplifier": 1,
           "duration": 100
         }
-      ]
+      ],
+      "vfx": {
+        "cast": "mitofus:light_buff"
+      }
     }
   ]
 }

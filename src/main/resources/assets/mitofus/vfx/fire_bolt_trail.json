@@ -1,0 +1,18 @@
+{
+  "layers": [
+    {
+      "type": "follow",
+      "particle": {
+        "type": "mitofus:fire_ember"
+      },
+      "count": 1,
+      "spread": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "speed": 0.01,
+      "duration": 60
+    }
+  ]
+}

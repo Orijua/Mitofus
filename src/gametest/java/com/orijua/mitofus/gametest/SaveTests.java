@@ -176,11 +176,14 @@ public final class SaveTests {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         player.setData(ModAttachments.SAVE_VERSION.get(), 7);
         player.setData(ModAttachments.VIEW.get(), 3);
+        player.setData(ModAttachments.PLAYER_STATS.get(), PlayerStats.DEFAULT.withProgress(10, 50, 7));
 
         ModAttachments.resetAll(player);
 
         helper.assertValueEqual(player.getData(ModAttachments.SAVE_VERSION.get()), 7, "version after the reset");
         helper.assertValueEqual(player.getData(ModAttachments.VIEW.get()), 0, "view after the reset");
+        helper.assertValueEqual(stats(player).level(), 1, "starting level after the reset");
+        helper.assertValueEqual(stats(player).freePoints(), 2, "starting points after the reset");
         helper.succeed();
     }
 

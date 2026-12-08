@@ -159,7 +159,7 @@ public final class SanchoStoryTests {
 
     /**
      * Reading the book: a warrior becomes Sancho's successor, back to level 1 with no stat points
-     * spent, no skills of the old class and 20 points to spend; smithing stays, and the blueprint and title come with it.
+     * spent, no skills of the old class and 20 extra points to spend; smithing stays, and the blueprint and title come with it.
      */
     @GameTest(template = TestSupport.EMPTY)
     public static void readingTheBookMakesSanchosSuccessor(GameTestHelper helper) {
@@ -173,7 +173,7 @@ public final class SanchoStoryTests {
 
         PlayerStats stats = ProgressionService.get(player);
         helper.assertTrue(stats.level() == 1 && stats.xp() == 0, "back to level 1: " + stats);
-        helper.assertTrue(stats.freePoints() == SanchoStory.BONUS_POINTS, "20 points to spend: " + stats.freePoints());
+        helper.assertTrue(stats.freePoints() == PlayerStats.DEFAULT.freePoints() + SanchoStory.BONUS_POINTS, "starting points plus the legacy bonus: " + stats.freePoints());
         helper.assertTrue(stats.strength() == 0 && stats.dexterity() == 0, "spent points are gone: " + stats);
         helper.assertTrue(stats.smithingXp() == 700, "smithing stays");
         helper.assertTrue(ClassService.currentJob(player).filter(SanchoStory.SUCCESSOR_JOB::equals).isPresent(), "Sancho's successor job");
