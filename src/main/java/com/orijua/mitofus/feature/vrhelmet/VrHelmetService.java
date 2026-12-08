@@ -7,6 +7,9 @@ import com.orijua.mitofus.feature.world.WorldSites;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -99,7 +102,17 @@ public final class VrHelmetService {
         }
         player.resetFallDistance();
         player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.connected"), true);
+        if (spawn.get().source() == VrHelmetRules.Source.COVADONGA) {
+            showArrivalTitle(player);
+        }
         return true;
+    }
+
+    /** The first arrival names the place: "Covadonga", with Iberia as the subtitle. */
+    private static void showArrivalTitle(ServerPlayer player) {
+        player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 60, 20));
+        player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("message.mitofus.vrhelmet.arrival_subtitle")));
+        player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("site.mitofus.covadonga")));
     }
 
     /**
