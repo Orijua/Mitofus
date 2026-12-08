@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class VfxResourcesTest {
     private static final Path RESOURCES = Path.of("src/main/resources");
     private static final Path CUES = RESOURCES.resolve("assets/mitofus/vfx");
-    private static final Set<String> CUE_KEYS = Set.of("layers", "sound", "aura", "sequence");
+    private static final Set<String> CUE_KEYS = Set.of("layers", "sound", "aura", "sequence", "pose");
     private static final Set<String> LAYER_KEYS = Set.of("type", "particle", "texture", "shape", "points", "count", "spread",
             "speed", "offset_y", "secondary", "essential_count", "style", "duration", "inner", "tilt", "camera");
     private static final Set<String> SHAPES = Set.of("point", "line", "arc", "ring");
@@ -86,6 +86,9 @@ class VfxResourcesTest {
                             problems.add(name + ": beat cue " + String.join(":", id) + " has no file");
                         }
                     }
+                }
+                if (cue.has("pose") && !poseExists(cue.get("pose").getAsString())) {
+                    problems.add(name + ": pose " + cue.get("pose").getAsString() + " is in no player_animations file");
                 }
                 if (cue.has("aura")) {
                     JsonObject aura = cue.getAsJsonObject("aura");
@@ -184,6 +187,24 @@ class VfxResourcesTest {
     }
 
     /** Every string under a "vfx" object, anywhere in a data file. */
+    /** Player Animation Library names an animation by namespace plus its name inside the file, not by file name. */
+    private static boolean poseExists(String pose) throws IOException {
+        String[] id = pose.split(":", 2);
+        Path folder = RESOURCES.resolve("assets/" + id[0] + "/player_animations");
+        if (!Files.isDirectory(folder)) {
+            return false;
+        }
+        try (Stream<Path> files = Files.list(folder)) {
+            for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
+                JsonObject animations = JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonObject("animations");
+                if (animations != null && animations.has(id[1])) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static void collect(JsonElement json, List<String> into) {
         if (json.isJsonArray()) {
             json.getAsJsonArray().forEach(element -> collect(element, into));

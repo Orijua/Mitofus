@@ -88,3 +88,11 @@ type = "optional"
 versionRange = "${jade_version_range}"
 ordering = "NONE"
 side = "BOTH"
+
+# Skill poses (client only); without it skills keep the arm swing and the trail.
+[[dependencies."${mod_id}"]]
+modId = "player_animation_library"
+type = "optional"
+versionRange = "${pal_version_range}"
+ordering = "NONE"
+side = "CLIENT"

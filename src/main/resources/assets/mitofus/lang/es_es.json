@@ -1318,6 +1318,7 @@
   "mitofus.configuration.vfx_hit_stop": "Pausa de impacto",
   "mitofus.configuration.vfx_form_aura": "Auras de forma",
   "mitofus.configuration.vfx_transform_sequence": "Secuencia de transformación",
+  "mitofus.configuration.vfx_skill_poses": "Poses de habilidad (Player Animation Library)",
   "effect.mitofus.slowed": "Ralentizado",
   "effect.mitofus.weakened": "Debilitado"
 }

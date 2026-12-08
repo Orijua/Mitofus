@@ -27,22 +27,26 @@ import java.util.Optional;
  * particles at points built from the event (see {@link Shape}); sounds play once per event and never scale with the
  * intensity setting. Counts are written for Medium, the default intensity, so the default settings draw them as written.
  */
-public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura, Optional<Sequence> sequence) {
+public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura, Optional<Sequence> sequence,
+                     Optional<ResourceLocation> pose) {
     public static final Codec<VfxCue> CODEC = RecordCodecBuilder.<VfxCue>create(instance -> instance.group(
             Layer.CODEC.listOf().optionalFieldOf("layers", List.of()).forGetter(VfxCue::layers),
             Sound.CODEC.listOf().optionalFieldOf("sound", List.of()).forGetter(VfxCue::sounds),
             Aura.CODEC.optionalFieldOf("aura").forGetter(VfxCue::aura),
-            Sequence.CODEC.optionalFieldOf("sequence").forGetter(VfxCue::sequence)
+            Sequence.CODEC.optionalFieldOf("sequence").forGetter(VfxCue::sequence),
+            // A body pose of the acting player, played only by clients with the optional Player Animation Library.
+            ResourceLocation.CODEC.optionalFieldOf("pose").forGetter(VfxCue::pose)
     ).apply(instance, VfxCue::new)).validate(VfxCue::validate);
 
     /** A cue played once per event. */
     public VfxCue(List<Layer> layers, List<Sound> sounds) {
-        this(layers, sounds, Optional.empty(), Optional.empty());
+        this(layers, sounds, Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     private static DataResult<VfxCue> validate(VfxCue cue) {
-        if (cue.layers.isEmpty() && cue.sounds.isEmpty() && cue.aura.isEmpty() && cue.sequence.isEmpty()) {
-            return DataResult.error(() -> "a cue needs at least one layer, one sound, an aura or a sequence");
+        if (cue.layers.isEmpty() && cue.sounds.isEmpty() && cue.aura.isEmpty() && cue.sequence.isEmpty()
+                && cue.pose.isEmpty()) {
+            return DataResult.error(() -> "a cue needs at least one layer, one sound, an aura, a sequence or a pose");
         }
         if (cue.aura.isPresent() && cue.aura.get().firstPerson().stream().anyMatch(index -> index >= cue.layers.size())) {
             return DataResult.error(() -> "aura first_person names a layer the cue does not have");
