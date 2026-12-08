@@ -1,6 +1,7 @@
 package com.orijua.mitofus.feature.progression.client;
 
 import com.orijua.mitofus.core.client.MitofusButton;
+import com.orijua.mitofus.core.client.MitofusConfirmScreen;
 import com.orijua.mitofus.core.client.MitofusTab;
 import com.orijua.mitofus.core.client.ScrollList;
 import com.orijua.mitofus.core.client.UiStyle;
@@ -9,7 +10,10 @@ import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.combination.CombinationText;
+import com.orijua.mitofus.feature.economy.Money;
+import com.orijua.mitofus.feature.economy.MoneyText;
 import com.orijua.mitofus.feature.synergy.client.SynergyText;
+import com.orijua.mitofus.feature.progression.ChangeJobPayload;
 import com.orijua.mitofus.feature.progression.ChooseClassPayload;
 import com.orijua.mitofus.feature.progression.ChooseJobPayload;
 import com.orijua.mitofus.feature.progression.ClassSlot;
@@ -23,6 +27,8 @@ import com.orijua.mitofus.feature.progression.PlayerIdentity;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.progression.StatType;
 import com.orijua.mitofus.feature.progression.TitleDefinition;
+import com.orijua.mitofus.feature.effect.PassiveDefinition;
+import com.orijua.mitofus.feature.skill.SkillDefinition;
 import net.minecraft.client.Minecraft;
 import com.orijua.mitofus.feature.view.Observation;
 import net.minecraft.client.gui.GuiGraphics;
@@ -31,6 +37,8 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -41,6 +49,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.IntFunction;
 
 /** Classes (one per open slot, chosen once) and job (chosen once) on top, earned titles below. As in the original design, a title stays secret until it is earned. */
@@ -102,7 +111,8 @@ public class ProfileTab extends MitofusTab {
         }
         int jobHeading = y + 2;
         int jobRow = jobHeading + 14;
-        y = jobRow + (classes().job().isPresent() ? LINE : BUTTON_HEIGHT) + 6;
+        // With a job: its name, then a row of the other jobs to change to.
+        y = jobRow + (classes().job().isPresent() ? LINE + 2 + BUTTON_HEIGHT : BUTTON_HEIGHT) + 6;
         int defenseHeading = y + 4;
         // The defense block: its heading, then the armor line and the line of where it comes from.
         int titles = defenseHeading + 14 + 2 * LINE + 14;
@@ -120,17 +130,31 @@ public class ProfileTab extends MitofusTab {
                     .toList();
             addRow(addWidget, classes.size(), layout.classButtons(), i -> {
                 Definitions.Entry<PlayerClassDefinition> entry = classes.get(i);
-                return Button.builder(entry.value().name(), b -> PacketDistributor.sendToServer(new ChooseClassPayload(slot, entry.id())))
+                return Button.builder(entry.value().name(), b -> confirm(Component.translatable("screen.mitofus.class_choice_title", entry.value().name()),
+                                classChoiceText(entry.value()), () -> PacketDistributor.sendToServer(new ChooseClassPayload(slot, entry.id()))))
                         .tooltip(Tooltip.create(classTooltip(entry.id(), entry.value())));
             });
         }
+        classes().job().ifPresent(current -> {
+            List<Definitions.Entry<JobDefinition>> others = Definitions.all(player().level(), ModDatapackRegistries.JOB).stream()
+                    .filter(entry -> entry.value().selectable() && !entry.id().equals(current))
+                    .toList();
+            addRow(addWidget, others.size(), layout.jobRow() + LINE + 2, i -> {
+                Definitions.Entry<JobDefinition> entry = others.get(i);
+                return Button.builder(entry.value().name(), b -> confirm(Component.translatable("screen.mitofus.job_change_title", entry.value().name()),
+                                jobChoiceText(entry.value()).copy().append("\n").append(Component.translatable("screen.mitofus.job_change_price",
+                                        jobChangePrice(entry.value()))), () -> PacketDistributor.sendToServer(new ChangeJobPayload(entry.id()))))
+                        .tooltip(Tooltip.create(jobTooltip(entry.id(), entry.value())));
+            });
+        });
         if (classes().job().isEmpty()) {
             List<Definitions.Entry<JobDefinition>> jobs = Definitions.all(player().level(), ModDatapackRegistries.JOB).stream()
                     .filter(entry -> entry.value().selectable())
                     .toList();
             addRow(addWidget, jobs.size(), layout.jobRow(), i -> {
                 Definitions.Entry<JobDefinition> entry = jobs.get(i);
-                return Button.builder(entry.value().name(), b -> PacketDistributor.sendToServer(new ChooseJobPayload(entry.id())))
+                return Button.builder(entry.value().name(), b -> confirm(Component.translatable("screen.mitofus.job_choice_title", entry.value().name()),
+                                jobChoiceText(entry.value()), () -> PacketDistributor.sendToServer(new ChooseJobPayload(entry.id()))))
                         .tooltip(Tooltip.create(jobTooltip(entry.id(), entry.value())));
             });
         }
@@ -152,6 +176,55 @@ public class ProfileTab extends MitofusTab {
     @Override
     public boolean needsRebuild() {
         return !builtFor.equals(signature());
+    }
+
+    /** Asks before a choice: the window shows everything the player gets, so nobody picks by mistake. */
+    private static void confirm(Component title, Component message, Runnable choose) {
+        Minecraft minecraft = Minecraft.getInstance();
+        minecraft.setScreen(new MitofusConfirmScreen(minecraft.screen, title, message, choose));
+    }
+
+    /** Everything a class gives, visible before choosing it: role, bonuses, first skills and passives, and that the chief can change it later. */
+    static Component classChoiceText(PlayerClassDefinition definition) {
+        MutableComponent text = definition.description().copy();
+        if (!definition.bonusStats().isEmpty()) {
+            text.append("\n\n").append(Component.translatable("screen.mitofus.choice_bonuses")).append(" ").append(bonusText(definition.bonusStats()));
+        }
+        text.append("\n").append(Component.translatable("screen.mitofus.choice_skills")).append(" ").append(names(ModDatapackRegistries.SKILL, definition.skills(), SkillDefinition::name));
+        text.append("\n").append(Component.translatable("screen.mitofus.choice_passives")).append(" ").append(names(ModDatapackRegistries.PASSIVE, definition.passives(), PassiveDefinition::name));
+        return text.append("\n\n").append(Component.translatable("screen.mitofus.class_choice_change"));
+    }
+
+    /** Everything a job gives, visible before choosing it. */
+    static Component jobChoiceText(JobDefinition definition) {
+        MutableComponent text = definition.description().copy();
+        if (!definition.bonusStats().isEmpty()) {
+            text.append("\n\n").append(Component.translatable("screen.mitofus.choice_bonuses")).append(" ").append(bonusText(definition.bonusStats()));
+        }
+        text.append("\n").append(Component.translatable("screen.mitofus.choice_skills")).append(" ").append(names(ModDatapackRegistries.SKILL, definition.skills(), SkillDefinition::name));
+        return text.append("\n\n").append(Component.translatable("screen.mitofus.job_choice_once"));
+    }
+
+    /** What changing to {@code job} costs now: "free" for the first change, else its price. */
+    private static Component jobChangePrice(JobDefinition job) {
+        int gold = ClassSlotRules.jobChangeCost(classes(), job.changeCost());
+        return gold == 0 ? Component.translatable("screen.mitofus.job_change_free") : MoneyText.iron(Money.iron(gold));
+    }
+
+    /** The names of {@code ids} in {@code registry}, joined with commas, or "none". */
+    private static <T> Component names(ResourceKey<Registry<T>> registry, List<ResourceLocation> ids, Function<T, Component> name) {
+        if (ids.isEmpty()) {
+            return Component.translatable("screen.mitofus.choice_none");
+        }
+        MutableComponent text = Component.empty();
+        for (int i = 0; i < ids.size(); i++) {
+            ResourceLocation id = ids.get(i);
+            if (i > 0) {
+                text.append(", ");
+            }
+            text.append(Definitions.get(player().level(), registry, id).map(name).orElse(Component.literal(id.getPath())));
+        }
+        return text;
     }
 
     /** The class description and bonuses, then what it would give with the player's job at each step. */
@@ -281,8 +354,12 @@ public class ProfileTab extends MitofusTab {
         }
         UiStyle.heading(graphics, font(), Component.translatable("screen.mitofus.job"), left, top + layout.jobHeading());
         classes().job().ifPresentOrElse(
-                id -> UiStyle.text(graphics, font(), Definitions.get(player().level(), ModDatapackRegistries.JOB, id)
-                        .map(JobDefinition::name).orElse(Component.literal(id.toString())), left, top + layout.jobRow(), UiStyle.TEXT),
+                id -> {
+                    UiStyle.text(graphics, font(), Definitions.get(player().level(), ModDatapackRegistries.JOB, id)
+                            .map(JobDefinition::name).orElse(Component.literal(id.toString())), left, top + layout.jobRow(), UiStyle.TEXT);
+                    Component change = Component.translatable(classes().jobFreeUsed() ? "screen.mitofus.job_change_paid" : "screen.mitofus.job_change_first_free");
+                    UiStyle.text(graphics, font(), change, left + width - font().width(change), top + layout.jobRow(), UiStyle.MUTED);
+                },
                 () -> UiStyle.text(graphics, font(), Component.translatable("screen.mitofus.choose_job"), left + 50, top + layout.jobHeading(), UiStyle.MUTED));
         renderDefense(graphics, layout.defenseHeading(), mouseX, mouseY);
         int titlesTop = layout.titles();

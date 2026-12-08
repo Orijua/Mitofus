@@ -26,6 +26,7 @@ import com.orijua.mitofus.feature.progression.ChooseClassPayload;
 import com.orijua.mitofus.feature.progression.ChangeBranchPayload;
 import com.orijua.mitofus.feature.talent.BuyTalentPayload;
 import com.orijua.mitofus.feature.talent.TalentService;
+import com.orijua.mitofus.feature.progression.ChangeJobPayload;
 import com.orijua.mitofus.feature.progression.ChooseJobPayload;
 import com.orijua.mitofus.feature.progression.ClassService;
 import com.orijua.mitofus.feature.progression.ProgressionService;
@@ -111,6 +112,12 @@ final class ServerPayloadHandler {
     static void statusOpened(StatusOpenedPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
             FirstStepsGuide.statusOpened(player);
+        }
+    }
+
+    static void changeJob(ChangeJobPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            ClassService.changeJob(player, payload.job());
         }
     }
 
