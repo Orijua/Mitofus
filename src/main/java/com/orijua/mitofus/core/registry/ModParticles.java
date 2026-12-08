@@ -45,6 +45,16 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> EARTH_IMPACT = simple("earth_impact");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LIGHT_IMPACT = simple("light_impact");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SHADOW_IMPACT = simple("shadow_impact");
+    /**
+     * Status particles: the particle a Mitofus mob effect gives, which vanilla shows on every entity that has the effect.
+     * They ignore the velocity vanilla passes to effect particles and move on their own.
+     */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STATUS_BLOOD = simple("status_blood");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STATUS_EMBER = simple("status_ember");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STATUS_WISP = simple("status_wisp");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STATUS_STAR = simple("status_star");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STATUS_SLOW = simple("status_slow");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STATUS_DULL = simple("status_dull");
     /** Slash trail strips: never spawned as particles; a cue's trail layer draws with their sprite. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRAIL_STEEL = simple("trail_steel");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRAIL_FIRE = simple("trail_fire");

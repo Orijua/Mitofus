@@ -1,0 +1,34 @@
+{
+  "layers": [
+    {
+      "type": "trail",
+      "texture": "mitofus:trail_steel",
+      "style": "ring_inward",
+      "duration": 6,
+      "inner": 0.5,
+      "offset_y": -1.5
+    },
+    {
+      "particle": {
+        "type": "mitofus:steel_spark"
+      },
+      "shape": "ring",
+      "points": 8,
+      "count": 1,
+      "spread": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "speed": 0.03,
+      "offset_y": -1.2
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:item.armor.equip_iron",
+      "volume": 1.0,
+      "pitch": 0.7
+    }
+  ]
+}

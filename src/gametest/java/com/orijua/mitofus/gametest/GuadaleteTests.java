@@ -27,6 +27,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import com.orijua.mitofus.core.registry.ModEffects;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -219,11 +220,11 @@ public final class GuadaleteTests {
     }
 
     private static boolean frightened(LivingEntity zombie) {
-        return zombie.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && zombie.hasEffect(MobEffects.WEAKNESS);
+        return zombie.hasEffect(ModEffects.SLOWED) && zombie.hasEffect(ModEffects.WEAKENED);
     }
 
     private static boolean untouched(LivingEntity zombie) {
-        return !zombie.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && !zombie.hasEffect(MobEffects.WEAKNESS);
+        return !zombie.hasEffect(ModEffects.SLOWED) && !zombie.hasEffect(ModEffects.WEAKENED);
     }
 
     private static Zombie zombieOfLevel(GameTestHelper helper, int level, int x, int z) {

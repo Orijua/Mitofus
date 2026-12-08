@@ -3,5 +3,5 @@
   "weight": 0,
   "min": 0.05,
   "max": 0.5,
-  "effect": { "type": "apply_effect", "effect": "minecraft:slowness", "duration": 40 }
+  "effect": { "type": "apply_effect", "effect": "mitofus:slowed", "duration": 40 }
 }

@@ -19,4 +19,10 @@ public class StunnedEffect extends MobEffect {
         addAttributeModifier(Attributes.ATTACK_DAMAGE, Mitofus.id("effect.stunned.attack_damage"), -1.0,
                 AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
+
+    /** Shown on whoever has the effect: the Mitofus status particle instead of the potion swirl. */
+    @Override
+    public net.minecraft.core.particles.ParticleOptions createParticleOptions(net.minecraft.world.effect.MobEffectInstance effect) {
+        return com.orijua.mitofus.core.registry.ModParticles.STATUS_STAR.get();
+    }
 }

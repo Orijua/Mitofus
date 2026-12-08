@@ -31,7 +31,9 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
         /** Floats slowly upwards and lingers: rocks and smoke of the form auras. */
         HOVER,
         /** A very short flash in place, smaller than an impact: arcs and glints of the form auras. */
-        FLICKER
+        FLICKER,
+        /** Rises slowly and twinkles: the stun stars. */
+        STAR
     }
 
     private final SpriteSet sprites;
@@ -81,6 +83,12 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
                 this.yd = 0;
                 this.zd = 0;
                 hasPhysics = false;
+            }
+            case STAR -> {
+                lifetime = 14 + random.nextInt(5);
+                gravity = -0.015f;
+                friction = 0.9f;
+                quadSize = 0.1f;
             }
             case IMPACT -> {
                 lifetime = 6;

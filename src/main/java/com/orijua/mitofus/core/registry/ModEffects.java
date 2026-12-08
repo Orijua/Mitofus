@@ -30,6 +30,11 @@ public final class ModEffects {
             EFFECTS.register("burning", com.orijua.mitofus.feature.effect.status.BurningEffect::new);
     public static final DeferredHolder<MobEffect, com.orijua.mitofus.feature.effect.status.CursedEffect> CURSED =
             EFFECTS.register("cursed", com.orijua.mitofus.feature.effect.status.CursedEffect::new);
+    /** Slowed and weakened: vanilla Slowness and Weakness as Mitofus statuses, so they show Mitofus particles. */
+    public static final DeferredHolder<MobEffect, com.orijua.mitofus.feature.effect.status.SlowedEffect> SLOWED =
+            EFFECTS.register("slowed", com.orijua.mitofus.feature.effect.status.SlowedEffect::new);
+    public static final DeferredHolder<MobEffect, com.orijua.mitofus.feature.effect.status.WeakenedEffect> WEAKENED =
+            EFFECTS.register("weakened", com.orijua.mitofus.feature.effect.status.WeakenedEffect::new);
 
     /** data/mitofus/damage_type/bleeding.json; tagged minecraft:bypasses_armor. */
     public static final ResourceKey<DamageType> BLEEDING_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, Mitofus.id("bleeding"));

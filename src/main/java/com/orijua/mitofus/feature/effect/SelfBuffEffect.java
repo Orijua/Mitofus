@@ -15,6 +15,9 @@ import java.util.Optional;
  * Optional {@code vfx.cast} replaces the default look (the iron armour equip sound).
  */
 public record SelfBuffEffect(List<MobEffectInstance> effects, int durationPerLevel, Optional<Vfx> vfx) implements Effect {
+    /** Radius of a buff's activation ring, in blocks: visual only. */
+    public static final double BUFF_RING_RADIUS = 1.5;
+
 
     public SelfBuffEffect(List<MobEffectInstance> effects) {
         this(effects, 0, Optional.empty());
@@ -38,7 +41,9 @@ public record SelfBuffEffect(List<MobEffectInstance> effects, int durationPerLev
         int extra = durationPerLevel * (context.skillLevel() - 1);
         effects.forEach(effect -> context.caster().addEffect(new MobEffectInstance(effect.getEffect(), effect.getDuration() + extra,
                 effect.getAmplifier(), effect.isAmbient(), effect.isVisible(), effect.showIcon())));
-        VfxEvents.cast(context.caster(), vfx, VfxEvents.DEFAULT_SELF_BUFF, context.position(), context.direction(), 0, 0, Optional.empty(), context.skillLevel());
+        // The 1.5-block reach is only the size of the activation ring drawn around the caster.
+        VfxEvents.cast(context.caster(), vfx, VfxEvents.DEFAULT_SELF_BUFF, context.position(), context.direction(), BUFF_RING_RADIUS, 0,
+                Optional.empty(), context.skillLevel());
         return true;
     }
 }

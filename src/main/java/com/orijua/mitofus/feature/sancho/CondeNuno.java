@@ -111,7 +111,7 @@ public class CondeNuno extends Mesnada {
         }
         playSound(SoundEvents.EVOKER_CAST_SPELL, 1.5f, 0.8f);
         if (slow) {
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1), this);
+            target.addEffect(new MobEffectInstance(com.orijua.mitofus.core.registry.ModEffects.SLOWED, 60, 1), this);
         }
     }
 
