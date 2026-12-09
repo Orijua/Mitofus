@@ -35,6 +35,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.fml.util.ObfuscationReflectionHelper;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -86,6 +89,7 @@ public final class NamedWeaponTests {
         expected.put(ModItems.JET_WAND.get(), new RolledOption(Mitofus.id("cleanse"), 30f));
         expected.put(ModItems.TAIFA_RODELA.get(), new RolledOption(Mitofus.id("night_reflect"), 0.2f));
         expected.put(ModItems.WALL_PAVISE.get(), new RolledOption(Mitofus.id("block_all_sides"), 1f));
+        expected.put(ModItems.LEATHER_ADARGA.get(), new RolledOption(Mitofus.id("quick_raise"), 2f));
         expected.forEach((item, option) -> {
             List<RolledOption> options = SignatureDefinition.optionsOf(new ItemStack(item));
             helper.assertTrue(options.equals(List.of(option)), item + " signature: " + options);
@@ -375,6 +379,54 @@ public final class NamedWeaponTests {
         TestSupport.assertClose(helper, 0, player.getAttributeValue(Attributes.MOVEMENT_SPEED), "rooted while raised");
         ModItems.WALL_PAVISE.get().onStopUsing(pavise, player, 10);
         TestSupport.assertClose(helper, speed, player.getAttributeValue(Attributes.MOVEMENT_SPEED), "free again");
+        helper.succeed();
+    }
+
+    /** Raises {@code shield} in the off hand as if it had been held up for {@code ticks} server ticks (a fake player does not tick). */
+    private static void raiseFor(ServerPlayer player, Item shield, int ticks) {
+        player.stopUsingItem();
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(shield));
+        player.startUsingItem(InteractionHand.OFF_HAND);
+        int remaining = ObfuscationReflectionHelper.getPrivateValue(LivingEntity.class, player, "useItemRemaining");
+        ObfuscationReflectionHelper.setPrivateValue(LivingEntity.class, player, remaining - ticks, "useItemRemaining");
+    }
+
+    /** The vanilla block step of LivingEntity.hurt with every listener; a fake player cannot be hurt, so it stops there. */
+    private static boolean blocks(ServerPlayer player, Zombie attacker) {
+        DamageSource source = player.damageSources().mobAttack(attacker);
+        return CommonHooks.onDamageBlock(player, new DamageContainer(source, 4f), player.isDamageSourceBlocked(source)).getBlocked();
+    }
+
+    /**
+     * The Leather Adarga blocks after 3 ticks raised, a plain shield after 5: before both, in the 2-tick window only the
+     * Adarga, after both, both. It keeps the plain shield's front-only coverage and stops blocking once lowered.
+     */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void leatherAdargaBlocksTwoTicksSooner(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        net.minecraft.world.phys.Vec3 at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 2.5));
+        player.moveTo(at.x, at.y, at.z, 0.0f, 0.0f);
+        player.setYHeadRot(0.0f);
+        Zombie front = helper.spawn(EntityType.ZOMBIE, 2, 1, 4);
+        Zombie behind = helper.spawn(EntityType.ZOMBIE, 2, 1, 0);
+        Item adarga = ModItems.LEATHER_ADARGA.get();
+        for (int ticks = 0; ticks <= 6; ticks++) {
+            raiseFor(player, adarga, ticks);
+            helper.assertTrue(blocks(player, front) == ticks >= 3, "adarga after " + ticks + " ticks: " + blocks(player, front));
+            raiseFor(player, Items.SHIELD, ticks);
+            helper.assertTrue(blocks(player, front) == ticks >= 5, "shield after " + ticks + " ticks: " + blocks(player, front));
+        }
+        raiseFor(player, adarga, 10);
+        helper.assertFalse(blocks(player, behind), "the adarga covers only the front, like a plain shield");
+        player.stopUsingItem();
+        helper.assertFalse(blocks(player, front), "lowered, it no longer blocks");
+        raiseFor(player, adarga, 10);
+        player.setItemInHand(InteractionHand.MAIN_HAND, player.getItemInHand(InteractionHand.OFF_HAND));
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        player.stopUsingItem();
+        player.startUsingItem(InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.getTicksUsingItem() == 2, "the head start applies in the main hand too: " + player.getTicksUsingItem());
+        player.stopUsingItem();
         helper.succeed();
     }
 

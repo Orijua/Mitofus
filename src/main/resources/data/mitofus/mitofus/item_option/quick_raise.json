@@ -1,0 +1,7 @@
+{
+  "name": { "translate": "option.mitofus.quick_raise" },
+  "weight": 0,
+  "min": 1,
+  "max": 4,
+  "effect": { "type": "quick_raise" }
+}

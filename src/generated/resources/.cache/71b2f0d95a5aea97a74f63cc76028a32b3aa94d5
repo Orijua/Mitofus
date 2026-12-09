@@ -1,14 +1,14 @@
-// 1.21.1	2026-12-05T22:50:24.375918081	Tags for minecraft:item mod id mitofus
+// 1.21.1	2026-12-09T12:27:47.603508677	Tags for minecraft:item mod id mitofus
 b5f3629262c182c8e52aee5b0ef34cd2481afe87 data/c/tags/item/ingots.json
 343883839111b3669a4dc3fcae03ef6359d8ed0e data/c/tags/item/ores.json
 626819647fa9e2d015c699f3a3b3535187303438 data/c/tags/item/raw_materials.json
 f027a4f7d75a1c60a9066c8160d935d08484bb4b data/c/tags/item/tools/bow.json
 5eedf84e10125da49d2dc6e819a624de6dcc6d59 data/c/tags/item/tools/crossbow.json
-41a50b68827835ff2af5db900a607c425262c6bd data/c/tags/item/tools/shield.json
+5e3d5e0a3102927b258c2e21407fa3ebd7d83246 data/c/tags/item/tools/shield.json
 5f6c614b568d55e87c4808b4038996f43b990022 data/minecraft/tags/item/chest_armor.json
 f027a4f7d75a1c60a9066c8160d935d08484bb4b data/minecraft/tags/item/enchantable/bow.json
 5eedf84e10125da49d2dc6e819a624de6dcc6d59 data/minecraft/tags/item/enchantable/crossbow.json
-9aaa0a68623d0db574953a1248b6065499618c12 data/minecraft/tags/item/enchantable/durability.json
+6afd4aa2614eadb72bf8aae51665222e14e8ba6d data/minecraft/tags/item/enchantable/durability.json
 2c4230527aa451dee2c442682ef1bc532ea8e74a data/minecraft/tags/item/enchantable/weapon.json
 5fa6d120d61a5743b571f4188bb74319ed337297 data/minecraft/tags/item/foot_armor.json
 208b728d348db650134e13402a3ed38f111ceab3 data/minecraft/tags/item/head_armor.json

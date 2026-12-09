@@ -136,6 +136,9 @@ public final class ModItems {
     public static final DeferredItem<AgingArmorItem> RIVERBANK_HARNESS_BOOTS = harness("boots", ArmorItem.Type.BOOTS);
     public static final DeferredItem<ShieldItem> TAIFA_RODELA = ITEMS.register("taifa_rodela",
             () -> new ShieldItem(new Item.Properties().durability(336).rarity(Rarity.UNCOMMON)));
+    // A light leather shield that starts blocking sooner after it is raised (signature quick_raise).
+    public static final DeferredItem<ShieldItem> LEATHER_ADARGA = ITEMS.register("leather_adarga",
+            () -> new ShieldItem(new Item.Properties().durability(336).rarity(Rarity.UNCOMMON)));
     // Block 3: the pavise roots its holder while raised.
     public static final DeferredItem<PaviseItem> WALL_PAVISE = ITEMS.register("wall_pavise",
             () -> new PaviseItem(new Item.Properties().durability(500).rarity(Rarity.UNCOMMON)));

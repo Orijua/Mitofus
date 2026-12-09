@@ -36,7 +36,7 @@ public final class ModCreativeTabs {
             ModItems.WATCHTOWER_CROSSBOW, ModItems.FRONTIER_MAIL_HELMET, ModItems.FRONTIER_MAIL_CHESTPLATE,
             ModItems.FRONTIER_MAIL_LEGGINGS, ModItems.FRONTIER_MAIL_BOOTS,
             ModItems.TAIFA_SWORD, ModItems.PILGRIMS_BLADE, ModItems.BELL_MACE, ModItems.HERMITAGE_MORNING_STAR, ModItems.JET_WAND,
-            ModItems.GREEN_WICKER_BOW, ModItems.FALCONERS_BOW, ModItems.TAIFA_RODELA, ModItems.WALL_PAVISE,
+            ModItems.GREEN_WICKER_BOW, ModItems.FALCONERS_BOW, ModItems.TAIFA_RODELA, ModItems.LEATHER_ADARGA, ModItems.WALL_PAVISE,
             ModItems.MESNADERO_GREATSWORD,
             ModItems.PILGRIMS_GAMBESON_HELMET, ModItems.PILGRIMS_GAMBESON_CHESTPLATE, ModItems.PILGRIMS_GAMBESON_LEGGINGS,
             ModItems.PILGRIMS_GAMBESON_BOOTS, ModItems.RIVERBANK_HARNESS_HELMET, ModItems.RIVERBANK_HARNESS_CHESTPLATE,
@@ -91,6 +91,7 @@ public final class ModCreativeTabs {
             event.accept(ModItems.GREEN_WICKER_BOW);
             event.accept(ModItems.FALCONERS_BOW);
             event.accept(ModItems.TAIFA_RODELA);
+            event.accept(ModItems.LEATHER_ADARGA);
             event.accept(ModItems.WALL_PAVISE);
             event.accept(ModItems.MESNADERO_GREATSWORD);
             event.accept(ModItems.PILGRIMS_GAMBESON_HELMET);
