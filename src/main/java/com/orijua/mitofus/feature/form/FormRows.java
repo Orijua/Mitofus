@@ -34,11 +34,17 @@ public final class FormRows {
     /** As above, with the {@code final_class} forms the player's final class gives ({@link FinalClassAccess}). */
     public static List<Row> rows(List<Definitions.Entry<FormDefinition>> all, List<ClassSlot> slots, PlayerForms forms,
                                  java.util.Set<ResourceLocation> finalClassForms) {
+        return rows(all, slots, forms, finalClassForms, java.util.Set.of());
+    }
+
+    /** As above, also listing (locked) the {@code final_class} forms the held branches can still earn ({@link FinalClassAccess#eligible}). */
+    public static List<Row> rows(List<Definitions.Entry<FormDefinition>> all, List<ClassSlot> slots, PlayerForms forms,
+                                 java.util.Set<ResourceLocation> finalClassForms, java.util.Set<ResourceLocation> finalClassEligible) {
         List<Definitions.Entry<FormDefinition>> sorted = all.stream()
                 .sorted(Comparator.comparingInt((Definitions.Entry<FormDefinition> e) -> e.value().unlockLevel())
                         .thenComparing(Definitions.Entry::id))
                 .toList();
-        return FormCatalogue.visible(sorted, slots, forms, finalClassForms).stream()
+        return FormCatalogue.visible(sorted, slots, forms, finalClassForms, finalClassEligible).stream()
                 .sorted(Comparator.comparingInt(FormCatalogue.Visible::slotIndex))
                 .map(v -> row(v, forms))
                 .toList();

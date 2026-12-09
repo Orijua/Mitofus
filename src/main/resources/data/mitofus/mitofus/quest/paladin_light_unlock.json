@@ -1,0 +1,20 @@
+{
+  "name": {
+    "translate": "quest.mitofus.paladin_light_unlock"
+  },
+  "description": {
+    "translate": "quest.mitofus.paladin_light_unlock.desc"
+  },
+  "goal": {
+    "type": "kill",
+    "count": 20,
+    "hostile": true
+  },
+  "required_classes": [
+    "mitofus:cleric",
+    "mitofus:mage",
+    "mitofus:swordsman"
+  ],
+  "required_level": 50,
+  "form_reward": "mitofus:dawnblade"
+}

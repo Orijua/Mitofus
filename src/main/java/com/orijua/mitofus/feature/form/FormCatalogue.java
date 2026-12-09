@@ -39,12 +39,22 @@ public final class FormCatalogue {
     /** As above; {@code finalClassForms} are the {@code final_class} forms the player's current final class gives ({@link FinalClassAccess}). */
     public static List<Visible> visible(List<Definitions.Entry<FormDefinition>> all, List<ClassSlot> slots, PlayerForms forms,
                                         Set<ResourceLocation> finalClassForms) {
+        return visible(all, slots, forms, finalClassForms, Set.of());
+    }
+
+    /**
+     * As above; {@code finalClassEligible} are the {@code final_class} forms the held branches can still earn
+     * ({@link FinalClassAccess#eligible}), listed locked. A {@code final_class} form belongs to its final class, not to the
+     * {@code class} it names, so it appears only for the trio whose quest gives it.
+     */
+    public static List<Visible> visible(List<Definitions.Entry<FormDefinition>> all, List<ClassSlot> slots, PlayerForms forms,
+                                        Set<ResourceLocation> finalClassForms, Set<ResourceLocation> finalClassEligible) {
         List<Visible> result = new ArrayList<>();
         java.util.Map<ResourceLocation, Integer> index = new java.util.HashMap<>();
         for (int slotIndex = 0; slotIndex < slots.size(); slotIndex++) {
             ClassSlot slot = slots.get(slotIndex);
             for (Definitions.Entry<FormDefinition> entry : all) {
-                Visible found = visibleIn(entry.id(), entry.value(), all, slot, slotIndex, forms, finalClassForms);
+                Visible found = visibleIn(entry.id(), entry.value(), all, slot, slotIndex, forms, finalClassForms, finalClassEligible);
                 if (found == null) {
                     continue;
                 }
@@ -76,8 +86,13 @@ public final class FormCatalogue {
 
     /** {@code form} as the slot sees it, or null when the slot's class does not give it. */
     private static Visible visibleIn(ResourceLocation id, FormDefinition form, List<Definitions.Entry<FormDefinition>> all, ClassSlot slot,
-                                     int slotIndex, PlayerForms forms, Set<ResourceLocation> finalClassForms) {
-        if (!form.playerClass().equals(slot.classId())) {
+                                     int slotIndex, PlayerForms forms, Set<ResourceLocation> finalClassForms,
+                                     Set<ResourceLocation> finalClassEligible) {
+        if (form.source() == FormSource.FINAL_CLASS) {
+            if (!finalClassForms.contains(id) && !finalClassEligible.contains(id)) {
+                return null;
+            }
+        } else if (!form.playerClass().equals(slot.classId())) {
             return null;
         }
         boolean unlocked = FormRules.unlocked(form, slot.classLevel(), forms.isGranted(id), finalClassForms.contains(id));
@@ -110,7 +125,7 @@ public final class FormCatalogue {
     public static Optional<Owned> ownedForm(ResourceLocation id, FormDefinition form, List<Definitions.Entry<FormDefinition>> all,
                                             List<ClassSlot> slots, PlayerForms forms, Set<ResourceLocation> finalClassForms) {
         for (int i = 0; i < slots.size(); i++) {
-            Visible found = visibleIn(id, form, all, slots.get(i), i, forms, finalClassForms);
+            Visible found = visibleIn(id, form, all, slots.get(i), i, forms, finalClassForms, Set.of());
             if (found != null && found.unlocked()) {
                 return Optional.of(new Owned(id, form, found.level()));
             }

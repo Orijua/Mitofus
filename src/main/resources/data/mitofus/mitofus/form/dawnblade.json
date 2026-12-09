@@ -6,8 +6,8 @@
     "translate": "form.mitofus.dawnblade.desc"
   },
   "class": "mitofus:swordsman",
-  "unlock_level": 250,
-  "source": "level",
+  "unlock_level": 50,
+  "source": "final_class",
   "type": "mitofus:light",
   "skills": [
     "mitofus:radiant_cut",

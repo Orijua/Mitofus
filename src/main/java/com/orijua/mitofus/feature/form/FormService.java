@@ -58,6 +58,12 @@ public final class FormService {
                 Set.copyOf(player.getData(ModAttachments.PLAYER_CLASSES).classIds()), ProgressionService.get(player).level());
     }
 
+    /** The {@code final_class} forms the player's held branches can earn, done or not (see {@link FinalClassAccess#eligible}). */
+    public static Set<ResourceLocation> finalClassEligible(Player player) {
+        return FinalClassAccess.eligible(Definitions.all(player.level(), ModDatapackRegistries.QUEST),
+                Set.copyOf(player.getData(ModAttachments.PLAYER_CLASSES).classIds()));
+    }
+
     /**
      * The equipped form if the player still owns it. On the server, a form the player lost (the class level dropped or
      * the class was replaced) is taken off here, so nothing keeps working from a form that is no longer theirs.
