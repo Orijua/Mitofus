@@ -265,6 +265,38 @@ public final class ClassService {
         return result;
     }
 
+    /**
+     * Frees the slots of branches the data no longer has (the cut to four branches): the player is told which slot is free to choose again
+     * at no cost, and the skills only the retired branch taught are forgotten. Harmless when every branch still exists.
+     * @return how many slots were freed
+     */
+    public static int retireUnknownBranches(ServerPlayer player, Map<ResourceLocation, List<ResourceLocation>> retiredSkills) {
+        PlayerClasses before = classes(player);
+        PlayerClasses after = ClassSlotRules.withoutRetired(before,
+                id -> Definitions.get(player.level(), ModDatapackRegistries.PLAYER_CLASS, id).isPresent());
+        if (after == before) {
+            return 0;
+        }
+        player.setData(ModAttachments.PLAYER_CLASSES, after);
+        java.util.Set<ResourceLocation> keep = new java.util.HashSet<>();
+        after.slots().forEach(held -> keep.addAll(branchSkills(player, held)));
+        after.job().flatMap(job -> Definitions.get(player.level(), ModDatapackRegistries.JOB, job)).ifPresent(job -> keep.addAll(job.skills()));
+        int freed = 0;
+        for (ClassSlot gone : before.slots()) {
+            if (after.slot(gone.slot()).isPresent()) {
+                continue;
+            }
+            freed++;
+            retiredSkills.getOrDefault(gone.classId(), List.of()).stream().filter(skill -> !keep.contains(skill))
+                    .forEach(skill -> SkillService.forget(player, skill));
+            player.displayClientMessage(Component.translatable("message.mitofus.branch_retired",
+                    Component.translatable("class." + gone.classId().getNamespace() + "." + gone.classId().getPath()), gone.slot() + 1), false);
+        }
+        afterClassesChanged(player, before);
+        ProgressionService.refreshEffects(player);
+        return freed;
+    }
+
     /** Gives the level XP the player just earned to every class in a slot (they level on the same curve as the player). */
     public static void awardClassXp(ServerPlayer player, int amount) {
         PlayerClasses before = classes(player);

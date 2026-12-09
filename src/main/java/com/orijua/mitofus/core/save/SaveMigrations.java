@@ -1,7 +1,10 @@
 package com.orijua.mitofus.core.save;
 
 import com.mojang.logging.LogUtils;
+import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModAttachments;
+import com.orijua.mitofus.feature.progression.ClassService;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -9,6 +12,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import org.slf4j.Logger;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -40,11 +44,17 @@ public final class SaveMigrations {
     public static final int BASELINE = 1;
 
     /** The version this build of the mod writes. */
-    public static final int CURRENT = 5;
+    public static final int CURRENT = 6;
 
     /** Brings a player from version {@code to - 1} to {@code to}; {@code what} is a short description for the log. */
     public record Step(int to, String what, Consumer<ServerPlayer> migrate) {
     }
+
+    /** The skills each retired branch gave, so they can be forgotten (their data files are gone). */
+    private static final Map<ResourceLocation, List<ResourceLocation>> RETIRED_BRANCH_SKILLS = Map.of(
+            Mitofus.id("spearman"), List.of(Mitofus.id("rending_slash")),
+            Mitofus.id("squire"), List.of(Mitofus.id("war_cry")),
+            Mitofus.id("necromancer"), List.of());
 
     /** One step per version after the baseline, in order. */
     private static final List<Step> STEPS = List.of(
@@ -63,7 +73,12 @@ public final class SaveMigrations {
             // The two characters went (one inventory, one Ender chest): the character vault is no longer registered, so the old
             // data is simply not read, and the helmet state lost its body fields, which are ignored when read.
             new Step(5, "character vault and sleeping body removed", player -> {
-            }));
+            }),
+            // Four main branches: the spearman, squire and necromancer went. Their slots are freed to choose again at no cost and the
+            // skills only they taught are forgotten; the ids are still read, so nothing else has to move.
+            new Step(6, "spearman, squire and necromancer branches retired", player ->
+                    ClassService.retireUnknownBranches(player, RETIRED_BRANCH_SKILLS)));
+
 
     static {
         validate(STEPS, CURRENT);

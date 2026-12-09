@@ -25,7 +25,7 @@ public final class BranchChangeTests {
     private static final ResourceLocation SWORD = Mitofus.id("swordsman");
     private static final ResourceLocation MAGE = Mitofus.id("mage");
     private static final ResourceLocation ARCHER = Mitofus.id("archer");
-    private static final ResourceLocation SPEAR = Mitofus.id("spearman");
+    private static final ResourceLocation CLERIC = Mitofus.id("cleric");
 
     private BranchChangeTests() {
     }
@@ -74,10 +74,10 @@ public final class BranchChangeTests {
     public static void theSecondChangeOfASlotCostsOneGoldCoin(GameTestHelper helper) {
         ServerPlayer player = playerWithSword(helper);
         helper.assertTrue(ClassService.changeBranch(player, 0, ARCHER), "free");
-        helper.assertFalse(ClassService.changeBranch(player, 0, SPEAR), "no coins: refused");
+        helper.assertFalse(ClassService.changeBranch(player, 0, CLERIC), "no coins: refused");
         helper.assertTrue(classes(player).slot(0).orElseThrow().classId().equals(ARCHER), "nothing changed");
         Wallet.add(player, Money.iron(3));
-        helper.assertTrue(ClassService.changeBranch(player, 0, SPEAR), "now it can pay");
+        helper.assertTrue(ClassService.changeBranch(player, 0, CLERIC), "now it can pay");
         helper.assertTrue(Wallet.balance(player) == Money.iron(2), "1 gold was charged: " + Wallet.balance(player));
         helper.assertTrue(ClassService.changeBranch(player, 1, ARCHER), "slot 2 still has its free change (the archer comes back from sleep)");
         helper.assertTrue(Wallet.balance(player) == Money.iron(2), "and it was free");

@@ -71,7 +71,7 @@ public final class ContentTests {
         var access = helper.getLevel().registryAccess();
         List<String> problems = com.orijua.mitofus.feature.synergy.SynergyScanner.problems(access);
         helper.assertTrue(problems.isEmpty(), "synergy problems:\n" + String.join("\n", problems));
-        helper.assertTrue(Definitions.all(helper.getLevel(), ModDatapackRegistries.SYNERGY).size() == 10, "five synergies and five job defaults are loaded");
+        helper.assertTrue(Definitions.all(helper.getLevel(), ModDatapackRegistries.SYNERGY).size() == 8, "three branch synergies and five job defaults are loaded");
         helper.succeed();
     }
 
@@ -81,16 +81,16 @@ public final class ContentTests {
         var level = helper.getLevel();
         List<String> problems = com.orijua.mitofus.feature.combination.CombinationScanner.problems(level.registryAccess());
         helper.assertTrue(problems.isEmpty(), "combination problems:\n" + String.join("\n", problems));
-        helper.assertTrue(Definitions.all(level, ModDatapackRegistries.COMBINATION).size() == 6, "the six first combinations are loaded");
+        helper.assertTrue(Definitions.all(level, ModDatapackRegistries.COMBINATION).size() == 6, "two named pairs and the four trios are loaded");
         var sword = Mitofus.id("swordsman");
         var mage = Mitofus.id("mage");
         var archer = Mitofus.id("archer");
-        var necromancer = Mitofus.id("necromancer");
+        var cleric = Mitofus.id("cleric");
         helper.assertTrue(com.orijua.mitofus.feature.combination.CombinationText.name(level, List.of(sword, mage))
                 .equals(com.orijua.mitofus.feature.combination.CombinationText.name(level, List.of(mage, sword))), "the slot order does not matter");
         String written = com.orijua.mitofus.feature.combination.CombinationText.name(level, List.of(sword, mage)).getString();
         helper.assertFalse(written.contains("-"), "a written name is not made of its branches: " + written);
-        String generated = com.orijua.mitofus.feature.combination.CombinationText.name(level, List.of(necromancer, archer)).getString();
+        String generated = com.orijua.mitofus.feature.combination.CombinationText.name(level, List.of(cleric, archer)).getString();
         helper.assertTrue(generated.contains("-"), "a set with no entry is named after its branches: " + generated);
         helper.assertTrue(com.orijua.mitofus.feature.combination.CombinationText.name(level, List.of()).getString().isEmpty(), "no branch, no name");
         helper.succeed();

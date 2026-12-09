@@ -1,0 +1,21 @@
+{
+  "name": {
+    "translate": "passive.mitofus.steadfast"
+  },
+  "description": {
+    "translate": "passive.mitofus.steadfast.desc"
+  },
+  "icon": "minecraft:shield",
+  "bonuses": [
+    {
+      "type": "armor",
+      "amount": 2,
+      "per_levels": 10,
+      "cap": 10
+    },
+    {
+      "type": "heal_on_kill",
+      "amount": 1
+    }
+  ]
+}

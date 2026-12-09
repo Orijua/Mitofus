@@ -1,0 +1,10 @@
+{
+  "branches": [
+    "mitofus:archer",
+    "mitofus:mage",
+    "mitofus:swordsman"
+  ],
+  "name": {
+    "translate": "combination.mitofus.arcane_duelist"
+  }
+}

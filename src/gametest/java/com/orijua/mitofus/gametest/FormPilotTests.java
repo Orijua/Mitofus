@@ -35,7 +35,7 @@ public final class FormPilotTests {
     private static final ResourceLocation SWORD = Mitofus.id("swordsman");
     private static final ResourceLocation ARCHER = Mitofus.id("archer");
     private static final ResourceLocation MAGE = Mitofus.id("mage");
-    private static final ResourceLocation SPEAR = Mitofus.id("spearman");
+    private static final ResourceLocation CLERIC = Mitofus.id("cleric");
 
     private FormPilotTests() {
     }
@@ -125,7 +125,7 @@ public final class FormPilotTests {
         QuestService.accept(player, QUEST);
         killHostile(helper, player, 5);
         helper.assertTrue(progress(player, helper) == 5, "five kills");
-        ClassService.forceClass(player, 1, SPEAR);
+        ClassService.forceClass(player, 1, CLERIC);
         helper.assertTrue(QuestService.get(player).isActive(QUEST), "it stays in the journal");
         helper.assertTrue(progress(player, helper) == 0, "progress restarts on leaving");
         killHostile(helper, player, 4);
@@ -136,7 +136,7 @@ public final class FormPilotTests {
         ServerPlayer done = TestSupport.arcaneDuelist(helper, true);
         FormService.forceEquip(done, EMBER_BLADE);
         FormService.setLevel(done, EMBER_BLADE, 12);
-        ClassService.forceClass(done, 2, SPEAR);
+        ClassService.forceClass(done, 2, CLERIC);
         helper.assertFalse(ownsEmber(done), "no access with another final class");
         helper.assertTrue(FormService.forms(done).equipped().isEmpty(), "taken off on the branch change");
         helper.assertFalse(SkillService.get(done).knows(Mitofus.id("flame_slash")), "its skill goes with it");
@@ -149,18 +149,18 @@ public final class FormPilotTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void formXpIsSharedByIdButAccessIsPerFinalClass(GameTestHelper helper) {
-        // Test-only fixture: a second final class (swordsman, spearman, mage) whose own unlock quest gives the same form.
+        // Test-only fixture: a second final class (swordsman, cleric, mage) whose own unlock quest gives the same form.
         QuestDefinition real = quest(helper);
         ResourceLocation fixtureId = Mitofus.id("test_second_trio_unlock");
         QuestDefinition fixture = new QuestDefinition(real.name(), real.description(), real.goal(), Optional.empty(), Optional.empty(),
                 Optional.empty(), 0, List.of(), Optional.empty(), Optional.empty(), false, Optional.empty(), List.of(), Optional.empty(),
-                Optional.empty(), 0, Optional.empty(), Optional.of(EMBER_BLADE), List.of(SWORD, SPEAR, MAGE), 50, Optional.empty());
+                Optional.empty(), 0, Optional.empty(), Optional.of(EMBER_BLADE), List.of(SWORD, CLERIC, MAGE), 50, Optional.empty());
         var quests = List.of(new Definitions.Entry<>(QUEST, real), new Definitions.Entry<>(fixtureId, fixture));
         var duelistOnly = com.orijua.mitofus.feature.quest.PlayerQuests.EMPTY.complete(QUEST);
         helper.assertTrue(FinalClassAccess.forms(quests, duelistOnly, Set.of(SWORD, ARCHER, MAGE), 50).equals(Set.of(EMBER_BLADE)), "duelist access");
-        helper.assertTrue(FinalClassAccess.forms(quests, duelistOnly, Set.of(SWORD, SPEAR, MAGE), 50).isEmpty(),
+        helper.assertTrue(FinalClassAccess.forms(quests, duelistOnly, Set.of(SWORD, CLERIC, MAGE), 50).isEmpty(),
                 "the duelist's unlock does not open the form for another final class");
-        helper.assertTrue(FinalClassAccess.forms(quests, duelistOnly.complete(fixtureId), Set.of(SPEAR, MAGE, SWORD), 50)
+        helper.assertTrue(FinalClassAccess.forms(quests, duelistOnly.complete(fixtureId), Set.of(CLERIC, MAGE, SWORD), 50)
                 .equals(Set.of(EMBER_BLADE)), "the second final class opens it with its own unlock");
         helper.assertTrue(FinalClassAccess.forms(quests, duelistOnly, Set.of(SWORD, ARCHER, MAGE), 49).isEmpty(), "below level 50: no access");
 

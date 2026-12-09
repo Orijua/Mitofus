@@ -1,0 +1,10 @@
+{
+  "branches": [
+    "mitofus:archer",
+    "mitofus:cleric",
+    "mitofus:swordsman"
+  ],
+  "name": {
+    "translate": "combination.mitofus.marchwarden"
+  }
+}

@@ -1,6 +1,10 @@
 package com.orijua.mitofus.feature.skill;
 
+import com.orijua.mitofus.core.registry.Definitions;
+import com.orijua.mitofus.core.registry.ModAttachments;
+import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.effect.AfterBlockCondition;
+import com.orijua.mitofus.feature.progression.ClassSlot;
 import com.orijua.mitofus.feature.talent.SkillVariants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -12,6 +16,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -86,7 +92,13 @@ public final class CounterWindow {
     }
 
     private static Optional<Counter> counter(ServerPlayer player) {
-        for (ResourceLocation id : SkillVariants.activeSkills(player)) {
+        // A counter is either a bought variant (the swordsman's Counterblow) or a skill a held branch gives (the cleric's Shield Bash).
+        List<ResourceLocation> candidates = new ArrayList<>(SkillVariants.activeSkills(player));
+        for (ClassSlot held : player.getData(ModAttachments.PLAYER_CLASSES).slots()) {
+            Definitions.get(player.level(), ModDatapackRegistries.PLAYER_CLASS, held.classId())
+                    .ifPresent(branch -> candidates.addAll(branch.skills()));
+        }
+        for (ResourceLocation id : candidates) {
             Optional<Counter> found = SkillService.definition(player, id).flatMap(skill -> skill.conditions().stream()
                     .filter(AfterBlockCondition.class::isInstance)
                     .map(AfterBlockCondition.class::cast)

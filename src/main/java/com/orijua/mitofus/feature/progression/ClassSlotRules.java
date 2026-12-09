@@ -169,4 +169,20 @@ public final class ClassSlotRules {
         PlayerStats result = ProgressionRules.addXp(balance, PlayerStats.DEFAULT.withProgress(slot.classLevel(), slot.classXp(), 0), amount).stats();
         return slot.withProgress(result.level(), result.xp());
     }
+
+    /**
+     * The player's branches without those {@code known} no longer accepts (a branch taken out of the data, as the spearman, squire
+     * and necromancer were): their slots become free, a free slot's change counts as unused again, and a sleeping one is dropped.
+     * Everything else is kept as it was.
+     */
+    public static PlayerClasses withoutRetired(PlayerClasses classes, java.util.function.Predicate<ResourceLocation> known) {
+        List<ClassSlot> held = classes.slots().stream().filter(slot -> known.test(slot.classId())).toList();
+        if (held.size() == classes.slots().size() && classes.dormant().stream().allMatch(slot -> known.test(slot.classId()))) {
+            return classes;
+        }
+        java.util.Set<Integer> freed = classes.slots().stream().filter(slot -> !known.test(slot.classId())).map(ClassSlot::slot)
+                .collect(java.util.stream.Collectors.toSet());
+        return new PlayerClasses(held, classes.job(), classes.dormant().stream().filter(slot -> known.test(slot.classId())).toList(),
+                classes.freeUsed().stream().filter(slot -> !freed.contains(slot)).toList(), classes.jobFreeUsed());
+    }
 }
