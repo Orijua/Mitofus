@@ -1,5 +1,6 @@
 package com.orijua.mitofus.core.client;
 
+import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.feature.economy.client.WalletRow;
 import com.orijua.mitofus.feature.progression.client.StatusTab;
 import net.minecraft.client.gui.GuiGraphics;
@@ -11,8 +12,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
+import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -35,7 +35,8 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
     private static final int PANEL = 0xff241e18;
     private static final int GOLD = 0xffdfbd80;
     /** Placeholder icons until the journal's own art is drawn. */
-    private static final Item[] ICONS = {Items.ARMOR_STAND, Items.IRON_SWORD, Items.PAPER, Items.GOLD_INGOT};
+    /** The group icons (16 x 16 GUI sprites, #353): bust, crossed swords, sealed scroll and coin stack. */
+    private static final ResourceLocation[] ICONS = {sprite("character"), sprite("power"), sprite("quests"), sprite("economy")};
 
     private final List<MitofusTab> tabs;
     /** Widgets of a view taller than the body: they move with the scroll and are drawn clipped to the body. */
@@ -65,6 +66,10 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
 
     private MitofusTab current() {
         return tabs.get(view);
+    }
+
+    private static ResourceLocation sprite(String name) {
+        return ResourceLocation.fromNamespaceAndPath(Mitofus.MODID, "journal/" + name);
     }
 
     private int group() {
@@ -302,7 +307,7 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
         super.render(graphics, mouseX, mouseY, partialTick);
         JournalLayout.Geometry g = geometry;
         for (int i = 0; i < ICONS.length; i++) {
-            graphics.renderItem(ICONS[i].getDefaultInstance(), g.left() + 7, g.iconY(i) + 3);
+            graphics.blitSprite(ICONS[i], g.left() + 7, g.iconY(i) + 3, 16, 16);
         }
         int mark = g.iconY(group());
         graphics.fill(g.left() + 1, mark, g.left() + 3, mark + JournalLayout.ICON_SIZE, GOLD);
