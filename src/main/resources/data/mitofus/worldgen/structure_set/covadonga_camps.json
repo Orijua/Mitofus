@@ -1,0 +1,26 @@
+{
+  "structures": [
+    {
+      "structure": "mitofus:bandit_camp",
+      "weight": 1
+    },
+    {
+      "structure": "mitofus:wolf_den",
+      "weight": 1
+    },
+    {
+      "structure": "mitofus:undead_camp",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "mitofus:near_site",
+    "site": "covadonga",
+    "min_distance": 5,
+    "max_distance": 24,
+    "clearance": 3,
+    "spacing": 10,
+    "separation": 4,
+    "salt": 1220713291
+  }
+}
