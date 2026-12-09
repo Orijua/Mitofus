@@ -163,8 +163,6 @@ class BalanceDataTest {
         assertRefused("mob", c, "a drop decay below 0.5", j -> j.addProperty("elite_drop_decay", 0.4));
         assertRefused("mob", c, "an NPC level of 0", j -> j.addProperty("mencia_level", 0));
         assertRefused("mob", c, "a fractional NPC level", j -> j.addProperty("smith_level", 15.5));
-        assertRefused("mob", c, "too many minions", j -> j.addProperty("bone_lord_minions", MobBalance.MAX_MINIONS + 1));
-        assertRefused("mob", c, "a regen above 100 %", j -> j.addProperty("bone_lord_regen_percent", 100.5));
         assertRefused("mob", c, "a missing number", j -> j.remove("health_per_level"));
     }
 

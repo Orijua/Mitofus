@@ -11,8 +11,5 @@
   "smith_level": 15,
   "chief_level": 30,
   "velasco_level": 25,
-  "mencia_level": 50,
-  "bone_lord_minions": 2,
-  "bone_lord_regen_percent": 2.0,
-  "bone_lord_out_of_combat_seconds": 10.0
+  "mencia_level": 50
 }

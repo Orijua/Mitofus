@@ -1,6 +1,17 @@
 package com.orijua.mitofus.feature.mob;
 
-import com.orijua.mitofus.core.config.MobBalance;
+import com.orijua.mitofus.core.config.BossBalance;
+import com.orijua.mitofus.core.registry.Definitions;
+import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import com.orijua.mitofus.feature.form.ElementRules;
+import com.orijua.mitofus.feature.form.ElementTypeDefinition;
+import com.orijua.mitofus.feature.form.FormService;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.tags.DamageTypeTags;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModEffects;
 import net.minecraft.ChatFormatting;
@@ -43,33 +54,48 @@ import net.neoforged.neoforge.event.EventHooks;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * The Bone Lord, the first boss: a big sword-wielding skeleton with a boss bar and two phases.
- * Phase 1 is a plain (but tough) melee fight. Below half health it enrages once: faster, glowing,
- * its hits cause Bleeding, and it calls {@link #MINIONS} skeletons. Left alone it heals and, once
- * full, calms back to phase one. Its loot table guarantees an Epic-or-better piece, and when a player kills it
- * it may also drop an ancient enhancement scroll (see {@code LootEvents#onBossDrops}).
- * Uses the wither skeleton model until it gets its own texture.
+ * The Bone Lord, the first region boss: a big sword-wielding skeleton with a boss bar, a fixed Shadow type and three phases
+ * (numbers in {@code boss/bone_lord.json}, see {@link BossBalance}).
+ * <ul>
+ *   <li>Phase one: a plain (but tough) melee fight.</li>
+ *   <li>Phase two (at 66 %): a Shadow wave around itself every few seconds, two skeletons called once, hits cause Bleeding.</li>
+ *   <li>Phase three (at 33 %): faster and glowing, a stronger and more frequent wave, and its mechanic, raising the dead:
+ *   skeleton guards rise, and while any of them lives it takes only part of the damage. When the last falls, new ones
+ *   rise after a delay.</li>
+ * </ul>
+ * Left alone it heals and, once full, calms back to phase one. Its loot table guarantees an Epic-or-better piece, and when a
+ * player kills it it may also drop an ancient enhancement scroll (see {@code LootEvents#onBossDrops}).
+ * Uses the wither skeleton model with its own texture.
  */
 public class BoneLord extends AbstractSkeleton implements BossMob {
-    public static final int MINIONS = 2;
-    /** Without taking damage for this long it starts to heal, so hitting, fleeing and coming back doesn't work. */
-    public static final int OUT_OF_COMBAT_TICKS = 200;
-    /** Healed per second out of combat, as a fraction of max health (full in about 50 s). */
-    private static final float REGEN_PER_SECOND = 0.02f;
+    /** The wave's visual cue: a ring of shadow around the boss. */
+    public static final ResourceLocation WAVE_CUE = Mitofus.id("shadow_double_ring_inward");
     /** Players within this many blocks see the boss bar. */
     private static final double BAR_RANGE = 32.0;
     private static final ResourceLocation ENRAGED_SPEED = Mitofus.id("bone_lord_enraged");
+    /** Tag of a raised guard, so the guards can be told apart from the phase two skeletons. */
+    public static final String GUARD_TAG = "mitofus.bone_lord_guard";
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(barName(), BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.NOTCHED_10);
-    private boolean phaseTwo;
+    /** 1, 2 or 3; only goes up during a fight and back to 1 once fully healed. Saved. */
+    private int phase = 1;
     private int ticksSinceHurt;
-    /** The skeletons this boss summoned (not saved: after a reload it forgets them, they stay as plain mobs). */
+    /** Ticks until the next wave (phases two and three). */
+    private int waveCooldown;
+    /** Ticks until new guards rise, counted once every guard has fallen (phase three). */
+    private int guardCooldown;
+    /** The skeletons called in phase two (not saved: after a reload they stay as plain mobs). */
     private final List<UUID> minions = new ArrayList<>();
+    /** The guards of phase three. Saved, so a reload doesn't lift their protection. */
+    private final List<UUID> guards = new ArrayList<>();
 
     public BoneLord(EntityType<? extends BoneLord> type, Level level) {
         super(type, level);
@@ -107,82 +133,140 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
         setDropChance(EquipmentSlot.MAINHAND, 0.0f);
     }
 
-    public boolean isPhaseTwo() {
-        return phaseTwo;
+    @Override
+    public Optional<ResourceLocation> element() {
+        return Optional.of(BossBalance.boneLord().element());
+    }
+
+    /** The phase it is in: 1, 2 or 3. */
+    public int phase() {
+        return phase;
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        // Raising the dead: while a guard lives it takes only part of the damage (but /kill and the void still work).
+        if (!level().isClientSide && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            amount = BossBalance.boneLord().damageTaken(amount, !raisedGuards().isEmpty());
+        }
         boolean hurt = super.hurt(source, amount);
         if (hurt) {
             ticksSinceHurt = 0;
         }
-        if (hurt && !level().isClientSide && !phaseTwo && isAlive() && getHealth() <= getMaxHealth() / 2) {
-            enterPhaseTwo();
+        if (hurt && !level().isClientSide && isAlive()) {
+            int reached = BossBalance.boneLord().phaseAt(getHealth() / getMaxHealth());
+            if (phase < 2 && reached >= 2) {
+                enterPhaseTwo();
+            }
+            if (phase < 3 && reached >= 3) {
+                enterPhaseThree();
+            }
         }
         return hurt;
     }
 
     private void enterPhaseTwo() {
-        phaseTwo = true;
+        phase = 2;
+        waveCooldown = BossBalance.boneLord().waveSeconds(2) * 20;
+        bossEvent.setColor(BossEvent.BossBarColor.PURPLE);
+        playSound(SoundEvents.WITHER_SKELETON_AMBIENT, 2.0f, 0.6f);
+        announce("message.mitofus.bone_lord_phase_two");
+        minions.addAll(raise((ServerLevel) level(), BossBalance.boneLord().phaseTwoSummons(), false));
+    }
+
+    private void enterPhaseThree() {
+        phase = 3;
+        waveCooldown = Math.min(waveCooldown, BossBalance.boneLord().waveSeconds(3) * 20);
         applyEnragedSpeed();
         setGlowingTag(true);
         bossEvent.setColor(BossEvent.BossBarColor.RED);
         playSound(SoundEvents.RAVAGER_ROAR, 2.0f, 0.7f);
-        for (ServerPlayer player : bossEvent.getPlayers()) {
-            player.displayClientMessage(Component.translatable("message.mitofus.bone_lord_enraged", getDisplayName()), true);
-        }
-        summonMinions((ServerLevel) level());
+        announce("message.mitofus.bone_lord_enraged");
+        raiseGuards();
     }
 
-    /** Fully healed after the players left: the next fight starts from phase one again. */
-    private void leavePhaseTwo() {
-        phaseTwo = false;
+    private void announce(String key) {
+        for (ServerPlayer player : bossEvent.getPlayers()) {
+            player.displayClientMessage(Component.translatable(key, getDisplayName()), true);
+        }
+    }
+
+    /** Fully healed after the players left: the next fight starts from phase one again, and no more guards rise. */
+    private void calmDown() {
+        phase = 1;
         getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(ENRAGED_SPEED);
         setGlowingTag(false);
         bossEvent.setColor(BossEvent.BossBarColor.WHITE);
+        guardCooldown = 0;
     }
 
     private void applyEnragedSpeed() {
-        getAttribute(Attributes.MOVEMENT_SPEED).addOrUpdateTransientModifier(
-                new AttributeModifier(ENRAGED_SPEED, 0.3, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        getAttribute(Attributes.MOVEMENT_SPEED).addOrUpdateTransientModifier(new AttributeModifier(ENRAGED_SPEED,
+                BossBalance.boneLord().phaseThreeSpeedBonus(), AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
     }
 
-    private void summonMinions(ServerLevel level) {
-        for (int i = 0; i < MobBalance.current().boneLordMinions(); i++) {
-            Skeleton minion = EntityType.SKELETON.create(level);
-            if (minion == null) {
-                continue;
-            }
-            double side = i == 0 ? -2.0 : 2.0;
-            minion.moveTo(getX() + side, getY(), getZ(), getYRot(), 0.0f);
-            // Through the event hook so minions get a mob level like any other spawn.
-            EventHooks.finalizeMobSpawn(minion, level, level.getCurrentDifficultyAt(BlockPos.containing(minion.position())),
-                    MobSpawnType.MOB_SUMMONED, null);
-            minion.setTarget(getTarget());
-            if (level.addFreshEntity(minion)) {
-                minions.add(minion.getUUID());
-            }
+    private void raiseGuards() {
+        guards.clear();
+        guards.addAll(raise((ServerLevel) level(), BossBalance.boneLord().guards(), true));
+        guardCooldown = BossBalance.boneLord().guardRaiseSeconds() * 20;
+        if (!guards.isEmpty()) {
+            announce("message.mitofus.bone_lord_guards");
         }
     }
 
-    /** The summoned skeletons still alive and loaded. Server side only. */
+    /** Raises {@code count} skeletons in a ring around it; a guard wears an iron helmet so the player can tell it apart. */
+    private List<UUID> raise(ServerLevel level, int count, boolean guard) {
+        List<UUID> raised = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            Skeleton skeleton = EntityType.SKELETON.create(level);
+            if (skeleton == null) {
+                continue;
+            }
+            double angle = Math.PI * 2 * i / count;
+            skeleton.moveTo(getX() + Math.cos(angle) * 2.0, getY(), getZ() + Math.sin(angle) * 2.0, getYRot(), 0.0f);
+            // Through the event hook so they get a mob level like any other spawn.
+            EventHooks.finalizeMobSpawn(skeleton, level, level.getCurrentDifficultyAt(BlockPos.containing(skeleton.position())),
+                    MobSpawnType.MOB_SUMMONED, null);
+            if (guard) {
+                skeleton.addTag(GUARD_TAG);
+                skeleton.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+                skeleton.setDropChance(EquipmentSlot.HEAD, 0.0f);
+            }
+            skeleton.setTarget(getTarget());
+            if (level.addFreshEntity(skeleton)) {
+                level.sendParticles(ParticleTypes.SOUL, skeleton.getX(), skeleton.getY() + 0.5, skeleton.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
+                raised.add(skeleton.getUUID());
+            }
+        }
+        return raised;
+    }
+
+    /** The skeletons called in phase two still alive and loaded. Server side only. */
     public List<Skeleton> summonedMinions() {
+        return alive(minions);
+    }
+
+    /** The guards of phase three still alive and loaded. Server side only. */
+    public List<Skeleton> raisedGuards() {
+        return alive(guards);
+    }
+
+    private List<Skeleton> alive(List<UUID> ids) {
         ServerLevel level = (ServerLevel) level();
         List<Skeleton> alive = new ArrayList<>();
-        for (UUID id : minions) {
-            if (level.getEntity(id) instanceof Skeleton minion && minion.isAlive()) {
-                alive.add(minion);
+        for (UUID id : ids) {
+            if (level.getEntity(id) instanceof Skeleton skeleton && skeleton.isAlive()) {
+                alive.add(skeleton);
             }
         }
         return alive;
     }
 
-    /** In phase two its hits also make the target bleed. */
+    /** From phase two its hits also make the target bleed. */
     @Override
     public boolean doHurtTarget(Entity target) {
         boolean hit = super.doHurtTarget(target);
-        if (hit && phaseTwo && target instanceof LivingEntity living) {
+        if (hit && phase >= 2 && target instanceof LivingEntity living) {
             living.addEffect(new MobEffectInstance(ModEffects.BLEEDING, 100, 1), this);
         }
         return hit;
@@ -192,6 +276,12 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
     protected void customServerAiStep() {
         super.customServerAiStep();
         ticksSinceHurt++;
+        if (phase >= 2 && getTarget() != null && getTarget().isAlive() && --waveCooldown <= 0) {
+            wave();
+        }
+        if (phase >= 3 && raisedGuards().isEmpty() && --guardCooldown <= 0) {
+            raiseGuards();
+        }
         if (tickCount % 20 == 0) {
             regenerateOutOfCombat();
             updateBarViewers();
@@ -199,13 +289,47 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
         bossEvent.setProgress(getHealth() / getMaxHealth());
     }
 
+    /** The Shadow wave among the level's players. */
+    private void wave() {
+        waveAmong(((ServerLevel) level()).players());
+    }
+
+    /**
+     * The Shadow wave among {@code players} (the level's, or a test's): those within the wave radius are hurt, with its
+     * element against each player's form. Returns the players caught, with the damage each was dealt (before armor).
+     */
+    public Map<Player, Float> waveAmong(List<? extends Player> players) {
+        BossBalance balance = BossBalance.boneLord();
+        waveCooldown = balance.waveSeconds(phase) * 20;
+        ServerLevel level = (ServerLevel) level();
+        double radius = balance.waveRadius();
+        Optional<ResourceLocation> element = Optional.of(balance.element());
+        Optional<ElementTypeDefinition> elementType = Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, balance.element());
+        Map<Player, Float> caught = new LinkedHashMap<>();
+        for (Player player : players) {
+            if (!player.isAlive() || player.isSpectator() || player.isCreative() || player.level() != level
+                    || player.distanceToSqr(this) > radius * radius) {
+                continue;
+            }
+            Optional<ResourceLocation> defense = FormService.defenseElement(player);
+            double multiplier = ElementRules.multiplier(element, elementType, defense,
+                    defense.flatMap(id -> Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, id)));
+            float damage = (float) (balance.waveDamage(phase) * multiplier);
+            player.hurt(damageSources().mobAttack(this), damage);
+            caught.put(player, damage);
+        }
+        VfxEvents.cast(this, Optional.empty(), WAVE_CUE, getEyePosition(), getLookAngle(), radius, 360, element, phase);
+        return caught;
+    }
+
     private void regenerateOutOfCombat() {
-        if (ticksSinceHurt < MobBalance.current().boneLordOutOfCombatTicks() || getHealth() >= getMaxHealth()) {
+        BossBalance balance = BossBalance.boneLord();
+        if (ticksSinceHurt < balance.outOfCombatTicks() || getHealth() >= getMaxHealth()) {
             return;
         }
-        heal(getMaxHealth() * (float) (MobBalance.current().boneLordRegenPercent() / 100.0));
-        if (phaseTwo && getHealth() >= getMaxHealth()) {
-            leavePhaseTwo();
+        heal(getMaxHealth() * (float) (balance.regenPercent() / 100.0));
+        if (phase > 1 && getHealth() >= getMaxHealth()) {
+            calmDown();
         }
     }
 
@@ -242,17 +366,27 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putBoolean("PhaseTwo", phaseTwo);
+        tag.putInt("Phase", phase);
+        ListTag saved = new ListTag();
+        guards.forEach(id -> saved.add(NbtUtils.createUUID(id)));
+        tag.put("Guards", saved);
+        tag.putInt("GuardCooldown", guardCooldown);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        phaseTwo = tag.getBoolean("PhaseTwo");
-        if (phaseTwo) {
-            applyEnragedSpeed();
-            bossEvent.setColor(BossEvent.BossBarColor.RED);
+        // A save from before the three phases only knows "PhaseTwo": that enraged boss continues in phase two.
+        phase = tag.contains("Phase") ? Math.clamp(tag.getInt("Phase"), 1, 3) : tag.getBoolean("PhaseTwo") ? 2 : 1;
+        guards.clear();
+        for (Tag id : tag.getList("Guards", Tag.TAG_INT_ARRAY)) {
+            guards.add(NbtUtils.loadUUID(id));
         }
+        guardCooldown = tag.getInt("GuardCooldown");
+        if (phase >= 3) {
+            applyEnragedSpeed();
+        }
+        bossEvent.setColor(phase >= 3 ? BossEvent.BossBarColor.RED : phase == 2 ? BossEvent.BossBarColor.PURPLE : BossEvent.BossBarColor.WHITE);
         if (hasCustomName()) {
             bossEvent.setName(barName());
         }

@@ -31,6 +31,14 @@ public final class BalanceData {
         return Definitions.get(registry, ID).orElse(fallback);
     }
 
+    /** The same for a registry with one entry per subject, such as {@code boss/<id>.json}: entry {@code id}, or {@code fallback}. */
+    static <T> T current(ResourceKey<Registry<T>> registry, ResourceLocation id, T fallback) {
+        if (FMLEnvironment.dist == null) {
+            return fallback;
+        }
+        return Definitions.get(registry, id).orElse(fallback);
+    }
+
     /** Any whole number that fits an int; the record's own constructor then checks the range that matters. */
     static final Codec<Integer> WHOLE = whole(Integer.MIN_VALUE, Integer.MAX_VALUE);
 
