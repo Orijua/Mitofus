@@ -14,18 +14,21 @@ import net.minecraft.client.Minecraft;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** The tabs of the Mitofus window, in display order. Add a page by writing a MitofusTab and listing it here. */
+/**
+ * The views of the character journal, in order: Character (Status, Profile), Power (Skills, Talents, Forms), Quests
+ * and Economy (Trade, Shop, Workshop). The group sizes are in {@link JournalLayout}; keep both in step.
+ */
 public final class MitofusTabs {
     private static final List<Supplier<MitofusTab>> TABS = List.of(
             StatusTab::new,
-            SkillsTab::new,
-            FormsTab::new,
-            TalentsTab::new,
             ProfileTab::new,
+            SkillsTab::new,
+            TalentsTab::new,
+            FormsTab::new,
             QuestsTab::new,
-            WorkshopTab::new,
             TradeTab::new,
-            ShopTab::new);
+            ShopTab::new,
+            WorkshopTab::new);
 
     private MitofusTabs() {
     }

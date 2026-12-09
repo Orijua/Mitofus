@@ -7,10 +7,6 @@ import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetRules;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.progression.AllocateStatPayload;
-import com.orijua.mitofus.core.registry.ModItems;
-import com.orijua.mitofus.feature.economy.Money;
-import com.orijua.mitofus.feature.economy.MoneyText;
-import com.orijua.mitofus.feature.economy.Wallet;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionRules;
 import com.orijua.mitofus.feature.progression.ProgressionService;
@@ -30,6 +26,8 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
@@ -43,17 +41,22 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** Level, XP, resources and a provisional attribute distribution. */
+/**
+ * The Status view of the journal: the player's model with the equipped items around it (inspection only), level, XP,
+ * health and mana beside it, and the attributes with a provisional point distribution underneath.
+ */
 public class StatusTab extends MitofusTab {
-    private static final int STATS_TOP = StatusLayout.STATS_TOP;
-    private static final int COIN_ICON = 9;
+    private static final EquipmentSlot[] LEFT_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    private static final EquipmentSlot[] RIGHT_SLOTS = {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
+    private static final int MODEL_SCALE = 34;
+    private static final int BOX_BORDER = 0xff80643e;
+    private static final int BOX_INSIDE = 0xff1b1713;
+    private static final int HEALTH = 0xffa34c43;
 
     private final List<Button> plusButtons = new ArrayList<>();
     private final List<Button> minusButtons = new ArrayList<>();
     private final int[] pending = new int[StatType.values().length];
     private Button confirm;
-    /** Height of each stat row: 18 when the window has room, tighter when the screen is small. */
-    private int statRow = StatusLayout.MAX_STAT_ROW;
 
     public StatusTab() {
         super(Component.translatable("tab.mitofus.status"));
@@ -64,21 +67,36 @@ public class StatusTab extends MitofusTab {
     }
 
     @Override
+    public int contentHeight(int width, int visible) {
+        return StatusLayout.contentHeight(width, StatType.values().length);
+    }
+
+    @Override
     protected void addWidgets(Consumer<AbstractWidget> addWidget) {
         plusButtons.clear();
         minusButtons.clear();
-        statRow = StatusLayout.statRow(height, StatType.values().length);
+        int equipmentRight = left + StatusLayout.equipmentWidth(width);
+        for (int i = 0; i < LEFT_SLOTS.length; i++) {
+            addWidget.accept(new EquipmentSlotButton(left + StatusLayout.SLOT_INSET,
+                    top + StatusLayout.SLOT_TOP + i * StatusLayout.SLOT_STEP, LEFT_SLOTS[i]));
+        }
+        for (int i = 0; i < RIGHT_SLOTS.length; i++) {
+            addWidget.accept(new EquipmentSlotButton(equipmentRight - StatusLayout.SLOT_INSET - StatusLayout.SLOT,
+                    top + StatusLayout.SLOT_TOP + i * StatusLayout.SLOT_STEP, RIGHT_SLOTS[i]));
+        }
         StatType[] types = StatType.values();
+        int columnWidth = StatusLayout.columnWidth(width);
         for (int i = 0; i < types.length; i++) {
             StatType stat = types[i];
-            int y = top + STATS_TOP + i * statRow - 4;
-            Button plus = Button.builder(Component.literal("+"), b -> adjust(stat, true))
-                    .bounds(left + width - 18, y, 16, Math.min(16, statRow))
-                    .tooltip(Tooltip.create(describe(stat).copy().append("\n").append(Component.translatable("screen.mitofus.allocate_hint"))))
-                    .build(MitofusButton::new);
+            int right = left + StatusLayout.statX(width, types.length, i) + columnWidth;
+            int y = top + StatusLayout.statY(width, types.length, i) - 4;
             Button minus = Button.builder(Component.literal("−"), b -> adjust(stat, false))
-                    .bounds(left + width - 36, y, 16, Math.min(16, statRow))
+                    .bounds(right - StatusLayout.MINUS_FROM_RIGHT, y, 16, 16)
                     .tooltip(Tooltip.create(Component.translatable("screen.mitofus.unallocate_hint")))
+                    .build(MitofusButton::new);
+            Button plus = Button.builder(Component.literal("+"), b -> adjust(stat, true))
+                    .bounds(right - StatusLayout.PLUS_FROM_RIGHT, y, 16, 16)
+                    .tooltip(Tooltip.create(describe(stat).copy().append("\n").append(Component.translatable("screen.mitofus.allocate_hint"))))
                     .build(MitofusButton::new);
             minusButtons.add(minus);
             plusButtons.add(plus);
@@ -86,7 +104,7 @@ public class StatusTab extends MitofusTab {
             addWidget.accept(plus);
         }
         confirm = Button.builder(Component.translatable("screen.mitofus.confirm_allocation"), b -> confirmAllocation())
-                .bounds(left + width - 116, top + StatusLayout.POINTS_Y - 4, 114, 16)
+                .bounds(left + width - 116, top + StatusLayout.pointsY(width), 114, 16)
                 .build(MitofusButton::new);
         addWidget.accept(confirm);
         tick();
@@ -133,101 +151,101 @@ public class StatusTab extends MitofusTab {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY) {
+        renderEquipment(graphics, mouseX, mouseY);
+        ProgressionRules.XpProgress progress = renderResources(graphics, mouseX, mouseY);
+
         PlayerStats stats = stats();
         PlayerStats effective = ProgressionService.effectiveStats(player());
-        int half = left + width / 2;
-
-        UiStyle.heading(graphics, font(), Component.translatable("screen.mitofus.level", stats.level()), left, top);
-        ProgressionRules.XpProgress progress = ProgressionRules.progress(Balance.current(), stats);
-        Component xpText = Component.translatable("screen.mitofus.xp", progress.xp(), progress.needed());
-        int xpTextX = left + width - font().width(xpText);
-        UiStyle.bar(graphics, half, top + 2, xpTextX - 6 - half, 4, progress.xp() / (float) progress.needed(), UiStyle.XP);
-        UiStyle.text(graphics, font(), xpText, xpTextX, top, UiStyle.TEXT);
-        boolean overXp = mouseX >= left && mouseX < left + width && mouseY >= top - 2 && mouseY < top + 10;
-
-        renderMana(graphics, half);
         int available = Math.max(0, stats.freePoints() - pendingPoints());
+        int pointsY = top + StatusLayout.pointsY(width) + 4;
         UiStyle.text(graphics, font(), Component.translatable("screen.mitofus.free_points", available), left,
-                top + StatusLayout.POINTS_Y, available > 0 ? UiStyle.GOOD : UiStyle.MUTED);
+                pointsY, available > 0 ? UiStyle.GOOD : UiStyle.MUTED);
 
         StatType[] types = StatType.values();
+        int columnWidth = StatusLayout.columnWidth(width);
         StatType hovered = null;
         for (int i = 0; i < types.length; i++) {
-            int y = top + STATS_TOP + i * statRow;
-            UiStyle.text(graphics, font(), types[i].displayName(), left, y, UiStyle.TEXT);
+            int x = left + StatusLayout.statX(width, types.length, i);
+            int right = x + columnWidth;
+            int y = top + StatusLayout.statY(width, types.length, i);
+            UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), types[i].displayName(),
+                    columnWidth - StatusLayout.VALUE_FROM_RIGHT - 4), x, y, UiStyle.TEXT);
             int proposed = pending[i];
             String value = String.valueOf(stats.get(types[i]));
             if (proposed > 0) {
                 value += " +" + proposed;
             }
-            UiStyle.text(graphics, font(), Component.literal(value), left + width - 100, y, UiStyle.GOLD);
+            UiStyle.text(graphics, font(), Component.literal(value), right - StatusLayout.VALUE_FROM_RIGHT, y, UiStyle.GOLD);
             int bonus = effective.get(types[i]) - stats.get(types[i]);
             // A penalty (title "Noble Scourge": -50 intelligence) shows in red; the total never goes below 0.
             if (bonus != 0) {
-                UiStyle.text(graphics, font(), Component.literal((bonus > 0 ? "+" : "") + bonus), left + width - 61, y, bonus > 0 ? UiStyle.GOOD : UiStyle.BAD);
+                UiStyle.text(graphics, font(), Component.literal((bonus > 0 ? "+" : "") + bonus),
+                        right - StatusLayout.BONUS_FROM_RIGHT, y, bonus > 0 ? UiStyle.GOOD : UiStyle.BAD);
             }
-            if (mouseX >= left && mouseX < left + width - 36 && mouseY >= y - 4 && mouseY < y + statRow - 4) {
+            if (mouseX >= x && mouseX < right - StatusLayout.MINUS_FROM_RIGHT && mouseY >= y - 4 && mouseY < y + StatusLayout.STAT_ROW - 4) {
                 hovered = types[i];
             }
         }
-        Component moneyTip = renderMoney(graphics, mouseX, mouseY);
-        if (moneyTip != null) {
-            graphics.renderTooltip(font(), font().split(moneyTip, 200), mouseX, mouseY);
-        } else if (overXp) {
-            graphics.renderTooltip(font(), font().split(xpTooltip(progress), 220), mouseX, mouseY);
+        if (progress != null) {
+            deferTooltip(font().split(xpTooltip(progress), 220));
         } else if (hovered != null) {
-            graphics.renderTooltip(font(), tooltip(hovered), mouseX, mouseY);
+            deferTooltip(tooltip(hovered));
         }
     }
 
-    /**
-     * The bottom row: the money at the far right. Returns its tooltip when the mouse is over
-     * it, else null.
-     */
-    private Component renderMoney(GuiGraphics graphics, int mouseX, int mouseY) {
-        int rowY = top + height - 14;
-        // The money as small coin icons with their amounts (only the coins that are not zero, the iron one if all are).
-        long[] coins = Money.coinsOfCopper(Wallet.totalCopper(player()));
-        net.minecraft.world.item.Item[] icons = {ModItems.DIAMOND_COIN.get(), ModItems.GOLD_COIN.get(), ModItems.IRON_COIN.get(), ModItems.COPPER_COIN.get()};
-        List<Integer> shown = new ArrayList<>();
-        for (int i = 0; i < coins.length; i++) {
-            if (coins[i] > 0L) {
-                shown.add(i);
-            }
+    /** Tooltips are drawn after the whole screen, so the scrolling body's clip does not cut them. */
+    private static void deferTooltip(List<FormattedCharSequence> lines) {
+        Screen screen = Minecraft.getInstance().screen;
+        if (screen != null) {
+            screen.setTooltipForNextRenderPass(lines);
         }
-        if (shown.isEmpty()) {
-            shown.add(3);
-        }
-        int moneyWidth = 0;
-        for (int i : shown) {
-            moneyWidth += COIN_ICON + 2 + font().width(Money.format(coins[i])) + 5;
-        }
-        moneyWidth -= 5;
-        int available = Math.max(1, width);
-        float scale = moneyWidth <= available ? 1.0f : Math.max(0.5f, available / (float) moneyWidth);
-        int right = left + width;
-        graphics.pose().pushPose();
-        graphics.pose().translate(right, rowY, 0.0f);
-        graphics.pose().scale(scale, scale, 1.0f);
-        int coinX = -moneyWidth;
-        for (int i : shown) {
-            graphics.pose().pushPose();
-            graphics.pose().translate(coinX, -1, 0.0f);
-            graphics.pose().scale(COIN_ICON / 16.0f, COIN_ICON / 16.0f, 1.0f);
-            graphics.renderFakeItem(new net.minecraft.world.item.ItemStack(icons[i]), 0, 0);
-            graphics.pose().popPose();
-            String amount = Money.format(coins[i]);
-            UiStyle.text(graphics, font(), Component.literal(amount), coinX + COIN_ICON + 2, 0, UiStyle.GOLD);
-            coinX += COIN_ICON + 2 + font().width(amount) + 5;
-        }
-        Component tooltip = null;
-        float moneyLocalX = (mouseX - right) / scale;
-        float moneyLocalY = (mouseY - rowY) / scale;
-        if (moneyLocalX >= -moneyWidth && moneyLocalX < 0 && moneyLocalY >= -3 && moneyLocalY < 10) {
-            tooltip = Component.translatable("screen.mitofus.money.tooltip", MoneyText.copper(Wallet.totalCopper(player())));
-        }
-        graphics.pose().popPose();
-        return tooltip;
+    }
+
+    private static void box(GuiGraphics graphics, int x, int y, int width, int height) {
+        graphics.fill(x, y, x + width, y + height, BOX_BORDER);
+        graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, BOX_INSIDE);
+    }
+
+    /** The player's own model, with skin and equipment, looking at the pointer like in the inventory. */
+    private void renderEquipment(GuiGraphics graphics, int mouseX, int mouseY) {
+        int boxWidth = StatusLayout.equipmentWidth(width);
+        box(graphics, left, top, boxWidth, StatusLayout.BOX_HEIGHT);
+        int modelLeft = left + StatusLayout.SLOT_INSET + StatusLayout.SLOT + 4;
+        int modelRight = left + boxWidth - StatusLayout.SLOT_INSET - StatusLayout.SLOT - 4;
+        InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, modelLeft, top + 4, modelRight,
+                top + StatusLayout.BOX_HEIGHT - 4, MODEL_SCALE, 0.0625f, mouseX, mouseY, player());
+    }
+
+    /** Level, XP, health and mana in their box. Returns the XP progress when the pointer is over the XP, else null. */
+    private ProgressionRules.XpProgress renderResources(GuiGraphics graphics, int mouseX, int mouseY) {
+        int x = left + StatusLayout.resourcesX(width);
+        int y = top + StatusLayout.resourcesY(width);
+        int boxWidth = StatusLayout.resourcesWidth(width);
+        box(graphics, x, y, boxWidth, StatusLayout.BOX_HEIGHT);
+        int textX = x + 6;
+        int barWidth = boxWidth - 12;
+        PlayerStats stats = stats();
+        UiStyle.heading(graphics, font(), Component.translatable("screen.mitofus.level", stats.level()), textX, y + StatusLayout.LEVEL_Y);
+
+        ProgressionRules.XpProgress progress = ProgressionRules.progress(Balance.current(), stats);
+        int xpY = y + StatusLayout.RESOURCE_Y;
+        resource(graphics, Component.translatable("screen.mitofus.xp", progress.xp(), progress.needed()), textX, xpY,
+                barWidth, progress.xp() / (float) progress.needed(), UiStyle.XP);
+        float health = player().getHealth();
+        float maxHealth = player().getMaxHealth();
+        resource(graphics, Component.translatable("screen.mitofus.health", (int) Math.ceil(health), (int) maxHealth), textX,
+                xpY + StatusLayout.RESOURCE_STEP, barWidth, maxHealth <= 0 ? 0f : health / maxHealth, HEALTH);
+        float mana = player().getData(ModAttachments.MANA);
+        float maxMana = ProgressionService.maxMana(player());
+        resource(graphics, Component.translatable("screen.mitofus.mana", (int) mana, (int) maxMana), textX,
+                xpY + 2 * StatusLayout.RESOURCE_STEP, barWidth, maxMana <= 0 ? 0f : mana / maxMana, UiStyle.MANA);
+        boolean overXp = mouseX >= x && mouseX < x + boxWidth && mouseY >= xpY - 2 && mouseY < xpY + StatusLayout.RESOURCE_STEP - 2;
+        return overXp ? progress : null;
+    }
+
+    private static void resource(GuiGraphics graphics, Component text, int x, int y, int width, float fraction, int color) {
+        UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), text, width), x, y, UiStyle.TEXT);
+        UiStyle.bar(graphics, x, y + StatusLayout.BAR_OFFSET, width, StatusLayout.BAR_HEIGHT, fraction, color);
     }
 
     /** The XP still missing with the time it would take, the XP per hour and how peaceful play is rewarded. */
@@ -247,16 +265,6 @@ public class StatusTab extends MitofusTab {
                 : Component.translatable("screen.mitofus.xp_rate.tooltip.passive", passive.firstReducedLevel(), passive.oneXpFromLevel());
         return remaining.copy().append("\n").append(rateText).append("\n")
                 .append(Component.translatable("screen.mitofus.xp_rate.tooltip", XpRateRules.WINDOW_MINUTES)).append("\n").append(peaceful);
-    }
-
-    /** The mana: its numbers above a thin bar, in the left half. */
-    private void renderMana(GuiGraphics graphics, int half) {
-        float mana = player().getData(ModAttachments.MANA);
-        float max = ProgressionService.maxMana(player());
-        UiStyle.text(graphics, font(), Component.translatable("screen.mitofus.mana", (int) mana, (int) max), left,
-                top + StatusLayout.RESOURCE_TEXT_Y, UiStyle.TEXT);
-        UiStyle.bar(graphics, left, top + StatusLayout.RESOURCE_BAR_Y, half - left - 8, StatusLayout.RESOURCE_BAR_HEIGHT,
-                max <= 0 ? 0f : mana / max, UiStyle.MANA);
     }
 
     /** Control: 100 points, Shift: 10, plain click: 1. */
