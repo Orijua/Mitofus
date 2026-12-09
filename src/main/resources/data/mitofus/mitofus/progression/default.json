@@ -11,5 +11,6 @@
   "base_mana_regen": 1.0,
   "mana_regen_per_intelligence": 0.1,
   "starting_stat_points": 2,
-  "outside_xp_multiplier": 0.75
+  "outside_xp_multiplier": 0.75,
+  "branch_change_combat_seconds": 3
 }

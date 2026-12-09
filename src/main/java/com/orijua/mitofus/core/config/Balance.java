@@ -22,6 +22,7 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
  * @param manaRegenPerIntelligence  see baseManaRegen
  * @param startingStatPoints        free stat points of a new character (level 1)
  * @param outsideXpMultiplier       kill and smithing XP multiplier outside the Mitofus dimension (Mitofus gives the full XP)
+ * @param branchChangeCombatSeconds seconds after the last hit dealt or taken before the village chief changes a branch
  */
 public record Balance(
         int statPointsPerLevel,
@@ -36,12 +37,13 @@ public record Balance(
         float baseManaRegen,
         float manaRegenPerIntelligence,
         int startingStatPoints,
-        double outsideXpMultiplier) {
+        double outsideXpMultiplier,
+        int branchChangeCombatSeconds) {
 
     public static final Balance DEFAULT = new Balance(
             2, 1.0, 2.0, 1.0, 0.25, 50, 25,
             20.0f, 2.5f, 1.0f, 0.1f,
-            2, 0.75);
+            2, 0.75, 3);
 
     public Balance {
         whole("statPointsPerLevel", statPointsPerLevel, 0, 100);
@@ -57,6 +59,7 @@ public record Balance(
         between("manaRegenPerIntelligence", manaRegenPerIntelligence, 0, 100);
         whole("startingStatPoints", startingStatPoints, 0, 100);
         between("outsideXpMultiplier", outsideXpMultiplier, 0, 1);
+        whole("branchChangeCombatSeconds", branchChangeCombatSeconds, 0, 60);
     }
 
     private static void whole(String name, int value, int min, int max) {
@@ -96,7 +99,8 @@ public record Balance(
             mana(1_000).fieldOf("base_mana_regen").forGetter(Balance::baseManaRegen),
             mana(100).fieldOf("mana_regen_per_intelligence").forGetter(Balance::manaRegenPerIntelligence),
             BalanceData.WHOLE.fieldOf("starting_stat_points").forGetter(Balance::startingStatPoints),
-            Codec.DOUBLE.fieldOf("outside_xp_multiplier").forGetter(Balance::outsideXpMultiplier)
+            Codec.DOUBLE.fieldOf("outside_xp_multiplier").forGetter(Balance::outsideXpMultiplier),
+            BalanceData.WHOLE.fieldOf("branch_change_combat_seconds").forGetter(Balance::branchChangeCombatSeconds)
     ).apply(instance, Balance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */

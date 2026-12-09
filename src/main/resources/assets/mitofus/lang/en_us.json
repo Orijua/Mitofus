@@ -1143,6 +1143,7 @@
   "screen.mitofus.branch_confirm": "Replace %s with %s? The branch you leave falls asleep and keeps its level, talents and grade; if you put it back, it returns as it was. It costs %s.",
   "message.mitofus.branch_changed": "Your branch is now %s.",
   "message.mitofus.branch_poor": "You do not have enough coins to change branch.",
+  "message.mitofus.branch_in_combat": "You are still in combat: wait %s seconds after the last blow to change branch.",
   "message.mitofus.branch_bad_slot": "That slot does not exist.",
   "message.mitofus.branch_locked": "That slot is not open yet.",
   "message.mitofus.branch_empty": "That slot is empty: choose the branch in your Profile.",

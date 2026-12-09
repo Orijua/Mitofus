@@ -14,8 +14,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * When each player last dealt or took effective damage (server tick). Forms use it to refuse a change in the middle of
- * a fight. Only in memory.
+ * When each player last dealt or took effective damage (server tick). Forms and the village chief's branch change use it
+ * to refuse a change in the middle of a fight. Only in memory.
  */
 public final class CombatClock {
     private static final Map<UUID, Long> LAST_COMBAT = new ConcurrentHashMap<>();
@@ -54,6 +54,12 @@ public final class CombatClock {
     public static OptionalLong last(ServerPlayer player) {
         Long last = LAST_COMBAT.get(player.getUUID());
         return last == null ? OptionalLong.empty() : OptionalLong.of(last);
+    }
+
+    /** Whether the player dealt or took damage less than {@code seconds} ago (a hit exactly {@code seconds * 20} ticks ago no longer counts). */
+    public static boolean inCombat(ServerPlayer player, int seconds) {
+        OptionalLong last = last(player);
+        return last.isPresent() && player.server.getTickCount() - last.getAsLong() < seconds * 20L;
     }
 
     public static void forget(ServerPlayer player) {

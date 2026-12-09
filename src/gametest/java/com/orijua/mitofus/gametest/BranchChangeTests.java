@@ -11,6 +11,7 @@ import com.orijua.mitofus.feature.progression.ClassSlot;
 import com.orijua.mitofus.feature.progression.PlayerClasses;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.skill.SkillService;
+import com.orijua.mitofus.feature.vrhelmet.CombatClock;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -105,6 +106,58 @@ public final class BranchChangeTests {
         ClassService.changeBranch(player, 0, ARCHER);
         helper.assertTrue(classes(player).slot(0).orElseThrow().grade() == ClassGrade.APPRENTICE, "the new branch starts as apprentice");
         helper.assertTrue(classes(player).dormant(SWORD).orElseThrow().grade() == ClassGrade.ADEPT, "the sleeping one keeps its grade");
+        helper.succeed();
+    }
+
+    /** A hit dealt or taken, as LivingEntity.hurt reports it once the damage lands. */
+    private static void hit(GameTestHelper helper, ServerPlayer player, boolean dealt) {
+        net.minecraft.world.entity.monster.Zombie zombie = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, 2, 1, 2);
+        net.minecraft.world.entity.LivingEntity victim = dealt ? zombie : player;
+        var source = dealt ? player.damageSources().playerAttack(player) : player.damageSources().mobAttack(zombie);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post(victim,
+                new net.neoforged.neoforge.common.damagesource.DamageContainer(source, 1f)));
+        zombie.discard();
+    }
+
+    private static void lastHitTicksAgo(ServerPlayer player, int ticks) {
+        CombatClock.mark(player, player.server.getTickCount() - ticks);
+    }
+
+    /**
+     * A change is refused within 3 seconds (60 ticks) of a hit dealt or taken and goes through from 60 ticks on. A refusal keeps the
+     * slot, the purse, the free change and the dormant branch; a paid change then charges exactly the 1 gold coin shown.
+     */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aChangeWaitsThreeSecondsAfterCombatAndARefusalChangesNothing(GameTestHelper helper) {
+        ServerPlayer player = playerWithSword(helper);
+        ClassService.setClassLevel(player, 0, 30);
+        try {
+            for (boolean dealt : new boolean[] {true, false}) {
+                CombatClock.forget(player);
+                hit(helper, player, dealt);
+                PlayerClasses before = classes(player);
+                helper.assertFalse(ClassService.changeBranch(player, 0, ARCHER), (dealt ? "a hit dealt" : "a hit taken") + " just now: refused");
+                helper.assertTrue(classes(player).equals(before), "a refusal changes no slot, free change or dormant branch");
+            }
+            lastHitTicksAgo(player, 59);
+            helper.assertFalse(ClassService.changeBranch(player, 0, ARCHER), "59 ticks after the last hit: still refused");
+            lastHitTicksAgo(player, 60);
+            helper.assertTrue(ClassService.changeBranch(player, 0, ARCHER), "60 ticks after: the first change goes through, free");
+            helper.assertTrue(Wallet.balance(player) == 0, "it was free");
+
+            Wallet.add(player, Money.iron(3));
+            hit(helper, player, true);
+            PlayerClasses paidBefore = classes(player);
+            helper.assertFalse(ClassService.changeBranch(player, 0, SWORD), "in combat: the paid change is refused");
+            helper.assertTrue(Wallet.balance(player) == Money.iron(3), "and nothing is charged: " + Wallet.balance(player));
+            helper.assertTrue(classes(player).equals(paidBefore), "and the archer stays with the swordsman asleep");
+            lastHitTicksAgo(player, 60);
+            helper.assertTrue(ClassService.changeBranch(player, 0, SWORD), "out of combat it goes through");
+            helper.assertTrue(Wallet.balance(player) == Money.iron(2), "exactly 1 gold coin was charged: " + Wallet.balance(player));
+            helper.assertTrue(classes(player).slot(0).orElseThrow().classLevel() == 30, "the swordsman comes back at level 30");
+        } finally {
+            CombatClock.forget(player);
+        }
         helper.succeed();
     }
 }
