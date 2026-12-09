@@ -24,6 +24,7 @@ import com.orijua.mitofus.core.config.ContestBalance;
 import com.orijua.mitofus.core.config.PassiveXpBalance;
 import com.orijua.mitofus.core.config.SkillBalance;
 import com.orijua.mitofus.core.config.MobBalance;
+import com.orijua.mitofus.core.config.AltamiraBalance;
 import com.orijua.mitofus.core.config.OutsideBalance;
 import com.orijua.mitofus.core.config.StunBalance;
 import com.orijua.mitofus.core.config.CoachBalance;
@@ -77,6 +78,7 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<MobBalance>> MOB = key("mob");
     public static final ResourceKey<Registry<StunBalance>> STUN = key("stun");
     public static final ResourceKey<Registry<OutsideBalance>> OUTSIDE = key("outside");
+    public static final ResourceKey<Registry<AltamiraBalance>> ALTAMIRA = key("altamira");
     public static final ResourceKey<Registry<ApprenticeBalance>> APPRENTICE = key("apprentice");
     public static final ResourceKey<Registry<ContestBalance>> STORY = key("story");
     // The tunable numbers of the RPG core (progression and mana, peaceful-mob XP, casting), in the same way.
@@ -118,6 +120,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(MOB, MobBalance.CODEC, MobBalance.CODEC);
         event.dataPackRegistry(STUN, StunBalance.CODEC, StunBalance.CODEC);
         event.dataPackRegistry(OUTSIDE, OutsideBalance.CODEC, OutsideBalance.CODEC);
+        event.dataPackRegistry(ALTAMIRA, AltamiraBalance.CODEC, AltamiraBalance.CODEC);
         event.dataPackRegistry(APPRENTICE, ApprenticeBalance.CODEC, ApprenticeBalance.CODEC);
         event.dataPackRegistry(STORY, ContestBalance.CODEC, ContestBalance.CODEC);
         event.dataPackRegistry(PROGRESSION, Balance.CODEC, Balance.CODEC);

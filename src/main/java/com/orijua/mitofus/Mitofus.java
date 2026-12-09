@@ -40,6 +40,7 @@ import com.orijua.mitofus.feature.vrhelmet.WorldSeparation;
 import com.orijua.mitofus.feature.equipment.EquipmentEvents;
 import com.orijua.mitofus.feature.equipment.LootEvents;
 import com.orijua.mitofus.feature.view.Observation;
+import com.orijua.mitofus.feature.mob.AltamiraKeeper;
 import com.orijua.mitofus.feature.mob.CampMobs;
 import com.orijua.mitofus.feature.mob.MobLevelEvents;
 import com.orijua.mitofus.feature.npc.NpcLevels;
@@ -126,6 +127,7 @@ public class Mitofus {
         com.orijua.mitofus.feature.form.FormLooks.register(NeoForge.EVENT_BUS);
         MobLevelEvents.register(NeoForge.EVENT_BUS);
         CampMobs.register(NeoForge.EVENT_BUS);
+        AltamiraKeeper.register(NeoForge.EVENT_BUS);
         NpcLevels.register(NeoForge.EVENT_BUS);
         StunService.register(NeoForge.EVENT_BUS);
         LootEvents.register(NeoForge.EVENT_BUS);

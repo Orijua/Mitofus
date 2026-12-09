@@ -1,6 +1,20 @@
 package com.orijua.mitofus.gametest;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.AltamiraBalance;
+import com.orijua.mitofus.core.config.MobBalance;
+import com.orijua.mitofus.feature.mob.AltamiraKeeper;
+import com.orijua.mitofus.feature.mob.MobLevel;
+import com.orijua.mitofus.feature.mob.MobLevelRules;
+import com.orijua.mitofus.feature.mob.MobLevelService;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Stray;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.sancho.GoldenTableBlock;
@@ -144,6 +158,71 @@ public final class AltamiraTests {
         ArmorStand first = stands.getFirst();
         player.attack(first);
         helper.assertTrue(first.isAlive() && !first.getItemBySlot(EquipmentSlot.CHEST).isEmpty(), "still there, still armored");
+        helper.succeed();
+    }
+
+    /** The hall's undead are levelled when they join the world; its spawners wait by the sanctum door. */
+    @GameTest(template = Altamira.HALL)
+    public static void theHallsUndeadAreLevelled(GameTestHelper helper) {
+        List<Mob> undead = new java.util.ArrayList<>();
+        undead.addAll(helper.getEntities(EntityType.ZOMBIE));
+        undead.addAll(helper.getEntities(EntityType.STRAY));
+        helper.assertTrue(undead.size() >= 4, "four undead, got " + undead.size());
+        for (Mob mob : undead) {
+            helper.assertTrue(MobLevelService.get(mob).isLeveled(), "a level");
+        }
+        helper.assertBlockPresent(Blocks.SPAWNER, inPiece(4, 2, 2));
+        helper.assertBlockPresent(Blocks.SPAWNER, inPiece(18, 2, 2));
+        helper.assertTrue(AltamiraProtection.breakable(Blocks.SPAWNER.defaultBlockState()), "a survival player may break a spawner");
+        helper.assertFalse(AltamiraProtection.breakable(Blocks.STONE_BRICKS.defaultBlockState()), "but not the cave");
+        helper.succeed();
+    }
+
+    /** The Keeper: named, an elite above the player's level, stronger than an elite of its level, and it drops its reward. */
+    @GameTest(template = Altamira.SANCTUM)
+    public static void theKeeperGuardsTheSanctumAndDropsItsReward(GameTestHelper helper) {
+        List<Stray> strays = helper.getEntities(EntityType.STRAY);
+        helper.assertTrue(strays.size() == 1, "one keeper, got " + strays.size());
+        Stray keeper = strays.getFirst();
+        helper.assertTrue(AltamiraKeeper.is(keeper), "the keeper");
+        helper.assertTrue(keeper.getCustomName() != null, "named");
+        MobLevel level = MobLevelService.get(keeper);
+        AltamiraBalance balance = AltamiraBalance.current();
+        helper.assertTrue(level.elite(), "always an elite");
+        helper.assertTrue(level.level() >= balance.keeperLevel(0), "above the player: " + level.level());
+        double elite = 20.0 * (1.0 + MobLevelRules.healthBonus(MobBalance.current(), level));
+        helper.assertTrue(keeper.getMaxHealth() >= elite * balance.healthMultiplier() - 0.01,
+                "extra health: " + keeper.getMaxHealth() + " for an elite's " + elite);
+        helper.assertTrue(keeper.getHealth() == keeper.getMaxHealth(), "at full health");
+        helper.assertTrue(keeper.getLootTable().location().equals(AltamiraKeeper.LOOT), "its own reward");
+        keeper.kill();
+        helper.runAfterDelay(1, () -> {
+            List<ItemEntity> drops = helper.getEntities(EntityType.ITEM);
+            helper.assertTrue(drops.stream().anyMatch(item -> item.getItem().is(ModItems.GOLD_COIN.get())), "gold coins");
+            helper.assertTrue(drops.stream().anyMatch(item -> item.getItem().is(Items.DIAMOND)), "diamonds");
+            helper.assertTrue(drops.stream().anyMatch(item -> item.getItem().is(Items.ENCHANTED_BOOK)), "an enchanted book");
+            helper.succeed();
+        });
+    }
+
+    /** The frost burst slows the players within its radius and leaves the far ones alone. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theFrostBurstSlowsNearbyPlayers(GameTestHelper helper) {
+        Stray keeper = helper.spawn(EntityType.STRAY, 1, 1, 1);
+        keeper.addTag(AltamiraKeeper.TAG);
+        AltamiraKeeper.prepare(keeper);
+        helper.assertTrue(keeper.goalSelector.getAvailableGoals().stream()
+                .anyMatch(goal -> goal.getGoal().getClass().getSimpleName().equals("FrostBurstGoal")), "it has its burst");
+        AltamiraBalance balance = AltamiraBalance.current();
+        ServerPlayer near = TestSupport.fakePlayer(helper);
+        ServerPlayer far = TestSupport.fakePlayer(helper);
+        far.moveTo(keeper.getX() + balance.burstRadius() + 3, keeper.getY(), keeper.getZ());
+        List<Player> caught = AltamiraKeeper.burstAmong(keeper, List.of(near, far));
+        helper.assertTrue(caught.equals(List.of(near)), "only the near player is caught: " + caught.size());
+        MobEffectInstance slow = near.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        helper.assertTrue(slow != null && slow.getAmplifier() == balance.burstSlowAmplifier(), "slowed");
+        helper.assertTrue(near.getTicksFrozen() > 0, "chilled");
+        helper.assertTrue(far.getEffect(MobEffects.MOVEMENT_SLOWDOWN) == null, "the far one is not");
         helper.succeed();
     }
 }

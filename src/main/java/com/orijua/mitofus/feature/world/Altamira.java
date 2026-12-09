@@ -1,6 +1,8 @@
 package com.orijua.mitofus.feature.world;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.feature.mob.AltamiraKeeper;
+import com.orijua.mitofus.feature.mob.CampMobs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
@@ -35,8 +37,9 @@ import java.util.function.Predicate;
  * are; the layout, where exactly it is and the trap on the way down are our own design.
  * <p>
  * Four pieces joined by jigsaws, each one deeper: an icy mound with the cave mouth, a long descent with a powder snow
- * trap and a stray spawner, the hall of gear (piles and armor stands, all protected: {@link AltamiraProtection}),
- * and the sanctum with the golden table.
+ * trap, a stray spawner and two strays, the hall of gear (piles and armor stands, all protected: {@link AltamiraProtection};
+ * two spawners and four undead), and the sanctum with the golden table, guarded by the Keeper of Altamira
+ * ({@link AltamiraKeeper}). The cave's creatures are levelled when they join the world, as in the camps ({@link CampMobs}).
  */
 public final class Altamira {
     public static final ResourceLocation STRUCTURE = Mitofus.id("altamira");
@@ -73,6 +76,9 @@ public final class Altamira {
     private static final String NO_POOL = "minecraft:empty";
     private static final String AIR = "minecraft:air";
     static final String TABLE = Mitofus.MODID + ":golden_table[book=true]";
+    /** The hall is lit by its lanterns: its spawners still work up to this block light, as old spawners did. */
+    static final int HALL_SPAWNER_LIGHT = 11;
+    static final String KEEPER_NAME = "{\"translate\":\"entity.mitofus.altamira_keeper\"}";
 
     private Altamira() {
     }
@@ -132,6 +138,9 @@ public final class Altamira {
                 .set(2, stepFloor(4 + DROP) + 3, 4 + DROP, "minecraft:soul_lantern[hanging=true]")
                 .spawner(0, 2, 2, "minecraft:stray")
                 .set(4, 2, 1, "minecraft:bone_block[axis=y]");
+        // Two strays on the way down: one half way, below the lantern, and one at the bottom.
+        piece.entity(2, stepFloor(12) + 1, 12, "minecraft:stray", creature(null, CampMobs.CAMP, "minecraft:bow", null));
+        piece.entity(2, 2, 2, "minecraft:stray", creature(null, CampMobs.CAMP, "minecraft:bow", null));
         piece.jigsaw(2, top, sizeZ - 1, "south_up", IN, OUT, NO_POOL, "minecraft:stone_bricks");
         return piece.jigsaw(2, 1, 0, "north_up", OUT, IN, pool("hall"), "minecraft:stone_bricks");
     }
@@ -174,11 +183,21 @@ public final class Altamira {
             relic(piece, 9, 2, z, sets[i % sets.length], -90f);
             relic(piece, 13, 2, z, sets[(i + 2) % sets.length], 90f);
         }
+        // Two spawners by the far corners, before the sanctum door, and four undead on the way there.
+        piece.spawner(4, 2, 2, "minecraft:stray", HALL_SPAWNER_LIGHT)
+                .spawner(18, 2, 2, "minecraft:zombie", HALL_SPAWNER_LIGHT);
+        piece.entity(6, 2, 20, "minecraft:zombie", creature(null, CampMobs.CAMP, null, "minecraft:chainmail_helmet"));
+        piece.entity(16, 2, 20, "minecraft:zombie", creature(null, CampMobs.CAMP, null, "minecraft:iron_helmet"));
+        piece.entity(11, 2, 14, "minecraft:stray", creature(null, CampMobs.CAMP, "minecraft:bow", null));
+        piece.entity(11, 2, 7, "minecraft:stray", creature(null, CampMobs.CAMP, "minecraft:bow", null));
         piece.jigsaw(11, 1, 22, "south_up", IN, OUT, NO_POOL, "minecraft:stone_bricks");
         return piece.jigsaw(11, 1, 0, "north_up", OUT, IN, pool("sanctum"), "minecraft:stone_bricks");
     }
 
-    /** The innermost room: quartz pillars, a ring of red carpet and, in the middle, the golden table with Sancho's book. */
+    /**
+     * The innermost room: quartz pillars, a ring of red carpet and, in the middle, the golden table with Sancho's book. The
+     * Keeper of Altamira stands between the door and the table; its reward is its own loot table.
+     */
     static TemplateBuilder sanctum() {
         TemplateBuilder piece = new TemplateBuilder(13, 9, 13);
         rock(piece, 0, 0, 0, 12, 8, 12);
@@ -194,6 +213,13 @@ public final class Altamira {
                 .set(6, 7, 6, "minecraft:soul_lantern[hanging=true]")
                 .set(3, 7, 3, "minecraft:soul_lantern[hanging=true]")
                 .set(9, 7, 9, "minecraft:soul_lantern[hanging=true]");
+        CompoundTag keeper = creature(KEEPER_NAME, AltamiraKeeper.TAG, "minecraft:bow", "minecraft:chainmail_helmet");
+        keeper.putString("DeathLootTable", AltamiraKeeper.LOOT.toString());
+        ListTag rotation = new ListTag();
+        rotation.add(FloatTag.valueOf(0f)); // facing south, to the door
+        rotation.add(FloatTag.valueOf(0f));
+        keeper.put("Rotation", rotation);
+        piece.entity(6, 2, 9, "minecraft:stray", keeper);
         return piece.jigsaw(6, 1, 12, "south_up", IN, OUT, NO_POOL, "minecraft:polished_deepslate");
     }
 
@@ -278,6 +304,32 @@ public final class Altamira {
         stand.putBoolean("Invulnerable", true);
         stand.putInt("DisabledSlots", ALL_SLOTS_DISABLED);
         piece.entity(x, y, z, "minecraft:armor_stand", stand);
+    }
+
+    /**
+     * A creature of the cave: it stays (never despawns), carries {@code tag} and, if given, a name, a weapon and a
+     * helmet. The helmet also keeps an undead from burning if it wanders out.
+     */
+    private static CompoundTag creature(String customName, String tag, String weapon, String helmet) {
+        CompoundTag mob = new CompoundTag();
+        mob.putBoolean("PersistenceRequired", true);
+        ListTag tags = new ListTag();
+        tags.add(StringTag.valueOf(tag));
+        mob.put("Tags", tags);
+        if (customName != null) {
+            mob.putString("CustomName", customName);
+        }
+        ListTag hands = new ListTag();
+        hands.add(weapon != null ? stack(weapon) : new CompoundTag());
+        hands.add(new CompoundTag());
+        mob.put("HandItems", hands);
+        ListTag armor = new ListTag();
+        armor.add(new CompoundTag());
+        armor.add(new CompoundTag());
+        armor.add(new CompoundTag());
+        armor.add(helmet != null ? stack(helmet) : new CompoundTag());
+        mob.put("ArmorItems", armor);
+        return mob;
     }
 
     private static CompoundTag stack(String item) {

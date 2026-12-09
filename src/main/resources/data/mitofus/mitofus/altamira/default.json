@@ -1,0 +1,9 @@
+{
+  "levels_above_player": 2,
+  "health_multiplier": 3.0,
+  "burst_interval_seconds": 8,
+  "burst_radius": 6.0,
+  "burst_damage": 2.0,
+  "burst_slow_seconds": 3,
+  "burst_slow_amplifier": 1
+}
