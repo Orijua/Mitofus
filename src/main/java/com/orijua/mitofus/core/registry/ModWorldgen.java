@@ -5,6 +5,7 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.feature.world.MitofusBiomeSource;
 import com.orijua.mitofus.feature.world.MitofusOnlyPlacement;
 import com.orijua.mitofus.feature.world.MitofusTerrainFunction;
+import com.orijua.mitofus.feature.world.NearSitePlacement;
 import com.orijua.mitofus.feature.world.WorldSitePlacement;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -22,6 +23,10 @@ public final class ModWorldgen {
     /** "type": "mitofus:world_site", "site": "...": the one site chosen when the world was created (Covadonga, the cave). */
     public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<WorldSitePlacement>> WORLD_SITE =
             STRUCTURE_PLACEMENTS.register("world_site", () -> () -> WorldSitePlacement.CODEC);
+
+    /** "type": "mitofus:near_site": structures in a ring around a site (the camps around Covadonga). */
+    public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<NearSitePlacement>> NEAR_SITE =
+            STRUCTURE_PLACEMENTS.register("near_site", () -> () -> NearSitePlacement.CODEC);
 
     public static final DeferredRegister<MapCodec<? extends BiomeSource>> BIOME_SOURCES =
             DeferredRegister.create(Registries.BIOME_SOURCE, Mitofus.MODID);

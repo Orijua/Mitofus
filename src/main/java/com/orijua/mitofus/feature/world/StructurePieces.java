@@ -14,6 +14,7 @@ public final class StructurePieces {
         pieces.putAll(Altamira.pieces());
         pieces.putAll(TorreDelOro.pieces());
         pieces.putAll(Eibar.pieces());
+        pieces.putAll(CovadongaCamps.pieces());
         return pieces;
     }
 }

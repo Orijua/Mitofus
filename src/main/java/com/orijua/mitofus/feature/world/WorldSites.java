@@ -42,6 +42,11 @@ public final class WorldSites {
         return Optional.ofNullable(SITES.getOrDefault(seed, Map.of()).get(site));
     }
 
+    /** Every site this world's seed has, by name (empty for a world without sites). */
+    static Map<String, ChunkPos> sitesFor(long seed) {
+        return Map.copyOf(SITES.getOrDefault(seed, Map.of()));
+    }
+
     /** The village (Covadonga or Eibar) nearest to {@code pos} (Covadonga if neither is known). */
     public static String siteNear(ServerLevel level, BlockPos pos) {
         ChunkPos here = new ChunkPos(pos);
