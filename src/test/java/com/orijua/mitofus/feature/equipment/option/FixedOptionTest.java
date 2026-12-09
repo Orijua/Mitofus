@@ -15,7 +15,7 @@ class FixedOptionTest {
             new FixedOption(AGILITY, 30),
             new FixedOption(BISECTION, 1, ItemRating.LEGENDARY));
     private static final List<FixedOption> GRADED_AGILITY = List.of(
-            new FixedOption(AGILITY, 30, ItemRating.NORMAL, ItemRating.UNIQUE),
+            new FixedOption(AGILITY, 30, ItemRating.COMMON, ItemRating.UNIQUE),
             new FixedOption(AGILITY, 50, ItemRating.LEGENDARY));
 
     @Test
@@ -32,7 +32,7 @@ class FixedOptionTest {
 
     @Test
     void withoutAMaximumAnOptionComesAtEveryRatingFromItsMinimum() {
-        assertEquals(List.of(new RolledOption(AGILITY, 30)), FixedOption.forRating(GUADALETE, ItemRating.NORMAL));
+        assertEquals(List.of(new RolledOption(AGILITY, 30)), FixedOption.forRating(GUADALETE, ItemRating.COMMON));
         assertEquals(List.of(new RolledOption(AGILITY, 30)), FixedOption.forRating(GUADALETE, ItemRating.ANCESTRAL).subList(0, 1));
     }
 

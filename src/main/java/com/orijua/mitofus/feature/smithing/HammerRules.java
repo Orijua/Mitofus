@@ -13,14 +13,12 @@ import java.util.Locale;
  * options are added on top and are not multiplied.
  */
 public final class HammerRules {
-    /** Extra skill points by the hammer's own rating, in {@link ItemRating} order. */
-    private static final double[] RATING_BONUS = {0, 2, 4, 7, 11, 16};
-
     private HammerRules() {
     }
 
+    /** Extra skill points by the hammer's own rating (data: {@code rarity} hammer_bonus). */
     public static double ratingBonus(ItemRating rating) {
-        return RATING_BONUS[rating.ordinal()];
+        return com.orijua.mitofus.core.config.RarityBalance.current().hammerBonus(rating);
     }
 
     /**

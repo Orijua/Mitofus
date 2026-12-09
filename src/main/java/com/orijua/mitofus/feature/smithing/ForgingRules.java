@@ -100,7 +100,7 @@ public final class ForgingRules {
         return precision >= GREAT_SUCCESS_MANUAL_FROM ? chance * 2 : chance;
     }
 
-    /** The rating one step above {@code rolled}, never past {@code maximum} (or past Ancestral). */
+    /** The rating one step above {@code rolled}, never past {@code maximum} (or past the highest rating). */
     public static ItemRating raise(ItemRating rolled, ItemRating maximum) {
         if (rolled.ordinal() >= maximum.ordinal()) {
             return rolled;

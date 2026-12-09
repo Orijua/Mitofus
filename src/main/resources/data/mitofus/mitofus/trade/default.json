@@ -1,11 +1,13 @@
 {
   "base_price": {
-    "normal": 1,
+    "common": 1,
     "rare": 3,
     "epic": 7,
+    "exceptional": 15,
     "unique": 30,
     "legendary": 150,
-    "ancestral": 600
+    "ancestral": 600,
+    "mythic": 2400
   },
   "material_multiplier": {
     "wood": 0.5,

@@ -24,7 +24,7 @@ import java.util.Optional;
 @PrefixGameTestTemplate(false)
 public final class GreatSuccessTests {
     /** Only Normal or Rare can come out, so a sure great success always ends at Rare. */
-    private static final ForgingExtras NORMAL_TO_RARE = new ForgingExtras(Optional.empty(), ItemRating.NORMAL, ItemRating.RARE, List.of());
+    private static final ForgingExtras NORMAL_TO_RARE = new ForgingExtras(Optional.empty(), ItemRating.COMMON, ItemRating.RARE, List.of());
 
     private GreatSuccessTests() {
     }
@@ -45,7 +45,7 @@ public final class GreatSuccessTests {
         for (int i = 0; i < 30 && !sawNormal; i++) {
             ItemStack sword = new ItemStack(Items.IRON_SWORD);
             helper.assertFalse(EquipmentService.stampForged(player, sword, Optional.empty(), NORMAL_TO_RARE, 0, 0, 0), "no chance, no great success");
-            sawNormal = sword.get(ModDataComponents.ITEM_RATING) == ItemRating.NORMAL;
+            sawNormal = sword.get(ModDataComponents.ITEM_RATING) == ItemRating.COMMON;
         }
         helper.assertTrue(sawNormal, "without it, Normal still comes out");
         helper.succeed();
@@ -55,11 +55,11 @@ public final class GreatSuccessTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void noGreatSuccessWhenTheRollIsAlreadyTheTop(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        ForgingExtras onlyNormal = new ForgingExtras(Optional.empty(), ItemRating.NORMAL, ItemRating.NORMAL, List.of());
+        ForgingExtras onlyNormal = new ForgingExtras(Optional.empty(), ItemRating.COMMON, ItemRating.COMMON, List.of());
         for (int i = 0; i < 30; i++) {
             ItemStack sword = new ItemStack(Items.IRON_SWORD);
             helper.assertFalse(EquipmentService.stampForged(player, sword, Optional.empty(), onlyNormal, 0, 0, 1.0), "nothing above Normal to raise to");
-            helper.assertTrue(sword.get(ModDataComponents.ITEM_RATING) == ItemRating.NORMAL, "still Normal");
+            helper.assertTrue(sword.get(ModDataComponents.ITEM_RATING) == ItemRating.COMMON, "still Normal");
         }
         helper.succeed();
     }

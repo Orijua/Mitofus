@@ -20,7 +20,7 @@ public final class RateEquipmentModifier extends LootModifier {
     public static final MapCodec<RateEquipmentModifier> CODEC = RecordCodecBuilder.mapCodec(instance -> codecStart(instance).and(instance.group(
             Codec.STRING.fieldOf("table_prefix").forGetter(m -> m.tablePrefix),
             Codec.intRange(0, 1000).optionalFieldOf("luck", 0).forGetter(m -> m.luck),
-            ItemRating.CODEC.optionalFieldOf("min_rating", ItemRating.NORMAL).forGetter(m -> m.minimum)
+            ItemRating.CODEC.optionalFieldOf("min_rating", ItemRating.COMMON).forGetter(m -> m.minimum)
     )).apply(instance, RateEquipmentModifier::new));
 
     private final String tablePrefix;

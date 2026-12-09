@@ -456,7 +456,7 @@ public final class EnhanceFailureTests {
             ServerPlayer smith = TestSupport.fakePlayer(helper);
             // Literals, not read from EnhanceBalance, so a changed default makes the test fail.
             assertFactor(helper, smith, null, 1.0);
-            assertFactor(helper, smith, ItemRating.NORMAL, 1.0);
+            assertFactor(helper, smith, ItemRating.COMMON, 1.0);
             assertFactor(helper, smith, ItemRating.RARE, 0.95);
             assertFactor(helper, smith, ItemRating.EPIC, 0.85);
             assertFactor(helper, smith, ItemRating.UNIQUE, 0.7);

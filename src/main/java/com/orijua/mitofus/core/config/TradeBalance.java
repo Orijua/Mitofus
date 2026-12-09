@@ -50,8 +50,8 @@ public record TradeBalance(
         Map<ResourceLocation, Double> itemMultiplier) {
 
     public static final TradeBalance DEFAULT = new TradeBalance(
-            Map.of(ItemRating.NORMAL, 1, ItemRating.RARE, 3, ItemRating.EPIC, 7,
-                    ItemRating.UNIQUE, 30, ItemRating.LEGENDARY, 150, ItemRating.ANCESTRAL, 600),
+            Map.of(ItemRating.COMMON, 1, ItemRating.RARE, 3, ItemRating.EPIC, 7, ItemRating.EXCEPTIONAL, 15,
+                    ItemRating.UNIQUE, 30, ItemRating.LEGENDARY, 150, ItemRating.ANCESTRAL, 600, ItemRating.MYTHIC, 2_400),
             Map.of("wood", 0.5, "gold", 0.5, "leather", 0.5, "stone", 1.0, "iron", 1.0, "chainmail", 1.0,
                     "diamond", 2.0, "netherite", 3.0),
             1.0, 0.10, 0.02, 0.10, 50, 0.25, 0.40, 0.95, 0.15, 2, 37, 3_333L, 0.25,

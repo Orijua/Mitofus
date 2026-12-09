@@ -97,7 +97,7 @@ public final class QuestTests {
                 "locked until first_commission is done");
 
         QuestService.accept(player, commission, smith);
-        TestSupport.forge(player, ItemRating.NORMAL);
+        TestSupport.forge(player, ItemRating.COMMON);
         helper.assertTrue(QuestService.accept(player, qualityTest, smith) == QuestService.Result.NOT_AVAILABLE,
                 "active is not enough: it must be claimed");
         QuestService.claim(player, commission, smith);

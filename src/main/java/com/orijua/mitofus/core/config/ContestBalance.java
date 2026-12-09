@@ -37,8 +37,8 @@ public record ContestBalance(int timeLimitMinutes, int rivalMinScore, int rivalM
     }
 
     public static final int MAX_MINUTES = 60;
-    /** A Ancestral piece forged perfectly scores 5 * 100 + 100. */
-    public static final int MAX_SCORE = 600;
+    /** A Mythic piece forged perfectly scores 7 * 100 + 100. */
+    public static final int MAX_SCORE = 800;
 
     public static final ContestBalance DEFAULT = new ContestBalance(5, 150, 300);
 

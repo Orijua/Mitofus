@@ -34,8 +34,8 @@ public record EquipLevelBalance(
     public static final EquipLevelBalance DEFAULT = new EquipLevelBalance(
             Map.of("wood", 1, "gold", 1, "leather", 1, "stone", 3, "chainmail", 3, "iron", 5, "diamond", 15, "netherite", 25),
             5,
-            Map.of(ItemRating.NORMAL, 0, ItemRating.RARE, 2, ItemRating.EPIC, 5, ItemRating.UNIQUE, 10,
-                    ItemRating.LEGENDARY, 20, ItemRating.ANCESTRAL, 40),
+            Map.of(ItemRating.COMMON, 0, ItemRating.RARE, 2, ItemRating.EPIC, 5, ItemRating.EXCEPTIONAL, 7, ItemRating.UNIQUE, 10,
+                    ItemRating.LEGENDARY, 20, ItemRating.ANCESTRAL, 40, ItemRating.MYTHIC, 60),
             Map.of(ResourceLocation.fromNamespaceAndPath("mitofus", "wolfram_sword"), 8,
                     ResourceLocation.fromNamespaceAndPath("mitofus", "wolfram_smithing_hammer"), 8,
                     ResourceLocation.fromNamespaceAndPath("mitofus", "mithril_smithing_hammer"), 20));

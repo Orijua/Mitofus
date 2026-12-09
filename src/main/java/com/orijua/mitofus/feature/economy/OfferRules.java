@@ -21,7 +21,7 @@ public final class OfferRules {
      * The rating of a position (0-based): the first {@code perRank} are normal, the next ones rare, and so on.
      *
      * @throws IllegalArgumentException if {@code perRank} is below 1 or the position is outside {@code 0} to
-     *                                  {@code size(perRank, ANCESTRAL) - 1}
+     *                                  {@code size(perRank, HIGHEST) - 1}
      */
     public static ItemRating ratingAt(int position, int perRank) {
         if (perRank < 1 || position < 0 || position / perRank >= ItemRating.values().length) {

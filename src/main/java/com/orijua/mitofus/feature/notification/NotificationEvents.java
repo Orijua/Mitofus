@@ -58,7 +58,7 @@ public final class NotificationEvents {
         });
     }
 
-    /** A Legendary (or Ancestral) piece out of the anvil is a big moment. */
+    /** A Legendary (or better) piece out of the anvil is a big moment. */
     private static void onForged(ItemForgedEvent event) {
         if (event.rating().ordinal() >= ItemRating.LEGENDARY.ordinal()) {
             sendGrand(event.player(), Kind.LEGENDARY_ITEM, List.of(

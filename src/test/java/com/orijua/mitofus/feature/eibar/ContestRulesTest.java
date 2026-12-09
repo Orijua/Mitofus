@@ -14,9 +14,11 @@ class ContestRulesTest {
     @Test
     void aPieceScoresItsRatingAndItsPrecision() {
         assertEquals(287, ContestRules.score(ItemRating.EPIC, 0.87));
-        assertEquals(0, ContestRules.score(ItemRating.NORMAL, 0));
-        assertEquals(100, ContestRules.score(ItemRating.NORMAL, 1));
-        assertEquals(350, ContestRules.score(ItemRating.UNIQUE, 0.5));
+        assertEquals(0, ContestRules.score(ItemRating.COMMON, 0));
+        assertEquals(100, ContestRules.score(ItemRating.COMMON, 1));
+        assertEquals(350, ContestRules.score(ItemRating.EXCEPTIONAL, 0.5));
+        assertEquals(450, ContestRules.score(ItemRating.UNIQUE, 0.5));
+        assertEquals(800, ContestRules.score(ItemRating.MYTHIC, 1));
     }
 
     @Test

@@ -1,10 +1,44 @@
 {
-  "weight_normal": 86.0,
-  "weight_rare": 10.5,
-  "weight_epic": 3.0,
-  "weight_unique": 0.45,
-  "weight_legendary": 0.045,
-  "weight_ancestral": 0.005,
+  "weight": {
+    "common": 86.0,
+    "rare": 10.5,
+    "epic": 3.0,
+    "exceptional": 1.2,
+    "unique": 0.45,
+    "legendary": 0.045,
+    "ancestral": 0.005,
+    "mythic": 0.0005
+  },
+  "attack_bonus": {
+    "common": 0.0,
+    "rare": 0.5,
+    "epic": 1.0,
+    "exceptional": 1.5,
+    "unique": 2.0,
+    "legendary": 3.5,
+    "ancestral": 5.0,
+    "mythic": 7.0
+  },
+  "option_count": {
+    "common": 0,
+    "rare": 1,
+    "epic": 1,
+    "exceptional": 2,
+    "unique": 2,
+    "legendary": 3,
+    "ancestral": 3,
+    "mythic": 3
+  },
+  "hammer_bonus": {
+    "common": 0.0,
+    "rare": 2.0,
+    "epic": 4.0,
+    "exceptional": 5.0,
+    "unique": 7.0,
+    "legendary": 11.0,
+    "ancestral": 16.0,
+    "mythic": 22.0
+  },
   "skill_scale": 60.0,
   "pity_enabled": true,
   "pity_start": 30,

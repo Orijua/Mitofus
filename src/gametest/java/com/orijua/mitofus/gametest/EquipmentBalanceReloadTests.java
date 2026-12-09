@@ -62,7 +62,12 @@ public final class EquipmentBalanceReloadTests {
     private static Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> changed(GameTestHelper helper) {
         Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files = shipped(helper);
         edit(files, ModDatapackRegistries.ENHANCEMENT, json -> json.addProperty("base_chance", 0.8));
-        edit(files, ModDatapackRegistries.RARITY, json -> json.addProperty("pity_start", 10));
+        edit(files, ModDatapackRegistries.RARITY, json -> {
+            json.addProperty("pity_start", 10);
+            json.getAsJsonObject("attack_bonus").addProperty("mythic", 9.0);
+            json.getAsJsonObject("option_count").addProperty("exceptional", 1);
+            json.getAsJsonObject("hammer_bonus").addProperty("mythic", 30.0);
+        });
         edit(files, ModDatapackRegistries.EQUIP_LEVEL, json -> json.getAsJsonObject("material_level").addProperty("iron", 7));
         edit(files, ModDatapackRegistries.APPRAISAL, json -> json.addProperty("min_data", 4));
         return files;
@@ -71,6 +76,11 @@ public final class EquipmentBalanceReloadTests {
     private static void assertChanged(GameTestHelper helper, String when) {
         helper.assertTrue(EnhanceBalance.current().baseChance() == 0.8, "enhancement " + when);
         helper.assertTrue(RarityBalance.current().pityStart() == 10, "rarity " + when);
+        helper.assertTrue(com.orijua.mitofus.feature.equipment.ItemRating.MYTHIC.attackDamageBonus() == 9.0, "the attack bonus is data " + when);
+        helper.assertTrue(com.orijua.mitofus.feature.equipment.EquipmentRules.optionCount(com.orijua.mitofus.feature.equipment.ItemRating.EXCEPTIONAL) == 1,
+                "the option count is data " + when);
+        helper.assertTrue(com.orijua.mitofus.feature.smithing.HammerRules.ratingBonus(com.orijua.mitofus.feature.equipment.ItemRating.MYTHIC) == 30.0,
+                "the hammer bonus is data " + when);
         helper.assertTrue(EquipLevelBalance.current().materialLevel().get("iron") == 7, "equip level " + when);
         helper.assertTrue(AppraisalBalance.current().minData() == 4, "appraisal " + when);
     }

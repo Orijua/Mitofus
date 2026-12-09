@@ -20,12 +20,12 @@ import java.util.Optional;
  */
 public record ForgingExtras(Optional<ResourceLocation> requiredJob, ItemRating minRating, ItemRating maxRating,
                             List<FixedOption> fixedOptions) {
-    public static final ForgingExtras NONE = new ForgingExtras(Optional.empty(), ItemRating.NORMAL, ItemRating.ANCESTRAL, List.of());
+    public static final ForgingExtras NONE = new ForgingExtras(Optional.empty(), ItemRating.COMMON, ItemRating.HIGHEST, List.of());
 
     public static final MapCodec<ForgingExtras> MAP_CODEC = RecordCodecBuilder.<ForgingExtras>mapCodec(instance -> instance.group(
             ResourceLocation.CODEC.optionalFieldOf("required_job").forGetter(ForgingExtras::requiredJob),
-            ItemRating.CODEC.optionalFieldOf("min_rating", ItemRating.NORMAL).forGetter(ForgingExtras::minRating),
-            ItemRating.CODEC.optionalFieldOf("max_rating", ItemRating.ANCESTRAL).forGetter(ForgingExtras::maxRating),
+            ItemRating.CODEC.optionalFieldOf("min_rating", ItemRating.COMMON).forGetter(ForgingExtras::minRating),
+            ItemRating.CODEC.optionalFieldOf("max_rating", ItemRating.HIGHEST).forGetter(ForgingExtras::maxRating),
             FixedOption.CODEC.listOf().optionalFieldOf("fixed_options", List.of()).forGetter(ForgingExtras::fixedOptions)
     ).apply(instance, ForgingExtras::new)).validate(extras -> extras.minRating().compareTo(extras.maxRating()) <= 0
             ? DataResult.success(extras)

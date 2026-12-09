@@ -41,8 +41,8 @@ public record EnhanceBalance(double baseChance, double chanceLossPerLevel, doubl
     public static final int MAX_LEVELS = 10;
 
     public static final EnhanceBalance DEFAULT = new EnhanceBalance(0.95, 0.09, 0.0025, 0.05, 3, 1, 0, 0.05, 0.07, 6,
-            Map.of(ItemRating.NORMAL, 1.0, ItemRating.RARE, 0.95, ItemRating.EPIC, 0.85,
-                    ItemRating.UNIQUE, 0.7, ItemRating.LEGENDARY, 0.5, ItemRating.ANCESTRAL, 0.1),
+            Map.of(ItemRating.COMMON, 1.0, ItemRating.RARE, 0.95, ItemRating.EPIC, 0.85, ItemRating.EXCEPTIONAL, 0.8,
+                    ItemRating.UNIQUE, 0.7, ItemRating.LEGENDARY, 0.5, ItemRating.ANCESTRAL, 0.1, ItemRating.MYTHIC, 0.1),
             1, 3, 0.05);
 
     public EnhanceBalance {

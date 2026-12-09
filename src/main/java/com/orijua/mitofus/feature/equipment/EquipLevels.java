@@ -63,7 +63,7 @@ public final class EquipLevels {
 
     /** The level a Normal piece of {@code item} asks for: what an unappraised piece of it asks for, whatever it really is. */
     public static int normalLevel(Item item, EquipLevelBalance balance) {
-        return levelFor(item, ItemRating.NORMAL, 0, balance).effective();
+        return levelFor(item, ItemRating.COMMON, 0, balance).effective();
     }
 
     /**

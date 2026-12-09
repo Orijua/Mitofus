@@ -12,8 +12,8 @@ import java.util.Set;
  * just finds nothing.
  */
 public record OfferBought(long day, Set<Integer> positions) {
-    /** 12 pieces per rating at most, 6 ratings. */
-    public static final int MAX_POSITIONS = 72;
+    /** 12 pieces per rating at most, 8 ratings. */
+    public static final int MAX_POSITIONS = 96;
     /** Never: no day has this value. */
     public static final OfferBought EMPTY = new OfferBought(Long.MIN_VALUE, Set.of());
 

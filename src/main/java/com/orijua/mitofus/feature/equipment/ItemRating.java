@@ -1,6 +1,8 @@
 package com.orijua.mitofus.feature.equipment;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.orijua.mitofus.core.config.RarityBalance;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -9,33 +11,52 @@ import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
 
 /**
- * Item rating tiers.
- * Mitofus grades equipment by rating (normal, rare, epic, unique, legendary, ancestral...).
- * Colors: Normal white, Rare sky blue, Epic magenta, Unique red, Legendary gold; Ancestral is dark red. The attack bonus values
- * are our own numbers.
+ * Item rating tiers, from worst to best: Common, Rare, Epic, Exceptional, Unique, Legendary, Ancestral and Mythic.
+ * Only the name and the text color live here; every other per-rank number (attack bonus, options, hammer bonus, roll
+ * weight, price...) is data, see {@link RarityBalance}.
  */
 public enum ItemRating implements StringRepresentable {
-    NORMAL("normal", 0xFFFFFF, 0.0),
-    RARE("rare", 0x5FB4F5, 0.5),
-    EPIC("epic", 0xE05AD0, 1.0),
-    UNIQUE("unique", 0xE0484A, 2.0),
-    LEGENDARY("legendary", 0xF2C134, 3.5),
-    ANCESTRAL("ancestral", 0xB0102A, 5.0);
+    COMMON("common", 0xFFFFFF),
+    RARE("rare", 0x5FB4F5),
+    EPIC("epic", 0xE05AD0),
+    EXCEPTIONAL("exceptional", 0xF28C28),
+    UNIQUE("unique", 0xE0484A),
+    LEGENDARY("legendary", 0xF2C134),
+    ANCESTRAL("ancestral", 0xB0102A),
+    MYTHIC("mythic", 0x3FE0D0);
+
+    /** The lowest and highest ratings, so no rule has to name the ends. */
+    public static final ItemRating LOWEST = COMMON;
+    public static final ItemRating HIGHEST = MYTHIC;
+
+    /** The name Common had before there were eight ratings: items saved with it still load, as Common. */
+    private static final String OLD_COMMON = "normal";
 
     // Codec = how it is saved to disk (NBT/JSON); StreamCodec = how it travels over the network.
-    public static final Codec<ItemRating> CODEC = StringRepresentable.fromEnum(ItemRating::values);
+    public static final Codec<ItemRating> CODEC = Codec.STRING.comapFlatMap(ItemRating::parse, ItemRating::getSerializedName);
     public static final StreamCodec<ByteBuf, ItemRating> STREAM_CODEC = ByteBufCodecs.idMapper(
             ByIdMap.continuous(ItemRating::ordinal, values(), ByIdMap.OutOfBoundsStrategy.CLAMP),
             ItemRating::ordinal);
 
     private final String name;
     private final int color;
-    private final double attackDamageBonus;
 
-    ItemRating(String name, int color, double attackDamageBonus) {
+    ItemRating(String name, int color) {
         this.name = name;
         this.color = color;
-        this.attackDamageBonus = attackDamageBonus;
+    }
+
+    /** The rating with this saved name; {@code "normal"} reads as Common. */
+    public static DataResult<ItemRating> parse(String name) {
+        if (OLD_COMMON.equals(name)) {
+            return DataResult.success(COMMON);
+        }
+        for (ItemRating rating : values()) {
+            if (rating.name.equals(name)) {
+                return DataResult.success(rating);
+            }
+        }
+        return DataResult.error(() -> "Unknown rating: " + name);
     }
 
     @Override
@@ -47,9 +68,9 @@ public enum ItemRating implements StringRepresentable {
         return color;
     }
 
-    /** Flat attack damage added on top of the weapon's base damage. */
+    /** Flat attack damage added on top of the weapon's base damage (data: {@code rarity} attack_bonus). */
     public double attackDamageBonus() {
-        return attackDamageBonus;
+        return RarityBalance.current().attackBonus(this);
     }
 
     public Component displayName() {

@@ -34,14 +34,9 @@ public final class EquipmentRules {
         return text;
     }
 
-    /** Normal 0, Rare/Epic 1, Unique 2, Legendary/Ancestral 3. */
+    /** How many options a piece of this rating gets (data: {@code rarity} option_count). */
     public static int optionCount(ItemRating rating) {
-        return switch (rating) {
-            case NORMAL -> 0;
-            case RARE, EPIC -> 1;
-            case UNIQUE -> 2;
-            case LEGENDARY, ANCESTRAL -> 3;
-        };
+        return com.orijua.mitofus.core.config.RarityBalance.current().optionCount(rating);
     }
 
     /** Better ratings roll closer to the top of the option's range. */

@@ -11,7 +11,7 @@ public final class RatingRoller {
     /** A negative skill (a botched manual forge) can push the odds down, but never below this factor. */
     private static final double MIN_FACTOR = 0.25;
 
-    /** The best rating the anti-bad-luck bonus can raise the odds of: Legendary and Ancestral never come out of it. */
+    /** The best rating the anti-bad-luck bonus can raise the odds of: Legendary and above never come out of it. */
     static final ItemRating PITY_CEILING = ItemRating.UNIQUE;
 
     private RatingRoller() {
@@ -42,7 +42,7 @@ public final class RatingRoller {
 
     /**
      * As the roll above, plus the anti-bad-luck {@code pity} (virtual skill): it only lifts the odds up to Unique. Legendary and
-     * Ancestral keep the odds they would have without it, so a bad streak never hands them out and the bonus stays hard to notice.
+     * above keep the odds they would have without it, so a bad streak never hands them out and the bonus stays hard to notice.
      */
     public static ItemRating roll(int dexterity, int smithingLevel, double skillBonus, double pity, ItemRating minimum,
                                   ItemRating maximum, double random01) {
@@ -52,7 +52,7 @@ public final class RatingRoller {
 
     /** As {@link #rollLoot(int, ItemRating, double)}, plus the anti-bad-luck {@code pity}, which counts up to Unique only. */
     public static ItemRating rollLoot(int luck, double pity, ItemRating minimum, double random01) {
-        return pick(limit(withPity(weights(luck, 0), weights(luck, 0, pity)), minimum, ItemRating.ANCESTRAL), random01);
+        return pick(limit(withPity(weights(luck, 0), weights(luck, 0, pity)), minimum, ItemRating.HIGHEST), random01);
     }
 
     /** The weights with the bonus up to {@link #PITY_CEILING} and without it above. */
@@ -69,7 +69,7 @@ public final class RatingRoller {
      * and tiers below {@code minimum} can't come out, so a boss can guarantee at least Rare.
      */
     public static ItemRating rollLoot(int luck, ItemRating minimum, double random01) {
-        return pick(limit(weights(luck, 0), minimum, ItemRating.ANCESTRAL), random01);
+        return pick(limit(weights(luck, 0), minimum, ItemRating.HIGHEST), random01);
     }
 
     /** Zeroes every tier outside {@code minimum}-{@code maximum}. */
@@ -98,7 +98,7 @@ public final class RatingRoller {
                 return tiers[i];
             }
         }
-        // Rounding left us past the end: the last tier that is actually allowed, not blindly Ancestral.
+        // Rounding left us past the end: the last tier that is actually allowed, not blindly the highest one.
         for (int i = tiers.length - 1; i >= 0; i--) {
             if (weights[i] > 0) {
                 return tiers[i];
@@ -117,7 +117,7 @@ public final class RatingRoller {
 
     /** As {@link #odds(int, int)}, plus {@code skillBonus}, e.g. to show what a perfect manual forge would give. */
     public static double[] odds(int dexterity, int smithingLevel, double skillBonus) {
-        return odds(dexterity, smithingLevel, skillBonus, ItemRating.NORMAL, ItemRating.ANCESTRAL);
+        return odds(dexterity, smithingLevel, skillBonus, ItemRating.COMMON, ItemRating.HIGHEST);
     }
 
     /** As {@link #odds(int, int, double)}, for a recipe that only gives {@code minimum}-{@code maximum}. */

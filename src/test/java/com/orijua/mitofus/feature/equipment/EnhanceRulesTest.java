@@ -85,7 +85,7 @@ class EnhanceRulesTest {
         Kind[] kinds = {Kind.STONE, Kind.BLESSED_STONE, Kind.BLESSED_SCROLL};
         for (Kind kind : kinds) {
             assertEquals(0.95, EnhanceRules.chance(E, kind, 0, 5, null), 1e-12);
-            assertEquals(0.95, EnhanceRules.chance(E, kind, 0, 5, ItemRating.NORMAL), 1e-12);
+            assertEquals(0.95, EnhanceRules.chance(E, kind, 0, 5, ItemRating.COMMON), 1e-12);
             assertEquals(0.9025, EnhanceRules.chance(E, kind, 0, 5, ItemRating.RARE), 1e-12);
             assertEquals(0.8075, EnhanceRules.chance(E, kind, 0, 5, ItemRating.EPIC), 1e-12);
             assertEquals(0.665, EnhanceRules.chance(E, kind, 0, 5, ItemRating.UNIQUE), 1e-12);
@@ -102,16 +102,16 @@ class EnhanceRulesTest {
         EnhanceBalance low = E.withChances(0.5, 0.2);
         // Level 9, DEX 0: 0.5 - 0.81 is under the minimum, so the minimum 0.2 is used and then the factor.
         assertEquals(0.2, EquipmentRules.enhancementChance(low, 9, 0), 1e-12);
-        assertEquals(0.2, EnhanceRules.chance(low, Kind.STONE, 9, 0, ItemRating.NORMAL), 1e-12);
+        assertEquals(0.2, EnhanceRules.chance(low, Kind.STONE, 9, 0, ItemRating.COMMON), 1e-12);
         assertEquals(0.1, EnhanceRules.chance(low, Kind.STONE, 9, 0, ItemRating.LEGENDARY), 1e-12);
         assertEquals(0.02, EnhanceRules.chance(low, Kind.STONE, 9, 0, ItemRating.ANCESTRAL), 1e-12);
         // The cap: a lot of DEX never goes above the base chance.
-        assertEquals(0.95, EnhanceRules.chance(E, Kind.STONE, 0, 100, ItemRating.NORMAL), 1e-12);
+        assertEquals(0.95, EnhanceRules.chance(E, Kind.STONE, 0, 100, ItemRating.COMMON), 1e-12);
         assertEquals(0.475, EnhanceRules.chance(E, Kind.STONE, 0, 100, ItemRating.LEGENDARY), 1e-12);
-        assertEquals(0.5, EnhanceRules.chance(low, Kind.STONE, 0, 100, ItemRating.NORMAL), 1e-12);
+        assertEquals(0.5, EnhanceRules.chance(low, Kind.STONE, 0, 100, ItemRating.COMMON), 1e-12);
         assertEquals(0.25, EnhanceRules.chance(low, Kind.STONE, 0, 100, ItemRating.LEGENDARY), 1e-12);
         // No DEX at level 0 is already the base chance.
-        assertEquals(0.95, EnhanceRules.chance(E, Kind.STONE, 0, 0, ItemRating.NORMAL), 1e-12);
+        assertEquals(0.95, EnhanceRules.chance(E, Kind.STONE, 0, 0, ItemRating.COMMON), 1e-12);
         assertEquals(0.095, EnhanceRules.chance(E, Kind.STONE, 0, 0, ItemRating.ANCESTRAL), 1e-12);
     }
 

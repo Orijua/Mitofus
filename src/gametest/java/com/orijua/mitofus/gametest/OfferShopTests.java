@@ -117,7 +117,7 @@ public final class OfferShopTests {
             List<OfferEntry> offer = offer(helper, day);
             for (OfferEntry entry : offer) {
                 ItemStack stack = entry.stack();
-                ItemRating expected = entry.position() < FIRST_RARE ? ItemRating.NORMAL : ItemRating.RARE;
+                ItemRating expected = entry.position() < FIRST_RARE ? ItemRating.COMMON : ItemRating.RARE;
                 ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
                 helper.assertTrue(stack.get(ModDataComponents.ITEM_RATING) == expected, "rating of " + entry.position() + " on day " + day);
                 helper.assertTrue(D.offerItems().contains(id), "an offered type: " + id);

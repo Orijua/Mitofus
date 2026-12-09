@@ -188,7 +188,7 @@ public final class AppraisalTests {
             helper.assertTrue(sword.get(ModDataComponents.ITEM_RATING) == expected, "it keeps its real rating " + expected + ": " + sword.get(ModDataComponents.ITEM_RATING));
             helper.assertTrue(expected.ordinal() >= ItemRating.LEGENDARY.ordinal(), "and the minimum holds");
             helper.assertTrue(sword.has(ModDataComponents.ITEM_OPTIONS), "and its options");
-            helper.assertTrue(nameColor(sword) == ItemRating.NORMAL.color(), "its name shows no rating color");
+            helper.assertTrue(nameColor(sword) == ItemRating.COMMON.color(), "its name shows no rating color");
         });
         helper.succeed();
     }
@@ -199,6 +199,8 @@ public final class AppraisalTests {
         defaults(() -> {
             helper.assertTrue(AppraisalService.hidesPower(unappraised(rated(Items.IRON_SWORD, ItemRating.LEGENDARY), 1)), "legendary");
             helper.assertTrue(AppraisalService.hidesPower(unappraised(rated(Items.IRON_SWORD, ItemRating.ANCESTRAL), 2)), "ancestral");
+            helper.assertTrue(AppraisalService.hidesPower(unappraised(rated(Items.IRON_SWORD, ItemRating.MYTHIC), 5)), "mythic");
+            helper.assertFalse(AppraisalService.hidesPower(unappraised(rated(Items.IRON_SWORD, ItemRating.EXCEPTIONAL), 6)), "exceptional");
             helper.assertFalse(AppraisalService.hidesPower(unappraised(rated(Items.IRON_SWORD, ItemRating.UNIQUE), 3)), "unique");
             helper.assertFalse(AppraisalService.hidesPower(rated(Items.IRON_SWORD, ItemRating.LEGENDARY)), "an appraised legendary");
             ItemStack done = unappraised(rated(Items.IRON_SWORD, ItemRating.LEGENDARY), 4);
@@ -403,10 +405,10 @@ public final class AppraisalTests {
             helper.assertTrue(step.newlyRevealed().equals(List.of("rating")) && !step.complete(), "only the rating: " + step);
             helper.assertTrue(AppraisalService.isUnappraised(sword), "still unappraised");
             helper.assertTrue(AppraisalService.activeOptions(sword).isEmpty(), "no active options");
-            helper.assertTrue(AppraisalService.activeRating(sword) == ItemRating.NORMAL, "it counts as Normal");
+            helper.assertTrue(AppraisalService.activeRating(sword) == ItemRating.COMMON, "it counts as Normal");
             helper.assertTrue(AppraisalService.visibleRating(sword).orElseThrow() == ItemRating.EPIC, "but its rating is visible");
             helper.assertTrue(nameColor(sword) == ItemRating.EPIC.color(), "and its name has the rating color");
-            helper.assertTrue(TradeGoods.key(sword).rating() == ItemRating.NORMAL, "it is traded as Normal");
+            helper.assertTrue(TradeGoods.key(sword).rating() == ItemRating.COMMON, "it is traded as Normal");
             helper.assertTrue(TradeGoods.reference(sword, TB) == TradeGoods.reference(untouched, TB), "at the price of the unappraised one");
         });
         helper.succeed();
@@ -466,7 +468,7 @@ public final class AppraisalTests {
             helper.assertTrue(EquipmentService.enhance(smith, sword, 0.0) == EquipmentService.EnhanceResult.SUCCESS, "it is enhanced");
             helper.assertTrue(AppraisalService.isUnappraised(sword), "still unappraised");
             helper.assertTrue(sword.get(DataComponents.ITEM_NAME).getString().endsWith(" +1"), "its name says +1");
-            helper.assertTrue(nameColor(sword) == ItemRating.NORMAL.color(), "in white");
+            helper.assertTrue(nameColor(sword) == ItemRating.COMMON.color(), "in white");
         });
         helper.succeed();
     }
@@ -492,7 +494,7 @@ public final class AppraisalTests {
             hammer.set(ModDataComponents.ITEM_OPTIONS, List.of(option("hammer_precision", 3f)));
             unappraised(hammer, 7L);
             helper.assertTrue(hammer.has(ModDataComponents.APPRAISAL), "the hammer can be unappraised");
-            double plain = SmithingHammers.skillBonus(registries, rated(ModItems.WOLFRAM_SMITHING_HAMMER.get(), ItemRating.NORMAL));
+            double plain = SmithingHammers.skillBonus(registries, rated(ModItems.WOLFRAM_SMITHING_HAMMER.get(), ItemRating.COMMON));
             helper.assertTrue(SmithingHammers.skillBonus(registries, hammer) == plain, "as a Normal hammer with no options: " + plain);
             AppraisalService.appraiseFully(hammer);
             helper.assertTrue(SmithingHammers.skillBonus(registries, hammer) > plain, "more once appraised");
@@ -510,7 +512,7 @@ public final class AppraisalTests {
             sword.set(ModDataComponents.ENHANCEMENT, 2);
             sword.setDamageValue(100);
             unappraised(sword, 8L);
-            long expected = TradeRules.reference(ItemRating.NORMAL, TradeGoods.material(sword, TB), EquipLevels.normalLevel(Items.DIAMOND_SWORD, EL), 0, 2,
+            long expected = TradeRules.reference(ItemRating.COMMON, TradeGoods.material(sword, TB), EquipLevels.normalLevel(Items.DIAMOND_SWORD, EL), 0, 2,
                     false, TradeGoods.durability(sword, TB), TB);
             long reference = TradeGoods.reference(sword, TB);
             helper.assertTrue(reference == expected, "the reference of a Normal one (enhancement and durability count): " + reference + " vs " + expected);

@@ -209,7 +209,7 @@ class BalanceDataTest {
         assertRefused("enhancement", c, "a level loss above the top level", j -> j.addProperty("normal_stone_fail_loss", 11));
         assertRefused("enhancement", c, "a high bonus from level 0", j -> j.addProperty("bonus_high_from_level", 0));
         assertRefused("enhancement", c, "a missing rank", j -> j.getAsJsonObject("chance_factors").remove("ancestral"));
-        assertRefused("enhancement", c, "an unknown rank", j -> j.getAsJsonObject("chance_factors").addProperty("mythic", 0.5));
+        assertRefused("enhancement", c, "an unknown rank", j -> j.getAsJsonObject("chance_factors").addProperty("divine", 0.5));
         assertRefused("enhancement", c, "a minimum gain above the maximum", j -> {
             j.addProperty("ancient_scroll_min_gain", 3);
             j.addProperty("ancient_scroll_max_gain", 2);
@@ -220,12 +220,21 @@ class BalanceDataTest {
     @Test
     void rarityRefusesBadNumbers() throws IOException {
         Codec<RarityBalance> c = RarityBalance.CODEC;
-        assertRefused("rarity", c, "a negative weight", j -> j.addProperty("weight_rare", -1));
+        assertRefused("rarity", c, "a negative weight", j -> j.getAsJsonObject("weight").addProperty("rare", -1));
         assertRefused("rarity", c, "all weights at 0", j -> {
-            for (String r : new String[]{"normal", "rare", "epic", "unique", "legendary", "ancestral"}) {
-                j.addProperty("weight_" + r, 0);
+            for (String r : new String[]{"common", "rare", "epic", "exceptional", "unique", "legendary", "ancestral", "mythic"}) {
+                j.getAsJsonObject("weight").addProperty(r, 0);
             }
         });
+        assertRefused("rarity", c, "a rating without a weight", j -> j.getAsJsonObject("weight").remove("mythic"));
+        assertRefused("rarity", c, "a rating without an attack bonus", j -> j.getAsJsonObject("attack_bonus").remove("exceptional"));
+        assertRefused("rarity", c, "a rating without an option count", j -> j.getAsJsonObject("option_count").remove("common"));
+        assertRefused("rarity", c, "a rating without a hammer bonus", j -> j.getAsJsonObject("hammer_bonus").remove("unique"));
+        assertRefused("rarity", c, "an unknown rating", j -> j.getAsJsonObject("weight").addProperty("divine", 1));
+        assertRefused("rarity", c, "a negative attack bonus", j -> j.getAsJsonObject("attack_bonus").addProperty("rare", -1));
+        assertRefused("rarity", c, "a fractional option count", j -> j.getAsJsonObject("option_count").addProperty("rare", 1.5));
+        assertRefused("rarity", c, "too many options", j -> j.getAsJsonObject("option_count").addProperty("mythic", 6));
+        assertRefused("rarity", c, "a negative hammer bonus", j -> j.getAsJsonObject("hammer_bonus").addProperty("epic", -2));
         assertRefused("rarity", c, "a skill scale below 1", j -> j.addProperty("skill_scale", 0.5));
         assertRefused("rarity", c, "a fractional pity start", j -> j.addProperty("pity_start", 30.5));
         assertRefused("rarity", c, "a pity start out of range", j -> j.addProperty("pity_start", 10_001));
@@ -284,7 +293,7 @@ class BalanceDataTest {
     void offerRefusesNumbersOutOfRange() throws IOException {
         assertRefused("offer", OfferBalance.CODEC, "a multiplier below 1", j -> j.addProperty("buy_multiplier", 0.5));
         assertRefused("offer", OfferBalance.CODEC, "too many pieces per rank", j -> j.addProperty("offer_per_rank", OfferBalance.MAX_OFFER_PER_RANK + 1));
-        assertRefused("offer", OfferBalance.CODEC, "an unknown rating", j -> j.addProperty("offer_max_rating", "mythic"));
+        assertRefused("offer", OfferBalance.CODEC, "an unknown rating", j -> j.addProperty("offer_max_rating", "divine"));
         assertRefused("offer", OfferBalance.CODEC, "an empty item list", j -> j.add("offer_items", new com.google.gson.JsonArray()));
     }
 

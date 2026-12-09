@@ -122,7 +122,7 @@ public final class NpcQuestTests {
         helper.assertTrue(QuestService.accept(player, WOLFRAM_SWORD, smith) == QuestService.Result.SUCCESS, "the sword quest opens");
         TestSupport.forge(player, ItemRating.EPIC); // an iron sword
         helper.assertTrue(QuestService.claim(player, WOLFRAM_SWORD, smith) == QuestService.Result.NOT_DONE, "only a Wolfram sword counts");
-        TestSupport.forge(player, ModItems.WOLFRAM_SWORD.get(), ItemRating.NORMAL);
+        TestSupport.forge(player, ModItems.WOLFRAM_SWORD.get(), ItemRating.COMMON);
         helper.assertTrue(QuestService.claim(player, WOLFRAM_SWORD, smith) == QuestService.Result.SUCCESS, "forging it completes the quest");
         helper.assertTrue(player.getInventory().countItem(ModItems.WOLFRAM_INGOT.get()) == 4, "Smith gives wolfram back to keep forging");
         helper.succeed();

@@ -189,7 +189,7 @@ public final class EquipmentService {
             name.append(" +" + enhancement);
         }
         // A hidden rating shows as Normal: the name must not give the rating away.
-        int color = AppraisalService.visibleRating(stack).map(ItemRating::color).orElse(ItemRating.NORMAL.color());
+        int color = AppraisalService.visibleRating(stack).map(ItemRating::color).orElse(ItemRating.COMMON.color());
         stack.set(DataComponents.ITEM_NAME, rating != null ? name.withColor(color) : name);
     }
 
@@ -204,7 +204,7 @@ public final class EquipmentService {
         }
         MutableComponent name = Component.translatable(stack.getItem().getDescriptionId());
         if (stack.has(ModDataComponents.ITEM_RATING)) {
-            name.withColor(AppraisalService.visibleRating(stack).map(ItemRating::color).orElse(ItemRating.NORMAL.color()));
+            name.withColor(AppraisalService.visibleRating(stack).map(ItemRating::color).orElse(ItemRating.COMMON.color()));
         }
         return name;
     }

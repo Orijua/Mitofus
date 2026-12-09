@@ -11,7 +11,7 @@ Mitofus is one more dimension, like the Nether. You keep one character everywher
 - **VR helmet:** travel to Mitofus and back; your character and inventory go with you.
 - **Levels, stats, titles and skills** with their own profile, quest and journal screens.
 - **Classes and professions:** class slots that unlock with your level, and jobs on their own track.
-- **Blacksmithing:** smelting and forging minigames, hammers, new metals (wolfram, mithril, blue azurite) and equipment with ratings from Normal to Ancestral and rolled options.
+- **Blacksmithing:** smelting and forging minigames, hammers, new metals (wolfram, mithril, blue azurite) and equipment with eight ratings from Common to Mythic and rolled options.
 - **Covadonga and Eibar:** the starting village and its quests, the smithy and the production contest.
 - **Economy:** a coin purse with four steps (copper, iron, gold, diamond), a shop with a daily offer, trading and apprentice blacksmiths.
 - **Leveled mobs and elites** with rated loot.

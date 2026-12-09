@@ -36,7 +36,7 @@ public final class TradeGoods {
     public static TradeKey key(ItemStack stack) {
         ItemRating real = Objects.requireNonNull(stack.get(ModDataComponents.ITEM_RATING), "the stack has no rating");
         // An unappraised piece is sold as a Normal one, so its key (its saturation) is Normal's.
-        ItemRating rating = AppraisalService.isUnappraised(stack) ? ItemRating.NORMAL : real;
+        ItemRating rating = AppraisalService.isUnappraised(stack) ? ItemRating.COMMON : real;
         return new TradeKey(TradeCategory.classify(stack::is), rating);
     }
 
@@ -71,7 +71,7 @@ public final class TradeGoods {
         if (!AppraisalService.isUnappraised(stack)) {
             return trueReference(stack, balance, levels);
         }
-        return TradeRules.reference(ItemRating.NORMAL, material(stack, balance), EquipLevels.normalLevel(stack.getItem(), levels), 0,
+        return TradeRules.reference(ItemRating.COMMON, material(stack, balance), EquipLevels.normalLevel(stack.getItem(), levels), 0,
                 stack.getOrDefault(ModDataComponents.ENHANCEMENT, 0), false, durability(stack, balance), balance);
     }
 

@@ -11,12 +11,14 @@
   },
   "other_material_level": 5,
   "rating_extra": {
-    "normal": 0,
+    "common": 0,
     "rare": 2,
     "epic": 5,
+    "exceptional": 7,
     "unique": 10,
     "legendary": 20,
-    "ancestral": 40
+    "ancestral": 40,
+    "mythic": 60
   },
   "item_level": {
     "mitofus:wolfram_sword": 8,

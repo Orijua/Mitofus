@@ -16,14 +16,14 @@ class OfferRulesTest {
     @Test
     void theOfferHasPerRankPiecesForEveryRatingUpToTheMaximum() {
         assertEquals(12, OfferRules.size(6, ItemRating.RARE));
-        assertEquals(6, OfferRules.size(6, ItemRating.NORMAL));
+        assertEquals(6, OfferRules.size(6, ItemRating.COMMON));
         assertEquals(0, OfferRules.size(0, ItemRating.RARE));
     }
 
     @Test
     void positionsGoFromNormalUp() {
         for (int position = 0; position < 6; position++) {
-            assertEquals(ItemRating.NORMAL, OfferRules.ratingAt(position, 6));
+            assertEquals(ItemRating.COMMON, OfferRules.ratingAt(position, 6));
         }
         for (int position = 6; position < 12; position++) {
             assertEquals(ItemRating.RARE, OfferRules.ratingAt(position, 6));
@@ -64,10 +64,10 @@ class OfferRulesTest {
         assertThrows(IllegalArgumentException.class, () -> OfferRules.ratingAt(0, 0));
         assertThrows(IllegalArgumentException.class, () -> OfferRules.ratingAt(0, -1));
         assertThrows(IllegalArgumentException.class, () -> OfferRules.ratingAt(-1, 6));
-        assertThrows(IllegalArgumentException.class, () -> OfferRules.ratingAt(36, 6));
-        assertEquals(ItemRating.ANCESTRAL, OfferRules.ratingAt(35, 6));
-        assertEquals(ItemRating.NORMAL, OfferRules.ratingAt(0, 1));
-        assertEquals(ItemRating.ANCESTRAL, OfferRules.ratingAt(5, 1));
+        assertThrows(IllegalArgumentException.class, () -> OfferRules.ratingAt(48, 6));
+        assertEquals(ItemRating.MYTHIC, OfferRules.ratingAt(47, 6));
+        assertEquals(ItemRating.COMMON, OfferRules.ratingAt(0, 1));
+        assertEquals(ItemRating.MYTHIC, OfferRules.ratingAt(7, 1));
     }
 
     @Test

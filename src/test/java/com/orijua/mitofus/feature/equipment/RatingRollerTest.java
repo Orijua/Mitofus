@@ -7,17 +7,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RatingRollerTest {
+    /** The sum of the shipped base weights. */
+    private static final double TOTAL = 101.2005;
+
     @Test
-    void lowRollsAreNormalAndTheHighestAreAncestral() {
-        assertEquals(ItemRating.NORMAL, RatingRoller.roll(0, 0, 0.0));
-        assertEquals(ItemRating.ANCESTRAL, RatingRoller.roll(0, 0, 0.99999));
+    void lowRollsAreCommonAndTheHighestAreMythic() {
+        assertEquals(ItemRating.COMMON, RatingRoller.roll(0, 0, 0.0));
+        assertEquals(ItemRating.MYTHIC, RatingRoller.roll(0, 0, 0.999999999));
+        assertEquals(ItemRating.ANCESTRAL, RatingRoller.roll(0, 0, 1 - 0.0008 / TOTAL));
     }
 
     @Test
     void novicesFollowTheBaseOdds() {
-        // Base weights: 86 % Normal, 10.5 % Rare...
-        assertEquals(ItemRating.NORMAL, RatingRoller.roll(0, 0, 0.85));
-        assertEquals(ItemRating.RARE, RatingRoller.roll(0, 0, 0.87));
+        // Base weights: 86 Common, 10.5 Rare... out of 101.2005.
+        assertEquals(ItemRating.COMMON, RatingRoller.roll(0, 0, 0.84));
+        assertEquals(ItemRating.RARE, RatingRoller.roll(0, 0, 0.86));
     }
 
     @Test
@@ -31,7 +35,7 @@ class RatingRollerTest {
     void lootWithoutLuckOrMinimumFollowsTheBaseOdds() {
         for (int i = 0; i < 1000; i++) {
             double random01 = (i + 0.5) / 1000;
-            assertEquals(RatingRoller.roll(0, 0, random01), RatingRoller.rollLoot(0, ItemRating.NORMAL, random01));
+            assertEquals(RatingRoller.roll(0, 0, random01), RatingRoller.rollLoot(0, ItemRating.COMMON, random01));
         }
     }
 
@@ -50,8 +54,8 @@ class RatingRollerTest {
         double lucky = 0;
         for (int i = 0; i < 10_000; i++) {
             double random01 = (i + 0.5) / 10_000;
-            plain += RatingRoller.rollLoot(0, ItemRating.NORMAL, random01).ordinal();
-            lucky += RatingRoller.rollLoot(40, ItemRating.NORMAL, random01).ordinal();
+            plain += RatingRoller.rollLoot(0, ItemRating.COMMON, random01).ordinal();
+            lucky += RatingRoller.rollLoot(40, ItemRating.COMMON, random01).ordinal();
         }
         assertTrue(lucky > plain, "luck 40 (" + lucky + ") should beat luck 0 (" + plain + ")");
     }
@@ -65,21 +69,23 @@ class RatingRollerTest {
         }
         assertEquals(1.0, sum, 1e-9);
         // Rolling just below the Normal share still gives Normal; just above, Rare.
-        assertEquals(ItemRating.NORMAL, RatingRoller.roll(20, 3, odds[0] - 1e-6));
+        assertEquals(ItemRating.COMMON, RatingRoller.roll(20, 3, odds[0] - 1e-6));
         assertEquals(ItemRating.RARE, RatingRoller.roll(20, 3, odds[0] + 1e-6));
     }
 
     @Test
     void novicesSeeTheBaseOdds() {
         double[] odds = RatingRoller.odds(0, 0);
-        assertEquals(0.86, odds[ItemRating.NORMAL.ordinal()], 1e-9);
-        assertEquals(0.105, odds[ItemRating.RARE.ordinal()], 1e-9);
-        assertEquals(0.00005, odds[ItemRating.ANCESTRAL.ordinal()], 1e-9);
+        assertEquals(86 / TOTAL, odds[ItemRating.COMMON.ordinal()], 1e-9);
+        assertEquals(10.5 / TOTAL, odds[ItemRating.RARE.ordinal()], 1e-9);
+        assertEquals(1.2 / TOTAL, odds[ItemRating.EXCEPTIONAL.ordinal()], 1e-9);
+        assertEquals(0.005 / TOTAL, odds[ItemRating.ANCESTRAL.ordinal()], 1e-9);
+        assertEquals(0.0005 / TOTAL, odds[ItemRating.MYTHIC.ordinal()], 1e-12);
     }
 
     @Test
     void aRatingRangeOnlyGivesTiersInsideIt() {
-        // Guadalete: always Unique or Legendary, never Normal-Epic nor Ancestral, however the roll goes.
+        // Guadalete: always Unique or Legendary, never Common-Exceptional nor Ancestral-Mythic, however the roll goes.
         for (int i = 0; i < 1000; i++) {
             ItemRating rating = RatingRoller.roll(0, 0, 0, ItemRating.UNIQUE, ItemRating.LEGENDARY, (i + 0.5) / 1000);
             assertTrue(rating == ItemRating.UNIQUE || rating == ItemRating.LEGENDARY, "got " + rating);
@@ -96,7 +102,7 @@ class RatingRollerTest {
         assertEquals(ItemRating.LEGENDARY, RatingRoller.roll(0, 0, 0, ItemRating.UNIQUE, ItemRating.LEGENDARY, 5.0));
         assertEquals(ItemRating.UNIQUE, RatingRoller.roll(0, 0, 0, ItemRating.UNIQUE, ItemRating.LEGENDARY, Double.NaN));
         assertEquals(ItemRating.UNIQUE, RatingRoller.roll(0, 0, 0, ItemRating.UNIQUE, ItemRating.LEGENDARY, 0.0));
-        assertEquals(ItemRating.ANCESTRAL, RatingRoller.roll(0, 0, 1.0), "without a limit the top roll is still Ancestral");
+        assertEquals(ItemRating.MYTHIC, RatingRoller.roll(0, 0, 1.0), "without a limit the top roll is Mythic");
     }
 
     @Test
@@ -119,9 +125,9 @@ class RatingRollerTest {
     @Test
     void theBaseOddsFollowTheTableAndAnExpertIsNoLongerLegendaryHalfTheTime() {
         double[] odds = RatingRoller.odds(0, 0);
-        assertEquals(0.03, odds[ItemRating.EPIC.ordinal()], 1e-9);
-        assertEquals(0.0045, odds[ItemRating.UNIQUE.ordinal()], 1e-9);
-        assertEquals(0.00045, odds[ItemRating.LEGENDARY.ordinal()], 1e-9);
+        assertEquals(3 / TOTAL, odds[ItemRating.EPIC.ordinal()], 1e-9);
+        assertEquals(0.45 / TOTAL, odds[ItemRating.UNIQUE.ordinal()], 1e-9);
+        assertEquals(0.045 / TOTAL, odds[ItemRating.LEGENDARY.ordinal()], 1e-9);
         double[] expert = RatingRoller.odds(50, 10);
         double epicOrBetter = 0;
         for (int i = ItemRating.EPIC.ordinal(); i < expert.length; i++) {
@@ -132,15 +138,15 @@ class RatingRollerTest {
 
     @Test
     void theWeightsAndTheSkillScaleComeFromTheConfig() {
-        RarityBalance flat = new RarityBalance(1, 1, 1, 1, 1, 1, 60.0, true, 30, 3.0, 60.0);
+        RarityBalance flat = RarityBalance.of(new double[]{1, 1, 1, 1, 1, 1, 1, 1}, 60.0, true, 30, 3.0, 60.0);
         RarityBalance.withOverride(flat, () -> {
             double[] odds = RatingRoller.odds(0, 0);
-            assertEquals(1.0 / 6.0, odds[ItemRating.NORMAL.ordinal()], 1e-9);
-            assertEquals(1.0 / 6.0, odds[ItemRating.ANCESTRAL.ordinal()], 1e-9);
+            assertEquals(1.0 / 8.0, odds[ItemRating.COMMON.ordinal()], 1e-9);
+            assertEquals(1.0 / 8.0, odds[ItemRating.MYTHIC.ordinal()], 1e-9);
         });
-        RarityBalance easy = new RarityBalance(86, 10.5, 3, 0.45, 0.045, 0.005, 10.0, true, 30, 3.0, 60.0);
-        double normal = RatingRoller.odds(20, 0)[ItemRating.NORMAL.ordinal()];
-        RarityBalance.withOverride(easy, () -> assertTrue(RatingRoller.odds(20, 0)[ItemRating.NORMAL.ordinal()] < normal,
+        RarityBalance easy = RarityBalance.of(RarityBalance.DEFAULT.weights(), 10.0, true, 30, 3.0, 60.0);
+        double normal = RatingRoller.odds(20, 0)[ItemRating.COMMON.ordinal()];
+        RarityBalance.withOverride(easy, () -> assertTrue(RatingRoller.odds(20, 0)[ItemRating.COMMON.ordinal()] < normal,
                 "a smaller scale makes skill matter more"));
     }
 

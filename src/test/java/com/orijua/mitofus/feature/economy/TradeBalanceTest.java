@@ -17,7 +17,7 @@ class TradeBalanceTest {
     @Test
     void defaultsAreTheApprovedNumbers() {
         TradeBalance b = TradeBalance.DEFAULT;
-        assertEquals(1, b.basePrice().get(ItemRating.NORMAL));
+        assertEquals(1, b.basePrice().get(ItemRating.COMMON));
         assertEquals(3, b.basePrice().get(ItemRating.RARE));
         assertEquals(7, b.basePrice().get(ItemRating.EPIC));
         assertEquals(30, b.basePrice().get(ItemRating.UNIQUE));
@@ -145,7 +145,7 @@ class TradeBalanceTest {
         assertThrows(UnsupportedOperationException.class, () -> defaults.itemMultiplier().put(sword, 2.0));
         assertThrows(UnsupportedOperationException.class, () -> defaults.itemMultiplier().clear());
         assertThrows(UnsupportedOperationException.class, () -> defaults.materialMultiplier().put("wood", 9.0));
-        assertThrows(UnsupportedOperationException.class, () -> defaults.basePrice().put(ItemRating.NORMAL, 9));
+        assertThrows(UnsupportedOperationException.class, () -> defaults.basePrice().put(ItemRating.COMMON, 9));
 
         Map<ResourceLocation, Double> source = new java.util.HashMap<>();
         source.put(sword, 2.0);
