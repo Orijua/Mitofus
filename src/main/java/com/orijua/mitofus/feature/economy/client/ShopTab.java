@@ -19,6 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -89,6 +90,11 @@ public class ShopTab extends MitofusTab {
                         .bounds(left + width - BAR_SPACE - BUY_WIDTH - 2, rowTop(position - scroll.first()) + 2, BUY_WIDTH, 16)
                         .build(MitofusButton::new);
                 buy.active = !stateIsOld(state) && state.freeSlots() > 0 && shownCoins >= entry.price();
+                if (!buy.active) {
+                    // Say why it cannot be bought now, instead of a silent grey button.
+                    buy.setTooltip(Tooltip.create(Component.translatable(stateIsOld(state) ? "screen.mitofus.shop.why_old"
+                            : state.freeSlots() <= 0 ? "screen.mitofus.shop.why_slots" : "screen.mitofus.shop.why_coins")));
+                }
                 addWidget.accept(buy);
             }
         }
@@ -122,42 +128,21 @@ public class ShopTab extends MitofusTab {
         return ClientOffer.state().orElse(null) != shownState || Wallet.balance(player()) != shownCoins;
     }
 
-    /** Where the coin balance ends, so the free slots on the right can shorten instead of running into it. */
-    private int coinsRight;
-
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY) {
-        Component title = Component.translatable("screen.mitofus.shop.coins");
-        // On a narrow window the coin icons stand alone, so they do not run into the free slots on the right.
-        long copper = Wallet.totalCopper(player());
-        int freeSlotsWidth = ClientOffer.state().map(state -> font().width(Component.translatable("screen.mitofus.shop.free_slots",
-                state.freeSlots()))).orElse(0);
-        boolean titled = font().width(title) + 8 + CoinBalanceView.width(font(), copper) + 8 + freeSlotsWidth <= width - BAR_SPACE;
-        int coinsX = left;
-        if (titled) {
-            UiStyle.heading(graphics, font(), title, left, top);
-            coinsX += font().width(title) + 8;
-        }
-        int coinsWidth = CoinBalanceView.render(graphics, font(), copper, coinsX, top + 1, UiStyle.GOLD);
-        coinsRight = coinsX + coinsWidth;
-        boolean overCoins = mouseX >= coinsX && mouseX < coinsX + coinsWidth && mouseY >= top - 4 && mouseY < top + 14;
-
         Optional<OfferState> current = ClientOffer.state();
         if (current.isEmpty()) {
             MitofusEmptyState.draw(graphics, font(), left, top + LIST_TOP, width, height - LIST_TOP - BUTTON_HEIGHT,
                     Component.translatable("screen.mitofus.shop.loading"), MitofusEmptyState.Kind.EMPTY);
         } else {
-            drawOffer(graphics, current.get(), mouseX, mouseY, overCoins);
-        }
-        if (overCoins) {
-            graphics.renderComponentTooltip(font(), CoinBalanceView.tooltip(), mouseX, mouseY);
+            drawOffer(graphics, current.get(), mouseX, mouseY);
         }
     }
 
-    private void drawOffer(GuiGraphics graphics, OfferState state, int mouseX, int mouseY, boolean overCoins) {
+    private void drawOffer(GuiGraphics graphics, OfferState state, int mouseX, int mouseY) {
         List<OfferEntry> offer = state.offer();
         Component freeSlots = Component.translatable("screen.mitofus.shop.free_slots", state.freeSlots());
-        if (left + width - BAR_SPACE - font().width(freeSlots) < coinsRight + 6) {
+        if (font().width(freeSlots) > width - BAR_SPACE) {
             freeSlots = Component.translatable("screen.mitofus.shop.free_slots_short", state.freeSlots());
         }
         UiStyle.text(graphics, font(), freeSlots, left + width - BAR_SPACE - font().width(freeSlots), top + 2,
@@ -190,7 +175,7 @@ public class ShopTab extends MitofusTab {
         scroll.renderBar(graphics, left + width - 3, top + LIST_TOP, visibleRows() * ROW - 2, offer.size());
         state.message().ifPresent(message -> UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), message, width - BAR_SPACE),
                 left, top + height - BUTTON_HEIGHT - MESSAGE_ROW, UiStyle.COOLDOWN));
-        if (!hovered.isEmpty() && !overCoins) {
+        if (!hovered.isEmpty()) {
             graphics.renderTooltip(font(), hovered, mouseX, mouseY);
         }
     }

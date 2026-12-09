@@ -8,7 +8,6 @@ import com.orijua.mitofus.core.client.ScrollList;
 import com.orijua.mitofus.core.client.UiStyle;
 import com.orijua.mitofus.core.config.TradeBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
-import com.orijua.mitofus.feature.economy.Wallet;
 import com.orijua.mitofus.feature.economy.Money;
 import com.orijua.mitofus.feature.economy.MoneyText;
 import com.orijua.mitofus.feature.economy.TradeGoods;
@@ -44,7 +43,8 @@ import java.util.function.Consumer;
  */
 public class TradeTab extends MitofusTab {
     private static final int ROW = 24;
-    private static final int LIST_TOP = 16;
+    /** The wallet is in the journal's bottom bar, so the list starts at the top. */
+    private static final int LIST_TOP = 0;
     private static final int BUTTON_ROW = 22;
     private static final int BAR_SPACE = 6;
     private static final int BUTTON_HEIGHT = 18;
@@ -265,19 +265,10 @@ public class TradeTab extends MitofusTab {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY) {
-        Component title = Component.translatable("screen.mitofus.trade.balance_label");
-        UiStyle.heading(graphics, font(), title, left, top);
-        int coinsX = left + font().width(title) + 8;
-        int coinsWidth = CoinBalanceView.render(graphics, font(), Wallet.totalCopper(player()), coinsX, top + 1, UiStyle.GOLD);
-        boolean overCoins = mouseX >= coinsX && mouseX < coinsX + coinsWidth && mouseY >= top - 4 && mouseY < top + 14;
-
         List<Integer> slots = slots();
         if (slots.isEmpty()) {
             MitofusEmptyState.draw(graphics, font(), left, top + LIST_TOP, width, height - LIST_TOP,
                     Component.translatable("screen.mitofus.trade.empty"), MitofusEmptyState.Kind.EMPTY);
-            if (overCoins) {
-                graphics.renderComponentTooltip(font(), CoinBalanceView.tooltip(), mouseX, mouseY);
-            }
             return;
         }
         scroll.setVisibleRows(visibleRows());
@@ -304,8 +295,6 @@ public class TradeTab extends MitofusTab {
             List<Component> lines = new ArrayList<>(Screen.getTooltipFromItem(Minecraft.getInstance(), tooltipStack));
             lines.addAll(tooltip);
             graphics.renderTooltip(font(), lines, tooltipStack.getTooltipImage(), tooltipStack, mouseX, mouseY);
-        } else if (overCoins) {
-            graphics.renderComponentTooltip(font(), CoinBalanceView.tooltip(), mouseX, mouseY);
         }
     }
 

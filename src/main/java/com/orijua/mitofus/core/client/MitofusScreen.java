@@ -320,7 +320,8 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
                 graphics.pose().popPose();
             }
         }
-        if (current() instanceof StatusTab) {
+        {
+            // The wallet always in the same place, on every view.
             Component walletTip = WalletRow.render(graphics, font, minecraft.player, g.contentLeft(), g.barTop() + 7,
                     g.contentWidth() / 2, mouseX, mouseY);
             if (walletTip != null) {
