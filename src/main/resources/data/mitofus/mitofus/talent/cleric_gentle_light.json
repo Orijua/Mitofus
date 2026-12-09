@@ -1,0 +1,24 @@
+{
+  "class": "mitofus:cleric",
+  "branch": "mercy",
+  "name": {
+    "translate": "talent_node.mitofus.cleric_gentle_light"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.cleric_gentle_light.desc"
+  },
+  "icon": "minecraft:glow_berries",
+  "x": 1,
+  "y": 1,
+  "cost": 1,
+  "requires": [
+    "mitofus:cleric_root"
+  ],
+  "effects": [
+    {
+      "type": "skill_boost",
+      "skill": "mitofus:healing_light",
+      "cooldown_multiplier": 0.85
+    }
+  ]
+}

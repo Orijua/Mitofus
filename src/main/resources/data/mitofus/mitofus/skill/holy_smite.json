@@ -1,0 +1,36 @@
+{
+  "name": {
+    "translate": "skill.mitofus.holy_smite"
+  },
+  "description": {
+    "translate": "skill.mitofus.holy_smite.desc"
+  },
+  "icon": "minecraft:glowstone_dust",
+  "mana_cost": 12,
+  "cooldown_ticks": 120,
+  "required_item": "mitofus:maces",
+  "weapon_wear": 1,
+  "effects": [
+    {
+      "type": "area_damage",
+      "range": 3.5,
+      "cone_degrees": 60,
+      "damage_multiplier": 1.6,
+      "strength_scaling": 0.03,
+      "damage_multiplier_per_level": 0.02,
+      "element": "mitofus:light",
+      "undead_multiplier": 2.0,
+      "target_effects": [
+        {
+          "id": "minecraft:glowing",
+          "amplifier": 0,
+          "duration": 100
+        }
+      ],
+      "vfx": {
+        "cast": "mitofus:light_sweep",
+        "hit": "mitofus:light_impact"
+      }
+    }
+  ]
+}

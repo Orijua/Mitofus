@@ -1,0 +1,23 @@
+{
+  "class": "mitofus:cleric",
+  "branch": "bastion",
+  "name": {
+    "translate": "talent_node.mitofus.cleric_holy_smite"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.cleric_holy_smite.desc"
+  },
+  "icon": "minecraft:glowstone_dust",
+  "x": -1,
+  "y": 3,
+  "cost": 2,
+  "requires": [
+    "mitofus:cleric_unmoved"
+  ],
+  "effects": [
+    {
+      "type": "grant_skill",
+      "skill": "mitofus:holy_smite"
+    }
+  ]
+}

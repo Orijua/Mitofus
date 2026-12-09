@@ -1,0 +1,24 @@
+{
+  "class": "mitofus:archer",
+  "branch": "skirmisher",
+  "name": {
+    "translate": "talent_node.mitofus.archer_nimble"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.archer_nimble.desc"
+  },
+  "icon": "minecraft:feather",
+  "x": 2,
+  "y": 4,
+  "cost": 1,
+  "requires": [
+    "mitofus:archer_close_quarters"
+  ],
+  "effects": [
+    {
+      "type": "skill_boost",
+      "skill": "mitofus:leap_back",
+      "mana_cost_multiplier": 0.8
+    }
+  ]
+}

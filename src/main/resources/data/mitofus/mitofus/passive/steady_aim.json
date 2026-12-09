@@ -1,0 +1,19 @@
+{
+  "name": {
+    "translate": "passive.mitofus.steady_aim"
+  },
+  "description": {
+    "translate": "passive.mitofus.steady_aim.desc"
+  },
+  "icon": "minecraft:target",
+  "bonuses": [
+    {
+      "type": "crit_chance",
+      "amount": 0.05
+    },
+    {
+      "type": "crit_damage",
+      "amount": 0.1
+    }
+  ]
+}

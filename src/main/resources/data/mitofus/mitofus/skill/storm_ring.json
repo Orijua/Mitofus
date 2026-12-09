@@ -1,0 +1,27 @@
+{
+  "name": {
+    "translate": "skill.mitofus.storm_ring"
+  },
+  "description": {
+    "translate": "skill.mitofus.storm_ring.desc"
+  },
+  "icon": "minecraft:copper_block",
+  "mana_cost": 30,
+  "cooldown_ticks": 300,
+  "effects": [
+    {
+      "type": "area_damage",
+      "range": 5,
+      "cone_degrees": 360,
+      "damage_multiplier": 1.4,
+      "base_damage": 4.0,
+      "intelligence_scaling": 0.03,
+      "damage_multiplier_per_level": 0.02,
+      "element": "mitofus:lightning",
+      "vfx": {
+        "cast": "mitofus:lightning_sweep",
+        "hit": "mitofus:lightning_impact"
+      }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "class": "mitofus:cleric",
+  "branch": "mercy",
+  "name": {
+    "translate": "talent_node.mitofus.cleric_swift_mercy"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.cleric_swift_mercy.desc"
+  },
+  "icon": "minecraft:sugar",
+  "x": 1,
+  "y": 4,
+  "cost": 1,
+  "requires": [
+    "mitofus:cleric_flowing_grace"
+  ],
+  "effects": [
+    {
+      "type": "skill_boost",
+      "skill": "mitofus:healing_light",
+      "cooldown_multiplier": 0.85
+    }
+  ]
+}

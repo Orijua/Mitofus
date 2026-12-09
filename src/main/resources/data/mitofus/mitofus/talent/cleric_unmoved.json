@@ -1,0 +1,29 @@
+{
+  "class": "mitofus:cleric",
+  "branch": "bastion",
+  "name": {
+    "translate": "talent_node.mitofus.cleric_unmoved"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.cleric_unmoved.desc"
+  },
+  "icon": "minecraft:anvil",
+  "x": -2,
+  "y": 2,
+  "cost": 1,
+  "requires": [
+    "mitofus:cleric_ready_shield"
+  ],
+  "effects": [
+    {
+      "type": "passive_boost",
+      "passive": "mitofus:steadfast",
+      "bonuses": [
+        {
+          "type": "knockback_resistance",
+          "amount": 0.3
+        }
+      ]
+    }
+  ]
+}

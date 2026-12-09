@@ -1,0 +1,24 @@
+{
+  "class": "mitofus:archer",
+  "branch": "skirmisher",
+  "name": {
+    "translate": "talent_node.mitofus.archer_snap_shot"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.archer_snap_shot.desc"
+  },
+  "icon": "minecraft:arrow",
+  "x": 2,
+  "y": 1,
+  "cost": 1,
+  "requires": [
+    "mitofus:archer_light_step"
+  ],
+  "effects": [
+    {
+      "type": "skill_boost",
+      "skill": "mitofus:aimed_shot",
+      "mana_cost_multiplier": 0.85
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "class": "mitofus:archer",
+  "branch": "skirmisher",
+  "name": {
+    "translate": "talent_node.mitofus.archer_leap_back"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.archer_leap_back.desc"
+  },
+  "icon": "minecraft:rabbit_foot",
+  "x": 1,
+  "y": 3,
+  "cost": 2,
+  "requires": [
+    "mitofus:archer_quick_feet"
+  ],
+  "effects": [
+    {
+      "type": "grant_skill",
+      "skill": "mitofus:leap_back"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "class": "mitofus:cleric",
+  "branch": "bastion",
+  "name": {
+    "translate": "talent_node.mitofus.cleric_righteous"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.cleric_righteous.desc"
+  },
+  "icon": "minecraft:gold_ingot",
+  "x": -2,
+  "y": 3,
+  "cost": 1,
+  "requires": [
+    "mitofus:cleric_holy_smite"
+  ],
+  "effects": [
+    {
+      "type": "skill_boost",
+      "skill": "mitofus:holy_smite",
+      "damage_multiplier": 1.15
+    }
+  ]
+}

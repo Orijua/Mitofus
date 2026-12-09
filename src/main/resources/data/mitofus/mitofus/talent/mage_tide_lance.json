@@ -1,0 +1,23 @@
+{
+  "class": "mitofus:mage",
+  "branch": "focus",
+  "name": {
+    "translate": "talent_node.mitofus.mage_tide_lance"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.mage_tide_lance.desc"
+  },
+  "icon": "minecraft:prismarine_shard",
+  "x": -1,
+  "y": 3,
+  "cost": 2,
+  "requires": [
+    "mitofus:mage_overcharge"
+  ],
+  "effects": [
+    {
+      "type": "grant_skill",
+      "skill": "mitofus:tide_lance"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "class": "mitofus:mage",
+  "branch": "tempest",
+  "name": {
+    "translate": "talent_node.mitofus.mage_wellspring"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.mage_wellspring.desc"
+  },
+  "icon": "minecraft:potion",
+  "x": 2,
+  "y": 1,
+  "cost": 1,
+  "requires": [
+    "mitofus:mage_thrift"
+  ],
+  "effects": [
+    {
+      "type": "passive_boost",
+      "passive": "mitofus:mana_reserve",
+      "bonuses": [
+        {
+          "type": "mana_regen",
+          "amount": 0.2
+        }
+      ]
+    }
+  ]
+}

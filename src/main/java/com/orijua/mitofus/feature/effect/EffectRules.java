@@ -25,4 +25,9 @@ public final class EffectRules {
     public static double projectileSpread(int index, int count) {
         return (index - (count - 1) / 2.0) * 0.08;
     }
+
+    /** Base damage of one skill arrow: vanilla's 2 times the multiplier (plus its per-level part above level 1), raised by DEX. */
+    public static double arrowDamage(double multiplier, double perLevel, double dexterityScaling, int dexterity, int skillLevel) {
+        return 2.0 * (multiplier + perLevel * (skillLevel - 1)) * (1.0 + dexterityScaling * dexterity);
+    }
 }

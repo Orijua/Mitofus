@@ -1,0 +1,24 @@
+{
+  "class": "mitofus:mage",
+  "branch": "tempest",
+  "name": {
+    "translate": "talent_node.mitofus.mage_thrift"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.mage_thrift.desc"
+  },
+  "icon": "minecraft:fire_charge",
+  "x": 1,
+  "y": 1,
+  "cost": 1,
+  "requires": [
+    "mitofus:mage_root"
+  ],
+  "effects": [
+    {
+      "type": "skill_boost",
+      "skill": "mitofus:flame_bolt",
+      "mana_cost_multiplier": 0.85
+    }
+  ]
+}

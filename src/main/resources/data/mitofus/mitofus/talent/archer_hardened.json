@@ -1,0 +1,29 @@
+{
+  "class": "mitofus:archer",
+  "branch": "skirmisher",
+  "name": {
+    "translate": "talent_node.mitofus.archer_hardened"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.archer_hardened.desc"
+  },
+  "icon": "minecraft:turtle_scute",
+  "x": 1,
+  "y": 5,
+  "cost": 2,
+  "requires": [
+    "mitofus:archer_nimble"
+  ],
+  "effects": [
+    {
+      "type": "passive_boost",
+      "passive": "mitofus:steady_aim",
+      "bonuses": [
+        {
+          "type": "damage_reduction",
+          "amount": 0.05
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "class": "mitofus:archer",
+  "branch": "longshot",
+  "name": {
+    "translate": "talent_node.mitofus.archer_vital_points"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.archer_vital_points.desc"
+  },
+  "icon": "minecraft:target",
+  "x": -1,
+  "y": 4,
+  "cost": 1,
+  "requires": [
+    "mitofus:archer_sharp_heads"
+  ],
+  "effects": [
+    {
+      "type": "passive_boost",
+      "passive": "mitofus:steady_aim",
+      "bonuses": [
+        {
+          "type": "crit_damage",
+          "amount": 0.15
+        }
+      ]
+    }
+  ]
+}

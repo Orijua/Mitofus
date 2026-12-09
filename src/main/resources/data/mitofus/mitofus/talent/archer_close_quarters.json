@@ -1,0 +1,29 @@
+{
+  "class": "mitofus:archer",
+  "branch": "skirmisher",
+  "name": {
+    "translate": "talent_node.mitofus.archer_close_quarters"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.archer_close_quarters.desc"
+  },
+  "icon": "minecraft:iron_sword",
+  "x": 1,
+  "y": 4,
+  "cost": 1,
+  "requires": [
+    "mitofus:archer_spring"
+  ],
+  "effects": [
+    {
+      "type": "passive_boost",
+      "passive": "mitofus:steady_aim",
+      "bonuses": [
+        {
+          "type": "damage",
+          "amount": 0.1
+        }
+      ]
+    }
+  ]
+}

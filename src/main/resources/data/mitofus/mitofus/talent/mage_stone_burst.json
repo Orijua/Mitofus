@@ -1,0 +1,23 @@
+{
+  "class": "mitofus:mage",
+  "branch": "tempest",
+  "name": {
+    "translate": "talent_node.mitofus.mage_stone_burst"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.mage_stone_burst.desc"
+  },
+  "icon": "minecraft:cobblestone",
+  "x": 1,
+  "y": 3,
+  "cost": 2,
+  "requires": [
+    "mitofus:mage_raw_power"
+  ],
+  "effects": [
+    {
+      "type": "grant_skill",
+      "skill": "mitofus:stone_burst"
+    }
+  ]
+}

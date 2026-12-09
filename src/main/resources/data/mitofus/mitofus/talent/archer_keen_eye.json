@@ -1,0 +1,29 @@
+{
+  "class": "mitofus:archer",
+  "branch": "longshot",
+  "name": {
+    "translate": "talent_node.mitofus.archer_keen_eye"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.archer_keen_eye.desc"
+  },
+  "icon": "minecraft:spyglass",
+  "x": -2,
+  "y": 1,
+  "cost": 1,
+  "requires": [
+    "mitofus:archer_true_flight"
+  ],
+  "effects": [
+    {
+      "type": "passive_boost",
+      "passive": "mitofus:steady_aim",
+      "bonuses": [
+        {
+          "type": "crit_chance",
+          "amount": 0.05
+        }
+      ]
+    }
+  ]
+}

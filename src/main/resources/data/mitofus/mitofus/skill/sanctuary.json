@@ -1,0 +1,33 @@
+{
+  "name": {
+    "translate": "skill.mitofus.sanctuary"
+  },
+  "description": {
+    "translate": "skill.mitofus.sanctuary.desc"
+  },
+  "icon": "minecraft:beacon",
+  "mana_cost": 30,
+  "cooldown_ticks": 600,
+  "effects": [
+    {
+      "type": "area_buff",
+      "radius": 6,
+      "effects": [
+        {
+          "id": "minecraft:resistance",
+          "amplifier": 0,
+          "duration": 120
+        },
+        {
+          "id": "minecraft:regeneration",
+          "amplifier": 0,
+          "duration": 120
+        }
+      ],
+      "duration_per_level": 2,
+      "vfx": {
+        "cast": "mitofus:light_buff"
+      }
+    }
+  ]
+}

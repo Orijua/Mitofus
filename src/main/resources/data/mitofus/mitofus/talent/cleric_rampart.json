@@ -1,0 +1,25 @@
+{
+  "class": "mitofus:cleric",
+  "branch": "bastion",
+  "name": {
+    "translate": "talent_node.mitofus.cleric_rampart"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.cleric_rampart.desc"
+  },
+  "icon": "minecraft:netherite_chestplate",
+  "x": -1,
+  "y": 6,
+  "cost": 3,
+  "requires": [
+    "mitofus:cleric_battle_prayer"
+  ],
+  "min_grade": "adept",
+  "effects": [
+    {
+      "type": "skill_variant",
+      "skill": "mitofus:shield_bash",
+      "variant": "mitofus:shield_bash_rampart"
+    }
+  ]
+}

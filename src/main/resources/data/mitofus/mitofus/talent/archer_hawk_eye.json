@@ -1,0 +1,29 @@
+{
+  "class": "mitofus:archer",
+  "branch": "longshot",
+  "name": {
+    "translate": "talent_node.mitofus.archer_hawk_eye"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.archer_hawk_eye.desc"
+  },
+  "icon": "minecraft:feather",
+  "x": -1,
+  "y": 5,
+  "cost": 2,
+  "requires": [
+    "mitofus:archer_light_quiver"
+  ],
+  "effects": [
+    {
+      "type": "passive_boost",
+      "passive": "mitofus:steady_aim",
+      "bonuses": [
+        {
+          "type": "crit_chance",
+          "amount": 0.05
+        }
+      ]
+    }
+  ]
+}

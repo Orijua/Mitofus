@@ -1,0 +1,47 @@
+{
+  "name": {
+    "translate": "skill.mitofus.shield_bash_rampart"
+  },
+  "description": {
+    "translate": "skill.mitofus.shield_bash_rampart.desc"
+  },
+  "icon": "minecraft:shield",
+  "mana_cost": 8,
+  "cooldown_ticks": 60,
+  "required_item": "mitofus:maces",
+  "weapon_wear": 1,
+  "conditions": [
+    {
+      "type": "after_block",
+      "window_ticks": 30,
+      "max_distance": 3.0
+    }
+  ],
+  "effects": [
+    {
+      "type": "area_damage",
+      "range": 3.0,
+      "cone_degrees": 50,
+      "damage_multiplier": 1.3,
+      "strength_scaling": 0.03,
+      "damage_multiplier_per_level": 0.02,
+      "target_only": true,
+      "target_effects": [
+        {
+          "id": "mitofus:slowed",
+          "amplifier": 0,
+          "duration": 40
+        },
+        {
+          "id": "mitofus:stunned",
+          "amplifier": 0,
+          "duration": 10
+        }
+      ],
+      "vfx": {
+        "cast": "mitofus:counterblow",
+        "hit": "mitofus:light_impact"
+      }
+    }
+  ]
+}

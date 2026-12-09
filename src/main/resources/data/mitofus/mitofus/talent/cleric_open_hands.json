@@ -1,0 +1,24 @@
+{
+  "class": "mitofus:cleric",
+  "branch": "mercy",
+  "name": {
+    "translate": "talent_node.mitofus.cleric_open_hands"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.cleric_open_hands.desc"
+  },
+  "icon": "minecraft:honeycomb",
+  "x": 1,
+  "y": 5,
+  "cost": 2,
+  "requires": [
+    "mitofus:cleric_quiet_spirit"
+  ],
+  "effects": [
+    {
+      "type": "skill_boost",
+      "skill": "mitofus:renewal",
+      "mana_cost_multiplier": 0.8
+    }
+  ]
+}

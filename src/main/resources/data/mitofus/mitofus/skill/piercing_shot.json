@@ -1,0 +1,22 @@
+{
+  "name": {
+    "translate": "skill.mitofus.piercing_shot"
+  },
+  "description": {
+    "translate": "skill.mitofus.piercing_shot.desc"
+  },
+  "icon": "minecraft:tipped_arrow",
+  "mana_cost": 12,
+  "cooldown_ticks": 120,
+  "required_item": "mitofus:bows",
+  "weapon_wear": 1,
+  "effects": [
+    {
+      "type": "arrow_shot",
+      "damage_multiplier": 1.3,
+      "damage_multiplier_per_level": 0.02,
+      "dexterity_scaling": 0.02,
+      "pierce": 2
+    }
+  ]
+}

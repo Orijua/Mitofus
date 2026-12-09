@@ -36,7 +36,10 @@ class EffectTypeTest {
                 EffectType.AREA_DAMAGE, true,
                 EffectType.PROJECTILE, true,
                 EffectType.STONE_SKIN, false,
-                EffectType.SELF_BUFF, false);
+                EffectType.SELF_BUFF, false,
+                EffectType.AREA_BUFF, false,
+                EffectType.ARROW_SHOT, true,
+                EffectType.LEAP, false);
         assertEquals(expected.keySet(), Set.of(EffectType.values()), "a new kind must be classified in dealsDamage() and here");
         for (Map.Entry<EffectType, Boolean> entry : expected.entrySet()) {
             assertEquals(entry.getValue(), entry.getKey().dealsDamage(), entry.getKey() + " dealsDamage()");
@@ -60,6 +63,12 @@ class EffectTypeTest {
         // The cleric: a self heal and a counter that hits.
         expectedAll.put("healing_light", false);
         expectedAll.put("shield_bash", true);
+        // The branch trees: archer shots and traps, cleric smite and auras, mage spells.
+        for (String hit : List.of("aimed_shot", "deadeye_shot", "piercing_shot", "leap_back", "caltrops", "holy_smite", "shield_bash_rampart", "tide_lance", "thunderbolt", "stone_burst", "storm_ring")) {
+            expectedAll.put(hit, true);
+        }
+        expectedAll.put("renewal", false);
+        expectedAll.put("sanctuary", false);
         expected = expectedAll;
         Map<String, EffectType> found = new HashMap<>();
         List<Path> files;

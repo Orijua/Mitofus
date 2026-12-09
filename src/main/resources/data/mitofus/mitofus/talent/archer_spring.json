@@ -1,0 +1,24 @@
+{
+  "class": "mitofus:archer",
+  "branch": "skirmisher",
+  "name": {
+    "translate": "talent_node.mitofus.archer_spring"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.archer_spring.desc"
+  },
+  "icon": "minecraft:slime_ball",
+  "x": 2,
+  "y": 3,
+  "cost": 1,
+  "requires": [
+    "mitofus:archer_leap_back"
+  ],
+  "effects": [
+    {
+      "type": "skill_boost",
+      "skill": "mitofus:leap_back",
+      "cooldown_multiplier": 0.8
+    }
+  ]
+}

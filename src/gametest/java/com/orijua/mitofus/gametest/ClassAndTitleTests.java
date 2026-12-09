@@ -42,12 +42,12 @@ public final class ClassAndTitleTests {
         helper.succeed();
     }
 
-    /** A class may declare no skills at all (the archer): choosing it teaches nothing and still works. */
+    /** Choosing a class teaches only its start skills (the archer: Aimed Shot) and applies its stat bonus. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void aClassWithoutSkillsTeachesNone(GameTestHelper helper) {
+    public static void aClassTeachesOnlyItsStartSkills(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         helper.assertTrue(ClassService.chooseClass(player, 0, Mitofus.id("archer")), "archer should be defined");
-        helper.assertTrue(SkillService.get(player).learned().isEmpty(), "no skills: " + SkillService.get(player).learned());
+        helper.assertValueEqual(SkillService.get(player).learned(), java.util.List.of(Mitofus.id("aimed_shot")), "only its start skill");
         helper.assertTrue(ProgressionService.effectiveStats(player).agility() > 6, "but its bonus applies");
         helper.succeed();
     }

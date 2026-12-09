@@ -1,0 +1,24 @@
+{
+  "class": "mitofus:archer",
+  "branch": "longshot",
+  "name": {
+    "translate": "talent_node.mitofus.archer_quick_draw"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.archer_quick_draw.desc"
+  },
+  "icon": "minecraft:string",
+  "x": -1,
+  "y": 2,
+  "cost": 1,
+  "requires": [
+    "mitofus:archer_keen_eye"
+  ],
+  "effects": [
+    {
+      "type": "skill_boost",
+      "skill": "mitofus:aimed_shot",
+      "cooldown_multiplier": 0.85
+    }
+  ]
+}

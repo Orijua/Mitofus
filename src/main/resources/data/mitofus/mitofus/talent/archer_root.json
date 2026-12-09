@@ -1,0 +1,15 @@
+{
+  "class": "mitofus:archer",
+  "branch": "root",
+  "name": {
+    "translate": "talent_node.mitofus.archer_root"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.archer_root.desc"
+  },
+  "icon": "minecraft:bow",
+  "x": 0,
+  "y": 0,
+  "cost": 0,
+  "effects": []
+}

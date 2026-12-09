@@ -1,0 +1,27 @@
+{
+  "name": {
+    "translate": "skill.mitofus.stone_burst"
+  },
+  "description": {
+    "translate": "skill.mitofus.stone_burst.desc"
+  },
+  "icon": "minecraft:cobblestone",
+  "mana_cost": 16,
+  "cooldown_ticks": 120,
+  "effects": [
+    {
+      "type": "area_damage",
+      "range": 5,
+      "cone_degrees": 120,
+      "damage_multiplier": 1.2,
+      "base_damage": 4.0,
+      "intelligence_scaling": 0.03,
+      "damage_multiplier_per_level": 0.02,
+      "element": "mitofus:earth",
+      "vfx": {
+        "cast": "mitofus:earth_ring",
+        "hit": "mitofus:earth_impact"
+      }
+    }
+  ]
+}

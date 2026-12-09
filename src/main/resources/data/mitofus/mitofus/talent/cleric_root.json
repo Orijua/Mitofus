@@ -1,0 +1,15 @@
+{
+  "class": "mitofus:cleric",
+  "branch": "root",
+  "name": {
+    "translate": "talent_node.mitofus.cleric_root"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.cleric_root.desc"
+  },
+  "icon": "minecraft:mace",
+  "x": 0,
+  "y": 0,
+  "cost": 0,
+  "effects": []
+}
