@@ -5,8 +5,11 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -53,7 +56,23 @@ public abstract class MitofusTab {
         return visible;
     }
 
+    /**
+     * True when this view has something waiting for the player (points to spend, a quest ready): its group icon then
+     * shows a small mark. Only known, already discovered things count.
+     */
+    public boolean needsAttention() {
+        return false;
+    }
+
     public void tick() {
+    }
+
+    /**
+     * True when the pointer is over a list of this view that scrolls by itself, inside a view that also scrolls as a
+     * whole: the wheel then moves that list only.
+     */
+    public boolean scrollsAt(double mouseX, double mouseY) {
+        return false;
     }
 
     /** Mouse wheel over the window. Return true if the tab scrolled, so its widgets are rebuilt. */
@@ -86,6 +105,17 @@ public abstract class MitofusTab {
     }
 
     public abstract void render(GuiGraphics graphics, int mouseX, int mouseY);
+
+    /**
+     * Shows a tooltip after the whole window is drawn, so a scrolling body's clip does not cut it. Use it in views that
+     * scroll as a whole ({@link #contentHeight}).
+     */
+    protected static void deferTooltip(List<FormattedCharSequence> lines) {
+        Screen screen = Minecraft.getInstance().screen;
+        if (screen != null) {
+            screen.setTooltipForNextRenderPass(lines);
+        }
+    }
 
     protected static LocalPlayer player() {
         return Minecraft.getInstance().player;

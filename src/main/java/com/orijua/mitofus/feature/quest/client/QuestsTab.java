@@ -28,6 +28,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -62,7 +63,9 @@ public class QuestsTab extends MitofusTab {
     private static final int PANEL_WIDTH = 340;
     private static final int SECTION_WIDTH = 78;
     private static final int LIST_TOP = 17;
+    /** Width of the quest list on a roomy window; a narrow one gives it less, keeping room for the details. */
     private static final int LIST_WIDTH = 150;
+    private static final int MIN_LIST_WIDTH = 96;
     private static final int MOVE_BUTTON_HEIGHT = 16;
     private static final int ROW = 11;
     /** How far each branch of a chain is indented. */
@@ -154,20 +157,25 @@ public class QuestsTab extends MitofusTab {
             if (each == Section.REPEATABLE) {
                 label = label.copy().append(" (" + repeatableCount + ")");
             }
-            Button button = Button.builder(label, b -> {
+            Component shown = UiStyle.ellipsize(font(), label, sectionWidth() - 6);
+            Button button = Button.builder(shown, b -> {
                         section = each;
                         scroll = new ScrollList(visibleRows());
                         dirty = true;
                     })
-                    .bounds(left + each.ordinal() * (SECTION_WIDTH + 2), top - 3, SECTION_WIDTH, 14)
+                    .bounds(left + each.ordinal() * (sectionWidth() + 2), top - 3, sectionWidth(), 14)
+                    .tooltip(shown == label ? null : Tooltip.create(label))
                     .build(MitofusButton::new);
             button.active = each != section;
             addWidget.accept(button);
         }
         // Below the list: opens the screen where the on-screen quest panel is dragged to a new place.
-        addWidget.accept(Button.builder(Component.translatable("screen.mitofus.quest_tracker_move"),
+        Component move = Component.translatable("screen.mitofus.quest_tracker_move");
+        Component moveShown = UiStyle.ellipsize(font(), move, listWidth() - 6);
+        addWidget.accept(Button.builder(moveShown,
                         b -> Minecraft.getInstance().setScreen(new QuestTrackerMoveScreen(Minecraft.getInstance().screen)))
-                .bounds(left, top + height - MOVE_BUTTON_HEIGHT, LIST_WIDTH, MOVE_BUTTON_HEIGHT)
+                .bounds(left, top + height - MOVE_BUTTON_HEIGHT, listWidth(), MOVE_BUTTON_HEIGHT)
+                .tooltip(moveShown == move ? null : Tooltip.create(move))
                 .build(MitofusButton::new));
         addDetailButtons(addWidget);
     }
@@ -499,9 +507,9 @@ public class QuestsTab extends MitofusTab {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY) {
         int listTop = top + LIST_TOP;
-        graphics.fill(left + LIST_WIDTH + DETAIL_GAP / 2, listTop - 2, left + LIST_WIDTH + DETAIL_GAP / 2 + 1, top + height, DIVIDER);
+        graphics.fill(left + listWidth() + DETAIL_GAP / 2, listTop - 2, left + listWidth() + DETAIL_GAP / 2 + 1, top + height, DIVIDER);
         if (lines.isEmpty()) {
-            MitofusEmptyState.draw(graphics, font(), left, listTop, LIST_WIDTH, visibleRows() * ROW,
+            MitofusEmptyState.draw(graphics, font(), left, listTop, listWidth(), visibleRows() * ROW,
                     Component.translatable("screen.mitofus.no_quests_" + section.name().toLowerCase()), MitofusEmptyState.Kind.EMPTY);
         }
         Line hovered = lineAt(mouseX, mouseY);
@@ -510,7 +518,7 @@ public class QuestsTab extends MitofusTab {
             renderLine(graphics, lines.get(i), y, lines.get(i) == hovered, mouseX, mouseY);
             y += ROW;
         }
-        scroll.renderBar(graphics, left + LIST_WIDTH + 1, listTop, visibleRows() * ROW, lines.size());
+        scroll.renderBar(graphics, left + listWidth() + 1, listTop, visibleRows() * ROW, lines.size());
         if (section == Section.RUMORS) {
             selectedRumor().ifPresent(rumor -> renderRumorDetail(graphics, selectedRumor, rumor));
         } else {
@@ -520,9 +528,9 @@ public class QuestsTab extends MitofusTab {
 
     private void renderLine(GuiGraphics graphics, Line line, int y, boolean hovered, int mouseX, int mouseY) {
         if (line.kind() == Kind.QUEST && line.quest().equals(selected) || line.kind() == Kind.RUMOR && line.quest().equals(selectedRumor)) {
-            graphics.fill(left, y - 1, left + LIST_WIDTH, y + ROW - 1, SELECTED);
+            graphics.fill(left, y - 1, left + listWidth(), y + ROW - 1, SELECTED);
         } else if (hovered && line.kind() != Kind.LOCKED && line.kind() != Kind.GROUP || hovered && !line.foldKey().isEmpty()) {
-            graphics.fill(left, y - 1, left + LIST_WIDTH, y + ROW - 1, HOVERED);
+            graphics.fill(left, y - 1, left + listWidth(), y + ROW - 1, HOVERED);
         }
         int x = left + 1;
         if (line.kind() == Kind.QUEST || line.kind() == Kind.LOCKED || line.kind() == Kind.RUMOR) {
@@ -548,7 +556,7 @@ public class QuestsTab extends MitofusTab {
             rightColor = progress >= target ? UiStyle.GOOD : UiStyle.MUTED;
         }
         int rightWidth = font().width(right);
-        int room = left + LIST_WIDTH - 3 - rightWidth - x - (rightWidth > 0 ? 4 : 0);
+        int room = left + listWidth() - 3 - rightWidth - x - (rightWidth > 0 ? 4 : 0);
         String full = line.text().getString();
         String shown = font().plainSubstrByWidth(full, room);
         boolean cut = shown.length() < full.length();
@@ -557,10 +565,10 @@ public class QuestsTab extends MitofusTab {
         }
         graphics.drawString(font(), shown, x, y, line.color());
         if (rightWidth > 0) {
-            graphics.drawString(font(), right, left + LIST_WIDTH - 3 - rightWidth, y, rightColor);
+            graphics.drawString(font(), right, left + listWidth() - 3 - rightWidth, y, rightColor);
         }
         if (cut && hovered) {
-            graphics.renderTooltip(font(), line.text(), mouseX, mouseY);
+            deferTooltip(List.of(line.text().getVisualOrderText()));
         }
     }
 
@@ -664,9 +672,9 @@ public class QuestsTab extends MitofusTab {
             drawWrapped(graphics, Component.translatable("screen.mitofus.quest_class_reward", newClass.get()), x, y, detailWidth, UiStyle.GOLD);
         }
         if (!hoveredItem.isEmpty()) {
-            graphics.renderTooltip(font(), hoveredItem, mouseX, mouseY);
+            deferTooltip(Screen.getTooltipFromItem(Minecraft.getInstance(), hoveredItem).stream().map(Component::getVisualOrderText).toList());
         } else if (!hoverText.isEmpty()) {
-            graphics.renderTooltip(font(), hoverText.stream().flatMap(text -> font().split(text, 220).stream()).toList(), mouseX, mouseY);
+            deferTooltip(hoverText.stream().flatMap(text -> font().split(text, 220).stream()).toList());
         }
     }
 
@@ -682,7 +690,7 @@ public class QuestsTab extends MitofusTab {
     @Nullable
     private Line lineAt(double mouseX, double mouseY) {
         int listTop = top + LIST_TOP;
-        if (mouseX < left || mouseX >= left + LIST_WIDTH || mouseY < listTop - 1) {
+        if (mouseX < left || mouseX >= left + listWidth() || mouseY < listTop - 1) {
             return null;
         }
         int index = scroll.first() + (int) ((mouseY - listTop + 1) / ROW);
@@ -698,7 +706,7 @@ public class QuestsTab extends MitofusTab {
     }
 
     private int detailX() {
-        return left + LIST_WIDTH + DETAIL_GAP;
+        return left + listWidth() + DETAIL_GAP;
     }
 
     private boolean isNew(ResourceLocation id) {
@@ -707,6 +715,43 @@ public class QuestsTab extends MitofusTab {
 
     private static Component newMark() {
         return Component.translatable("screen.mitofus.quest_new");
+    }
+
+    /** Shortest body that still shows the list, the details and their buttons; a shorter window scrolls the view. */
+    private static final int MIN_HEIGHT = 150;
+
+    @Override
+    public int contentHeight(int width, int visible) {
+        return Math.max(visible, MIN_HEIGHT);
+    }
+
+    /** The quest list keeps its own wheel scrolling; elsewhere the wheel moves the whole view. */
+    @Override
+    public boolean scrollsAt(double mouseX, double mouseY) {
+        return mouseX >= left && mouseX < left + listWidth() && mouseY >= top + LIST_TOP - 1 && mouseY < top + LIST_TOP + visibleRows() * ROW;
+    }
+
+    /** The list takes 45% of the width, between {@link #MIN_LIST_WIDTH} and {@link #LIST_WIDTH}. */
+    private int listWidth() {
+        return Math.clamp(width * 45 / 100, MIN_LIST_WIDTH, LIST_WIDTH);
+    }
+
+    /** The four section buttons share the width when it is short. */
+    private int sectionWidth() {
+        return Math.min(SECTION_WIDTH, (width - 3 * 2) / Section.values().length);
+    }
+
+    /** An accepted quest whose goal is reached, ready to claim here or at its giver. */
+    @Override
+    public boolean needsAttention() {
+        for (Map.Entry<ResourceLocation, Integer> active : QuestService.get(player()).active().entrySet()) {
+            Optional<QuestDefinition> quest = Definitions.get(player().level(), ModDatapackRegistries.QUEST, active.getKey());
+            if (quest.isPresent() && QuestService.progress(player(), active.getKey(), quest.get(), active.getValue())
+                    >= QuestService.goal(player(), active.getKey(), quest.get()).target()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean isDone(ResourceLocation id, QuestDefinition quest) {

@@ -151,11 +151,19 @@ public class TalentsTab extends MitofusTab {
         return inTreeArea(mouseX, mouseY) && mouseX >= x && mouseX < x + NODE && mouseY >= y && mouseY < y + NODE;
     }
 
+    /** A muted note broken into lines that fit the view. */
+    private void wrapped(GuiGraphics graphics, Component text, int y) {
+        for (net.minecraft.util.FormattedCharSequence line : font().split(text, width)) {
+            graphics.drawString(font(), line, left, y, UiStyle.MUTED);
+            y += 10;
+        }
+    }
+
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY) {
         Optional<ClassSlot> shown = shown();
         if (shown.isEmpty()) {
-            UiStyle.text(graphics, font(), Component.translatable("screen.mitofus.talents_no_class"), left, top + 6, UiStyle.MUTED);
+            wrapped(graphics, Component.translatable("screen.mitofus.talents_no_class"), top + 6);
             return;
         }
         ClassSlot slot = shown.get();
@@ -165,7 +173,7 @@ public class TalentsTab extends MitofusTab {
         Component pointsText = Component.translatable("screen.mitofus.talent_points", points);
         UiStyle.text(graphics, font(), pointsText, left + width - font().width(pointsText), top + 5, points > 0 ? UiStyle.GOOD : UiStyle.MUTED);
         if (tree.isEmpty()) {
-            UiStyle.text(graphics, font(), Component.translatable("screen.mitofus.talents_no_tree"), left, top + HEADER + 6, UiStyle.MUTED);
+            wrapped(graphics, Component.translatable("screen.mitofus.talents_no_tree"), top + HEADER + 6);
             return;
         }
         if (shownSelected != selected) {

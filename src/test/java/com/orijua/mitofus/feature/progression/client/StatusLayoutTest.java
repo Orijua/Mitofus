@@ -27,6 +27,15 @@ class StatusLayoutTest {
         assertTrue(StatusLayout.resourcesWidth(width) >= 120);
     }
 
+    /** At 427 x 240 the resources still fit beside the model, but two attribute columns would cut their names. */
+    @Test
+    void attributesKeepOneColumnUntilEachHasRoom() {
+        int width = JournalLayout.fit(0, 427, 240).contentWidth();
+        assertTrue(StatusLayout.wide(width));
+        assertEquals(1, StatusLayout.columns(width));
+        assertEquals(2, StatusLayout.columns(408));
+    }
+
     @Test
     void narrowLayoutStacksInOneColumn() {
         int width = JournalLayout.fit(0, 250, 162).contentWidth();

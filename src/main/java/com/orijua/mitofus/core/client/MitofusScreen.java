@@ -8,6 +8,8 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -77,7 +79,8 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
         int group = group();
         for (int i = 0; i < JournalLayout.GROUP_NAMES.length; i++) {
             int destination = JournalLayout.firstView(i);
-            Component name = groupName(i);
+            Component name = groupNeedsAttention(i)
+                    ? Component.translatable("journal.mitofus.attention", groupName(i)) : groupName(i);
             Button button = Button.builder(Component.empty(), b -> select(destination))
                     .createNarration(unused -> name.copy())
                     .bounds(g.left() + 4, g.iconY(i), JournalLayout.ICON_SIZE, JournalLayout.ICON_SIZE)
@@ -138,6 +141,16 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
         }
     }
 
+    private boolean groupNeedsAttention(int group) {
+        int first = JournalLayout.firstView(group);
+        for (int i = first; i < first + JournalLayout.viewsIn(group); i++) {
+            if (tabs.get(i).needsAttention()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static Component groupName(int group) {
         return Component.translatable("journal.mitofus." + JournalLayout.GROUP_NAMES[group]);
     }
@@ -177,10 +190,17 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
         current().tick();
     }
 
-    /** One wheel turn moves one thing: the scrolling body when the view is taller, else the view's own list. */
+    /**
+     * One wheel turn moves one thing: a list of the view under the pointer, else the scrolling body when the view is
+     * taller, else the view's own list.
+     */
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (maxScroll > 0) {
+            if (current().scrollsAt(mouseX, mouseY) && current().mouseScrolled(scrollY)) {
+                rebuildWidgets();
+                return true;
+            }
             if (geometry.inBody(mouseX, mouseY) && scrollY != 0) {
                 scrollTo(scroll + (scrollY > 0 ? -SCROLL_STEP : SCROLL_STEP));
                 return true;
@@ -198,6 +218,8 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_TAB && hasControlDown()) {
+            // Buttons click when pressed; moving by keyboard turns a quiet page instead. Never on a rebuild or resize.
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0f));
             select(JournalLayout.step(view, hasShiftDown() ? -1 : 1));
             return true;
         }
@@ -280,6 +302,20 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
         }
         int mark = g.iconY(group());
         graphics.fill(g.left() + 1, mark, g.left() + 3, mark + JournalLayout.ICON_SIZE, GOLD);
+        for (int i = 0; i < ICONS.length; i++) {
+            if (groupNeedsAttention(i)) {
+                // A small diamond in the icon's corner: a shape, not only a colour.
+                int x = g.left() + 4 + JournalLayout.ICON_SIZE - 5;
+                int y = g.iconY(i) + 4;
+                graphics.pose().pushPose();
+                graphics.pose().translate(0, 0, 200);
+                graphics.fill(x - 1, y - 3, x + 2, y + 4, SURFACE);
+                graphics.fill(x - 3, y - 1, x + 4, y + 2, SURFACE);
+                graphics.fill(x, y - 2, x + 1, y + 3, GOLD);
+                graphics.fill(x - 2, y, x + 3, y + 1, GOLD);
+                graphics.pose().popPose();
+            }
+        }
         if (current() instanceof StatusTab) {
             Component walletTip = WalletRow.render(graphics, font, minecraft.player, g.contentLeft(), g.barTop() + 7,
                     g.contentWidth() / 2, mouseX, mouseY);

@@ -122,12 +122,24 @@ public class ShopTab extends MitofusTab {
         return ClientOffer.state().orElse(null) != shownState || Wallet.balance(player()) != shownCoins;
     }
 
+    /** Where the coin balance ends, so the free slots on the right can shorten instead of running into it. */
+    private int coinsRight;
+
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY) {
         Component title = Component.translatable("screen.mitofus.shop.coins");
-        UiStyle.heading(graphics, font(), title, left, top);
-        int coinsX = left + font().width(title) + 8;
-        int coinsWidth = CoinBalanceView.render(graphics, font(), Wallet.totalCopper(player()), coinsX, top + 1, UiStyle.GOLD);
+        // On a narrow window the coin icons stand alone, so they do not run into the free slots on the right.
+        long copper = Wallet.totalCopper(player());
+        int freeSlotsWidth = ClientOffer.state().map(state -> font().width(Component.translatable("screen.mitofus.shop.free_slots",
+                state.freeSlots()))).orElse(0);
+        boolean titled = font().width(title) + 8 + CoinBalanceView.width(font(), copper) + 8 + freeSlotsWidth <= width - BAR_SPACE;
+        int coinsX = left;
+        if (titled) {
+            UiStyle.heading(graphics, font(), title, left, top);
+            coinsX += font().width(title) + 8;
+        }
+        int coinsWidth = CoinBalanceView.render(graphics, font(), copper, coinsX, top + 1, UiStyle.GOLD);
+        coinsRight = coinsX + coinsWidth;
         boolean overCoins = mouseX >= coinsX && mouseX < coinsX + coinsWidth && mouseY >= top - 4 && mouseY < top + 14;
 
         Optional<OfferState> current = ClientOffer.state();
@@ -145,6 +157,9 @@ public class ShopTab extends MitofusTab {
     private void drawOffer(GuiGraphics graphics, OfferState state, int mouseX, int mouseY, boolean overCoins) {
         List<OfferEntry> offer = state.offer();
         Component freeSlots = Component.translatable("screen.mitofus.shop.free_slots", state.freeSlots());
+        if (left + width - BAR_SPACE - font().width(freeSlots) < coinsRight + 6) {
+            freeSlots = Component.translatable("screen.mitofus.shop.free_slots_short", state.freeSlots());
+        }
         UiStyle.text(graphics, font(), freeSlots, left + width - BAR_SPACE - font().width(freeSlots), top + 2,
                 state.freeSlots() == 0 ? UiStyle.BAD : UiStyle.MUTED);
         if (offer.isEmpty()) {

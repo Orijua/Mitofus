@@ -66,6 +66,12 @@ public class StatusTab extends MitofusTab {
         return player().getData(ModAttachments.PLAYER_STATS);
     }
 
+    /** Attribute points waiting to be spent. */
+    @Override
+    public boolean needsAttention() {
+        return stats().freePoints() > 0;
+    }
+
     @Override
     public int contentHeight(int width, int visible) {
         return StatusLayout.contentHeight(width, StatType.values().length);
@@ -190,14 +196,6 @@ public class StatusTab extends MitofusTab {
             deferTooltip(font().split(xpTooltip(progress), 220));
         } else if (hovered != null) {
             deferTooltip(tooltip(hovered));
-        }
-    }
-
-    /** Tooltips are drawn after the whole screen, so the scrolling body's clip does not cut them. */
-    private static void deferTooltip(List<FormattedCharSequence> lines) {
-        Screen screen = Minecraft.getInstance().screen;
-        if (screen != null) {
-            screen.setTooltipForNextRenderPass(lines);
         }
     }
 

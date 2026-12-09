@@ -99,7 +99,12 @@ public class ProfileTab extends MitofusTab {
     private record Layout(int classLines, int classButtons, int jobHeading, int jobRow, int defenseHeading, int titles) {
     }
 
-    private static Layout layout() {
+    private Layout layout() {
+        return layout(width);
+    }
+
+    /** The blocks for a view {@code width} wide: the choice buttons wrap into rows when they do not fit in one. */
+    private Layout layout(int width) {
         int y = 14;
         int classLines = y;
         y += classes().slots().size() * LINE;
@@ -107,16 +112,52 @@ public class ProfileTab extends MitofusTab {
         if (freeSlot() >= 0) {
             y += 2 + LINE;
             classButtons = y;
-            y += BUTTON_HEIGHT + 4;
+            y += rowsHeight(classChoices().size(), perRow(names(classChoices(), PlayerClassDefinition::name), width)) + 4;
         }
         int jobHeading = y + 2;
         int jobRow = jobHeading + 14;
         // With a job: its name, then a row of the other jobs to change to.
-        y = jobRow + (classes().job().isPresent() ? LINE + 2 + BUTTON_HEIGHT : BUTTON_HEIGHT) + 6;
+        int jobButtons = rowsHeight(jobChoices().size(), perRow(names(jobChoices(), JobDefinition::name), width));
+        y = jobRow + (classes().job().isPresent() ? LINE + 2 + jobButtons : jobButtons) + 6;
         int defenseHeading = y + 4;
         // The defense block: its heading, then the armor line and the line of where it comes from.
         int titles = defenseHeading + 14 + 2 * LINE + 14;
         return new Layout(classLines, classButtons, jobHeading, jobRow, defenseHeading, Math.max(TITLES_TOP, titles));
+    }
+
+    /** The classes that can fill the open slot. */
+    private static List<Definitions.Entry<PlayerClassDefinition>> classChoices() {
+        return Definitions.all(player().level(), ModDatapackRegistries.PLAYER_CLASS).stream()
+                .filter(entry -> entry.value().selectable() && !classes().hasClass(entry.id()))
+                .toList();
+    }
+
+    /** The jobs to choose, or to change to when one is chosen. */
+    private static List<Definitions.Entry<JobDefinition>> jobChoices() {
+        return Definitions.all(player().level(), ModDatapackRegistries.JOB).stream()
+                .filter(entry -> entry.value().selectable() && classes().job().map(current -> !current.equals(entry.id())).orElse(true))
+                .toList();
+    }
+
+    private static <T> List<Component> names(List<Definitions.Entry<T>> entries, Function<T, Component> name) {
+        return entries.stream().map(entry -> name.apply(entry.value())).toList();
+    }
+
+    /** How many buttons fit side by side, each wide enough for the longest label. */
+    private static int perRow(List<Component> labels, int width) {
+        int widest = labels.stream().mapToInt(label -> font().width(label)).max().orElse(0) + 10;
+        return Math.clamp((width + 4) / (widest + 4), 1, Math.max(1, labels.size()));
+    }
+
+    private static int rowsHeight(int count, int perRow) {
+        int rows = Math.max(1, (count + perRow - 1) / perRow);
+        return rows * BUTTON_HEIGHT + (rows - 1) * 4;
+    }
+
+    /** The whole view scrolls on a short window, with every earned title listed. */
+    @Override
+    public int contentHeight(int width, int visible) {
+        return layout(width).titles() + Math.max(1, earnedTitles().size()) * TITLE_ROW + 2;
     }
 
     @Override
@@ -125,10 +166,8 @@ public class ProfileTab extends MitofusTab {
         Layout layout = layout();
         int slot = freeSlot();
         if (slot >= 0) {
-            List<Definitions.Entry<PlayerClassDefinition>> classes = Definitions.all(player().level(), ModDatapackRegistries.PLAYER_CLASS).stream()
-                    .filter(entry -> entry.value().selectable() && !classes().hasClass(entry.id()))
-                    .toList();
-            addRow(addWidget, classes.size(), layout.classButtons(), i -> {
+            List<Definitions.Entry<PlayerClassDefinition>> classes = classChoices();
+            addRow(addWidget, names(classes, PlayerClassDefinition::name), layout.classButtons(), i -> {
                 Definitions.Entry<PlayerClassDefinition> entry = classes.get(i);
                 return Button.builder(entry.value().name(), b -> confirm(Component.translatable("screen.mitofus.class_choice_title", entry.value().name()),
                                 classChoiceText(entry.value()), () -> PacketDistributor.sendToServer(new ChooseClassPayload(slot, entry.id()))))
@@ -136,10 +175,8 @@ public class ProfileTab extends MitofusTab {
             });
         }
         classes().job().ifPresent(current -> {
-            List<Definitions.Entry<JobDefinition>> others = Definitions.all(player().level(), ModDatapackRegistries.JOB).stream()
-                    .filter(entry -> entry.value().selectable() && !entry.id().equals(current))
-                    .toList();
-            addRow(addWidget, others.size(), layout.jobRow() + LINE + 2, i -> {
+            List<Definitions.Entry<JobDefinition>> others = jobChoices();
+            addRow(addWidget, names(others, JobDefinition::name), layout.jobRow() + LINE + 2, i -> {
                 Definitions.Entry<JobDefinition> entry = others.get(i);
                 return Button.builder(entry.value().name(), b -> confirm(Component.translatable("screen.mitofus.job_change_title", entry.value().name()),
                                 jobChoiceText(entry.value()).copy().append("\n").append(Component.translatable("screen.mitofus.job_change_price",
@@ -148,10 +185,8 @@ public class ProfileTab extends MitofusTab {
             });
         });
         if (classes().job().isEmpty()) {
-            List<Definitions.Entry<JobDefinition>> jobs = Definitions.all(player().level(), ModDatapackRegistries.JOB).stream()
-                    .filter(entry -> entry.value().selectable())
-                    .toList();
-            addRow(addWidget, jobs.size(), layout.jobRow(), i -> {
+            List<Definitions.Entry<JobDefinition>> jobs = jobChoices();
+            addRow(addWidget, names(jobs, JobDefinition::name), layout.jobRow(), i -> {
                 Definitions.Entry<JobDefinition> entry = jobs.get(i);
                 return Button.builder(entry.value().name(), b -> confirm(Component.translatable("screen.mitofus.job_choice_title", entry.value().name()),
                                 jobChoiceText(entry.value()), () -> PacketDistributor.sendToServer(new ChooseJobPayload(entry.id()))))
@@ -160,11 +195,19 @@ public class ProfileTab extends MitofusTab {
         }
     }
 
-    /** A row of {@code count} equal buttons across the tab at {@code y} below the top. */
-    private void addRow(Consumer<AbstractWidget> addWidget, int count, int y, IntFunction<Button.Builder> button) {
-        int buttonWidth = count == 0 ? 0 : (width - (count - 1) * 4) / count;
+    /**
+     * Equal buttons across the view from {@code y} below the top, one per label, in as many rows as they need. The
+     * builder gets each button's label already shortened to fit; its full name is in its tooltip.
+     */
+    private void addRow(Consumer<AbstractWidget> addWidget, List<Component> labels, int y, IntFunction<Button.Builder> button) {
+        int count = labels.size();
+        int perRow = perRow(labels, width);
+        int buttonWidth = (width - (perRow - 1) * 4) / perRow;
         for (int i = 0; i < count; i++) {
-            addWidget.accept(button.apply(i).bounds(left + i * (buttonWidth + 4), top + y, buttonWidth, BUTTON_HEIGHT).build(MitofusButton::new));
+            Button built = button.apply(i).bounds(left + (i % perRow) * (buttonWidth + 4), top + y + (i / perRow) * (BUTTON_HEIGHT + 4),
+                    buttonWidth, BUTTON_HEIGHT).build(MitofusButton::new);
+            built.setMessage(UiStyle.ellipsize(font(), labels.get(i), buttonWidth - 6));
+            addWidget.accept(built);
         }
     }
 
@@ -293,7 +336,7 @@ public class ProfileTab extends MitofusTab {
         }
         UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), sources, width), left, y + LINE, UiStyle.MUTED);
         if (mouseX >= left && mouseX < left + width && mouseY >= y - 1 && mouseY < y + 2 * LINE) {
-            graphics.renderComponentTooltip(font(), defenseTooltip(armor, toughness), mouseX, mouseY);
+            deferTooltip(defenseTooltip(armor, toughness).stream().map(Component::getVisualOrderText).toList());
         }
     }
 
@@ -335,8 +378,8 @@ public class ProfileTab extends MitofusTab {
         int viewX = viewRight - font().width(view);
         UiStyle.text(graphics, font(), view, viewX, top, UiStyle.MUTED);
         if (mouseX >= viewX && mouseX < viewRight && mouseY >= top - 2 && mouseY < top + 10) {
-            graphics.renderTooltip(font(), font().split(Component.translatable("screen.mitofus.view.tooltip",
-                    String.format("%.1f", Observation.observeTicks(player()) / 20.0)), 200), mouseX, mouseY);
+            deferTooltip(font().split(Component.translatable("screen.mitofus.view.tooltip",
+                    String.format("%.1f", Observation.observeTicks(player()) / 20.0)), 200));
         }
         int classY = top + layout.classLines();
         for (ClassSlot placed : classes().slots()) {
@@ -381,7 +424,7 @@ public class ProfileTab extends MitofusTab {
             UiStyle.text(graphics, font(), name, left, y, UiStyle.GOLD);
             UiStyle.text(graphics, font(), titleBonusText(title), left + width / 2, y, title.bonusStats().values().stream().anyMatch(v -> v < 0) ? UiStyle.BAD : UiStyle.GOOD);
             if (mouseX >= left && mouseX < left + width && mouseY >= y - 1 && mouseY < y + TITLE_ROW - 1) {
-                graphics.renderTooltip(font(), List.of(title.name().getVisualOrderText(), title.description().getVisualOrderText(), title.goal().describe().getVisualOrderText()), mouseX, mouseY);
+                deferTooltip(List.of(title.name().getVisualOrderText(), title.description().getVisualOrderText(), title.goal().describe().getVisualOrderText()));
             }
         }
         titleScroll.renderBar(graphics, left + width + 3, top + titlesTop - 1, visibleTitles * TITLE_ROW, titles.size());
