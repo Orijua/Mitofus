@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.smithing.client;
 
+import com.orijua.mitofus.feature.progression.client.BlacksmithLevelLabel;
 import com.orijua.mitofus.core.client.MitofusButton;
 import com.orijua.mitofus.core.client.MitofusStyledScreen;
 import com.orijua.mitofus.core.client.UiStyle;
@@ -57,6 +58,7 @@ import java.util.Optional;
  * The "Enhance" button appears when the menu holds equipment + an enhancement stone.
  */
 public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMenu> implements MitofusStyledScreen {
+    private final BlacksmithLevelLabel blacksmithLevel = new BlacksmithLevelLabel();
     private static final int SIDE_GAP = 4;
     private static final int SIDE_WIDTH = 170;
     private static final int PADDING = 6;
@@ -427,6 +429,7 @@ public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMe
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.drawString(font, title, titleLabelX, titleLabelY, UiStyle.HEADING);
         graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, UiStyle.MUTED);
+        blacksmithLevel.draw(graphics, font, imageWidth - 8, inventoryLabelY, leftPos, topPos);
     }
 
     @Override
@@ -434,6 +437,7 @@ public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMe
         super.render(graphics, mouseX, mouseY, partialTick);
         if (minigame == null) {
             renderTooltip(graphics, mouseX, mouseY);
+            blacksmithLevel.renderTooltip(graphics, font, mouseX, mouseY);
             if (greatHover != null && mouseX >= greatHover[0] && mouseX < greatHover[2] && mouseY >= greatHover[1] && mouseY < greatHover[3]) {
                 graphics.renderTooltip(font, Component.translatable("screen.mitofus.anvil_great_success_note"), mouseX, mouseY);
             }

@@ -105,6 +105,11 @@ public final class ProgressionRules {
         return (int) Math.floor(Math.sqrt(Math.max(0, smithingXp) / 10.0));
     }
 
+    /** The blacksmith job level for {@code smithingXp}: the smithing level, never above {@code cap}; XP past it is kept. */
+    public static int blacksmithLevel(int smithingXp, int cap) {
+        return Math.min(smithingLevel(smithingXp), Math.max(0, cap));
+    }
+
     /**
      * {@code amount} raised by a {@code bonus} fraction (0.1 = +10 %), rounded, never above {@link Integer#MAX_VALUE};
      * a bonus never turns a gain into nothing, and one that is not a positive number changes nothing.

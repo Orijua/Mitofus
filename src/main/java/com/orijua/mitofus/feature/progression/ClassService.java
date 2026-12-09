@@ -236,7 +236,7 @@ public final class ClassService {
     }
 
     /**
-     * The player's job levels for the grade requirements: the blacksmith's is their smithing level (as for any job that adds to it,
+     * The player's job levels for the grade requirements: the blacksmith's is their blacksmith level without the job bonus (as for any job that adds to it,
      * like Sancho's successor); the other jobs have no level yet (0).
      */
     public static Map<ResourceLocation, Integer> jobLevels(Player player) {
@@ -244,7 +244,7 @@ public final class ClassService {
         player.getData(ModAttachments.PLAYER_CLASSES).job().ifPresent(jobId -> {
             boolean smith = jobId.equals(BLACKSMITH) || Definitions.get(player.level(), ModDatapackRegistries.JOB, jobId)
                     .map(job -> job.smithingBonus() > 0).orElse(false);
-            int level = smith ? ProgressionService.get(player).smithingLevel() : 0;
+            int level = smith ? ProgressionService.blacksmith(player).base() : 0;
             levels.put(jobId, level);
             if (smith) {
                 levels.put(BLACKSMITH, level);

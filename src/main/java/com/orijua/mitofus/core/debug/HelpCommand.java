@@ -23,7 +23,7 @@ public final class HelpCommand {
     static final List<Entry> ENTRIES = List.of(
             new Entry("help", "help", false),
             new Entry("validate", "validate", true),
-            new Entry("set", "set smithing|level|class <class> [slot 1-3]|classlevel <class> <n>|grade <class> <1-5>|job|stat|iron|view|form <form>|formlevel <form> <1-100> …", true),
+            new Entry("set", "set blacksmith|level|class <class> [slot 1-3]|classlevel <class> <n>|grade <class> <1-5>|job|stat|iron|view|form <form>|formlevel <form> <1-100> …", true),
             new Entry("xp", "xp [reset]", true),
             new Entry("give", "give xp <n> | gear <stat> <requirement> [bonus] | grade <class> | talents <class> | talent <class> <node> | skill <skill> | passive <passive> | quest <quest> | form <form>", true),
             new Entry("reset", "reset all|quests|talents|xp|passives|forms|trade|offer", true),

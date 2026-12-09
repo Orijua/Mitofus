@@ -22,7 +22,7 @@ import java.util.List;
  *   slots from 1 (see mod-tools/CLAUDE.md in the docs).</li>
  *   <li>{@code /mitofus appraisal unappraise|reveal <n>|complete|info}: on the rated equipment in the main hand: marks it
  *   unappraised, reveals n data without spending an Eye, appraises it in full, or shows its seed, revealed data and all its data.</li>
- *   <li>{@code /mitofus set smithing <level>}: sets the smithing level (its experience).</li>
+ *   <li>{@code /mitofus set blacksmith <level>}: sets the blacksmith level (its smithing experience).</li>
  *   <li>{@code /mitofus set level <level>}: sets the level; levels gained bring their stat points.</li>
  *   <li>{@code /mitofus set stat <stat> <value>}: sets the points spent in a stat.</li>
  *   <li>{@code /mitofus set view <value>}: sets View.</li>
