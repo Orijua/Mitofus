@@ -200,6 +200,46 @@ public final class ApprenticeTests {
         helper.succeed();
     }
 
+    /**
+     * The real loop, as in the client (#115 real-client check 8): an online blacksmith hires a named apprentice with the
+     * debug command, gives him the iron sword order by right-clicking him, and he works on his own, step by step, until a
+     * marked sword lands in the barrel.
+     */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 2400)
+    public static void heForgesOnHisOwnForAnOnlineMaster(GameTestHelper helper) {
+        helper.setBlock(ANVIL, ModBlocks.SMITHING_ANVIL.get());
+        helper.setBlock(CHEST, Blocks.CHEST);
+        helper.setBlock(BARREL, Blocks.BARREL);
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Vec3 stand = helper.absoluteVec(Vec3.atBottomCenterOf(STAND));
+        player.moveTo(stand.x, stand.y, stand.z, 0.0f, 0.0f);
+        // Online in this level, as in the client: the apprentice finds his master every step (a fake player never joins).
+        helper.getLevel().players().add(player);
+        var commands = helper.getLevel().getServer().getCommands();
+        var source = player.createCommandSourceStack().withPermission(4);
+        commands.performPrefixedCommand(source, "mitofus set job blacksmith");
+        commands.performPrefixedCommand(source, "mitofus set blacksmith 60");
+        commands.performPrefixedCommand(source, "mitofus spawn apprentice named 64");
+        ApprenticeSmith apprentice = helper.getLevel().getEntitiesOfClass(ApprenticeSmith.class, new AABB(helper.absolutePos(STAND)).inflate(2))
+                .stream().filter(found -> found.isOwnedBy(player)).findFirst().orElseThrow();
+        Container chest = helper.getBlockEntity(CHEST);
+        chest.setItem(0, new ItemStack(Items.IRON_INGOT, 64));
+        chest.setItem(1, new ItemStack(Items.STICK, 16));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        apprentice.interact(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(apprentice.order().filter(Items.IRON_SWORD::equals).isPresent(), "right-clicking with the sword orders it");
+        Container barrel = helper.getBlockEntity(BARREL);
+        helper.succeedWhen(() -> {
+            ItemStack sword = barrel.getItem(0);
+            helper.assertTrue(sword.is(Items.IRON_SWORD) && sword.has(ModDataComponents.APPRENTICE_MADE),
+                    "a marked iron sword in the barrel; status " + apprentice.status() + ", progress " + apprentice.shownProgress()
+                            + ", missing " + apprentice.shownMissing() + ", level " + apprentice.smithingLevel()
+                            + ", ingots " + chest.getItem(0).getCount() + ", sticks " + chest.getItem(1).getCount());
+            helper.getLevel().players().remove(player);
+            apprentice.discard();
+        });
+    }
+
     /** How many of {@code item} the master holds plus those lying on the ground (the test player is not online, so they are dropped). */
     private static int returnedCount(GameTestHelper helper, ServerPlayer player, net.minecraft.world.item.Item item) {
         int total = player.getInventory().countItem(item);
