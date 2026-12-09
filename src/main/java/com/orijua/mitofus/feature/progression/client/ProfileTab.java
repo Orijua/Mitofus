@@ -24,6 +24,7 @@ import com.orijua.mitofus.feature.progression.JobDefinition;
 import com.orijua.mitofus.feature.progression.PlayerClassDefinition;
 import com.orijua.mitofus.feature.progression.PlayerClasses;
 import com.orijua.mitofus.feature.progression.PlayerIdentity;
+import com.orijua.mitofus.feature.progression.ClassService;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.progression.StatType;
 import com.orijua.mitofus.feature.progression.TitleDefinition;
@@ -111,8 +112,8 @@ public class ProfileTab extends MitofusTab {
         }
         int jobHeading = y + 2;
         int jobRow = jobHeading + 14;
-        // With a job: its name, then a row of the other jobs to change to.
-        y = jobRow + (classes().job().isPresent() ? LINE + 2 + BUTTON_HEIGHT : BUTTON_HEIGHT) + 6;
+        // With a job: its name, what it gives, then a row of the other jobs to change to.
+        y = jobRow + (classes().job().isPresent() ? 2 * LINE + 2 + BUTTON_HEIGHT : BUTTON_HEIGHT) + 6;
         int defenseHeading = y + 4;
         // The defense block: its heading, then the armor line and the line of where it comes from.
         int titles = defenseHeading + 14 + 2 * LINE + 14;
@@ -139,7 +140,7 @@ public class ProfileTab extends MitofusTab {
             List<Definitions.Entry<JobDefinition>> others = Definitions.all(player().level(), ModDatapackRegistries.JOB).stream()
                     .filter(entry -> entry.value().selectable() && !entry.id().equals(current))
                     .toList();
-            addRow(addWidget, others.size(), layout.jobRow() + LINE + 2, i -> {
+            addRow(addWidget, others.size(), layout.jobRow() + 2 * LINE + 2, i -> {
                 Definitions.Entry<JobDefinition> entry = others.get(i);
                 return Button.builder(entry.value().name(), b -> confirm(Component.translatable("screen.mitofus.job_change_title", entry.value().name()),
                                 jobChoiceText(entry.value()).copy().append("\n").append(Component.translatable("screen.mitofus.job_change_price",
@@ -205,6 +206,19 @@ public class ProfileTab extends MitofusTab {
         return text.append("\n\n").append(Component.translatable("screen.mitofus.job_choice_once"));
     }
 
+    /** What a job gives, in one line: its bonuses, the smithing levels it adds and its skills. No perks yet (phase F). */
+    static Component jobGives(JobDefinition definition) {
+        MutableComponent text = Component.translatable("screen.mitofus.job_gives").append(" ");
+        if (!definition.bonusStats().isEmpty()) {
+            text.append(bonusText(definition.bonusStats()));
+        }
+        if (definition.smithingBonus() > 0) {
+            text.append(Component.translatable("screen.mitofus.job_smithing_bonus", definition.smithingBonus())).append("  ");
+        }
+        return text.append(Component.translatable("screen.mitofus.choice_skills")).append(" ")
+                .append(names(ModDatapackRegistries.SKILL, definition.skills(), SkillDefinition::name));
+    }
+
     /** What changing to {@code job} costs now: "free" for the first change, else its price. */
     private static Component jobChangePrice(JobDefinition job) {
         int gold = ClassSlotRules.jobChangeCost(classes(), job.changeCost());
@@ -239,7 +253,7 @@ public class ProfileTab extends MitofusTab {
 
     /** The job description, then what each class the player has placed would give with it at each step. */
     private static Component jobTooltip(ResourceLocation id, JobDefinition definition) {
-        MutableComponent text = definition.description().copy();
+        MutableComponent text = definition.description().copy().append("\n").append(jobGives(definition));
         for (ClassSlot placed : classes().slots()) {
             text.append(SynergyText.synergyLines(player().level(), placed.classId(), id));
         }
@@ -359,6 +373,14 @@ public class ProfileTab extends MitofusTab {
                             .map(JobDefinition::name).orElse(Component.literal(id.toString())), left, top + layout.jobRow(), UiStyle.TEXT);
                     Component change = Component.translatable(classes().jobFreeUsed() ? "screen.mitofus.job_change_paid" : "screen.mitofus.job_change_first_free");
                     UiStyle.text(graphics, font(), change, left + width - font().width(change), top + layout.jobRow(), UiStyle.MUTED);
+                    Definitions.get(player().level(), ModDatapackRegistries.JOB, id).ifPresent(job -> {
+                        MutableComponent gives = jobGives(job).copy();
+                        if (id.equals(ClassService.BLACKSMITH) || job.smithingBonus() > 0) {
+                            gives = Component.translatable("screen.mitofus.smithing", ProgressionService.effectiveSmithingLevel(player()))
+                                    .append(" · ").append(gives);
+                        }
+                        UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), gives, width), left, top + layout.jobRow() + LINE, UiStyle.GOOD);
+                    });
                 },
                 () -> UiStyle.text(graphics, font(), Component.translatable("screen.mitofus.choose_job"), left + 50, top + layout.jobHeading(), UiStyle.MUTED));
         renderDefense(graphics, layout.defenseHeading(), mouseX, mouseY);

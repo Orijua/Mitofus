@@ -18,19 +18,40 @@ class CovadongaTest {
     @Test
     void theSquarePointsEachSideAtItsPool() {
         List<CompoundTag> exits = Jigsaws.of(Covadonga.plaza());
-        assertEquals(6, exits.size());
-        Set<String> pools = exits.stream().map(jigsaw -> jigsaw.getString("pool")).collect(Collectors.toSet());
-        assertEquals(Set.of("mitofus:covadonga/smithy", "mitofus:covadonga/houses", "mitofus:covadonga/chief_house",
-                "mitofus:covadonga/mine"), pools);
-        assertEquals(1, exits.stream().filter(jigsaw -> jigsaw.getString("pool").endsWith("/smithy")).count(), "one smithy");
-        assertEquals(3, exits.stream().filter(jigsaw -> jigsaw.getString("pool").endsWith("/houses")).count(), "three houses");
+        assertEquals(5, exits.size());
+        List<String> pools = exits.stream().map(jigsaw -> jigsaw.getString("pool")).sorted().toList();
+        assertEquals(List.of("mitofus:covadonga/chief_house", "mitofus:covadonga/mine", "mitofus:covadonga/smithy",
+                "mitofus:covadonga/street", "mitofus:covadonga/tavern"), pools, "each once");
+    }
+
+    /** Along the street: 7 houses, 2 vegetable gardens and the stall; the hermitage at its end. */
+    @Test
+    void theStreetHasItsBuildings() {
+        Map<String, Long> spots = Jigsaws.of(Covadonga.street()).stream()
+                .map(jigsaw -> jigsaw.getString("pool"))
+                .filter(pool -> !pool.equals("minecraft:empty"))
+                .collect(Collectors.groupingBy(pool -> pool, Collectors.counting()));
+        assertEquals(Map.of("mitofus:covadonga/houses", 7L, "mitofus:covadonga/vegetable_garden", 2L,
+                "mitofus:covadonga/stall", 1L, "mitofus:covadonga/hermitage", 1L), spots);
+    }
+
+    /** Every building of the new village has one resident villager, who hides a talent. */
+    @Test
+    void everyNewBuildingHasAResident() {
+        for (TemplateBuilder piece : List.of(Covadonga.tavern(), Covadonga.stall(), Covadonga.vegetableGarden(), Covadonga.hermitage(),
+                Covadonga.house(), Covadonga.gardenHouse())) {
+            assertEquals(List.of("minecraft:villager"), piece.entityIds());
+            CompoundTag villager = piece.build(1).getList("entities", Tag.TAG_COMPOUND).getCompound(0).getCompound("nbt");
+            assertTrue(villager.getBoolean("PersistenceRequired"));
+            assertTrue(villager.getList("Tags", Tag.TAG_STRING).toString().contains("covadonga_resident"));
+        }
     }
 
     @Test
-    void everyBuildingJoinsTheSquareOnce() {
+    void everyBuildingJoinsItsSpotOnce() {
         String wanted = Jigsaws.of(Covadonga.plaza()).getFirst().getString("target");
         PIECES.forEach((path, piece) -> {
-            if (path.equals(Covadonga.PLAZA)) {
+            if (path.equals(Covadonga.PLAZA) || path.equals(Covadonga.STREET)) {
                 return;
             }
             List<CompoundTag> ends = Jigsaws.of(piece);
@@ -68,7 +89,8 @@ class CovadongaTest {
 
     @Test
     void piecesAreListedByTemplatePath() {
-        assertEquals(Set.of(Covadonga.PLAZA, Covadonga.SMITHY, Covadonga.CHIEF_HOUSE, Covadonga.HOUSE, Covadonga.GARDEN_HOUSE, Covadonga.MINE),
+        assertEquals(Set.of(Covadonga.PLAZA, Covadonga.SMITHY, Covadonga.CHIEF_HOUSE, Covadonga.HOUSE, Covadonga.GARDEN_HOUSE, Covadonga.MINE,
+                        Covadonga.STREET, Covadonga.TAVERN, Covadonga.STALL, Covadonga.VEGETABLE_GARDEN, Covadonga.HERMITAGE),
                 Set.copyOf(PIECES.keySet()));
         assertTrue(StructurePieces.all().keySet().containsAll(PIECES.keySet()), "datagen writes them");
     }

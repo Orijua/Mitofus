@@ -399,6 +399,8 @@
   "screen.mitofus.job_change_free": "free (first change)",
   "screen.mitofus.job_change_first_free": "Change job: the first time is free",
   "screen.mitofus.job_change_paid": "Change job: it has a price",
+  "screen.mitofus.job_gives": "Gives:",
+  "screen.mitofus.job_smithing_bonus": "+%s smithing levels",
   "message.mitofus.job_changed": "Your job is now: %s",
   "message.mitofus.job_change_poor": "You cannot pay the job change",
   "screen.mitofus.class_slot_level": "Slot %s: %s · level %s · %s",
