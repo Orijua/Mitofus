@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-08T23:37:33.872957969	Structure pieces
+// 1.21.1	2026-12-09T00:07:08.571040241	Structure pieces
 ea2ebcbc853622ba453423c1381401427ccbd894 data/mitofus/structure/adventurer_camp/center.nbt
 0ab14e69c43c576fc5cdd8838bd4425053d58513 data/mitofus/structure/adventurer_camp/forge.nbt
 87218bbd38e2b11178bb5a55e17ef96effbedec3 data/mitofus/structure/adventurer_camp/tent.nbt
@@ -6,17 +6,17 @@ ea2ebcbc853622ba453423c1381401427ccbd894 data/mitofus/structure/adventurer_camp/
 f4a05a22563ff6ae5168f0f3f32d9216cd71b384 data/mitofus/structure/altamira/entrance.nbt
 326fcf0423741d476ce9f3213ff68e6af65f5db2 data/mitofus/structure/altamira/hall.nbt
 b21a367fce31198a3e09b6a09bc78ecbfc62b1e1 data/mitofus/structure/altamira/sanctum.nbt
-2a64fd7c55dc4d0de7dd4be2b45585f92f824c3f data/mitofus/structure/covadonga/chief_house.nbt
-297a4e7684d8d4b58774261b47fb4874288dc779 data/mitofus/structure/covadonga/garden_house.nbt
-1a418414e0c511db5aee21a99f8797623367665f data/mitofus/structure/covadonga/hermitage.nbt
-6b77b5839fe7a825b411f0f81e47d56245a4072d data/mitofus/structure/covadonga/house.nbt
+a7d6f1fe7d18c18b2c4d57e61afe9a202ba59531 data/mitofus/structure/covadonga/chief_house.nbt
+041ae4646669320046729dc8339bf9aca06e2522 data/mitofus/structure/covadonga/garden_house.nbt
+834e99f1551162454165ad4a7e2dd5fd11592cc8 data/mitofus/structure/covadonga/hermitage.nbt
+1cb0eb5882f50d96f556284daf2d13b9075da618 data/mitofus/structure/covadonga/house.nbt
 ac76b66896a4c21d6366a09013154add54b87216 data/mitofus/structure/covadonga/mine.nbt
 b14c74d17deef6bdab7135938f954dd5624ff2d0 data/mitofus/structure/covadonga/plaza.nbt
-5379252facc0a854943b7093d8926941065b34d5 data/mitofus/structure/covadonga/smithy.nbt
-c731f0a81e2f0c33e19273001420aebb791b7eb5 data/mitofus/structure/covadonga/stall.nbt
-de4d68b67f96fb9960df600e75fb5507ced164a7 data/mitofus/structure/covadonga/street.nbt
-75cb6ca440e3475fb8ed8afef996793774a64db7 data/mitofus/structure/covadonga/tavern.nbt
-6d4b670be67b5afe737645e459d91eb4b526670d data/mitofus/structure/covadonga/vegetable_garden.nbt
+a1f4eb63c5a9ff991468dcac85216970da4a92a1 data/mitofus/structure/covadonga/smithy.nbt
+85f831b5999d70b32e6b26566ef59ec1b3043a7a data/mitofus/structure/covadonga/stall.nbt
+711b58b1377b80bbb6c9f7cd2203f87f4142b34b data/mitofus/structure/covadonga/street.nbt
+cd19066a1ee3ab252d3fd9bc51a60f72ba3b7463 data/mitofus/structure/covadonga/tavern.nbt
+ff1ff345d92c254ae56d7824168cdcf6758df410 data/mitofus/structure/covadonga/vegetable_garden.nbt
 24ad8ed627ef83e53b830984cad15ba9a1ea3c3c data/mitofus/structure/eibar/house.nbt
 91d202855c67be3f78e4571c8e545fd034b64d41 data/mitofus/structure/eibar/levante_office.nbt
 3f577e0e570cdb9b9274210be40c77c114954316 data/mitofus/structure/eibar/square.nbt

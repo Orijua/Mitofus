@@ -7,7 +7,7 @@
         "element_type": "minecraft:single_pool_element",
         "location": "mitofus:covadonga/street",
         "processors": "minecraft:empty",
-        "projection": "rigid"
+        "projection": "terrain_matching"
       }
     }
   ]
