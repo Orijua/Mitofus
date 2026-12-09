@@ -96,8 +96,7 @@ public final class FormService {
 
     /** In combat for a form: it dealt or took damage less than the form's {@code switch_delay_seconds} ago. */
     public static boolean inCombat(ServerPlayer player, int delaySeconds) {
-        var last = CombatClock.last(player);
-        return last.isPresent() && player.server.getTickCount() - last.getAsLong() < delaySeconds * 20L;
+        return CombatClock.inCombat(player, delaySeconds);
     }
 
     /** Equips {@code id}; only out of combat and only a form the player owns. */

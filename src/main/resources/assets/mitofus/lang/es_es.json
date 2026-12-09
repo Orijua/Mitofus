@@ -1133,6 +1133,7 @@
   "screen.mitofus.branch_confirm": "¿Cambiar %s por %s? La rama que dejas se queda dormida y conserva su nivel, talentos y grado; si la vuelves a poner, vuelve tal como estaba. Cuesta %s.",
   "message.mitofus.branch_changed": "Ahora tu rama es %s.",
   "message.mitofus.branch_poor": "No tienes monedas suficientes para cambiar de rama.",
+  "message.mitofus.branch_in_combat": "Aún estás en combate: espera %s segundos tras el último golpe para cambiar de rama.",
   "message.mitofus.branch_bad_slot": "Ese hueco no existe.",
   "message.mitofus.branch_locked": "Ese hueco aún no está abierto.",
   "message.mitofus.branch_empty": "Ese hueco está vacío: elige la rama en tu Perfil.",

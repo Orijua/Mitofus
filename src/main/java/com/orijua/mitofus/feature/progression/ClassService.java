@@ -69,6 +69,7 @@ public final class ClassService {
     /**
      * Changes the branch of {@code slot} to {@code branch} (at the village chief). The branch that leaves sleeps with all its progress and a
      * dormant one comes back as it was. The first change of each slot is free; after that it costs the new branch's {@code change_cost} in gold.
+     * It is refused within {@code branch_change_combat_seconds} (progression balance) of the last hit the player dealt or took.
      * @return false if the rules refuse it or the purse cannot pay it (the player is told why); nothing changes then.
      */
     public static boolean changeBranch(ServerPlayer player, int slot, ResourceLocation branch) {
@@ -82,6 +83,12 @@ public final class ClassService {
         if (!leavingIsSelectable) {
             // A branch only a quest can give could never be put back from the window: it stays where it is.
             player.displayClientMessage(Component.translatable("message.mitofus.branch_quest_only"), false);
+            return false;
+        }
+        int wait = com.orijua.mitofus.core.config.Balance.current().branchChangeCombatSeconds();
+        if (com.orijua.mitofus.feature.vrhelmet.CombatClock.inCombat(player, wait)) {
+            // Checked before the price and the swap, so a refusal keeps the purse, the free change and every branch as they were.
+            player.displayClientMessage(Component.translatable("message.mitofus.branch_in_combat", wait), false);
             return false;
         }
         ClassSlotRules.Swap check = ClassSlotRules.checkSwap(before, slot, branch, ProgressionService.get(player).level());
