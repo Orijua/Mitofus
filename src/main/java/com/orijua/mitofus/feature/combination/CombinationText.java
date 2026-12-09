@@ -26,11 +26,21 @@ public final class CombinationText {
         if (held.isEmpty()) {
             return Component.empty();
         }
+        return CombinationRules.find(written(level), held).orElseGet(() -> generated(level, held));
+    }
+
+    /** Every written combination name, by its key. */
+    public static Map<List<ResourceLocation>, Component> written(Level level) {
         Map<List<ResourceLocation>, Component> written = new HashMap<>();
         // Sorted by id and first one wins, so two files naming the same set never flip between reloads.
         Definitions.all(level, ModDatapackRegistries.COMBINATION).stream().sorted(java.util.Comparator.comparing(entry -> entry.id().toString()))
                 .forEach(entry -> written.putIfAbsent(CombinationRules.key(entry.value().branches()), entry.value().name()));
-        return CombinationRules.find(written, held).orElseGet(() -> generated(level, held));
+        return written;
+    }
+
+    /** The name of the final class {@code held} forms: a full trio with a written name, or empty. */
+    public static java.util.Optional<Component> finalClass(Level level, List<ResourceLocation> held) {
+        return CombinationRules.key(held).size() == CombinationRules.MAX_BRANCHES ? CombinationRules.find(written(level), held) : java.util.Optional.empty();
     }
 
     private static Component generated(Level level, List<ResourceLocation> held) {

@@ -29,6 +29,15 @@ public final class CombinationRules {
         return held.isEmpty() ? Optional.empty() : Optional.ofNullable(written.get(key(held)));
     }
 
+    /**
+     * Whether a class change formed a final class: the branches held after it are a full trio with a written name and a
+     * different set from before. Keeping the same trio in another slot order, or holding fewer branches, forms nothing.
+     */
+    public static boolean formsFinalClass(List<ResourceLocation> before, List<ResourceLocation> after, Set<List<ResourceLocation>> named) {
+        List<ResourceLocation> trio = key(after);
+        return trio.size() == MAX_BRANCHES && named.contains(trio) && !trio.equals(key(before));
+    }
+
     /** Every non-empty set of at most {@link #MAX_BRANCHES} of {@code branches}, as keys: 41 for six branches. */
     public static List<List<ResourceLocation>> allKeys(List<ResourceLocation> branches) {
         List<ResourceLocation> sorted = key(branches);

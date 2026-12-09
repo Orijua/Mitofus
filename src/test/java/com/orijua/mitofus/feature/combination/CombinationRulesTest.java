@@ -9,12 +9,31 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CombinationRulesTest {
     private static final ResourceLocation ARCHER = ResourceLocation.parse("mitofus:archer");
     private static final ResourceLocation MAGE = ResourceLocation.parse("mitofus:mage");
     private static final ResourceLocation SWORD = ResourceLocation.parse("mitofus:swordsman");
+
+    private static final ResourceLocation CLERIC = ResourceLocation.parse("mitofus:cleric");
+    private static final Set<List<ResourceLocation>> NAMED = Set.of(CombinationRules.key(List.of(ARCHER, MAGE, SWORD)),
+            CombinationRules.key(List.of(CLERIC, MAGE, SWORD)), CombinationRules.key(List.of(MAGE, SWORD)));
+
+    @Test
+    void aFinalClassFormsWhenANewNamedTrioIsHeld() {
+        assertTrue(CombinationRules.formsFinalClass(List.of(SWORD, ARCHER), List.of(SWORD, ARCHER, MAGE), NAMED), "the third slot completes it");
+        assertTrue(CombinationRules.formsFinalClass(List.of(SWORD, ARCHER, MAGE), List.of(SWORD, CLERIC, MAGE), NAMED), "a branch change to another trio");
+    }
+
+    @Test
+    void noFinalClassFormsWithoutANewNamedTrio() {
+        assertFalse(CombinationRules.formsFinalClass(List.of(SWORD), List.of(SWORD, MAGE), NAMED), "a named pair is no final class");
+        assertFalse(CombinationRules.formsFinalClass(List.of(SWORD, ARCHER, MAGE), List.of(MAGE, SWORD, ARCHER), NAMED), "the same trio in another order");
+        assertFalse(CombinationRules.formsFinalClass(List.of(SWORD, MAGE), List.of(SWORD, ARCHER, CLERIC), NAMED), "a trio with no name");
+        assertFalse(CombinationRules.formsFinalClass(List.of(SWORD, ARCHER, MAGE), List.of(SWORD, MAGE), NAMED), "a slot emptied");
+    }
 
     @Test
     void theSlotOrderDoesNotChangeTheKey() {

@@ -103,7 +103,7 @@ public final class ClassService {
         ProgressionService.refreshEffects(player);
         player.displayClientMessage(Component.translatable("message.mitofus.branch_changed", definition.get().name()), false);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 0.8f);
-        NeoForge.EVENT_BUS.post(new ClassChangedEvent(player, slot, branch, false));
+        NeoForge.EVENT_BUS.post(new ClassChangedEvent(player, slot, branch, false, finalClassFormed(player, before)));
         return true;
     }
 
@@ -334,6 +334,18 @@ public final class ClassService {
 
         player.displayClientMessage(Component.translatable(messageKey, definition.name()), false);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 0.8f);
-        NeoForge.EVENT_BUS.post(new ClassChangedEvent(player, slot, classId, granted));
+        NeoForge.EVENT_BUS.post(new ClassChangedEvent(player, slot, classId, granted, finalClassFormed(player, before)));
+    }
+
+    /** Whether the player's branches now form a named trio they did not hold {@code before}; if so, the chat log says which. */
+    private static boolean finalClassFormed(ServerPlayer player, PlayerClasses before) {
+        List<ResourceLocation> held = classes(player).classIds();
+        var written = com.orijua.mitofus.feature.combination.CombinationText.written(player.level());
+        if (!com.orijua.mitofus.feature.combination.CombinationRules.formsFinalClass(before.classIds(), held, written.keySet())) {
+            return false;
+        }
+        player.displayClientMessage(Component.translatable("message.mitofus.final_class_formed",
+                com.orijua.mitofus.feature.combination.CombinationRules.find(written, held).orElseThrow()), false);
+        return true;
     }
 }
