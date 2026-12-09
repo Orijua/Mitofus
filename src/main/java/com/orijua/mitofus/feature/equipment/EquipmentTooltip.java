@@ -102,7 +102,10 @@ public final class EquipmentTooltip {
                 });
                 def.flatMap(d -> weaponSkillCostLine(registries, d.effect(), unappraised)).ifPresent(lines::add);
             }
-            // Item state after the effects: the aging stage and the wax.
+            // Item state after the effects: worn (only the look changes), the aging stage and the wax.
+            if (SignatureDefinition.isWorn(stack)) {
+                lines.add(Component.translatable("tooltip.mitofus.worn").withStyle(ChatFormatting.GRAY));
+            }
             SignatureDefinition.of(stack.getItem()).flatMap(SignatureDefinition::aging).ifPresent(aging -> {
                 com.orijua.mitofus.feature.weapon.AgingState state =
                         stack.getOrDefault(ModDataComponents.AGING, com.orijua.mitofus.feature.weapon.AgingState.NEW);

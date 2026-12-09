@@ -445,10 +445,14 @@ public final class NamedWeaponTests {
             helper.assertFalse(SignatureDefinition.isWorn(stack), item + " just above 25 %");
             stack.setDamageValue(max - quarter);
             helper.assertTrue(SignatureDefinition.isWorn(stack), item + " at 25 %");
+            helper.assertTrue(indexOf(EquipmentTooltip.lines(stack, helper.getLevel().registryAccess(), null), "tooltip.mitofus.worn") >= 0,
+                    item + " says it is worn");
             stack.setDamageValue(max - 1);
             helper.assertTrue(SignatureDefinition.isWorn(stack), item + " at 1 use left");
             stack.setDamageValue(max / 2);
             helper.assertFalse(SignatureDefinition.isWorn(stack), item + " repaired to half");
+            helper.assertTrue(indexOf(EquipmentTooltip.lines(stack, helper.getLevel().registryAccess(), null), "tooltip.mitofus.worn") < 0,
+                    item + " no longer says it is worn");
         }
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         sword.setDamageValue(sword.getMaxDamage() - 1);
