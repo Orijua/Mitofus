@@ -8,7 +8,7 @@
   "icon": "minecraft:heart_of_the_sea",
   "mana_cost": 30,
   "cooldown_ticks": 1200,
-  "required_item": "minecraft:swords",
+  "required_item": "mitofus:form_weapons",
   "weapon_wear": 1,
   "effects": [
     {

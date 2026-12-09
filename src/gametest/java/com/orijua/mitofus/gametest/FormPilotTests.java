@@ -216,12 +216,15 @@ public final class FormPilotTests {
         helper.assertTrue(flame.vfx().flatMap(com.orijua.mitofus.feature.vfx.Vfx::cast).equals(Optional.of(Mitofus.id("flame_slash"))), "it draws flames");
         ServerPlayer target = TestSupport.fakePlayer(helper);
         ClassService.chooseClass(target, 0, SWORD);
-        ClassService.setClassLevel(target, 0, 150);
-        FormService.grant(target, Mitofus.id("tidebreaker"));
+        // Swordsman forms of Earth and Water (the first forms Stonewarden and Tidebreaker now belong to final classes).
+        ClassService.setClassLevel(target, 0, 400);
+        FormService.grant(target, Mitofus.id("thunder_edge"));
+        FormService.grant(target, Mitofus.id("blazing_vanguard"));
+        FormService.grant(target, Mitofus.id("mountain_heart"));
         helper.assertTrue(Math.abs(flame.elementMultiplier(helper.getLevel(), target) - 1.0) < 1e-9, "no form: neutral");
-        FormService.forceEquip(target, Mitofus.id("stonewarden"));
+        FormService.forceEquip(target, Mitofus.id("mountain_heart"));
         helper.assertTrue(Math.abs(flame.elementMultiplier(helper.getLevel(), target) - 1.15) < 1e-9, "fire beats earth");
-        FormService.forceEquip(target, Mitofus.id("tidebreaker"));
+        FormService.forceEquip(target, Mitofus.id("abyss_tide"));
         helper.assertTrue(Math.abs(flame.elementMultiplier(helper.getLevel(), target) - 0.90) < 1e-9, "fire is weak against water");
         Zombie mob = helper.spawn(EntityType.ZOMBIE, 1, 2, 1);
         helper.assertTrue(Math.abs(flame.elementMultiplier(helper.getLevel(), mob) - 1.0) < 1e-9, "mobs have no element yet: neutral");
@@ -269,16 +272,17 @@ public final class FormPilotTests {
         List<net.minecraft.world.entity.player.Player> targets = new java.util.ArrayList<>();
         try {
             float[] taken = new float[3];
-            List<Optional<ResourceLocation>> worn = List.of(Optional.empty(), Optional.of(Mitofus.id("stonewarden")), Optional.of(Mitofus.id("tidebreaker")));
+            List<Optional<ResourceLocation>> worn = List.of(Optional.empty(), Optional.of(Mitofus.id("mountain_heart")), Optional.of(Mitofus.id("abyss_tide")));
             for (int i = 0; i < 3; i++) {
                 // A plain survival player in the level (a fake player cannot be hurt, a mock server player has no client to sync to).
                 var target = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
                 targets.add(target);
                 target.setData(ModAttachments.PLAYER_CLASSES, com.orijua.mitofus.feature.progression.PlayerClasses.DEFAULT
-                        .withSlot(new com.orijua.mitofus.feature.progression.ClassSlot(0, SWORD, 150, 0,
+                        .withSlot(new com.orijua.mitofus.feature.progression.ClassSlot(0, SWORD, 400, 0,
                                 com.orijua.mitofus.feature.progression.ClassGrade.APPRENTICE)));
                 target.setData(ModAttachments.PLAYER_FORMS, com.orijua.mitofus.feature.form.PlayerForms.EMPTY
-                        .withGranted(Mitofus.id("tidebreaker")).withEquipped(worn.get(i)));
+                        .withGranted(Mitofus.id("thunder_edge")).withGranted(Mitofus.id("blazing_vanguard"))
+                        .withGranted(Mitofus.id("mountain_heart")).withEquipped(worn.get(i)));
                 helper.assertTrue(FormService.defenseElement(target).isPresent() == worn.get(i).isPresent(), "form worn by target " + i);
                 net.minecraft.world.phys.Vec3 front = helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 2.0));
                 target.moveTo(front.x, front.y, front.z, 0, 0);

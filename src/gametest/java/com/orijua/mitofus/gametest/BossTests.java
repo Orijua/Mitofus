@@ -172,12 +172,7 @@ public final class BossTests {
         BoneLord boss = spawnBoss(helper);
         ServerPlayer plain = TestSupport.fakePlayer(helper);
         ServerPlayer light = TestSupport.fakePlayer(helper);
-        ClassService.chooseClass(light, 0, Mitofus.id("swordsman"));
-        ClassService.setClassLevel(light, 0, 250);
-        // Dawnblade comes after the grade quests of Tidebreaker and Thunder Edge.
-        FormService.grant(light, Mitofus.id("tidebreaker"));
-        FormService.grant(light, Mitofus.id("thunder_edge"));
-        FormService.forceEquip(light, Mitofus.id("dawnblade"));
+        TestSupport.firstForm(light, "dawnblade"); // the Paladin's Light form
         helper.assertTrue(FormService.defenseElement(light).equals(Optional.of(Mitofus.id("light"))), "the second player wears a Light form");
         ServerPlayer far = TestSupport.fakePlayer(helper);
         far.moveTo(boss.getX() + B.waveRadius() + 2, boss.getY(), boss.getZ());

@@ -96,4 +96,19 @@ class FormRowsTest {
         var quest = rows.stream().filter(r -> r.id().equals(id("q_100"))).findFirst().orElseThrow();
         assertEquals(FormRows.Lock.GRADE_QUEST, quest.lock());
     }
+
+    @Test
+    void aFinalClassFormShowsForTheTrioThatCanEarnItWhateverClassItNames() {
+        var trioForm = form("water_first", SWORD, 50, FormSource.FINAL_CLASS);
+        var mageOnly = List.of(slot(MAGE, 60));
+        assertTrue(FormRows.rows(List.of(trioForm), mageOnly, PlayerForms.EMPTY).isEmpty(), "not listed for a trio that cannot earn it");
+        assertTrue(FormRows.rows(List.of(trioForm), List.of(slot(SWORD, 60)), PlayerForms.EMPTY).isEmpty(), "nor for the class it names");
+
+        var locked = FormRows.rows(List.of(trioForm), mageOnly, PlayerForms.EMPTY, java.util.Set.of(), java.util.Set.of(id("water_first")));
+        assertEquals(1, locked.size(), "listed for the trio whose quest gives it");
+        assertEquals(FormRows.Lock.FINAL_CLASS, locked.get(0).lock(), "locked until the quest is done");
+
+        var open = FormRows.rows(List.of(trioForm), mageOnly, PlayerForms.EMPTY, java.util.Set.of(id("water_first")), java.util.Set.of(id("water_first")));
+        assertEquals(FormRows.State.OWNED, open.get(0).state(), "owned once the final class has access");
+    }
 }

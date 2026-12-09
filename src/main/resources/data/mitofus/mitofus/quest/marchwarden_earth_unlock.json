@@ -1,0 +1,20 @@
+{
+  "name": {
+    "translate": "quest.mitofus.marchwarden_earth_unlock"
+  },
+  "description": {
+    "translate": "quest.mitofus.marchwarden_earth_unlock.desc"
+  },
+  "goal": {
+    "type": "kill",
+    "count": 20,
+    "hostile": true
+  },
+  "required_classes": [
+    "mitofus:archer",
+    "mitofus:cleric",
+    "mitofus:swordsman"
+  ],
+  "required_level": 50,
+  "form_reward": "mitofus:stonewarden"
+}

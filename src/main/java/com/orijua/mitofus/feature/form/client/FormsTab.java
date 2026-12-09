@@ -68,7 +68,8 @@ public class FormsTab extends MitofusTab {
 
     private static List<FormRows.Row> compute() {
         return FormRows.rows(Definitions.all(player().level(), ModDatapackRegistries.FORM),
-                slots(), forms(), com.orijua.mitofus.feature.form.FormService.finalClassForms(player()));
+                slots(), forms(), com.orijua.mitofus.feature.form.FormService.finalClassForms(player()),
+                com.orijua.mitofus.feature.form.FormService.finalClassEligible(player()));
     }
 
     private static List<com.orijua.mitofus.feature.progression.ClassSlot> slots() {

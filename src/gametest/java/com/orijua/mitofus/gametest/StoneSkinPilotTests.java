@@ -200,7 +200,7 @@ public final class StoneSkinPilotTests {
     public static void theLegacyStonewardenIsUnchanged(GameTestHelper helper) {
         FormDefinition legacy = Definitions.get(helper.getLevel(), ModDatapackRegistries.FORM, STONEWARDEN)
                 .orElseThrow(() -> new GameTestAssertException("legacy Stonewarden is missing"));
-        helper.assertTrue(legacy.unlockLevel() == 150, "legacy Stonewarden keeps its unlock level");
+        helper.assertTrue(legacy.source() == com.orijua.mitofus.feature.form.FormSource.FINAL_CLASS, "Stonewarden is now the Marchwarden's first form (#386)");
         helper.assertTrue(legacy.passive().equals(Optional.of(Mitofus.id("stone_skin"))), "and its Stone Skin passive");
         helper.assertFalse(legacy.activeSkills().contains(Mitofus.id("stone_skin_active")), "the active Stone Skin is not on it");
         helper.assertTrue(Definitions.get(helper.getLevel(), ModDatapackRegistries.FORM, Mitofus.id("stonewarden_pilot")).isEmpty(),

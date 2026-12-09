@@ -6,8 +6,8 @@
     "translate": "form.mitofus.tidebreaker.desc"
   },
   "class": "mitofus:swordsman",
-  "unlock_level": 100,
-  "source": "grade_quest",
+  "unlock_level": 50,
+  "source": "final_class",
   "type": "mitofus:water",
   "skills": [
     "mitofus:tide_cut",

@@ -104,14 +104,14 @@ public final class StatusTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void theFormPassivesNowUseTheirRealEffects(GameTestHelper helper) {
+        ServerPlayer augur = TestSupport.fakePlayer(helper);
+        TestSupport.firstForm(augur, "tidebreaker");
+        FormService.setLevel(augur, Mitofus.id("tidebreaker"), 30);
+        helper.assertTrue(ActiveTraits.total(augur, BonusType.HEALTH_REGEN) == 0.5, "health regeneration of Flowing Guard");
         ServerPlayer player = TestSupport.fakePlayer(helper);
         ClassService.chooseClass(player, 0, SWORD);
         ClassService.setClassLevel(player, 0, 500);
-        FormService.grant(player, Mitofus.id("tidebreaker"));
         FormService.grant(player, Mitofus.id("thunder_edge"));
-        FormService.forceEquip(player, Mitofus.id("tidebreaker"));
-        FormService.setLevel(player, Mitofus.id("tidebreaker"), 30);
-        helper.assertTrue(ActiveTraits.total(player, BonusType.HEALTH_REGEN) == 0.5, "health regeneration of Flowing Guard");
         FormService.forceEquip(player, Mitofus.id("thunder_edge"));
         FormService.setLevel(player, Mitofus.id("thunder_edge"), 30);
         helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.ATTACK_SPEED) - 4.4) < 1e-6, "attack speed of Static Charge: " + player.getAttributeValue(Attributes.ATTACK_SPEED));

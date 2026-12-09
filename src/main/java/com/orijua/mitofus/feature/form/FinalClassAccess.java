@@ -30,4 +30,19 @@ public final class FinalClassAccess {
         }
         return Set.copyOf(result);
     }
+
+    /**
+     * The {@code final_class} forms the player's held branches can earn, done or not: the forms of every unlock quest whose
+     * branches the player holds (any slot order, any level). The Forms tab shows these, locked until the quest is done.
+     */
+    public static Set<ResourceLocation> eligible(List<Definitions.Entry<QuestDefinition>> quests, Set<ResourceLocation> heldClasses) {
+        Set<ResourceLocation> result = new HashSet<>();
+        for (Definitions.Entry<QuestDefinition> entry : quests) {
+            QuestDefinition quest = entry.value();
+            if (quest.isFormUnlock() && quest.fitsClasses(heldClasses)) {
+                result.add(quest.formReward().get());
+            }
+        }
+        return Set.copyOf(result);
+    }
 }

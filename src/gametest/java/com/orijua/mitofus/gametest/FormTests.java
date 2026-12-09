@@ -102,13 +102,16 @@ public final class FormTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void theSwordsmanHasTenFormsOneEveryFiftyLevels(GameTestHelper helper) {
-        var forms = Definitions.all(helper.getLevel(), ModDatapackRegistries.FORM).stream()
-                .filter(e -> e.value().playerClass().equals(SWORD)).toList();
+    public static void tenFormsFourFirstFormsOfFinalClassesAndSixSwordsmanForms(GameTestHelper helper) {
+        var forms = Definitions.all(helper.getLevel(), ModDatapackRegistries.FORM);
         helper.assertTrue(forms.size() == 10, "ten forms: " + forms.size());
-        for (int i = 0; i < 10; i++) {
-            final int level = 50 * (i + 1);
-            helper.assertTrue(forms.stream().anyMatch(e -> e.value().unlockLevel() == level), "a form at class level " + level);
+        var firstForms = forms.stream().filter(e -> e.value().source() == com.orijua.mitofus.feature.form.FormSource.FINAL_CLASS).toList();
+        helper.assertValueEqual(firstForms.stream().map(e -> e.id().getPath()).collect(java.util.stream.Collectors.toSet()),
+                java.util.Set.of("ember_blade", "dawnblade", "stonewarden", "tidebreaker"), "the four first forms come from final classes");
+        var swordsman = forms.stream().filter(e -> e.value().source() != com.orijua.mitofus.feature.form.FormSource.FINAL_CLASS).toList();
+        for (int level : java.util.List.of(200, 300, 350, 400, 450, 500)) {
+            helper.assertTrue(swordsman.stream().anyMatch(e -> e.value().playerClass().equals(SWORD) && e.value().unlockLevel() == level),
+                    "a swordsman form at class level " + level);
         }
         helper.assertTrue(forms.stream().allMatch(e -> e.value().skills().size() == 3), "three skills each");
         helper.succeed();
@@ -116,15 +119,18 @@ public final class FormTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void aLevelFormIsOwnedAtItsLevelAndAQuestFormNeedsTheQuest(GameTestHelper helper) {
-        ServerPlayer player = swordsman(helper, 149);
-        helper.assertTrue(FormService.owned(player).isEmpty(), "nothing before the level 100 quest form: " + FormService.owned(player));
-        helper.assertFalse(FormService.owned(player).stream().anyMatch(o -> o.id().equals(EMBER_BLADE)),
-                "Ember Blade no longer comes with the swordsman's level");
-        FormService.grant(player, TIDEBREAKER);
-        helper.assertTrue(FormService.owned(player).stream().anyMatch(o -> o.id().equals(TIDEBREAKER)), "owned once granted");
-        helper.assertFalse(FormService.owned(player).stream().anyMatch(o -> o.id().equals(STONEWARDEN)), "the level 150 form waits for level 150");
-        ClassService.setClassLevel(player, 0, 150);
-        helper.assertTrue(FormService.owned(player).stream().anyMatch(o -> o.id().equals(STONEWARDEN)), "level 150 form owned at 150");
+        ResourceLocation thunderEdge = Mitofus.id("thunder_edge");
+        ResourceLocation abyssTide = Mitofus.id("abyss_tide");
+        ServerPlayer player = swordsman(helper, 349);
+        helper.assertTrue(FormService.owned(player).isEmpty(), "nothing before the level 200 quest form: " + FormService.owned(player));
+        helper.assertFalse(FormService.owned(player).stream().anyMatch(o -> o.id().equals(EMBER_BLADE) || o.id().equals(STONEWARDEN)),
+                "first forms no longer come with the swordsman's level");
+        FormService.grant(player, thunderEdge);
+        FormService.grant(player, Mitofus.id("blazing_vanguard"));
+        helper.assertTrue(FormService.owned(player).stream().anyMatch(o -> o.id().equals(thunderEdge)), "owned once granted");
+        helper.assertFalse(FormService.owned(player).stream().anyMatch(o -> o.id().equals(abyssTide)), "the level 350 form waits for level 350");
+        ClassService.setClassLevel(player, 0, 350);
+        helper.assertTrue(FormService.owned(player).stream().anyMatch(o -> o.id().equals(abyssTide)), "level 350 form owned at 350");
         helper.succeed();
     }
 
@@ -134,7 +140,9 @@ public final class FormTests {
                 .filter(e -> e.value().gradeQuest().isPresent() && e.value().requiredClass().equals(java.util.Optional.of(SWORD))).toList();
         helper.assertTrue(!quests.isEmpty(), "grade quests exist");
         for (var quest : quests) {
-            helper.assertTrue(quest.value().formReward().isPresent(), quest.id() + " gives a form");
+            // Adept's Tidebreaker became the Augur's first form (#386); every later grade gives a form.
+            boolean adept = quest.id().getPath().equals("grade_swordsman_adept");
+            helper.assertTrue(quest.value().formReward().isPresent() != adept, quest.id() + (adept ? " gives no form" : " gives a form"));
         }
         helper.succeed();
     }
@@ -249,10 +257,10 @@ public final class FormTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void aMissingGradeQuestHoldsBackTheLaterSwordsmanForms(GameTestHelper helper) {
         ServerPlayer player = swordsman(helper, 300);
-        FormService.grant(player, Mitofus.id("thunder_edge"));
+        FormService.grant(player, Mitofus.id("blazing_vanguard"));
         helper.assertTrue(FormService.owned(player).isEmpty(), "nothing before the missing quest: " + FormService.owned(player));
-        FormService.grant(player, TIDEBREAKER);
-        helper.assertTrue(FormService.owned(player).size() == 4, "tidebreaker, stonewarden, thunder edge and dawnblade: " + FormService.owned(player));
+        FormService.grant(player, Mitofus.id("thunder_edge"));
+        helper.assertTrue(FormService.owned(player).size() == 2, "thunder edge and blazing vanguard: " + FormService.owned(player));
         helper.assertFalse(FormService.owned(player).stream().anyMatch(o -> o.id().equals(Mitofus.id("abyss_tide"))),
                 "nothing past the level 300 quest form");
         helper.succeed();

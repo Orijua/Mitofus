@@ -1,0 +1,20 @@
+{
+  "name": {
+    "translate": "quest.mitofus.augur_water_unlock"
+  },
+  "description": {
+    "translate": "quest.mitofus.augur_water_unlock.desc"
+  },
+  "goal": {
+    "type": "kill",
+    "count": 20,
+    "hostile": true
+  },
+  "required_classes": [
+    "mitofus:archer",
+    "mitofus:cleric",
+    "mitofus:mage"
+  ],
+  "required_level": 50,
+  "form_reward": "mitofus:tidebreaker"
+}

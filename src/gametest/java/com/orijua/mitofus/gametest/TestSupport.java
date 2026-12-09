@@ -122,6 +122,25 @@ final class TestSupport {
         return player;
     }
 
+    /**
+     * Makes {@code player} a character level 50 holder of the final class whose first form is {@code form} (ember_blade,
+     * dawnblade, stonewarden or tidebreaker), with its unlock quest done, and puts the form on.
+     */
+    static void firstForm(ServerPlayer player, String form) {
+        java.util.Map<String, java.util.List<String>> trios = java.util.Map.of(
+                "ember_blade", java.util.List.of("swordsman", "archer", "mage", "arcane_duelist_fire_unlock"),
+                "dawnblade", java.util.List.of("cleric", "mage", "swordsman", "paladin_light_unlock"),
+                "stonewarden", java.util.List.of("archer", "cleric", "swordsman", "marchwarden_earth_unlock"),
+                "tidebreaker", java.util.List.of("archer", "cleric", "mage", "augur_water_unlock"));
+        java.util.List<String> trio = trios.get(form);
+        characterLevel(player, 50);
+        for (int slot = 0; slot < 3; slot++) {
+            com.orijua.mitofus.feature.progression.ClassService.forceClass(player, slot, Mitofus.id(trio.get(slot)));
+        }
+        completed(player, trio.get(3));
+        com.orijua.mitofus.feature.form.FormService.forceEquip(player, Mitofus.id(form));
+    }
+
     /** Marks quests as already completed, to start a test further along a chain. */
     static void completed(ServerPlayer player, String... quests) {
         PlayerQuests state = QuestService.get(player);
