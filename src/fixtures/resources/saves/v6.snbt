@@ -23,6 +23,7 @@
         failed: ["mitofus:velasco_contest"]
     },
     apprentices: [[I; 1, 2, 3, 4]],
+    apprentice_sales: {day: 14L, iron: 900L},
     workshop: [{apprentice: [I; 1, 2, 3, 4], name: "Hans", named: 1b, craftsman: 1b, level: 3, status: "WORKING", order: "minecraft:iron_sword", days_paid: 2, progress: 45, missing: "minecraft:iron_ingot", missing_count: 2, reported_at: 5000L}],
     view: 7,
     view_learned: {day: 14L, targets: [[I; 5, 6, 7, 8]]},

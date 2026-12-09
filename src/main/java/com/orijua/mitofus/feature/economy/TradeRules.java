@@ -29,6 +29,7 @@ public final class TradeRules {
     public enum Refusal {
         LOANED("loaned"),
         STACKED("stacked"),
+        APPRENTICE_LIMIT("apprentice_limit"),
         NO_VALUE("no_value"),
         UNRATED("unrated");
 
@@ -159,7 +160,12 @@ public final class TradeRules {
 
     /** Iron for a piece, rounded down, at least 1 iron: the price the player is paid and sees. */
     public static long sellPriceIron(long reference, int pressure, TradeBalance balance) {
-        return Money.iron(reference * balance.sellShare() * saturation(pressure, balance));
+        return sellPriceIron(reference, balance.sellShare(), pressure, balance);
+    }
+
+    /** Like {@link #sellPriceIron(long, int, TradeBalance)} with its own share (an apprentice's piece pays less, #113). */
+    public static long sellPriceIron(long reference, double share, int pressure, TradeBalance balance) {
+        return Money.iron(reference * share * saturation(pressure, balance));
     }
 
     /** Whether a price in iron can be paid: at least 1 and not above the cap (given in gold). */
@@ -173,7 +179,7 @@ public final class TradeRules {
         TradeSaturation current = saturation;
         for (int i = 0; i < prices.length; i++) {
             Piece piece = pieces.get(i);
-            prices[i] = sellPriceIron(piece.reference(), current.pressure(piece.key(), today, balance), balance);
+            prices[i] = sellPriceIron(piece.reference(), piece.share(), current.pressure(piece.key(), today, balance), balance);
             current = current.recordSale(piece.key(), today, balance);
         }
         return prices;
@@ -213,8 +219,8 @@ public final class TradeRules {
         return parts;
     }
 
-    /** A piece of a batch as the price sees it: its saturation key and its reference price. */
-    public record Piece(TradeKey key, long reference) {
+    /** A piece of a batch as the price sees it: its saturation key, its reference price and the share of it that is paid. */
+    public record Piece(TradeKey key, long reference, double share) {
     }
 
     /**
@@ -226,7 +232,7 @@ public final class TradeRules {
         TradeSaturation current = saturation;
         for (int i = 0; i < prices.length; i++) {
             Piece piece = pieces.get(i);
-            prices[i] = sellPrice(piece.reference(), current.pressure(piece.key(), today, balance), balance);
+            prices[i] = Money.gold(piece.reference() * piece.share() * saturation(current.pressure(piece.key(), today, balance), balance));
             current = current.recordSale(piece.key(), today, balance);
         }
         return prices;

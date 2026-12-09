@@ -10,6 +10,7 @@
     "stamina": 2
   },
   "smithing_bonus": 5,
+  "max_level": 100,
   "skills": [
     "mitofus:iron_guard",
     "mitofus:blacksmith_rage"

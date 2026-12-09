@@ -227,7 +227,7 @@ class TradeRulesTest {
     }
 
     private static TradeRules.Piece piece(TradeCategory category, ItemRating rating, long reference) {
-        return new TradeRules.Piece(new TradeKey(category, rating), reference);
+        return new TradeRules.Piece(new TradeKey(category, rating), reference, B.sellShare());
     }
 
     @Test
@@ -271,7 +271,7 @@ class TradeRulesTest {
         long[] references = {40, 12, 600};
         List<TradeRules.Piece> pieces = new ArrayList<>();
         for (int i = 0; i < 10; i++) {
-            pieces.add(new TradeRules.Piece(keys[(i * 7) % 3], references[(i * 7) % 3]));
+            pieces.add(new TradeRules.Piece(keys[(i * 7) % 3], references[(i * 7) % 3], B.sellShare()));
         }
         TradeSaturation start = TradeSaturation.EMPTY.recordSale(keys[0], 0, B);
         TradeSaturation saturation = start;

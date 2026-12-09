@@ -44,8 +44,16 @@ public final class ProgressionService {
         return ProgressionRules.effective(get(player), modifiers(player));
     }
 
+    /** The blacksmith job level with the current job's bonus: what every forge, smelter and apprentice rule uses. */
     public static int effectiveSmithingLevel(Player player) {
-        return get(player).smithingLevel() + job(player).map(JobDefinition::smithingBonus).orElse(0);
+        return blacksmith(player).total();
+    }
+
+    /** The blacksmith job level: smithing XP (earned by everyone) capped by the blacksmith job, plus the current job's bonus. */
+    public static BlacksmithLevel blacksmith(Player player) {
+        int cap = Definitions.get(player.level(), ModDatapackRegistries.JOB, ClassService.BLACKSMITH)
+                .map(JobDefinition::maxLevel).orElse(JobDefinition.DEFAULT_MAX_LEVEL);
+        return BlacksmithLevel.of(get(player).smithingXp(), job(player).map(JobDefinition::smithingBonus).orElse(0), cap);
     }
 
     public static Optional<JobDefinition> job(Player player) {

@@ -67,6 +67,7 @@ class SavedDataCompatibilityTest {
             Map.entry("player_counters", PlayerCounters.CODEC),
             Map.entry("player_quests", PlayerQuests.CODEC),
             Map.entry("apprentices", UUIDUtil.CODEC.listOf()),
+            Map.entry("apprentice_sales", com.orijua.mitofus.feature.economy.ApprenticeSales.CODEC),
             Map.entry("workshop", WorkshopEntry.CODEC.listOf()),
             Map.entry("view", Codec.INT),
             Map.entry("view_learned", LearnedToday.CODEC),

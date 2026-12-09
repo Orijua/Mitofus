@@ -12,7 +12,8 @@ import java.util.Map;
 /**
  * A job (profession) as written in data/<namespace>/mitofus/job/<id>.json: how the player earns a living.
  * Like classes, the basic ones are {@code selectable}; the others can only be a quest's {@code job_reward}.
- * {@code smithing_bonus} is added to the smithing level (the blacksmith's).
+ * {@code smithing_bonus} is added to the blacksmith level while this is the player's job. {@code max_level} caps the job's own
+ * level (only the blacksmith has one today: its XP is the smithing XP every player earns at the forge and the smelter).
  */
 public record JobDefinition(
         Component name,
@@ -22,9 +23,14 @@ public record JobDefinition(
         Map<StatType, Integer> bonusStats,
         int smithingBonus,
         List<ResourceLocation> skills,
-        int changeCost) {
+        int changeCost,
+        int maxLevel) {
     /** Gold coins asked to change to this job once the free change is used. */
     public static final int DEFAULT_CHANGE_COST = 1;
+    /** The level a job stops at when its JSON gives none (the jobs design caps them at 100). */
+    public static final int DEFAULT_MAX_LEVEL = 100;
+    /** The highest {@code max_level} a job may have. */
+    public static final int MAX_LEVEL_LIMIT = 1000;
 
     public static final Codec<JobDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ComponentSerialization.CODEC.fieldOf("name").forGetter(JobDefinition::name),
@@ -34,6 +40,7 @@ public record JobDefinition(
             Codec.unboundedMap(StatType.CODEC, Codec.INT).optionalFieldOf("bonus_stats", Map.of()).forGetter(JobDefinition::bonusStats),
             Codec.intRange(0, 100).optionalFieldOf("smithing_bonus", 0).forGetter(JobDefinition::smithingBonus),
             ResourceLocation.CODEC.listOf().optionalFieldOf("skills", List.of()).forGetter(JobDefinition::skills),
-            Codec.intRange(0, 100_000).optionalFieldOf("change_cost", DEFAULT_CHANGE_COST).forGetter(JobDefinition::changeCost)
+            Codec.intRange(0, 100_000).optionalFieldOf("change_cost", DEFAULT_CHANGE_COST).forGetter(JobDefinition::changeCost),
+            Codec.intRange(1, MAX_LEVEL_LIMIT).optionalFieldOf("max_level", DEFAULT_MAX_LEVEL).forGetter(JobDefinition::maxLevel)
     ).apply(instance, JobDefinition::new));
 }

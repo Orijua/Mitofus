@@ -1,5 +1,7 @@
 package com.orijua.mitofus.core.debug;
 
+import com.orijua.mitofus.feature.progression.BlacksmithLevel;
+import com.orijua.mitofus.feature.progression.JobDefinition;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -56,9 +58,9 @@ public final class ProgressionDebugCommands {
     static List<LiteralArgumentBuilder<CommandSourceStack>> nodes(CommandBuildContext context) {
         return List.of(
                 Commands.literal("set")
-                                .then(Commands.literal("smithing")
-                                        .then(Commands.argument("level", IntegerArgumentType.integer(0, 1000))
-                                                .executes(ctx -> setSmithing(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
+                                .then(Commands.literal("blacksmith")
+                                        .then(Commands.argument("level", IntegerArgumentType.integer(0, JobDefinition.MAX_LEVEL_LIMIT))
+                                                .executes(ctx -> setBlacksmith(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
                                 .then(Commands.literal("level")
                                         .then(Commands.argument("level", IntegerArgumentType.integer(1, 1000))
                                                 .executes(ctx -> setLevel(ctx, IntegerArgumentType.getInteger(ctx, "level")))))
@@ -124,6 +126,7 @@ public final class ProgressionDebugCommands {
                                     ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_xp",
                                             progress.level(), progress.xp(), progress.needed(), progress.remaining(), etaText, perHour,
                                             XpRateRules.coveredSeconds(rate), XpRateRules.WINDOW_MINUTES), false);
+                                    ctx.getSource().sendSuccess(() -> ProgressionService.blacksmith(player).summary(), false);
                                     return 1;
                                 }),
                 Commands.literal("give")
@@ -191,12 +194,13 @@ public final class ProgressionDebugCommands {
                                         })));
     }
 
-    private static int setSmithing(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
+    /** Sets the blacksmith level (its smithing XP); the reply gives the level every screen shows, with the job bonus. */
+    private static int setBlacksmith(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ProgressionService.set(player, ProgressionService.get(player).withSmithingXp(ProgressionRules.smithingXpFor(level)));
-        ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_smithing", level,
-                ProgressionService.effectiveSmithingLevel(player)), false);
-        return level;
+        BlacksmithLevel now = ProgressionService.blacksmith(player);
+        ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_smithing", now.base(), now.total()), false);
+        return now.total();
     }
 
     /** Puts any class (basic or hidden) in a slot whatever the player's level, for testing; it keeps the skills already learned. */

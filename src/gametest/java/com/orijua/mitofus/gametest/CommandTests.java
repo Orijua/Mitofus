@@ -273,7 +273,7 @@ public final class CommandTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void debugApprenticeHiresTheChosenGrade(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        helper.assertTrue(execute(helper, player, "mitofus set smithing 80") > 0, "smithing raised");
+        helper.assertTrue(execute(helper, player, "mitofus set blacksmith 80") > 0, "blacksmith level raised");
         helper.assertTrue(execute(helper, player, "mitofus spawn apprentice named 30") == 1, "hired");
         List<UUID> hired = player.getData(ModAttachments.APPRENTICES);
         helper.assertTrue(hired.size() == 1 && helper.getLevel().getEntity(hired.getFirst()) instanceof ApprenticeSmith,

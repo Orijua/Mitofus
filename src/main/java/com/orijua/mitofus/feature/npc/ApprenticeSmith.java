@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.npc;
 
+import net.minecraft.util.Unit;
 import com.orijua.mitofus.core.config.ApprenticeBalance;
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModDataComponents;
@@ -354,18 +355,24 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
         if (!gold.is(ModItems.GOLD_COIN.get())) {
             return;
         }
-        int days = ApprenticeRules.daysBought(gold.getCount(), daysPaid());
+        int wage = dailyWage();
+        int days = ApprenticeRules.daysBought(gold.getCount(), wage, ApprenticeBalance.current().maxPaidDays(), daysPaid());
         if (days == 0) {
             master.displayClientMessage(Component.translatable("message.mitofus.apprentice_paid_enough", getDisplayName()), true);
             return;
         }
-        gold.shrink(days * ApprenticeBalance.current().dailyWage());
+        gold.shrink(days * wage);
         addPaidDays(master, days);
     }
 
     /** From his window: one day of wage, taken from what he carries (see {@link CarriedItems}). */
     public boolean payDay(ServerPlayer master) {
-        return payDays(master, 1, ApprenticeBalance.current().dailyWage(), ApprenticeBalance.current().maxPaidDays());
+        return payDays(master, 1, dailyWage(), ApprenticeBalance.current().maxPaidDays());
+    }
+
+    /** His wage in gold per game day, which grows with his level (#113); on the client, from the level his window shows. */
+    public int dailyWage() {
+        return ApprenticeBalance.current().wage(level().isClientSide ? shownLevel() : smithingLevel());
     }
 
     /**
@@ -376,19 +383,20 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
      */
     public boolean payDays(ServerPlayer master, int requested, int seenWage, int seenMaxDays) {
         ApprenticeBalance balance = ApprenticeBalance.current();
-        if (seenWage != balance.dailyWage() || seenMaxDays != balance.maxPaidDays()) {
+        int wage = dailyWage();
+        if (seenWage != wage || seenMaxDays != balance.maxPaidDays()) {
             master.displayClientMessage(Component.translatable("message.mitofus.apprentice_wage_changed",
-                    Money.format(balance.dailyWage()), balance.maxPaidDays()), true);
+                    Money.format(wage), balance.maxPaidDays()), true);
             return false;
         }
         if (balance.maxPaidDays() - daysPaid() <= 0) {
             master.displayClientMessage(Component.translatable("message.mitofus.apprentice_paid_enough", getDisplayName()), true);
             return false;
         }
-        long wageIron = (long) balance.dailyWage() * Money.IRON_PER_GOLD;
+        long wageIron = (long) wage * Money.IRON_PER_GOLD;
         int days = ApprenticeRules.daysToPay(requested, wageIron, Wallet.balance(master), balance.maxPaidDays(), daysPaid());
         if (days == 0 || !CoinPurse.pay(master, days * wageIron)) {
-            master.displayClientMessage(Component.translatable("message.mitofus.apprentice_no_gold", Money.format(balance.dailyWage())), true);
+            master.displayClientMessage(Component.translatable("message.mitofus.apprentice_no_gold", Money.format(wage)), true);
             return false;
         }
         master.inventoryMenu.sendAllDataToRemote();
@@ -708,6 +716,8 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
                 getRandom());
         // What an apprentice forges comes unappraised; judgePiece below still uses the real rating.
         AppraisalService.markUnappraised(piece, getRandom());
+        // Marked as his work: it sells for less and within his master's daily limit (#113).
+        piece.set(ModDataComponents.APPRENTICE_MADE, Unit.INSTANCE);
         ContainerItems.put(output, piece);
         level().playSound(null, anvil, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.8f, 1.0f);
         ItemRating rating = piece.get(ModDataComponents.ITEM_RATING);

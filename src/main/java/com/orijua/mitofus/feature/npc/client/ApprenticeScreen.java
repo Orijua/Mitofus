@@ -167,7 +167,7 @@ public final class ApprenticeScreen extends Screen implements MitofusStyledScree
 
     @Override
     protected void init() {
-        shownWage = ApprenticeBalance.current().dailyWage();
+        shownWage = apprentice.dailyWage();
         shownMaxDays = ApprenticeBalance.current().maxPaidDays();
         hint = font.split(Component.translatable("screen.mitofus.apprentice.hint", Money.format(shownWage)), WIDTH - 2 * PADDING);
         top = 0;
@@ -241,8 +241,8 @@ public final class ApprenticeScreen extends Screen implements MitofusStyledScree
             onClose();
             return;
         }
-        if (ApprenticeBalance.current().dailyWage() != shownWage || ApprenticeBalance.current().maxPaidDays() != shownMaxDays) {
-            rebuildWidgets(); // a reload changed the wage or the days ahead: show the new ones
+        if (apprentice.dailyWage() != shownWage || ApprenticeBalance.current().maxPaidDays() != shownMaxDays) {
+            rebuildWidgets(); // a reload or his new level changed the wage, or a reload the days ahead: show the new ones
             return;
         }
         updateButtons();

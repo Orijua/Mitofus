@@ -8,5 +8,9 @@
   "slowest_seconds_per_piece": 60,
   "fastest_seconds_per_piece": 20,
   "named_chance": 0.01,
-  "semi_named_chance": 0.09
+  "semi_named_chance": 0.09,
+  "wage_level_step": 25,
+  "wage_per_step": 1,
+  "sell_share": 0.3,
+  "daily_sale_cap": 10
 }

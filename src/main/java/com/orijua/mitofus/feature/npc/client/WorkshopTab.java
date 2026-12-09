@@ -12,6 +12,7 @@ import com.orijua.mitofus.feature.npc.ApprenticeRules;
 import com.orijua.mitofus.feature.npc.ApprenticeSmith;
 import com.orijua.mitofus.feature.npc.Workshop;
 import com.orijua.mitofus.feature.npc.WorkshopEntry;
+import com.orijua.mitofus.feature.progression.BlacksmithLevel;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.Minecraft;
@@ -121,14 +122,15 @@ public class WorkshopTab extends MitofusTab {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY) {
         List<WorkshopEntry> entries = entries();
-        int smithing = ProgressionService.effectiveSmithingLevel(player());
+        BlacksmithLevel blacksmith = ProgressionService.blacksmith(player());
+        int smithing = blacksmith.total();
         int allowed = ApprenticeRules.allowedApprentices(smithing);
         int hired = player().getData(ModAttachments.APPRENTICES).size();
         int next = ApprenticeRules.levelForApprentice(hired);
         Component header = next < 0 || hired < allowed
                 ? Component.translatable("screen.mitofus.workshop.count", hired, allowed)
                 : Component.translatable("screen.mitofus.workshop.count_next", hired, allowed, next);
-        Component smithingLevel = Component.translatable("screen.mitofus.smithing", smithing);
+        Component smithingLevel = blacksmith.line();
         // A narrow window cuts the count line before the smithing level; its tooltip gives it whole.
         Component shownHeader = UiStyle.ellipsize(font(), header, cardWidth() - font().width(smithingLevel) - 6);
         UiStyle.sectionHeading(graphics, font(), shownHeader, left, top, cardWidth(), UiStyle.HEADING);
@@ -136,6 +138,10 @@ public class WorkshopTab extends MitofusTab {
             graphics.renderTooltip(font(), font().split(header, 200), mouseX, mouseY);
         }
         UiStyle.text(graphics, font(), smithingLevel, left + cardWidth() - font().width(smithingLevel), top, UiStyle.MUTED);
+        int levelLeft = left + cardWidth() - font().width(smithingLevel);
+        if (mouseX >= levelLeft && mouseX < left + cardWidth() && mouseY >= top - 2 && mouseY < top + 10) {
+            graphics.renderComponentTooltip(font(), blacksmith.tooltip(), mouseX, mouseY);
+        }
 
         if (entries.isEmpty()) {
             MitofusEmptyState.draw(graphics, font(), left, top + LIST_TOP, width, height - LIST_TOP,

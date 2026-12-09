@@ -21,10 +21,10 @@ import com.orijua.mitofus.feature.progression.DefenseRules;
 import com.orijua.mitofus.feature.progression.ProgressionRules;
 import com.orijua.mitofus.feature.progression.ClassSlotRules;
 import com.orijua.mitofus.feature.progression.JobDefinition;
+import com.orijua.mitofus.feature.progression.BlacksmithLevel;
 import com.orijua.mitofus.feature.progression.PlayerClassDefinition;
 import com.orijua.mitofus.feature.progression.PlayerClasses;
 import com.orijua.mitofus.feature.progression.PlayerIdentity;
-import com.orijua.mitofus.feature.progression.ClassService;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.progression.StatType;
 import com.orijua.mitofus.feature.progression.TitleDefinition;
@@ -105,7 +105,7 @@ public class ProfileTab extends MitofusTab {
      * Vertical offsets (from the top of the tab) of each section: a heading with a rule, a short muted help where the
      * player has something to do, then its content. The buttons are built where the render draws the labels.
      */
-    private record Layout(int classLines, int classHelp, int classButtons, int jobHeading, int jobRow, int jobHelp,
+    private record Layout(int classLines, int classHelp, int classButtons, int jobHeading, int jobRow, int blacksmithRow, int jobHelp,
                           int jobButtons, int defenseHeading, int viewHeading, int titles) {
     }
 
@@ -147,6 +147,9 @@ public class ProfileTab extends MitofusTab {
             // Its name and what it gives, then the other jobs to change to.
             y += 2 * LINE;
         }
+        // The blacksmith level, whatever the job: everyone earns it at the forge and the smelter.
+        int blacksmithRow = y;
+        y += LINE;
         int jobHelp = y;
         y += lines(jobHelp(), width) * LINE + 2;
         int jobButtons = y;
@@ -156,7 +159,7 @@ public class ProfileTab extends MitofusTab {
         int viewHeading = defenseHeading + HEADING + 2 * LINE + SECTION_GAP;
         // The view: its value, then how it grows.
         int titlesHeading = viewHeading + HEADING + LINE + lines(Component.translatable("screen.mitofus.view.help"), width) * LINE + SECTION_GAP;
-        return new Layout(classLines, classHelp, classButtons, jobHeading, jobRow, jobHelp, jobButtons, defenseHeading,
+        return new Layout(classLines, classHelp, classButtons, jobHeading, jobRow, blacksmithRow, jobHelp, jobButtons, defenseHeading,
                 viewHeading, titlesHeading + HEADING);
     }
 
@@ -284,7 +287,7 @@ public class ProfileTab extends MitofusTab {
         return text.append("\n\n").append(Component.translatable("screen.mitofus.job_choice_once"));
     }
 
-    /** What a job gives, in one line: its bonuses, the smithing levels it adds and its skills. No perks yet (phase F). */
+    /** What a job gives, in one line: its bonuses, the blacksmith levels it adds and its skills. No perks yet (phase F). */
     static Component jobGives(JobDefinition definition) {
         MutableComponent text = Component.translatable("screen.mitofus.job_gives").append(" ");
         if (!definition.bonusStats().isEmpty()) {
@@ -430,6 +433,15 @@ public class ProfileTab extends MitofusTab {
         }
     }
 
+    /** The blacksmith level with its stage and XP; the tooltip gives what makes it up. */
+    private void renderBlacksmith(GuiGraphics graphics, int y, int mouseX, int mouseY) {
+        BlacksmithLevel level = ProgressionService.blacksmith(player());
+        UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), level.summary(), width), left, y, UiStyle.TEXT);
+        if (mouseX >= left && mouseX < left + width && mouseY >= y - 1 && mouseY < y + LINE - 1) {
+            deferTooltip(level.tooltip().stream().flatMap(line -> font().split(line, 200).stream()).toList());
+        }
+    }
+
     /** A section heading in gold with a thin rule to the right edge. */
     private void heading(GuiGraphics graphics, Component text, int y) {
         UiStyle.heading(graphics, font(), text, left, y);
@@ -479,14 +491,11 @@ public class ProfileTab extends MitofusTab {
             UiStyle.text(graphics, font(), Definitions.get(player().level(), ModDatapackRegistries.JOB, id)
                     .map(JobDefinition::name).orElse(Component.literal(id.toString())), left, top + layout.jobRow(), UiStyle.TEXT);
             Definitions.get(player().level(), ModDatapackRegistries.JOB, id).ifPresent(job -> {
-                MutableComponent gives = jobGives(job).copy();
-                if (id.equals(ClassService.BLACKSMITH) || job.smithingBonus() > 0) {
-                    gives = Component.translatable("screen.mitofus.smithing", ProgressionService.effectiveSmithingLevel(player()))
-                            .append(" · ").append(gives);
-                }
+                Component gives = jobGives(job);
                 UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), gives, width), left, top + layout.jobRow() + LINE, UiStyle.GOOD);
             });
         });
+        renderBlacksmith(graphics, top + layout.blacksmithRow(), mouseX, mouseY);
         help(graphics, jobHelp(), top + layout.jobHelp());
         renderDefense(graphics, layout.defenseHeading(), mouseX, mouseY);
         renderView(graphics, layout.viewHeading(), mouseX, mouseY);
