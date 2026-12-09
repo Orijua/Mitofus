@@ -15,6 +15,7 @@ import com.orijua.mitofus.feature.talent.client.TalentsTab;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameRules;
@@ -49,7 +50,8 @@ public final class JournalScreenshots {
      * (320 x 240) and the smallest supported 250 x 162 at scale 1. The game lowers a scale that would leave less than
      * 320 x 240, so the file names give the size actually used.
      */
-    private static final int[][] SIZES = {{1280, 720, 2}, {854, 480, 2}, {640, 480, 2}, {250, 162, 1}};
+    private static final int[][] SIZES = sizes(System.getenv("MITOFUS_JOURNAL_SIZES"),
+            new int[][]{{1280, 720, 2}, {854, 480, 2}, {640, 480, 2}, {250, 162, 1}});
     private static final String[] LANGUAGES = {"en_us", "es_es"};
     private static final String[] SETUP = {
             "gamerule doDaylightCycle false", "time set noon", "mitofus set level 10",
@@ -66,6 +68,16 @@ public final class JournalScreenshots {
     private static int wait;
 
     private JournalScreenshots() {
+    }
+
+    /** Other sizes from {@code MITOFUS_JOURNAL_SIZES}, such as {@code 1280x1440x2,640x480x2} (a tall one shows a whole scrolling view). */
+    private static int[][] sizes(String value, int[][] fallback) {
+        if (value == null || value.isBlank()) {
+            return fallback;
+        }
+        return java.util.Arrays.stream(value.split(","))
+                .map(size -> java.util.Arrays.stream(size.trim().split("x")).mapToInt(Integer::parseInt).toArray())
+                .toArray(int[][]::new);
     }
 
     @SubscribeEvent
@@ -108,6 +120,20 @@ public final class JournalScreenshots {
         minecraft.resizeDisplay();
     }
 
+    /** Puts the game's idea of the pointer in the top-left corner; moving the real cursor does not reach it under a virtual display. */
+    private static void parkPointer(Minecraft minecraft) {
+        GLFW.glfwSetCursorPos(minecraft.getWindow().getWindow(), 0, 0);
+        try {
+            for (String name : new String[]{"xpos", "ypos"}) {
+                java.lang.reflect.Field field = minecraft.mouseHandler.getClass().getDeclaredField(name);
+                field.setAccessible(true);
+                field.setDouble(minecraft.mouseHandler, 0);
+            }
+        } catch (ReflectiveOperationException e) {
+            Mitofus.LOGGER.warn("Journal shots: could not park the pointer", e);
+        }
+    }
+
     private static void createWorld(Minecraft minecraft) {
         LevelSettings settings = new LevelSettings("journal-shots-" + System.currentTimeMillis(), GameType.CREATIVE, false,
                 Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
@@ -117,6 +143,10 @@ public final class JournalScreenshots {
     }
 
     private static void plan(Minecraft minecraft) {
+        // No vanilla movement hint over the window.
+        minecraft.options.tutorialStep = TutorialSteps.NONE;
+        minecraft.getTutorial().setStep(TutorialSteps.NONE);
+        minecraft.getToasts().clear();
         for (String command : SETUP) {
             steps.add(() -> minecraft.player.connection.sendCommand(command));
         }
@@ -139,6 +169,8 @@ public final class JournalScreenshots {
                     // The size again before each view: a language reload can reset the GUI scale under the tool.
                     steps.add(() -> {
                         applySize(minecraft, size);
+                        // The pointer in a corner, away from the window, so no hover tooltip covers the view.
+                        parkPointer(minecraft);
                         minecraft.setScreen(MitofusTabs.createScreen().showing(view));
                     });
                     steps.add(() -> {
@@ -147,6 +179,22 @@ public final class JournalScreenshots {
                         Screenshot.grab(minecraft.gameDirectory, name, minecraft.getMainRenderTarget(),
                                 message -> Mitofus.LOGGER.info("Journal shot: {}", message.getString()));
                     });
+                    if (view == StatusTab.class || view == ProfileTab.class) {
+                        // The same view scrolled to its end, for the views that scroll on a short window.
+                        steps.add(() -> {
+                            int x = minecraft.getWindow().getGuiScaledWidth() / 2;
+                            int y = minecraft.getWindow().getGuiScaledHeight() / 2;
+                            for (int notch = 0; notch < 40; notch++) {
+                                minecraft.screen.mouseScrolled(x, y, 0, -1);
+                            }
+                        });
+                        steps.add(() -> {
+                            String name = String.format("journal_%s_%dx%d_%02d_%s_end.png", language, minecraft.getWindow().getGuiScaledWidth(),
+                                    minecraft.getWindow().getGuiScaledHeight(), index, view.getSimpleName());
+                            Screenshot.grab(minecraft.gameDirectory, name, minecraft.getMainRenderTarget(),
+                                    message -> Mitofus.LOGGER.info("Journal shot: {}", message.getString()));
+                        });
+                    }
                 }
             }
         }

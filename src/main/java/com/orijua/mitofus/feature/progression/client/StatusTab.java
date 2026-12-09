@@ -231,7 +231,7 @@ public class StatusTab extends MitofusTab {
                 barWidth, progress.xp() / (float) progress.needed(), UiStyle.XP);
         float health = player().getHealth();
         float maxHealth = player().getMaxHealth();
-        resource(graphics, Component.translatable("screen.mitofus.health", (int) Math.ceil(health), (int) maxHealth), textX,
+        resource(graphics, Component.translatable("screen.mitofus.health", (int) Math.ceil(health), (int) Math.ceil(maxHealth)), textX,
                 xpY + StatusLayout.RESOURCE_STEP, barWidth, maxHealth <= 0 ? 0f : health / maxHealth, HEALTH);
         float mana = player().getData(ModAttachments.MANA);
         float maxMana = ProgressionService.maxMana(player());

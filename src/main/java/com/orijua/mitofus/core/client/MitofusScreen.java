@@ -81,11 +81,13 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
             int destination = JournalLayout.firstView(i);
             Component name = groupNeedsAttention(i)
                     ? Component.translatable("journal.mitofus.attention", groupName(i)) : groupName(i);
-            Button button = Button.builder(Component.empty(), b -> select(destination))
+            MitofusButton button = (MitofusButton) Button.builder(Component.empty(), b -> select(destination))
                     .createNarration(unused -> name.copy())
                     .bounds(g.left() + 4, g.iconY(i), JournalLayout.ICON_SIZE, JournalLayout.ICON_SIZE)
                     .tooltip(Tooltip.create(name)).build(MitofusButton::new);
-            button.active = group != i;
+            if (group == i) {
+                button.select();
+            }
             addRenderableWidget(button);
         }
         addRenderableWidget(Button.builder(Component.literal("×"), b -> onClose())
@@ -131,11 +133,13 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
         for (int i = 0; i < count; i++) {
             int index = first + i;
             Component title = tabs.get(index).title();
-            Button button = Button.builder(UiStyle.ellipsize(font, title, widths[i] - 4), b -> select(index))
+            MitofusButton button = (MitofusButton) Button.builder(UiStyle.ellipsize(font, title, widths[i] - 4), b -> select(index))
                     .bounds(x, g.top() + JournalLayout.TABS_Y, widths[i], JournalLayout.TAB_HEIGHT)
                     .tooltip(widths[i] < natural[i] ? Tooltip.create(title) : null)
                     .build(MitofusButton::new);
-            button.active = index != view;
+            if (index == view) {
+                button.select();
+            }
             addRenderableWidget(button);
             x += widths[i] + JournalLayout.TAB_GAP;
         }

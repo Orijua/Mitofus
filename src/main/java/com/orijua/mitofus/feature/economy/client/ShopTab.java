@@ -178,7 +178,7 @@ public class ShopTab extends MitofusTab {
             int textWidth = rowWidth - 24 - BUY_WIDTH - 8;
             graphics.drawString(font(), UiStyle.ellipsize(font(), entry.stack().getHoverName().copy().withColor(nameColor), textWidth),
                     left + 24, rowY + 2, nameColor);
-            UiStyle.text(graphics, font(), MoneyText.iron(entry.price()), left + 24, rowY + 11, UiStyle.GOLD);
+            UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), MoneyText.iron(entry.price()), textWidth), left + 24, rowY + 11, UiStyle.GOLD);
             if (state.boughtToday().contains(entry.position())) {
                 Component bought = Component.translatable("screen.mitofus.shop.bought");
                 UiStyle.text(graphics, font(), bought, left + rowWidth - 8 - font().width(bought), rowY + 7, UiStyle.GOOD);

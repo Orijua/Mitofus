@@ -62,7 +62,7 @@ import javax.annotation.Nullable;
 public class QuestsTab extends MitofusTab {
     private static final int PANEL_WIDTH = 340;
     private static final int SECTION_WIDTH = 78;
-    private static final int LIST_TOP = 17;
+    private static final int LIST_TOP = 19;
     /** Width of the quest list on a roomy window; a narrow one gives it less, keeping room for the details. */
     private static final int LIST_WIDTH = 150;
     private static final int MIN_LIST_WIDTH = 96;
@@ -158,15 +158,17 @@ public class QuestsTab extends MitofusTab {
                 label = label.copy().append(" (" + repeatableCount + ")");
             }
             Component shown = UiStyle.ellipsize(font(), label, sectionWidth() - 6);
-            Button button = Button.builder(shown, b -> {
+            MitofusButton button = (MitofusButton) Button.builder(shown, b -> {
                         section = each;
                         scroll = new ScrollList(visibleRows());
                         dirty = true;
                     })
-                    .bounds(left + each.ordinal() * (sectionWidth() + 2), top - 3, sectionWidth(), 14)
+                    .bounds(left + each.ordinal() * (sectionWidth() + 2), top, sectionWidth(), 14)
                     .tooltip(shown == label ? null : Tooltip.create(label))
                     .build(MitofusButton::new);
-            button.active = each != section;
+            if (each == section) {
+                button.select();
+            }
             addWidget.accept(button);
         }
         // Below the list: opens the screen where the on-screen quest panel is dragged to a new place.
