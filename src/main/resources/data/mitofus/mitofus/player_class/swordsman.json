@@ -15,5 +15,6 @@
   "passives": [
     "mitofus:tough_skin"
   ],
-  "third_slot_passive": "mitofus:sword_mastery"
+  "third_slot_passive": "mitofus:sword_mastery",
+  "icon": "minecraft:iron_sword"
 }

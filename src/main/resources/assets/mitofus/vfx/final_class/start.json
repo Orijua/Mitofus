@@ -1,0 +1,21 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:ground_circle",
+        "color": 16766282,
+        "from": 0.6,
+        "to": 1.6,
+        "life": 28
+      },
+      "essential_count": 1
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:block.beacon.activate",
+      "volume": 1.0,
+      "pitch": 0.7
+    }
+  ]
+}

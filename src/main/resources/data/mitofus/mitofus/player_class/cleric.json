@@ -16,5 +16,6 @@
   "passives": [
     "mitofus:steadfast"
   ],
-  "third_slot_passive": "mitofus:devotion"
+  "third_slot_passive": "mitofus:devotion",
+  "icon": "minecraft:mace"
 }

@@ -120,6 +120,24 @@ public final class VfxEvents {
         send(player, payload(cue, player, player.position(), facing, 1, 0, element, 0, (byte) 0));
     }
 
+    /** The world part of the final class reveal: the players around see it at once; the player's own client plays it with the screen reveal. */
+    public static final ResourceLocation FINAL_CLASS_REVEAL = Mitofus.id("final_class/reveal");
+
+    /** The final class reveal around {@code player}, sent to the players tracking them but not to themselves. */
+    public static void finalClassToOthers(Entity player) {
+        VfxPayload payload = finalClassPayload(player);
+        if (recorder != null) {
+            recorder.accept(payload);
+        }
+        PacketDistributor.sendToPlayersTrackingEntity(player, payload);
+    }
+
+    /** The reveal cue from the player's feet, facing their body; also built by their own client. */
+    public static VfxPayload finalClassPayload(Entity player) {
+        return payload(FINAL_CLASS_REVEAL, player, player.position(), Vec3.directionFromRotation(0, player.getVisualRotationYInDegrees()),
+                1.5, 0, Optional.empty(), 0, (byte) 0);
+    }
+
     static VfxPayload payload(ResourceLocation cue, Entity caster, Vec3 origin, Vec3 direction, double reach, double arc,
                               Optional<ResourceLocation> element, int level, byte flags) {
         Vec3 unit = direction.lengthSqr() < 1.0E-9 ? new Vec3(0, 0, 1) : direction.normalize();

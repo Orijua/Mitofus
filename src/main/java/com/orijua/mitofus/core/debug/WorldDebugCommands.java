@@ -82,7 +82,18 @@ public final class WorldDebugCommands {
                                                         Arrays.stream(ItemRating.values()).map(ItemRating::getSerializedName), builder))
                                                 .executes(ctx -> simulateForges(ctx, 1))
                                                 .then(Commands.argument("amount", IntegerArgumentType.integer(1, 1000))
-                                                        .executes(ctx -> simulateForges(ctx, IntegerArgumentType.getInteger(ctx, "amount")))))));
+                                                        .executes(ctx -> simulateForges(ctx, IntegerArgumentType.getInteger(ctx, "amount"))))))
+                                .then(Commands.literal("finalclass")
+                                        .executes(WorldDebugCommands::simulateFinalClass)));
+    }
+
+    /** Plays the final class reveal of the trio the player holds again, as when it formed. */
+    private static int simulateFinalClass(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        if (!com.orijua.mitofus.feature.notification.NotificationEvents.sendFinalClass(player)) {
+            throw new SimpleCommandExceptionType(Component.translatable("message.mitofus.simulate_no_final_class")).create();
+        }
+        return 1;
     }
 
     private static int simulateKills(CommandContext<CommandSourceStack> ctx, int amount) throws CommandSyntaxException {

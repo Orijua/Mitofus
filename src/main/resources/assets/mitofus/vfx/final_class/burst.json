@@ -1,0 +1,69 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:light_impact"
+      },
+      "count": 1,
+      "offset_y": 1.0,
+      "essential_count": 1
+    },
+    {
+      "particle": {
+        "type": "mitofus:shockwave",
+        "color": 16766282,
+        "from": 0.5,
+        "to": 5.0,
+        "life": 12
+      },
+      "essential_count": 1
+    },
+    {
+      "type": "trail",
+      "texture": "mitofus:trail_light",
+      "style": "ring",
+      "duration": 6,
+      "inner": 0.6,
+      "offset_y": -1.5
+    },
+    {
+      "particle": {
+        "type": "mitofus:light_mote"
+      },
+      "count": 30,
+      "spread": [
+        0.3,
+        0.5,
+        0.3
+      ],
+      "offset_y": 1.0,
+      "speed": 0.3
+    },
+    {
+      "particle": {
+        "type": "mitofus:aura_glint"
+      },
+      "count": 10,
+      "spread": [
+        0.4,
+        0.6,
+        0.4
+      ],
+      "offset_y": 1.0,
+      "speed": 0.15,
+      "secondary": true
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:item.totem.use",
+      "volume": 0.7,
+      "pitch": 1.1
+    },
+    {
+      "event": "minecraft:ui.toast.challenge_complete",
+      "volume": 1.0,
+      "pitch": 1.0
+    }
+  ]
+}

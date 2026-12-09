@@ -15,5 +15,6 @@
   "passives": [
     "mitofus:mana_reserve"
   ],
-  "third_slot_passive": "mitofus:composure"
+  "third_slot_passive": "mitofus:composure",
+  "icon": "minecraft:blaze_rod"
 }

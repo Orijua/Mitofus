@@ -16,7 +16,8 @@ import java.util.Optional;
  * can only be obtained as a quest's {@code class_reward}. {@code legendary} marks the strong versions.
  * {@code skills} and {@code passives} may be empty (a class does not have to give any); {@code third_slot_passive}
  * is an extra passive that only works when the class sits in the third slot (index 2). {@code grade_requirements}
- * lists what going up to each grade asks for besides the class level (a job level).
+ * lists what going up to each grade asks for besides the class level (a job level). {@code icon} is the item that stands for
+ * the branch on screen (its weapon), for example in the final class reveal.
  */
 public record PlayerClassDefinition(
         Component name,
@@ -29,7 +30,8 @@ public record PlayerClassDefinition(
         Optional<ResourceLocation> thirdSlotPassive,
         List<GradeRequirement> gradeRequirements,
         CatchUp catchUp,
-        int changeCost) {
+        int changeCost,
+        Optional<ResourceLocation> icon) {
     /** Gold coins asked to put this branch in a slot that already holds another one (the slot's first change is free). */
     public static final int DEFAULT_CHANGE_COST = 1;
 
@@ -59,6 +61,7 @@ public record PlayerClassDefinition(
             ResourceLocation.CODEC.optionalFieldOf("third_slot_passive").forGetter(PlayerClassDefinition::thirdSlotPassive),
             GradeRequirement.CODEC.listOf().optionalFieldOf("grade_requirements", List.of()).forGetter(PlayerClassDefinition::gradeRequirements),
             CatchUp.CODEC.optionalFieldOf("catch_up", CatchUp.DEFAULT).forGetter(PlayerClassDefinition::catchUp),
-            Codec.intRange(0, 100_000).optionalFieldOf("change_cost", DEFAULT_CHANGE_COST).forGetter(PlayerClassDefinition::changeCost)
+            Codec.intRange(0, 100_000).optionalFieldOf("change_cost", DEFAULT_CHANGE_COST).forGetter(PlayerClassDefinition::changeCost),
+            ResourceLocation.CODEC.optionalFieldOf("icon").forGetter(PlayerClassDefinition::icon)
     ).apply(instance, PlayerClassDefinition::new));
 }

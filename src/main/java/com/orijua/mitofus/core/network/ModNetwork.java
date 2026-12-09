@@ -95,7 +95,7 @@ public final class ModNetwork {
                 (payload, context) -> com.orijua.mitofus.core.registry.ReloadableDefinitions.receive(payload.definitions(), context.player().registryAccess()));
         // The handler only touches ClientNotifications (no client classes), so this is safe on a dedicated server.
         registrar.playToClient(SystemNotificationPayload.TYPE, SystemNotificationPayload.STREAM_CODEC,
-                (payload, context) -> ClientNotifications.QUEUE.push(payload.notification()));
+                (payload, context) -> ClientNotifications.receive(payload.notification()));
         // Visual cue events. The handler runs only on a client, so its client classes never load on a dedicated server.
         registrar.playToClient(com.orijua.mitofus.feature.vfx.VfxPayload.TYPE, com.orijua.mitofus.feature.vfx.VfxPayload.STREAM_CODEC,
                 (payload, context) -> com.orijua.mitofus.feature.vfx.client.VfxPlayer.play(payload));

@@ -6,6 +6,7 @@ import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.equipment.ItemRating;
+import com.orijua.mitofus.feature.notification.NotificationEvents;
 import com.orijua.mitofus.feature.notification.SystemNotification;
 import com.orijua.mitofus.feature.notification.SystemNotificationPayload;
 import com.orijua.mitofus.feature.npc.BlacksmithNpc;
@@ -16,6 +17,8 @@ import com.orijua.mitofus.feature.progression.TitleEarnedEvent;
 import com.orijua.mitofus.feature.quest.QuestCompletedEvent;
 import com.orijua.mitofus.feature.quest.QuestDiscoveredEvent;
 import com.orijua.mitofus.feature.quest.QuestService;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
+import com.orijua.mitofus.feature.vfx.VfxPayload;
 import io.netty.buffer.Unpooled;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -151,6 +154,89 @@ public final class NotificationTests {
     public static void theBigTitlesAreRare(GameTestHelper helper) {
         helper.assertTrue(title(helper, "became_legend").rare() && title(helper, "noble_scourge").rare(), "legend and noble scourge");
         helper.assertFalse(title(helper, "epic_forger").rare(), "an epic forge is not");
+        helper.succeed();
+    }
+
+    /** Shows what was sent while {@code body} ran: the windows and the visual cues. */
+    private record Sent(List<SystemNotification> windows, List<VfxPayload> cues) {
+        List<SystemNotification.Kind> kinds() {
+            return windows.stream().map(SystemNotification::kind).toList();
+        }
+    }
+
+    private static Sent sent(Runnable body) {
+        Sent sent = new Sent(new ArrayList<>(), new ArrayList<>());
+        NotificationEvents.recording(sent.windows()::add, () -> VfxEvents.recording(sent.cues()::add, body));
+        return sent;
+    }
+
+    private static Component combination(GameTestHelper helper, String id) {
+        return Definitions.get(helper.getLevel(), ModDatapackRegistries.COMBINATION, Mitofus.id(id)).orElseThrow().name();
+    }
+
+    /** The third branch forms the trio: the reveal plays (its window and its world cue) and the ordinary class window is left out. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theThirdBranchPlaysTheFinalClassReveal(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        TestSupport.characterLevel(player, 50);
+        Sent pair = sent(() -> {
+            ClassService.chooseClass(player, 0, Mitofus.id("swordsman"));
+            ClassService.chooseClass(player, 1, Mitofus.id("archer"));
+        });
+        helper.assertValueEqual(pair.kinds(), List.of(SystemNotification.Kind.CLASS, SystemNotification.Kind.CLASS), "two branches: two class windows");
+        helper.assertTrue(pair.cues().isEmpty(), "and no reveal");
+
+        Sent trio = sent(() -> ClassService.chooseClass(player, 2, Mitofus.id("mage")));
+        helper.assertValueEqual(trio.kinds(), List.of(SystemNotification.Kind.FINAL_CLASS), "the reveal instead of the class window");
+        helper.assertValueEqual(trio.windows().get(0).lines(), List.of(combination(helper, "arcane_duelist"),
+                Component.translatable("class.mitofus.swordsman"), Component.translatable("class.mitofus.archer"),
+                Component.translatable("class.mitofus.mage")), "the final class, then the branches in slot order");
+        helper.assertValueEqual(trio.cues().stream().map(VfxPayload::cue).toList(), List.of(VfxEvents.FINAL_CLASS_REVEAL), "the world cue for the others");
+        helper.assertValueEqual(trio.cues().get(0).source(), player.getId(), "around the player");
+        helper.succeed();
+    }
+
+    /** A branch change that forms another trio plays the reveal again; it is free the first time, so no purse is needed. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aBranchChangeToAnotherTrioPlaysTheRevealAgain(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        TestSupport.characterLevel(player, 50);
+        ClassService.chooseClass(player, 0, Mitofus.id("swordsman"));
+        ClassService.chooseClass(player, 1, Mitofus.id("archer"));
+        ClassService.chooseClass(player, 2, Mitofus.id("mage"));
+        Sent change = sent(() -> helper.assertTrue(ClassService.changeBranch(player, 1, Mitofus.id("cleric")), "the archer leaves for the cleric"));
+        helper.assertValueEqual(change.kinds(), List.of(SystemNotification.Kind.FINAL_CLASS), "a new trio: the reveal");
+        helper.assertValueEqual(change.windows().get(0).lines().get(0), combination(helper, "paladin"), "of the Paladin");
+        helper.succeed();
+    }
+
+    /** The debug command replays the reveal of the trio held, and refuses when the branches are not a named trio. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theDebugCommandReplaysTheReveal(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
+        var source = player.createCommandSourceStack().withPermission(4);
+        helper.assertTrue(sent(() -> {
+            try {
+                dispatcher.execute("mitofus simulate finalclass", source);
+                throw new AssertionError("no trio held, yet the command passed");
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException expected) {
+                // refused: nothing to reveal
+            }
+        }).windows().isEmpty(), "nothing sent without a trio");
+        TestSupport.characterLevel(player, 50);
+        ClassService.forceClass(player, 0, Mitofus.id("swordsman"));
+        ClassService.forceClass(player, 1, Mitofus.id("archer"));
+        ClassService.forceClass(player, 2, Mitofus.id("mage"));
+        Sent replay = sent(() -> {
+            try {
+                helper.assertTrue(dispatcher.execute("mitofus simulate finalclass", source) == 1, "the command succeeds");
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                throw new AssertionError(e.getMessage(), e);
+            }
+        });
+        helper.assertValueEqual(replay.kinds(), List.of(SystemNotification.Kind.FINAL_CLASS), "the reveal again");
+        helper.assertValueEqual(replay.cues().size(), 1, "with its world cue");
         helper.succeed();
     }
 
