@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.economy;
 
+import com.orijua.mitofus.core.config.ApprenticeBalance;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.TradeBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
@@ -212,6 +213,11 @@ public final class TradeService {
             // The purse is full and the surplus has nowhere to go: refused before the piece is taken.
             return Outcome.of(Result.FAILED);
         }
+        boolean apprentice = TradeGoods.apprenticeMade(stack);
+        if (apprentice && !player.getData(ModAttachments.APPRENTICE_SALES).fits(today, price, apprenticeCapIron(player))) {
+            // His master's daily limit for apprentice pieces (#113): refused before anything moves.
+            return new Outcome(Result.REFUSED, Optional.of(TradeRules.Refusal.APPRENTICE_LIMIT), 0L);
+        }
         java.math.BigInteger before = Wallet.exactCopper(player);
         ItemStack removed = stack.copy();
         inventory.setItem(slot, ItemStack.EMPTY);
@@ -226,6 +232,7 @@ public final class TradeService {
                 return Outcome.of(Result.FAILED);
             }
             player.setData(ModAttachments.TRADE_SATURATION.get(), saturation.recordSale(key, today, balance));
+            recordApprenticeSale(player, apprentice, today, Math.min(delivered, price));
             if (delivered >= price) {
                 Mitofus.LOGGER.error("The sale of {} failed after the credit ({} paid); the sale stands and the piece is not returned",
                         player.getGameProfile().getName(), price, e);
@@ -236,7 +243,19 @@ public final class TradeService {
             return new Outcome(Result.FAILED, Optional.empty(), delivered);
         }
         player.setData(ModAttachments.TRADE_SATURATION.get(), saturation.recordSale(key, today, balance));
+        recordApprenticeSale(player, apprentice, today, price);
         return new Outcome(Result.SOLD, Optional.empty(), price);
+    }
+
+    /** The limit in iron for today's apprentice pieces: the daily cap per apprentice, times the apprentices hired (at least one). */
+    public static long apprenticeCapIron(Player player) {
+        return ApprenticeBalance.current().saleCapGold(player.getData(ModAttachments.APPRENTICES).size()) * Money.IRON_PER_GOLD;
+    }
+
+    private static void recordApprenticeSale(ServerPlayer player, boolean apprentice, long today, long paid) {
+        if (apprentice && paid > 0) {
+            player.setData(ModAttachments.APPRENTICE_SALES, player.getData(ModAttachments.APPRENTICE_SALES).add(today, paid));
+        }
     }
 
     /** Whole iron the player gained between two exact readings of their copper (0 if it did not grow; no range limit). */

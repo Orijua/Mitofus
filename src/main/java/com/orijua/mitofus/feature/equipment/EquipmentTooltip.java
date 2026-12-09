@@ -133,9 +133,12 @@ public final class EquipmentTooltip {
             }
         }
 
+        if (TradeGoods.apprenticeMade(stack)) {
+            lines.add(Component.translatable("tooltip.mitofus.apprentice_made").withStyle(ChatFormatting.GRAY));
+        }
         if (rating != null && TradeGoods.refusal(stack).isEmpty() && AppraisalService.isRevealed(stack, AppraisalRules.VALUE)) {
             TradeBalance trade = TradeBalance.current();
-            long value = TradeRules.sellPriceIron(TradeGoods.trueReference(stack, trade), 0, trade);
+            long value = TradeRules.sellPriceIron(TradeGoods.trueReference(stack, trade), TradeGoods.share(stack, trade), 0, trade);
             lines.add(Component.translatable(unappraised ? "tooltip.mitofus.value_unappraised" : "tooltip.mitofus.value",
                     MoneyText.iron(value)).withStyle(ChatFormatting.GOLD));
         }

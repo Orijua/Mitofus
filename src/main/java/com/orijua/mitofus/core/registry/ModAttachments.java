@@ -105,6 +105,11 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<List<UUID>>> APPRENTICES =
             playerData("apprentices", List::of, UUIDUtil.CODEC.listOf(), ByteBufCodecs.fromCodec(UUIDUtil.CODEC.listOf()), true);
 
+    /** Iron earned today from apprentice pieces, against the daily limit (#113). */
+    public static final Supplier<AttachmentType<com.orijua.mitofus.feature.economy.ApprenticeSales>> APPRENTICE_SALES =
+            playerData("apprentice_sales", () -> com.orijua.mitofus.feature.economy.ApprenticeSales.EMPTY,
+                    com.orijua.mitofus.feature.economy.ApprenticeSales.CODEC, com.orijua.mitofus.feature.economy.ApprenticeSales.STREAM_CODEC, true);
+
     /** What the Workshop tab shows of each apprentice (see npc.Workshop). */
     public static final Supplier<AttachmentType<List<WorkshopEntry>>> WORKSHOP =
             playerData("workshop", List::of, WorkshopEntry.CODEC.listOf(), ByteBufCodecs.fromCodec(WorkshopEntry.CODEC.listOf()), true);

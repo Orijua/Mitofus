@@ -185,6 +185,7 @@ public final class ApprenticeTests {
         helper.assertTrue(apprentice.forgeOne(0.99) == ApprenticeSmith.Status.WORKING, "a piece");
         ItemStack sword = barrel.getItem(0);
         helper.assertTrue(sword.is(ModItems.WOLFRAM_SWORD.get()) && sword.has(ModDataComponents.ITEM_RATING), "a rated sword in the barrel");
+        helper.assertTrue(sword.has(ModDataComponents.APPRENTICE_MADE), "marked as an apprentice's piece (#113)");
         helper.assertTrue(chest.getItem(0).getCount() == 2 && chest.getItem(1).getCount() == 1, "its materials left the chest");
         helper.assertTrue(apprentice.smithingXp() > before, "he learned");
 

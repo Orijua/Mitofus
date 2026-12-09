@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.economy;
 
+import com.orijua.mitofus.core.config.ApprenticeBalance;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
 import com.orijua.mitofus.core.config.TradeBalance;
 import com.orijua.mitofus.core.registry.ModDataComponents;
@@ -111,7 +112,7 @@ public final class TradeGoods {
     /** What the stack pays today in iron, with the pressure the saturation has on its key. */
     public static long price(ItemStack stack, TradeSaturation saturation, long today, TradeBalance balance) {
         int pressure = saturation.pressure(key(stack), today, balance);
-        return TradeRules.sellPriceIron(reference(stack, balance), pressure, balance);
+        return TradeRules.sellPriceIron(reference(stack, balance), share(stack, balance), pressure, balance);
     }
 
     /**
@@ -121,9 +122,19 @@ public final class TradeGoods {
     public static long[] salePrices(List<ItemStack> stacks, TradeSaturation saturation, long today, TradeBalance balance) {
         List<TradeRules.Piece> pieces = new ArrayList<>(stacks.size());
         for (ItemStack stack : stacks) {
-            pieces.add(new TradeRules.Piece(key(stack), reference(stack, balance)));
+            pieces.add(new TradeRules.Piece(key(stack), reference(stack, balance), share(stack, balance)));
         }
         return TradeRules.sellPricesIron(pieces, saturation, today, balance);
+    }
+
+    /** Whether an apprentice forged it (#113). */
+    public static boolean apprenticeMade(ItemStack stack) {
+        return stack.has(ModDataComponents.APPRENTICE_MADE);
+    }
+
+    /** The share of the reference a sale pays: the apprentice share for his pieces, the trade share for the rest. */
+    public static double share(ItemStack stack, TradeBalance balance) {
+        return apprenticeMade(stack) ? ApprenticeBalance.current().sellShare() : balance.sellShare();
     }
 
     /** The slots of the main inventory (hotbar included) with a piece that can be sold, ascending. */

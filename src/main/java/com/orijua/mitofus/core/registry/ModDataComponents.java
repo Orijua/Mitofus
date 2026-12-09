@@ -78,6 +78,12 @@ public final class ModDataComponents {
                     .persistent(Codec.intRange(0, 1000))
                     .networkSynchronized(ByteBufCodecs.VAR_INT));
 
+    /** On a piece an apprentice forged: it sells for the apprentice share, within the master's daily limit (#113). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.util.Unit>> APPRENTICE_MADE =
+            DATA_COMPONENTS.registerComponentType("apprentice_made", builder -> builder
+                    .persistent(net.minecraft.util.Unit.CODEC)
+                    .networkSynchronized(net.minecraft.network.codec.StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)));
+
     private ModDataComponents() {
     }
 }
