@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/shield_blocking",
+  "textures": {
+    "particle": "mitofus:item/wall_pavise_worn"
+  }
+}

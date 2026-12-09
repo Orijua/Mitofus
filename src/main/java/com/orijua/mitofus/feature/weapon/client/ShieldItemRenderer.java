@@ -3,6 +3,7 @@ package com.orijua.mitofus.feature.weapon.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.feature.equipment.SignatureDefinition;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ShieldModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -17,7 +18,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Draws the named shields with the vanilla shield model and their own 64x64 texture (textures/entity/shield/<id>.png,
- * vanilla shield layout). Cutout, so the round and heart-shaped plates are see-through outside their outline.
+ * vanilla shield layout), or textures/entity/shield/<id>_worn.png once the item is worn ({@link SignatureDefinition#isWorn}).
+ * Cutout, so the round and heart-shaped plates are see-through outside their outline.
  */
 public class ShieldItemRenderer extends BlockEntityWithoutLevelRenderer {
     private ShieldModel model;
@@ -33,7 +35,8 @@ public class ShieldItemRenderer extends BlockEntityWithoutLevelRenderer {
             model = new ShieldModel(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.SHIELD));
         }
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        ResourceLocation texture = Mitofus.id("textures/entity/shield/" + id.getPath() + ".png");
+        String worn = SignatureDefinition.isWorn(stack) ? "_worn" : "";
+        ResourceLocation texture = Mitofus.id("textures/entity/shield/" + id.getPath() + worn + ".png");
         poseStack.pushPose();
         poseStack.scale(1.0f, -1.0f, -1.0f);
         VertexConsumer consumer = ItemRenderer.getFoilBufferDirect(buffer, RenderType.entityCutoutNoCull(texture), true, stack.hasFoil());

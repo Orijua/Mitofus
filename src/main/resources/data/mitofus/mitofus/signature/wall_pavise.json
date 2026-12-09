@@ -1,5 +1,6 @@
 {
   "options": [
     { "option": "mitofus:block_all_sides", "value": 1 }
-  ]
+  ],
+  "worn_at": 0.25
 }

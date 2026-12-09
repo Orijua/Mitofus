@@ -1,0 +1,21 @@
+{
+  "parent": "minecraft:item/generated",
+  "base": {
+    "parent": "mitofus:item/shepherds_cudgel_worn_3d"
+  },
+  "loader": "neoforge:separate_transforms",
+  "perspectives": {
+    "fixed": {
+      "parent": "minecraft:item/handheld",
+      "textures": {
+        "layer0": "mitofus:item/shepherds_cudgel_worn"
+      }
+    },
+    "gui": {
+      "parent": "minecraft:item/handheld",
+      "textures": {
+        "layer0": "mitofus:item/shepherds_cudgel_worn"
+      }
+    }
+  }
+}

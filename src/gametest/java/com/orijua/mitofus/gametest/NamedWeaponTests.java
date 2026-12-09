@@ -430,6 +430,46 @@ public final class NamedWeaponTests {
         helper.succeed();
     }
 
+    /**
+     * The cudgel and the pavise look worn at 25 % durability left or less (cudgel 500 uses: worn from 125 left; pavise 500:
+     * the same), a repair brings the normal look back, and the worn pavise still blocks from every side.
+     */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void cudgelAndPaviseLookWornAtAQuarterDurability(GameTestHelper helper) {
+        for (Item item : List.of(ModItems.SHEPHERDS_CUDGEL.get(), ModItems.WALL_PAVISE.get())) {
+            ItemStack stack = new ItemStack(item);
+            int max = stack.getMaxDamage();
+            int quarter = max / 4;
+            helper.assertFalse(SignatureDefinition.isWorn(stack), item + " new");
+            stack.setDamageValue(max - quarter - 1);
+            helper.assertFalse(SignatureDefinition.isWorn(stack), item + " just above 25 %");
+            stack.setDamageValue(max - quarter);
+            helper.assertTrue(SignatureDefinition.isWorn(stack), item + " at 25 %");
+            stack.setDamageValue(max - 1);
+            helper.assertTrue(SignatureDefinition.isWorn(stack), item + " at 1 use left");
+            stack.setDamageValue(max / 2);
+            helper.assertFalse(SignatureDefinition.isWorn(stack), item + " repaired to half");
+        }
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.setDamageValue(sword.getMaxDamage() - 1);
+        helper.assertFalse(SignatureDefinition.isWorn(sword), "items without worn_at never look worn");
+
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Zombie attacker = helper.spawn(EntityType.ZOMBIE, 2, 1, 2);
+        ItemStack pavise = new ItemStack(ModItems.WALL_PAVISE.get());
+        pavise.setDamageValue(pavise.getMaxDamage() - 1);
+        player.setItemInHand(InteractionHand.OFF_HAND, pavise);
+        player.startUsingItem(InteractionHand.OFF_HAND);
+        TestSupport.inWorld(helper, true, () -> {
+            net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent event = new net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent(
+                    player, new DamageContainer(player.damageSources().mobAttack(attacker), 4f), false);
+            NeoForge.EVENT_BUS.post(event);
+            helper.assertTrue(event.getBlocked(), "a worn pavise still blocks from behind");
+        });
+        player.stopUsingItem();
+        helper.succeed();
+    }
+
     /** The Falcata ages with the blows it lands (10/20/30% bleeding) and a honeycomb freezes its stage. */
     @GameTest(template = TestSupport.EMPTY)
     public static void falcataAgesWithBlowsUntilWaxed(GameTestHelper helper) {

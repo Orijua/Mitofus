@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-09T12:27:47.598522248	Item Models: mitofus
+// 1.21.1	2026-12-09T12:32:43.531537602	Item Models: mitofus
 57ffd2e361f8337c2f2a475cd61f960e7224f63c assets/mitofus/models/item/ancient_armor_enhancement_scroll.json
 63b322429b89bb25154838ec61077b9d6f66f88f assets/mitofus/models/item/ancient_weapon_enhancement_scroll.json
 a5de0f9ea3cebdc9526edf77c195e9c40c032078 assets/mitofus/models/item/appraiser_eye.json
@@ -73,7 +73,8 @@ b52aef29a2b5a18d501bbbf1b7b0a95b6a3cda15 assets/mitofus/models/item/riverbank_ha
 b54fbfe2578a5cd93ea6f95578a7c3fdbc5048a9 assets/mitofus/models/item/riverbank_harness_weathered_helmet.json
 06eaf417d66a7e56f928971a4f54654a9bf63eb8 assets/mitofus/models/item/riverbank_harness_weathered_leggings.json
 a7c27681aac65e95ac07daeedee04db2dc831cc8 assets/mitofus/models/item/rulers_sword.json
-f6dd62e02dbf77beb0074f9c719b56ea8bc5b1df assets/mitofus/models/item/shepherds_cudgel.json
+9855c88f5dfe4876c2f76467247a008da6371458 assets/mitofus/models/item/shepherds_cudgel.json
+216d9f1c46683c95387df9187b226fd49c05f291 assets/mitofus/models/item/shepherds_cudgel_worn.json
 04fc114f9c90583b8dc176964da313b167d77fb5 assets/mitofus/models/item/skill_book.json
 d3be61041713d527b1a8b57b5ec62d49c9761f9f assets/mitofus/models/item/storekeeper_spawn_egg.json
 3bb28c9ba967169c3e915520c392f5c9c90486ea assets/mitofus/models/item/taifa_rodela.json
@@ -84,8 +85,10 @@ d3be61041713d527b1a8b57b5ec62d49c9761f9f assets/mitofus/models/item/storekeeper_
 30bb8e4695d92f04c423af1b12c079f7a79a417f assets/mitofus/models/item/unappraised_book.json
 bf55c2d093a2a757e60076326649ef03f3a4162b assets/mitofus/models/item/velasco_spawn_egg.json
 c8c6a162d9e66437b356ce3269a5ebad09317492 assets/mitofus/models/item/village_chief_spawn_egg.json
-7849658c56e664e5ce4c95a1674eb90e81b8bbfc assets/mitofus/models/item/wall_pavise.json
+3056f69cb7231efef00033ade0b704b6257ad256 assets/mitofus/models/item/wall_pavise.json
 ea7f76a89e52e7d586e2a60f5a05c9fd4715879b assets/mitofus/models/item/wall_pavise_blocking.json
+b63c2061c52da4c8d267adc8366f4f334b377e6e assets/mitofus/models/item/wall_pavise_worn.json
+7a2d1b702106eeec7570fc4b571af31b51b4f2db assets/mitofus/models/item/wall_pavise_worn_blocking.json
 7df1b88d2b1dfa55a1272294ffcf514f184ddc61 assets/mitofus/models/item/watchtower_crossbow.json
 0852e16222f17c93516506079af0bba352a4ebac assets/mitofus/models/item/watchtower_crossbow_arrow.json
 3ae3502b417156f01239ae3d6d802b5bcab39366 assets/mitofus/models/item/watchtower_crossbow_firework.json

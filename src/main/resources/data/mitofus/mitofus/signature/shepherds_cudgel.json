@@ -1,5 +1,6 @@
 {
   "options": [
     { "option": "mitofus:knockback", "value": 1.0 }
-  ]
+  ],
+  "worn_at": 0.25
 }
