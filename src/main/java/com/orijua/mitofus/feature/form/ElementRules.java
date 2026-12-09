@@ -6,7 +6,7 @@ import java.util.Optional;
 
 /**
  * Pure rules of how elemental types hit each other. A typed skill effect (area_damage {@code element}) uses it against the
- * target's element: a player's equipped form. Mobs have no element yet, so they are neutral.
+ * target's element: a player's equipped form or a boss's fixed type. Other mobs have no element yet, so they are neutral.
  */
 public final class ElementRules {
     private ElementRules() {

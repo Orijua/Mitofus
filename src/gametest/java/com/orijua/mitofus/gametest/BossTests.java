@@ -1,6 +1,13 @@
 package com.orijua.mitofus.gametest;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.BossBalance;
+import com.orijua.mitofus.core.registry.Definitions;
+import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import com.orijua.mitofus.feature.effect.AreaDamageEffect;
+import com.orijua.mitofus.feature.form.ElementRules;
+import com.orijua.mitofus.feature.form.FormService;
+import com.orijua.mitofus.feature.progression.ClassService;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModEffects;
 import com.orijua.mitofus.core.registry.ModEntities;
@@ -11,11 +18,15 @@ import com.orijua.mitofus.feature.mob.MobLevelService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.monster.Skeleton;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -25,10 +36,29 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
 @GameTestHolder(Mitofus.MODID)
 @PrefixGameTestTemplate(false)
 public final class BossTests {
+    private static final BossBalance B = BossBalance.DEFAULT;
+
     private BossTests() {
+    }
+
+    /** Leaves it at {@code fraction} of its max health with one more (harmless) hit, so the phase rules run. */
+    private static void hitTo(GameTestHelper helper, BoneLord boss, double fraction) {
+        boss.invulnerableTime = 0;
+        boss.setHealth((float) (boss.getMaxHealth() * fraction));
+        boss.hurt(helper.getLevel().damageSources().generic(), 0.0f);
+    }
+
+    private static void cleanUp(BoneLord boss) {
+        boss.summonedMinions().forEach(Skeleton::discard);
+        boss.raisedGuards().forEach(Skeleton::discard);
+        boss.discard();
     }
 
     /** Spawned the way a spawn egg does it, so the spawn events (and mob levels) run. */
@@ -48,47 +78,141 @@ public final class BossTests {
         regular.discard();
         helper.assertTrue(boss.getMaxHealth() == 200.0f, "200 max health, got " + boss.getMaxHealth());
         helper.assertTrue(boss.getMainHandItem().is(Items.DIAMOND_SWORD), "fights with a sword, not a bow");
-        helper.assertFalse(boss.isPhaseTwo(), "starts in phase one");
+        helper.assertTrue(boss.phase() == 1, "starts in phase one");
+        helper.assertTrue(boss.element().equals(Optional.of(Mitofus.id("shadow"))), "its fixed type is Shadow");
         boss.discard();
         helper.succeed();
     }
 
+    /** Phase two at 66 % (two skeletons, once), phase three at 33 % (guards, glowing); a hit just above changes nothing. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void phaseTwoStartsOnceBelowHalfHealthAndSummonsTwoMinions(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
+    public static void phasesChangeAtTwoThirdsAndOneThirdOnceEach(GameTestHelper helper) {
         BoneLord boss = spawnBoss(helper);
-        boss.hurt(level.damageSources().generic(), 5.0f);
-        helper.assertFalse(boss.isPhaseTwo(), "a scratch at full health changes nothing");
+        hitTo(helper, boss, B.phaseTwoHealth() + 0.01);
+        helper.assertTrue(boss.phase() == 1, "above 66 % it stays in phase one");
 
-        boss.invulnerableTime = 0;
-        boss.setHealth(boss.getMaxHealth() / 2 + 1);
-        boss.hurt(level.damageSources().generic(), 5.0f);
-        helper.assertTrue(boss.isPhaseTwo(), "below half health it enrages");
-        helper.assertTrue(boss.summonedMinions().size() == BoneLord.MINIONS, "summons " + BoneLord.MINIONS + ", found " + boss.summonedMinions().size());
+        hitTo(helper, boss, B.phaseTwoHealth());
+        helper.assertTrue(boss.phase() == 2, "at 66 % phase two starts");
+        helper.assertTrue(boss.summonedMinions().size() == B.phaseTwoSummons(), "calls " + B.phaseTwoSummons() + ", found " + boss.summonedMinions().size());
+        helper.assertTrue(boss.raisedGuards().isEmpty(), "no guards before phase three");
+        helper.assertFalse(boss.hasGlowingTag(), "not glowing yet");
+        hitTo(helper, boss, B.phaseThreeHealth() + 0.01);
+        helper.assertTrue(boss.phase() == 2 && boss.summonedMinions().size() == B.phaseTwoSummons(), "still phase two, skeletons only once");
 
-        boss.invulnerableTime = 0;
-        boss.hurt(level.damageSources().generic(), 5.0f);
-        helper.assertTrue(boss.summonedMinions().size() == BoneLord.MINIONS, "only once: still " + BoneLord.MINIONS + ", found " + boss.summonedMinions().size());
-
-        boss.summonedMinions().forEach(Skeleton::discard);
-        boss.discard();
+        hitTo(helper, boss, B.phaseThreeHealth());
+        helper.assertTrue(boss.phase() == 3, "at 33 % phase three starts");
+        helper.assertTrue(boss.raisedGuards().size() == B.guards(), "raises " + B.guards() + " guards, found " + boss.raisedGuards().size());
+        helper.assertTrue(boss.raisedGuards().stream().allMatch(g -> g.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Items.IRON_HELMET)),
+                "the guards wear helmets");
+        helper.assertTrue(boss.hasGlowingTag(), "glowing in phase three");
+        cleanUp(boss);
         helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void onlyPhaseTwoHitsCauseBleeding(GameTestHelper helper) {
+    public static void oneBigHitGoesThroughBothPhases(GameTestHelper helper) {
+        BoneLord boss = spawnBoss(helper);
+        boss.hurt(helper.getLevel().damageSources().generic(), boss.getMaxHealth() * 0.75f);
+        helper.assertTrue(boss.phase() == 3, "from full health to 25 % in one hit: phase three, got " + boss.phase());
+        helper.assertTrue(boss.summonedMinions().size() == B.phaseTwoSummons(), "it still called the phase two skeletons");
+        helper.assertTrue(boss.raisedGuards().size() == B.guards(), "and raised its guards");
+        cleanUp(boss);
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void onlyHitsFromPhaseTwoCauseBleeding(GameTestHelper helper) {
         BoneLord boss = spawnBoss(helper);
         Pig calm = EntityType.PIG.create(helper.getLevel());
         boss.doHurtTarget(calm);
         helper.assertFalse(calm.hasEffect(ModEffects.BLEEDING), "phase one hits don't bleed");
 
-        boss.setHealth(boss.getMaxHealth() / 2 + 1);
-        boss.hurt(helper.getLevel().damageSources().generic(), 5.0f);
-        Pig enraged = EntityType.PIG.create(helper.getLevel());
-        boss.doHurtTarget(enraged);
-        helper.assertTrue(enraged.hasEffect(ModEffects.BLEEDING), "phase two hits bleed");
+        hitTo(helper, boss, B.phaseTwoHealth());
+        Pig hit = EntityType.PIG.create(helper.getLevel());
+        boss.doHurtTarget(hit);
+        helper.assertTrue(hit.hasEffect(ModEffects.BLEEDING), "phase two hits bleed");
+        cleanUp(boss);
+        helper.succeed();
+    }
 
-        boss.summonedMinions().forEach(Skeleton::discard);
+    /** Raising the dead: while a guard lives the boss takes 40 % of the damage; when both fall, new ones rise after the delay. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 460)
+    public static void guardsCutTheDamageUntilTheyFallAndRiseAgain(GameTestHelper helper) {
+        BoneLord boss = spawnBoss(helper);
+        hitTo(helper, boss, 0.25);
+        float before = boss.getHealth();
+        boss.invulnerableTime = 0;
+        boss.hurt(helper.getLevel().damageSources().generic(), 10.0f);
+        TestSupport.assertClose(helper, 10.0 * B.guardedDamageTaken(), before - boss.getHealth(), "damage taken while guarded");
+
+        boss.raisedGuards().get(0).discard();
+        before = boss.getHealth();
+        boss.invulnerableTime = 0;
+        boss.hurt(helper.getLevel().damageSources().generic(), 10.0f);
+        TestSupport.assertClose(helper, 10.0 * B.guardedDamageTaken(), before - boss.getHealth(), "one guard is enough");
+
+        boss.raisedGuards().forEach(Skeleton::discard);
+        before = boss.getHealth();
+        boss.invulnerableTime = 0;
+        boss.hurt(helper.getLevel().damageSources().generic(), 10.0f);
+        TestSupport.assertClose(helper, 10.0, before - boss.getHealth(), "full damage once the guards fell");
+
+        int delay = B.guardRaiseSeconds() * 20;
+        helper.runAtTickTime(delay - 40, () -> helper.assertTrue(boss.raisedGuards().isEmpty(), "no new guards before the delay"));
+        helper.runAtTickTime(delay + 40, () -> {
+            helper.assertTrue(boss.raisedGuards().size() == B.guards(), "new guards rose after the delay: " + boss.raisedGuards().size());
+            cleanUp(boss);
+            helper.succeed();
+        });
+    }
+
+    /** Its wave reaches players within the radius, harder in phase three, and Shadow beats a Light form. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theShadowWaveHurtsPlayersAroundItWithItsElement(GameTestHelper helper) {
+        BoneLord boss = spawnBoss(helper);
+        ServerPlayer plain = TestSupport.fakePlayer(helper);
+        ServerPlayer light = TestSupport.fakePlayer(helper);
+        ClassService.chooseClass(light, 0, Mitofus.id("swordsman"));
+        ClassService.setClassLevel(light, 0, 250);
+        // Dawnblade comes after the grade quests of Tidebreaker and Thunder Edge.
+        FormService.grant(light, Mitofus.id("tidebreaker"));
+        FormService.grant(light, Mitofus.id("thunder_edge"));
+        FormService.forceEquip(light, Mitofus.id("dawnblade"));
+        helper.assertTrue(FormService.defenseElement(light).equals(Optional.of(Mitofus.id("light"))), "the second player wears a Light form");
+        ServerPlayer far = TestSupport.fakePlayer(helper);
+        far.moveTo(boss.getX() + B.waveRadius() + 2, boss.getY(), boss.getZ());
+        plain.moveTo(boss.getX() + 1, boss.getY(), boss.getZ());
+        light.moveTo(boss.getX() - 1, boss.getY(), boss.getZ());
+
+        hitTo(helper, boss, B.phaseTwoHealth());
+        Map<Player, Float> phaseTwo = boss.waveAmong(List.of(plain, light, far));
+        helper.assertFalse(phaseTwo.containsKey(far), "a player beyond the radius is not caught");
+        TestSupport.assertClose(helper, B.phaseTwoWaveDamage(), phaseTwo.get(plain), "phase two wave on a player without form");
+        TestSupport.assertClose(helper, B.phaseTwoWaveDamage() * 1.15, phaseTwo.get(light), "Shadow beats Light");
+
+        hitTo(helper, boss, B.phaseThreeHealth());
+        TestSupport.assertClose(helper, B.phaseThreeWaveDamage(), boss.waveAmong(List.of(plain)).get(plain), "phase three wave");
+        cleanUp(boss);
+        helper.succeed();
+    }
+
+    /** Skills read the boss's fixed type: Light gets its advantage; another element in the data changes the matchup. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void skillsHitTheBossByItsFixedType(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BoneLord boss = spawnBoss(helper);
+        ResourceLocation lightId = Mitofus.id("light");
+        double lightVsBoss = ElementRules.multiplier(Optional.of(lightId), Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, lightId),
+                boss.element(), boss.element().flatMap(id -> Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, id)));
+        TestSupport.assertClose(helper, 1.15, lightVsBoss, "Light against the Shadow boss");
+        AreaDamageEffect flame = (AreaDamageEffect) Definitions.get(level, ModDatapackRegistries.SKILL, Mitofus.id("flame_slash"))
+                .orElseThrow().effects().get(0);
+        TestSupport.assertClose(helper, 1.0, flame.elementMultiplier(level, boss), "Fire against Shadow is neutral");
+        BossBalance water = new BossBalance(Mitofus.id("water"), B.phaseTwoHealth(), B.phaseThreeHealth(), B.phaseTwoSummons(),
+                B.waveRadius(), B.phaseTwoWaveDamage(), B.phaseTwoWaveSeconds(), B.phaseThreeWaveDamage(), B.phaseThreeWaveSeconds(),
+                B.phaseThreeSpeedBonus(), B.guards(), B.guardedDamageTaken(), B.guardRaiseSeconds(), B.regenPercent(), B.outOfCombatSeconds());
+        BossBalance.withOverride(water, () ->
+                TestSupport.assertClose(helper, 0.90, flame.elementMultiplier(level, boss), "the skill hook reads the boss's type from the data"));
         boss.discard();
         helper.succeed();
     }
@@ -97,9 +221,9 @@ public final class BossTests {
     public static void bossHealsWhenLeftAlone(GameTestHelper helper) {
         BoneLord boss = spawnBoss(helper);
         boss.setHealth(100.0f);
-        helper.runAtTickTime(BoneLord.OUT_OF_COMBAT_TICKS - 20, () ->
+        helper.runAtTickTime(B.outOfCombatTicks() - 20, () ->
                 helper.assertTrue(boss.getHealth() == 100.0f, "no healing before the out-of-combat delay, got " + boss.getHealth()));
-        helper.runAtTickTime(BoneLord.OUT_OF_COMBAT_TICKS + 60, () -> {
+        helper.runAtTickTime(B.outOfCombatTicks() + 60, () -> {
             helper.assertTrue(boss.getHealth() > 100.0f, "heals once left alone, got " + boss.getHealth());
             boss.discard();
             helper.succeed();
@@ -107,19 +231,43 @@ public final class BossTests {
     }
 
     @GameTest(template = TestSupport.EMPTY, timeoutTicks = 320)
-    public static void enragedBossCalmsDownOnceFullyHealed(GameTestHelper helper) {
+    public static void bossCalmsDownToPhaseOneOnceFullyHealed(GameTestHelper helper) {
         BoneLord boss = spawnBoss(helper);
-        boss.setHealth(boss.getMaxHealth() / 2 + 1);
-        boss.hurt(helper.getLevel().damageSources().generic(), 5.0f);
-        helper.assertTrue(boss.isPhaseTwo(), "enraged below half health");
+        hitTo(helper, boss, B.phaseThreeHealth());
+        helper.assertTrue(boss.phase() == 3, "phase three");
+        boss.summonedMinions().forEach(Skeleton::discard);
+        boss.raisedGuards().forEach(Skeleton::discard);
         boss.setHealth(boss.getMaxHealth() - 1);
-        helper.runAtTickTime(BoneLord.OUT_OF_COMBAT_TICKS + 60, () -> {
-            helper.assertFalse(boss.isPhaseTwo(), "back to phase one once fully healed");
+        helper.runAtTickTime(B.outOfCombatTicks() + 60, () -> {
+            helper.assertTrue(boss.phase() == 1, "back to phase one once fully healed, got " + boss.phase());
             helper.assertFalse(boss.hasGlowingTag(), "and no longer glowing");
-            boss.summonedMinions().forEach(Skeleton::discard);
-            boss.discard();
+            helper.assertTrue(boss.raisedGuards().isEmpty(), "and no guards rise in phase one");
+            cleanUp(boss);
             helper.succeed();
         });
+    }
+
+    /** The phase and the guards survive a reload; a boss saved before the three phases continues in phase two. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void phaseAndGuardsAreSavedAndOldSavesStillLoad(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BoneLord boss = spawnBoss(helper);
+        hitTo(helper, boss, B.phaseThreeHealth());
+        CompoundTag saved = boss.saveWithoutId(new CompoundTag());
+        BoneLord reloaded = ModEntities.BONE_LORD.get().create(level);
+        reloaded.load(saved);
+        helper.assertTrue(reloaded.phase() == 3, "phase three is kept");
+        helper.assertTrue(reloaded.raisedGuards().size() == B.guards(), "its guards are remembered");
+
+        CompoundTag old = boss.saveWithoutId(new CompoundTag());
+        old.remove("Phase");
+        old.remove("Guards");
+        old.putBoolean("PhaseTwo", true);
+        BoneLord legacy = ModEntities.BONE_LORD.get().create(level);
+        legacy.load(old);
+        helper.assertTrue(legacy.phase() == 2, "an enraged boss of an old save continues in phase two, got " + legacy.phase());
+        cleanUp(boss);
+        helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)
@@ -143,24 +291,6 @@ public final class BossTests {
             }
             helper.assertTrue(rewards == 1, "exactly one rated piece per kill, got " + rewards);
         }
-        boss.discard();
-        helper.succeed();
-    }
-
-    /** The second phase starts when health reaches half (a hit that leaves it above half changes nothing). */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void boneLordChangesPhaseAtExactlyHalfHealth(GameTestHelper helper) {
-        BoneLord boss = spawnBoss(helper);
-        ServerLevel level = helper.getLevel();
-        boss.setHealth(boss.getMaxHealth() / 2 + 20);
-        boss.hurt(level.damageSources().generic(), 0.5f);
-        helper.assertFalse(boss.isPhaseTwo(), "above half health there is no phase two: " + boss.getHealth() + "/" + boss.getMaxHealth());
-
-        boss.invulnerableTime = 0;
-        boss.setHealth(boss.getMaxHealth() / 2);
-        boss.hurt(level.damageSources().generic(), 0.0f);
-        helper.assertTrue(boss.isPhaseTwo(), "at exactly half health it enrages: " + boss.getHealth() + "/" + boss.getMaxHealth());
-        boss.summonedMinions().forEach(Skeleton::discard);
         boss.discard();
         helper.succeed();
     }

@@ -1,0 +1,17 @@
+{
+  "element": "mitofus:shadow",
+  "phase_two_health": 0.66,
+  "phase_three_health": 0.33,
+  "phase_two_summons": 2,
+  "wave_radius": 5.0,
+  "phase_two_wave_damage": 6.0,
+  "phase_two_wave_seconds": 8,
+  "phase_three_wave_damage": 8.0,
+  "phase_three_wave_seconds": 6,
+  "phase_three_speed_bonus": 0.3,
+  "guards": 2,
+  "guarded_damage_taken": 0.4,
+  "guard_raise_seconds": 15,
+  "regen_percent": 2.0,
+  "out_of_combat_seconds": 10.0
+}

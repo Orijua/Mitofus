@@ -19,6 +19,7 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.equipment.SignatureDefinition;
 import com.orijua.mitofus.feature.form.ElementRules;
 import com.orijua.mitofus.feature.form.FormService;
+import com.orijua.mitofus.feature.mob.BossMob;
 import com.orijua.mitofus.feature.vfx.Vfx;
 import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.resources.ResourceLocation;
@@ -28,7 +29,7 @@ import net.minecraft.world.entity.player.Player;
  * Hits every enemy in a cone in front of the player that it can see (a solid block in between protects), scaling the weapon's damage with STR/DEX.
  * Optional {@code target_effects} are given to each enemy hit, e.g. {"id": "mitofus:bleeding", "duration": 100}.
  * Optional {@code element} types the damage: each target's damage is multiplied once by the elemental matchup against the
- * target's element (a player's equipped form; a target with no element is neutral, 1.0). See form.ElementRules.
+ * target's element (a player's equipped form or a boss's fixed type; a target with no element is neutral, 1.0). See form.ElementRules.
  * {@code on_hit_only}: knockback and {@code target_effects} only reach a target whose hit the game accepted
  * ({@link LivingEntity#hurt} returned true: not invulnerable, not in its hurt cooldown, not fully blocked by a shield;
  * a hit soaked by absorption hearts still counts), and the cast only counts as a mastery use when at least one hit was
@@ -151,7 +152,8 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
         if (element.isEmpty()) {
             return 1.0;
         }
-        Optional<ResourceLocation> defender = target instanceof Player player ? FormService.defenseElement(player) : Optional.empty();
+        Optional<ResourceLocation> defender = target instanceof Player player ? FormService.defenseElement(player)
+                : target instanceof BossMob boss ? boss.element() : Optional.empty();
         return ElementRules.multiplier(element, Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, element.get()),
                 defender, defender.flatMap(id -> Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, id)));
     }

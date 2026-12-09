@@ -32,9 +32,6 @@ class MobBalanceTest {
                 () -> assertEquals(30, d.chiefLevel()),
                 () -> assertEquals(25, d.velascoLevel()),
                 () -> assertEquals(50, d.menciaLevel()),
-                () -> assertEquals(2, d.boneLordMinions()),
-                () -> assertEquals(2.0, d.boneLordRegenPercent()),
-                () -> assertEquals(200, d.boneLordOutOfCombatTicks()),
                 () -> assertEquals(0.01, ApprenticeBalance.DEFAULT.namedChance()),
                 () -> assertEquals(0.09, ApprenticeBalance.DEFAULT.semiNamedChance()),
                 () -> assertEquals(ContestBalance.ContestLoss.AUTO, ContestBalance.DEFAULT.contestLoss()));

@@ -5,8 +5,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 
 /**
- * The tunable numbers of mobs: their level and elites, the elite equipment drop, the level of the named NPCs and the
- * Bone Lord. Rules take it as a parameter so they stay pure; the game passes {@link #current()} (the data, see
+ * The tunable numbers of mobs: their level and elites, the elite equipment drop and the level of the named NPCs (the
+ * bosses have their own files, see {@link BossBalance}). Rules take it as a parameter so they stay pure; the game passes {@link #current()} (the data, see
  * {@link BalanceData}), tests pass {@link #DEFAULT}. The mod's own design.
  *
  * @param levelSpread                hostile mobs spawn at the nearest player's level, plus or minus up to this many levels
@@ -22,9 +22,6 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
  * @param chiefLevel                 the same for the village chief
  * @param velascoLevel               the same for Velasco
  * @param menciaLevel                the same for Mencia
- * @param boneLordMinions            skeletons the Bone Lord summons once
- * @param boneLordRegenPercent       percent of its max health the Bone Lord heals per second when left alone
- * @param boneLordOutOfCombatSeconds seconds without being hurt before the Bone Lord starts healing
  */
 public record MobBalance(
         int levelSpread,
@@ -39,18 +36,13 @@ public record MobBalance(
         int smithLevel,
         int chiefLevel,
         int velascoLevel,
-        int menciaLevel,
-        int boneLordMinions,
-        double boneLordRegenPercent,
-        double boneLordOutOfCombatSeconds) {
+        int menciaLevel) {
 
     public static final int MAX_LEVEL_SPREAD = 100;
-    public static final double MAX_SECONDS = 600.0;
-    public static final int MAX_MINIONS = 8;
     public static final int MAX_NPC_LEVEL = 10_000;
 
     public static final MobBalance DEFAULT = new MobBalance(2, 0.08, 0.05, 0.05, 0.5, 3.0, 0.25, 0.00005, 0.92,
-            15, 30, 25, 50, 2, 2.0, 10.0);
+            15, 30, 25, 50);
 
     public MobBalance {
         check("levelSpread", levelSpread, 0, MAX_LEVEL_SPREAD);
@@ -66,9 +58,6 @@ public record MobBalance(
         check("chiefLevel", chiefLevel, 1, MAX_NPC_LEVEL);
         check("velascoLevel", velascoLevel, 1, MAX_NPC_LEVEL);
         check("menciaLevel", menciaLevel, 1, MAX_NPC_LEVEL);
-        check("boneLordMinions", boneLordMinions, 0, MAX_MINIONS);
-        check("boneLordRegenPercent", boneLordRegenPercent, 0.0, 100.0);
-        check("boneLordOutOfCombatSeconds", boneLordOutOfCombatSeconds, 0.0, MAX_SECONDS);
     }
 
     private static void check(String name, double value, double min, double max) {
@@ -81,13 +70,7 @@ public record MobBalance(
     /** A copy with a different elite drop chance, floor and decay, e.g. 1.0, 1.0 and 1.0 so a test always gets the drop. */
     public MobBalance withEliteDrop(double chance, double minChance, double decay) {
         return new MobBalance(levelSpread, healthPerLevel, damagePerLevel, eliteChance, eliteStatBonus, eliteXpMultiplier,
-                chance, minChance, decay, smithLevel, chiefLevel, velascoLevel, menciaLevel,
-                boneLordMinions, boneLordRegenPercent, boneLordOutOfCombatSeconds);
-    }
-
-    /** Seconds to whole ticks (20 per second). */
-    public int boneLordOutOfCombatTicks() {
-        return (int) Math.round(boneLordOutOfCombatSeconds * 20.0);
+                chance, minChance, decay, smithLevel, chiefLevel, velascoLevel, menciaLevel);
     }
 
     /** The shape of {@code data/mitofus/mitofus/mob/default.json}. */
@@ -104,10 +87,7 @@ public record MobBalance(
             BalanceData.WHOLE.fieldOf("smith_level").forGetter(MobBalance::smithLevel),
             BalanceData.WHOLE.fieldOf("chief_level").forGetter(MobBalance::chiefLevel),
             BalanceData.WHOLE.fieldOf("velasco_level").forGetter(MobBalance::velascoLevel),
-            BalanceData.WHOLE.fieldOf("mencia_level").forGetter(MobBalance::menciaLevel),
-            BalanceData.WHOLE.fieldOf("bone_lord_minions").forGetter(MobBalance::boneLordMinions),
-            Codec.DOUBLE.fieldOf("bone_lord_regen_percent").forGetter(MobBalance::boneLordRegenPercent),
-            Codec.DOUBLE.fieldOf("bone_lord_out_of_combat_seconds").forGetter(MobBalance::boneLordOutOfCombatSeconds)
+            BalanceData.WHOLE.fieldOf("mencia_level").forGetter(MobBalance::menciaLevel)
     ).apply(instance, MobBalance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */
