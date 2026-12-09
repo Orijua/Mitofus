@@ -1,6 +1,7 @@
 {
   "branches": [
-    "mitofus:squire",
+    "mitofus:cleric",
+    "mitofus:mage",
     "mitofus:swordsman"
   ],
   "name": {

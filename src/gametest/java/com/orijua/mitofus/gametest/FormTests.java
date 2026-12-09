@@ -238,7 +238,7 @@ public final class FormTests {
         FormService.equip(player, EMBER_BLADE);
         FormService.setLevel(player, EMBER_BLADE, 60);
         helper.assertTrue(FormService.typeBonus(player) > 0, "bonus while owned");
-        ClassService.forceClass(player, 1, Mitofus.id("spearman"));
+        ClassService.forceClass(player, 1, Mitofus.id("cleric"));
         helper.assertTrue(FormService.typeBonus(player) == 0.0, "no bonus once the form is lost");
         helper.assertTrue(FormService.forms(player).equipped().isEmpty(), "taken off by itself");
         helper.assertFalse(SkillService.get(player).knows(FLAME_SLASH), "its skills are gone");

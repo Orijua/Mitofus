@@ -1,0 +1,32 @@
+{
+  "name": {
+    "translate": "skill.mitofus.healing_light"
+  },
+  "description": {
+    "translate": "skill.mitofus.healing_light.desc"
+  },
+  "icon": "minecraft:glistering_melon_slice",
+  "mana_cost": 20,
+  "cooldown_ticks": 240,
+  "effects": [
+    {
+      "type": "self_buff",
+      "effects": [
+        {
+          "id": "minecraft:instant_health",
+          "amplifier": 0,
+          "duration": 1
+        },
+        {
+          "id": "minecraft:regeneration",
+          "amplifier": 0,
+          "duration": 80
+        }
+      ],
+      "duration_per_level": 2,
+      "vfx": {
+        "cast": "mitofus:light_buff"
+      }
+    }
+  ]
+}

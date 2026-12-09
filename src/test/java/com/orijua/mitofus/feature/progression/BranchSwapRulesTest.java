@@ -14,7 +14,7 @@ class BranchSwapRulesTest {
     private static final ResourceLocation SWORD = ResourceLocation.parse("mitofus:swordsman");
     private static final ResourceLocation MAGE = ResourceLocation.parse("mitofus:mage");
     private static final ResourceLocation ARCHER = ResourceLocation.parse("mitofus:archer");
-    private static final ResourceLocation SPEAR = ResourceLocation.parse("mitofus:spearman");
+    private static final ResourceLocation CLERIC = ResourceLocation.parse("mitofus:cleric");
 
     private static PlayerClasses two() {
         return PlayerClasses.DEFAULT.withSlot(new ClassSlot(0, SWORD, 30, 5, ClassGrade.ADEPT, List.of(ResourceLocation.parse("mitofus:sharp_edge"))))
@@ -86,8 +86,22 @@ class BranchSwapRulesTest {
     @Test
     void aDormantBranchIsReplacedWhenTheSameOneGoesDormantAgain() {
         PlayerClasses a = ClassSlotRules.swap(two(), 0, ARCHER);
-        PlayerClasses b = ClassSlotRules.swap(a, 0, SPEAR);
+        PlayerClasses b = ClassSlotRules.swap(a, 0, CLERIC);
         assertEquals(1, b.dormantBranches().stream().filter(s -> s.classId().equals(ARCHER)).count());
         assertEquals(2, b.dormantBranches().size());
+    }
+
+    @Test
+    void retiredBranchesLeaveFreeSlotsAndEverythingElseStays() {
+        ResourceLocation squire = ResourceLocation.parse("mitofus:squire");
+        PlayerClasses old = new PlayerClasses(List.of(ClassSlot.fresh(0, SWORD), ClassSlot.fresh(1, squire)), java.util.Optional.empty(),
+                List.of(ClassSlot.fresh(1, squire), ClassSlot.fresh(1, MAGE)), List.of(0, 1), true);
+        PlayerClasses after = ClassSlotRules.withoutRetired(old, id -> !id.equals(squire));
+        assertEquals(List.of(ClassSlot.fresh(0, SWORD)), after.slots());
+        assertEquals(List.of(ClassSlot.fresh(1, MAGE)), after.dormantBranches(), "a sleeping known branch stays");
+        assertEquals(List.of(0), after.freeUsed(), "only the freed slot gets its free change back");
+        assertTrue(after.jobFreeUsed());
+        PlayerClasses known = two();
+        assertTrue(ClassSlotRules.withoutRetired(known, id -> true) == known, "nothing changes when every branch still ships");
     }
 }

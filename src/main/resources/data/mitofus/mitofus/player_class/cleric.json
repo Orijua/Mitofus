@@ -1,0 +1,20 @@
+{
+  "name": {
+    "translate": "class.mitofus.cleric"
+  },
+  "description": {
+    "translate": "class.mitofus.cleric.desc"
+  },
+  "bonus_stats": {
+    "stamina": 3,
+    "intelligence": 2
+  },
+  "skills": [
+    "mitofus:healing_light",
+    "mitofus:shield_bash"
+  ],
+  "passives": [
+    "mitofus:steadfast"
+  ],
+  "third_slot_passive": "mitofus:devotion"
+}

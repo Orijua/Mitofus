@@ -57,6 +57,9 @@ class EffectTypeTest {
         // The Heavy Strike variants (talent-chosen) hit like the base skill.
         expectedAll.put("heavy_strike_sweep", true);
         expectedAll.put("heavy_strike_counter", true);
+        // The cleric: a self heal and a counter that hits.
+        expectedAll.put("healing_light", false);
+        expectedAll.put("shield_bash", true);
         expected = expectedAll;
         Map<String, EffectType> found = new HashMap<>();
         List<Path> files;

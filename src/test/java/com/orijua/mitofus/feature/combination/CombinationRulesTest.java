@@ -37,10 +37,10 @@ class CombinationRulesTest {
     }
 
     @Test
-    void thereAreFortyOneCombinationsOfSixBranches() {
-        List<ResourceLocation> six = List.of("archer", "mage", "necromancer", "spearman", "squire", "swordsman").stream()
+    void thereAreFourteenCombinationsOfFourBranches() {
+        List<ResourceLocation> four = List.of("archer", "cleric", "mage", "swordsman").stream()
                 .map(name -> ResourceLocation.parse("mitofus:" + name)).toList();
-        assertEquals(41, CombinationRules.allKeys(six).size());
+        assertEquals(14, CombinationRules.allKeys(four).size());
     }
 
     @Test

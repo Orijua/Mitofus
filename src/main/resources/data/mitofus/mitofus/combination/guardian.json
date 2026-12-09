@@ -1,9 +1,0 @@
-{
-  "branches": [
-    "mitofus:spearman",
-    "mitofus:squire"
-  ],
-  "name": {
-    "translate": "combination.mitofus.guardian"
-  }
-}
