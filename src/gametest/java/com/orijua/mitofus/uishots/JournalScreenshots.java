@@ -82,7 +82,8 @@ public final class JournalScreenshots {
             }
             return;
         }
-        if (minecraft.player == null || minecraft.level == null) {
+        // Wait while a language reload (or any loading overlay) runs, so the next size is not set under it.
+        if (minecraft.player == null || minecraft.level == null || minecraft.getOverlay() != null) {
             return;
         }
         if (!planned) {
@@ -99,6 +100,12 @@ public final class JournalScreenshots {
             next.run();
             wait = 15;
         }
+    }
+
+    private static void applySize(Minecraft minecraft, int[] size) {
+        minecraft.options.guiScale().set(size[2]);
+        GLFW.glfwSetWindowSize(minecraft.getWindow().getWindow(), size[0], size[1]);
+        minecraft.resizeDisplay();
     }
 
     private static void createWorld(Minecraft minecraft) {
@@ -124,14 +131,16 @@ public final class JournalScreenshots {
             for (int[] size : SIZES) {
                 steps.add(() -> {
                     minecraft.setScreen(null);
-                    minecraft.options.guiScale().set(size[2]);
-                    GLFW.glfwSetWindowSize(minecraft.getWindow().getWindow(), size[0], size[1]);
-                    minecraft.resizeDisplay();
+                    applySize(minecraft, size);
                 });
                 for (int i = 0; i < VIEWS.size(); i++) {
                     Class<? extends MitofusTab> view = VIEWS.get(i);
                     int index = i;
-                    steps.add(() -> minecraft.setScreen(MitofusTabs.createScreen().showing(view)));
+                    // The size again before each view: a language reload can reset the GUI scale under the tool.
+                    steps.add(() -> {
+                        applySize(minecraft, size);
+                        minecraft.setScreen(MitofusTabs.createScreen().showing(view));
+                    });
                     steps.add(() -> {
                         String name = String.format("journal_%s_%dx%d_%02d_%s.png", language, minecraft.getWindow().getGuiScaledWidth(),
                                 minecraft.getWindow().getGuiScaledHeight(), index, view.getSimpleName());
