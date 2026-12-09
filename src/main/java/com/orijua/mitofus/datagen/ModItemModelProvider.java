@@ -84,6 +84,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         bow(ModItems.GREEN_WICKER_BOW.get());
         bow(ModItems.FALCONERS_BOW.get());
         shield(ModItems.TAIFA_RODELA.get());
+        shield(ModItems.LEATHER_ADARGA.get());
         shield(ModItems.WALL_PAVISE.get());
         basicItem(ModItems.PILGRIMS_GAMBESON_HELMET.get());
         basicItem(ModItems.PILGRIMS_GAMBESON_CHESTPLATE.get());

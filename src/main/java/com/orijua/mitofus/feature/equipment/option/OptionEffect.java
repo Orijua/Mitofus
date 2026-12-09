@@ -51,6 +51,11 @@ public interface OptionEffect {
     default void onShieldBlock(ServerPlayer blocker, LivingShieldBlockEvent event, float value) {
     }
 
+    /** Game ticks a shield with this option gains when raised, so it starts blocking sooner (0 for other options). */
+    default int raiseHeadStart(float value) {
+        return 0;
+    }
+
     /** The damage the wearer's attack deals to {@code target}, before armor; returns {@code amount} unchanged by default. */
     default float outgoingDamage(ServerPlayer attacker, LivingEntity target, float amount, float value) {
         return amount;
