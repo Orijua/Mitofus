@@ -57,9 +57,7 @@ public final class EquipmentTooltip {
                 // The damage bonus is not applied yet, so only the rank is shown, dimmed.
                 lines.add(pending(Component.translatable("tooltip.mitofus.rating", rating.displayName())));
             } else {
-                if (EquipmentBonuses.isWeapon(stack) && rating.attackDamageBonus() > 0) {
-                    lines.add(Component.translatable("tooltip.mitofus.rating_bonus", rating.displayName(), rating.attackDamageBonus()));
-                } else if (SmithingHammers.isHammer(stack) && HammerRules.ratingBonus(rating) > 0) {
+                if (SmithingHammers.isHammer(stack) && HammerRules.ratingBonus(rating) > 0) {
                     // A hammer adds forging skill, not damage.
                     lines.add(Component.translatable("tooltip.mitofus.rating_forge", rating.displayName(),
                             HammerRules.format(HammerRules.ratingBonus(rating))));
@@ -79,6 +77,16 @@ public final class EquipmentTooltip {
             lines.add(line.copy().withStyle(ChatFormatting.AQUA));
         }
 
+        // The rating's damage is an effect like any other: its own line, formatted as a rolled bonus, only once it is in force.
+        Optional<Component> ratingDamage = Optional.ofNullable(AppraisalService.activeRating(stack))
+                .filter(active -> EquipmentBonuses.isWeapon(stack) && active.attackDamageBonus() > 0)
+                .map(active -> appendEffect(Component.literal("  "), Component.translatable("tooltip.mitofus.rating_damage"),
+                        com.orijua.mitofus.feature.equipment.option.AttributeOptionEffect.flat(active.attackDamageBonus()))
+                        .withStyle(ChatFormatting.GREEN));
+        if (registries == null) {
+            ratingDamage.ifPresent(lines::add);
+        }
+
         if (registries != null) {
             // Effects: a named piece's own (signature) effects lead the group, in the same format as rolled bonuses and
             // marked by a label, not by color alone. They need no appraisal: they are part of the item.
@@ -88,6 +96,7 @@ public final class EquipmentTooltip {
             }
             SignatureDefinition.of(stack.getItem()).ifPresent(signature -> signatureRuleLines(signature).forEach(text ->
                     lines.add(signatureLine(text))));
+            ratingDamage.ifPresent(lines::add);
             List<RolledOption> options = stack.getOrDefault(ModDataComponents.ITEM_OPTIONS, List.<RolledOption>of());
             for (int i = 0; i < options.size(); i++) {
                 if (!AppraisalService.isRevealed(stack, AppraisalRules.optionKey(i))) {

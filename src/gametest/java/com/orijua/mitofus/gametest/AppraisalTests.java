@@ -175,6 +175,37 @@ public final class AppraisalTests {
         return EquipmentTooltip.lines(stack, helper.getLevel().registryAccess(), player);
     }
 
+    /** The rating line names the rank only; its damage is its own effect line, formatted like a rolled bonus, once in force. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theRatingDamageIsItsOwnEffectLine(GameTestHelper helper) {
+        defaults(() -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            ItemStack sword = rated(Items.IRON_SWORD, ItemRating.MYTHIC);
+            List<Component> lines = tooltip(helper, sword, player);
+            int rank = indexOf(lines, "tooltip.mitofus.rating");
+            int damage = indexOf(lines, "tooltip.mitofus.rating_damage");
+            helper.assertTrue(rank >= 0 && damage > rank, "the rank line, then the damage line: " + rank + ", " + damage);
+            helper.assertFalse(lines.get(rank).getString().contains("+"), "the rank line carries no number: " + lines.get(rank).getString());
+            helper.assertTrue(lines.get(damage).getString().endsWith(" +7.0"), "formatted like a rolled bonus: " + lines.get(damage).getString());
+            helper.assertTrue(hasColor(lines.get(damage), ChatFormatting.GREEN), "green like any effect in force");
+
+            List<Component> hidden = tooltip(helper, unappraised(rated(Items.IRON_SWORD, ItemRating.MYTHIC), 21L), player);
+            helper.assertFalse(hasLine(hidden, "tooltip.mitofus.rating_damage"), "no damage line while it is not in force");
+            List<Component> armor = tooltip(helper, rated(Items.IRON_CHESTPLATE, ItemRating.MYTHIC), player);
+            helper.assertFalse(hasLine(armor, "tooltip.mitofus.rating_damage"), "armor gets no damage line");
+        });
+        helper.succeed();
+    }
+
+    private static int indexOf(List<Component> lines, String key) {
+        for (int i = 0; i < lines.size(); i++) {
+            if (hasKey(lines.get(i), key, null)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     // ---- What comes unappraised ----
 
     @GameTest(template = TestSupport.EMPTY)
@@ -279,7 +310,7 @@ public final class AppraisalTests {
 
             List<Component> hidden = tooltip(helper, sword, player);
             helper.assertTrue(hasLine(hidden, "tooltip.mitofus.unappraised"), "it says it is unappraised");
-            helper.assertFalse(hasLine(hidden, "tooltip.mitofus.rating") || hasLine(hidden, "tooltip.mitofus.rating_bonus"), "no rating line");
+            helper.assertFalse(hasLine(hidden, "tooltip.mitofus.rating") || hasLine(hidden, "tooltip.mitofus.rating_damage"), "no rating line");
             helper.assertTrue(optionLines(helper, sword, hidden).isEmpty(), "no option lines");
             helper.assertTrue(coloredLines(hidden, ChatFormatting.GREEN) == 0, "nothing green");
             helper.assertTrue(hasLine(hidden, "tooltip.mitofus.enhancement"), "the enhancement shows");
@@ -292,11 +323,11 @@ public final class AppraisalTests {
             AppraisalService.appraiseFully(sword);
             List<Component> shown = tooltip(helper, sword, player);
             helper.assertFalse(hasLine(shown, "tooltip.mitofus.unappraised"), "no unappraised line");
-            helper.assertTrue(hasLine(shown, "tooltip.mitofus.rating_bonus") || hasLine(shown, "tooltip.mitofus.rating"), "the rating shows");
+            helper.assertTrue(hasLine(shown, "tooltip.mitofus.rating") && hasLine(shown, "tooltip.mitofus.rating_damage"), "the rating and its damage show");
             List<Component> shownOptions = optionLines(helper, sword, shown);
             helper.assertTrue(shownOptions.size() == 2, "both options show: " + shownOptions.size());
             helper.assertTrue(shownOptions.stream().allMatch(line -> hasColor(line, ChatFormatting.GREEN)), "in green");
-            helper.assertTrue(coloredLines(shown, ChatFormatting.GREEN) == 2, "and nothing else is green");
+            helper.assertTrue(coloredLines(shown, ChatFormatting.GREEN) == 3, "the rating damage is the only other green line");
             helper.assertTrue(hasLine(shown, "tooltip.mitofus.requires_level", EquipLevels.trueRequirements(sword, EL).orElseThrow().level()), "the real level");
             long value = TradeRules.sellPriceIron(TradeGoods.trueReference(sword, TB), 0, TB);
             helper.assertTrue(hasLine(shown, "tooltip.mitofus.value", MoneyText.iron(value)), "the exact value " + value);
@@ -326,7 +357,7 @@ public final class AppraisalTests {
             helper.assertTrue(hasLine(partial, "tooltip.mitofus.partly_appraised"), "it says it is partly appraised");
             List<Component> rating = linesWith(partial, "tooltip.mitofus.rating");
             helper.assertTrue(rating.size() == 1 && hasColor(rating.get(0), ChatFormatting.DARK_GRAY), "the rating, dimmed: " + rating);
-            helper.assertFalse(hasLine(partial, "tooltip.mitofus.rating_bonus"), "without the damage that is not applied");
+            helper.assertFalse(hasLine(partial, "tooltip.mitofus.rating_damage"), "without the damage that is not applied");
             helper.assertTrue(coloredLines(partial, ChatFormatting.GREEN) == 0, "no green line");
             List<Component> options = optionLines(helper, sword, partial);
             helper.assertTrue(options.size() == 1 && hasColor(options.get(0), ChatFormatting.DARK_GRAY), "the revealed option, dimmed: " + options);
@@ -343,7 +374,7 @@ public final class AppraisalTests {
             List<Component> full = tooltip(helper, sword, player);
             helper.assertTrue(hasLine(full, "tooltip.mitofus.value", MoneyText.iron(value)), "appraised: the same value");
             helper.assertFalse(hasLine(full, "tooltip.mitofus.value_unappraised"), "no pending value");
-            helper.assertTrue(hasLine(full, "tooltip.mitofus.rating_bonus") || hasLine(full, "tooltip.mitofus.rating"), "the rating");
+            helper.assertTrue(hasLine(full, "tooltip.mitofus.rating_damage") || hasLine(full, "tooltip.mitofus.rating"), "the rating");
             List<Component> fullOptions = optionLines(helper, sword, full);
             helper.assertTrue(fullOptions.size() == 6 && fullOptions.stream().allMatch(line -> hasColor(line, ChatFormatting.GREEN)),
                     "the options in green: " + fullOptions.size());

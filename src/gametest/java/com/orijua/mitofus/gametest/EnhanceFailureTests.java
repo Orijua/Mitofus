@@ -191,7 +191,7 @@ public final class EnhanceFailureTests {
                     TestSupport.attackBonusOver(helper, epic, 50), "an Epic +3 hammer gives no attack either");
             // Its rank line speaks of forging, not damage.
             List<Component> epicLines = EquipmentTooltip.lines(epic, null, null);
-            helper.assertFalse(tooltipHas(epicLines, "tooltip.mitofus.rating_bonus"), "an Epic hammer shows no damage in its rank");
+            helper.assertFalse(tooltipHas(epicLines, "tooltip.mitofus.rating_damage"), "an Epic hammer shows no damage in its rank");
             List<Object> forge = tooltipArgs(epicLines, "tooltip.mitofus.rating_forge");
             helper.assertTrue(forge != null && forge.size() == 2 && "+4".equals(String.valueOf(forge.get(1))), "the rank line says +4 forging: " + forge);
             // Armor with a rank has no damage bonus either.
@@ -199,7 +199,7 @@ public final class EnhanceFailureTests {
             chest.set(ModDataComponents.ITEM_RATING, ItemRating.LEGENDARY);
             List<Component> chestLines = EquipmentTooltip.lines(chest, null, null);
             helper.assertTrue(tooltipHas(chestLines, "tooltip.mitofus.rating"), "a ranked chestplate shows its plain rank");
-            helper.assertFalse(tooltipHas(chestLines, "tooltip.mitofus.rating_bonus"), "and no damage bonus");
+            helper.assertFalse(tooltipHas(chestLines, "tooltip.mitofus.rating_damage"), "and no damage bonus");
         });
         helper.succeed();
     }
