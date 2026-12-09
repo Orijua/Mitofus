@@ -1,6 +1,5 @@
 package com.orijua.mitofus.feature.progression.client;
 
-import com.orijua.mitofus.core.client.UiStyle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -44,7 +43,12 @@ class EquipmentSlotButton extends AbstractWidget {
 
     @Override
     protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        UiStyle.slot(graphics, getX(), getY());
+        // Raised above the box the Status view draws after its widgets, as the item already is.
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, 0, 100);
+        // A brass edge and a lighter well than the panel, so the empty-slot outlines (drawn for vanilla's grey slots) show.
+        graphics.fill(getX(), getY(), getX() + 18, getY() + 18, 0xFF80643E);
+        graphics.fill(getX() + 1, getY() + 1, getX() + 17, getY() + 17, 0xFF6E6252);
         ItemStack stack = stack();
         Minecraft minecraft = Minecraft.getInstance();
         if (stack.isEmpty()) {
@@ -63,6 +67,7 @@ class EquipmentSlotButton extends AbstractWidget {
                 minecraft.screen.setTooltipForNextRenderPass(tooltip(minecraft, stack));
             }
         }
+        graphics.pose().popPose();
     }
 
     private List<FormattedCharSequence> tooltip(Minecraft minecraft, ItemStack stack) {

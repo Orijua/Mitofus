@@ -128,8 +128,13 @@ public class WorkshopTab extends MitofusTab {
         Component header = next < 0 || hired < allowed
                 ? Component.translatable("screen.mitofus.workshop.count", hired, allowed)
                 : Component.translatable("screen.mitofus.workshop.count_next", hired, allowed, next);
-        UiStyle.sectionHeading(graphics, font(), header, left, top, cardWidth(), UiStyle.HEADING);
         Component smithingLevel = Component.translatable("screen.mitofus.smithing", smithing);
+        // A narrow window cuts the count line before the smithing level; its tooltip gives it whole.
+        Component shownHeader = UiStyle.ellipsize(font(), header, cardWidth() - font().width(smithingLevel) - 6);
+        UiStyle.sectionHeading(graphics, font(), shownHeader, left, top, cardWidth(), UiStyle.HEADING);
+        if (shownHeader != header && mouseX >= left && mouseX < left + font().width(shownHeader) && mouseY >= top - 2 && mouseY < top + 10) {
+            graphics.renderTooltip(font(), font().split(header, 200), mouseX, mouseY);
+        }
         UiStyle.text(graphics, font(), smithingLevel, left + cardWidth() - font().width(smithingLevel), top, UiStyle.MUTED);
 
         if (entries.isEmpty()) {

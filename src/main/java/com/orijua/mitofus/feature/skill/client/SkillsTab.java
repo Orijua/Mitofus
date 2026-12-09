@@ -196,7 +196,12 @@ public class SkillsTab extends MitofusTab {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY) {
-        UiStyle.heading(graphics, font(), Component.translatable("screen.mitofus.skills_header"), left, top);
+        // The heading only where the two buttons on the right leave room for it (the view tab already names it).
+        int headingRoom = width - FILTER_WIDTH - 4 - ASSIGN_WIDTH - 6;
+        Component heading = Component.translatable("screen.mitofus.skills_header");
+        if (font().width(heading) <= headingRoom) {
+            UiStyle.heading(graphics, font(), heading, left, top);
+        }
         if (rows.isEmpty()) {
             MitofusEmptyState.draw(graphics, font(), left, top + LIST_TOP, width, height - LIST_TOP,
                     Component.translatable("screen.mitofus.no_skills"), MitofusEmptyState.Kind.EMPTY);

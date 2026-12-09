@@ -66,6 +66,12 @@ public class StatusTab extends MitofusTab {
         return player().getData(ModAttachments.PLAYER_STATS);
     }
 
+    /** Attribute points waiting to be spent. */
+    @Override
+    public boolean needsAttention() {
+        return stats().freePoints() > 0;
+    }
+
     @Override
     public int contentHeight(int width, int visible) {
         return StatusLayout.contentHeight(width, StatType.values().length);
@@ -193,14 +199,6 @@ public class StatusTab extends MitofusTab {
         }
     }
 
-    /** Tooltips are drawn after the whole screen, so the scrolling body's clip does not cut them. */
-    private static void deferTooltip(List<FormattedCharSequence> lines) {
-        Screen screen = Minecraft.getInstance().screen;
-        if (screen != null) {
-            screen.setTooltipForNextRenderPass(lines);
-        }
-    }
-
     private static void box(GuiGraphics graphics, int x, int y, int width, int height) {
         graphics.fill(x, y, x + width, y + height, BOX_BORDER);
         graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, BOX_INSIDE);
@@ -233,7 +231,7 @@ public class StatusTab extends MitofusTab {
                 barWidth, progress.xp() / (float) progress.needed(), UiStyle.XP);
         float health = player().getHealth();
         float maxHealth = player().getMaxHealth();
-        resource(graphics, Component.translatable("screen.mitofus.health", (int) Math.ceil(health), (int) maxHealth), textX,
+        resource(graphics, Component.translatable("screen.mitofus.health", (int) Math.ceil(health), (int) Math.ceil(maxHealth)), textX,
                 xpY + StatusLayout.RESOURCE_STEP, barWidth, maxHealth <= 0 ? 0f : health / maxHealth, HEALTH);
         float mana = player().getData(ModAttachments.MANA);
         float maxMana = ProgressionService.maxMana(player());

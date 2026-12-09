@@ -4,12 +4,14 @@ package com.orijua.mitofus.feature.progression.client;
  * Where the pieces of the Status view sit, in pixels from the top left of the view. Kept apart so it can be tested.
  * <p>
  * On a wide body the equipment (model and slots) and the resources sit side by side, the points line under them and
- * the attributes in two columns. On a narrow one everything stacks in one column and the body scrolls.
+ * the attributes in two columns when each has room. On a narrow one everything stacks in one column and the body scrolls.
  */
 final class StatusLayout {
-    /** Content width from which the resources sit beside the equipment and the attributes use two columns. */
+    /** Content width from which the resources sit beside the equipment. */
     static final int WIDE = 300;
     static final int GAP = 6;
+    /** Narrowest attribute column; below it the attributes use one column so their names are not cut. */
+    static final int MIN_COLUMN = 200;
     static final int BOX_HEIGHT = 96;
     static final int EQUIPMENT_WIDTH = 150;
     static final int SLOT = 18;
@@ -62,7 +64,7 @@ final class StatusLayout {
     }
 
     static int columns(int width) {
-        return wide(width) ? 2 : 1;
+        return (width - GAP) / 2 >= MIN_COLUMN ? 2 : 1;
     }
 
     static int rows(int width, int count) {
@@ -70,7 +72,7 @@ final class StatusLayout {
     }
 
     static int columnWidth(int width) {
-        return wide(width) ? (width - GAP) / 2 : width;
+        return columns(width) == 2 ? (width - GAP) / 2 : width;
     }
 
     /** Left of the column that holds stat {@code index}; the first column fills first. */
