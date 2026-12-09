@@ -118,7 +118,7 @@ public class MitofusClient {
         NeoForge.EVENT_BUS.addListener(NpcNameColors::onRenderNameTag);
         NeoForge.EVENT_BUS.addListener(MitofusTooltips::onTooltipColor);
         NeoForge.EVENT_BUS.addListener(MitofusShop::onScreenOpening);
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientNotifications.QUEUE.clear());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientNotifications.clear());
         // Definitions a /reload sent belong to that world only.
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.core.registry.DefinitionOverlay.clearClient());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.feature.economy.ClientOffer.clear());
@@ -165,6 +165,8 @@ public class MitofusClient {
         event.registerAboveAll(Mitofus.id("impact_frame"), com.orijua.mitofus.feature.vfx.client.VfxImpact::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, Mitofus.id("quest_tracker"), new QuestTrackerHudLayer());
         event.registerAbove(Mitofus.id("quest_tracker"), Mitofus.id("system_notification"), new SystemNotificationHudLayer());
+        event.registerAbove(Mitofus.id("system_notification"), Mitofus.id("final_class_reveal"),
+                new com.orijua.mitofus.feature.notification.client.FinalClassRevealLayer());
     }
 
     /**

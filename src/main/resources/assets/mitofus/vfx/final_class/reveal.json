@@ -1,0 +1,36 @@
+{
+  "sequence": {
+    "ticks": 100,
+    "camera": false,
+    "beats": [
+      {
+        "at": 0,
+        "cue": "mitofus:final_class/start"
+      },
+      {
+        "at": 8,
+        "cue": "mitofus:final_class/chime_1"
+      },
+      {
+        "at": 14,
+        "cue": "mitofus:final_class/chime_2"
+      },
+      {
+        "at": 20,
+        "cue": "mitofus:final_class/chime_3"
+      },
+      {
+        "at": 28,
+        "cue": "mitofus:final_class/burst",
+        "reach": 2.0
+      },
+      {
+        "at": 28,
+        "cue": "mitofus:final_class/motes",
+        "every": 4,
+        "until": 72,
+        "reach": 1.2
+      }
+    ]
+  }
+}

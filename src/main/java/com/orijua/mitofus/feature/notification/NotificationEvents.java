@@ -27,7 +27,28 @@ import java.util.Optional;
 
 /** Turns domain events into Mitofus system windows on the player's screen. The chat messages stay as a log. */
 public final class NotificationEvents {
+    /** Test seam: when set, every window sent is also handed to it. Game tests only. */
+    private static java.util.function.Consumer<SystemNotification> recorder;
+
     private NotificationEvents() {
+    }
+
+    /** Records every window sent while {@code body} runs. For game tests. */
+    public static void recording(java.util.function.Consumer<SystemNotification> sink, Runnable body) {
+        java.util.function.Consumer<SystemNotification> previous = recorder;
+        recorder = sink;
+        try {
+            body.run();
+        } finally {
+            recorder = previous;
+        }
+    }
+
+    private static void deliver(ServerPlayer player, SystemNotification notification) {
+        if (recorder != null) {
+            recorder.accept(notification);
+        }
+        PacketDistributor.sendToPlayer(player, new SystemNotificationPayload(notification));
     }
 
     public static void register(IEventBus gameBus) {
@@ -69,7 +90,7 @@ public final class NotificationEvents {
 
     /** The grand window, with the icon rising like a totem; nearby players hear it too. */
     public static void sendGrand(ServerPlayer player, Kind kind, List<Component> lines, ItemStack icon) {
-        PacketDistributor.sendToPlayer(player, new SystemNotificationPayload(new SystemNotification(kind, lines, Optional.of(icon))));
+        deliver(player, new SystemNotification(kind, lines, Optional.of(icon)));
         player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 
@@ -79,6 +100,10 @@ public final class NotificationEvents {
     }
 
     private static void onClassChanged(ClassChangedEvent event) {
+        // A trio formed: the reveal says it all, so the ordinary class window is left out.
+        if (event.finalClassFormed() && sendFinalClass(event.player())) {
+            return;
+        }
         // A class nobody can pick (hidden, earned by a secret quest) is a big moment.
         Definitions.get(event.player().level(), ModDatapackRegistries.PLAYER_CLASS, event.playerClass()).ifPresent(playerClass -> {
             if (playerClass.selectable()) {
@@ -88,6 +113,24 @@ public final class NotificationEvents {
                         new ItemStack(Items.NETHER_STAR));
             }
         });
+    }
+
+    /**
+     * The final class reveal of the trio the player holds: the screen reveal for them, the light and sound for the players
+     * around. @return false (nothing sent) when the player's branches are not a named trio
+     */
+    public static boolean sendFinalClass(ServerPlayer player) {
+        var level = player.level();
+        List<net.minecraft.resources.ResourceLocation> held = com.orijua.mitofus.feature.progression.ClassService.classes(player).classIds();
+        Optional<Component> name = com.orijua.mitofus.feature.combination.CombinationText.finalClass(level, held);
+        if (name.isEmpty()) {
+            return false;
+        }
+        List<Component> lines = new ArrayList<>(List.of(name.get()));
+        held.forEach(branch -> lines.add(com.orijua.mitofus.feature.combination.CombinationText.branchName(level, branch)));
+        send(player, Kind.FINAL_CLASS, lines);
+        com.orijua.mitofus.feature.vfx.VfxEvents.finalClassToOthers(player);
+        return true;
     }
 
     private static void onQuestDiscovered(QuestDiscoveredEvent event) {
@@ -104,6 +147,6 @@ public final class NotificationEvents {
     }
 
     public static void send(ServerPlayer player, Kind kind, List<Component> lines) {
-        PacketDistributor.sendToPlayer(player, new SystemNotificationPayload(new SystemNotification(kind, lines)));
+        deliver(player, new SystemNotification(kind, lines));
     }
 }

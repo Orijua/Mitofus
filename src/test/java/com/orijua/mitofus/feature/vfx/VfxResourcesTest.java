@@ -38,9 +38,9 @@ class VfxResourcesTest {
     private static final Set<String> SHAPES = Set.of("point", "line", "arc", "ring");
     private static final Set<String> TYPES = Set.of("particles", "trail", "screen", "camera", "follow");
     private static final Path PARTICLES = RESOURCES.resolve("assets/mitofus/particles");
-    /** The default cues the effect types fall back to (VfxEvents). */
+    /** The cues named in code: the defaults the effect types fall back to and the final class reveal (VfxEvents). */
     private static final List<String> DEFAULTS = List.of("mitofus:default_area_damage", "mitofus:default_projectile", "mitofus:default_self_buff",
-            "mitofus:finisher", "mitofus:melee_crit");
+            "mitofus:finisher", "mitofus:melee_crit", "mitofus:final_class/reveal");
 
     @Test
     void everyReferencedCueHasAFile() throws IOException {

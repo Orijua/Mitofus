@@ -36,7 +36,7 @@ public final class HelpCommand {
             new Entry("vrhelmet", "vrhelmet [disconnect …]", true),
             new Entry("spawn", "spawn <mob> normal|elite <level> | apprentice <grade> [level]", true),
             new Entry("goto", "goto <place>", true),
-            new Entry("simulate", "simulate kill|forge …", true));
+            new Entry("simulate", "simulate kill|forge … | finalclass", true));
 
     private HelpCommand() {
     }

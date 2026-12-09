@@ -35,8 +35,10 @@ public record SystemNotification(Kind kind, List<Component> lines, Optional<Item
         HIDDEN_CLASS("hidden_class", true),
         LEGENDARY_ITEM("legendary_item", true),
         RARE_TITLE("rare_title", true),
-        // Always at the end: the stream codec goes by ordinal.
-        TRADE("trade", false);
+        // New kinds go at the end: the stream codec goes by ordinal.
+        TRADE("trade", false),
+        /** A named trio formed: not a window but the full-screen reveal (lines: the final class, then its branches in slot order). */
+        FINAL_CLASS("final_class", true);
 
         // CLAMP: a bogus id can never index outside the enum.
         public static final StreamCodec<ByteBuf, Kind> STREAM_CODEC = ByteBufCodecs.idMapper(
