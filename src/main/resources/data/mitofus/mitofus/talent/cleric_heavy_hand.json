@@ -1,0 +1,24 @@
+{
+  "class": "mitofus:cleric",
+  "branch": "bastion",
+  "name": {
+    "translate": "talent_node.mitofus.cleric_heavy_hand"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.cleric_heavy_hand.desc"
+  },
+  "icon": "minecraft:iron_ingot",
+  "x": -1,
+  "y": 1,
+  "cost": 1,
+  "requires": [
+    "mitofus:cleric_root"
+  ],
+  "effects": [
+    {
+      "type": "skill_boost",
+      "skill": "mitofus:shield_bash",
+      "damage_multiplier": 1.15
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "class": "mitofus:mage",
+  "branch": "root",
+  "name": {
+    "translate": "talent_node.mitofus.mage_root"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.mage_root.desc"
+  },
+  "icon": "minecraft:blaze_rod",
+  "x": 0,
+  "y": 0,
+  "cost": 0,
+  "effects": []
+}

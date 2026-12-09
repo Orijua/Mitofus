@@ -1,0 +1,24 @@
+{
+  "class": "mitofus:cleric",
+  "branch": "mercy",
+  "name": {
+    "translate": "talent_node.mitofus.cleric_calm_hands"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.cleric_calm_hands.desc"
+  },
+  "icon": "minecraft:honey_bottle",
+  "x": 1,
+  "y": 2,
+  "cost": 1,
+  "requires": [
+    "mitofus:cleric_vigil"
+  ],
+  "effects": [
+    {
+      "type": "skill_boost",
+      "skill": "mitofus:healing_light",
+      "mana_cost_multiplier": 0.85
+    }
+  ]
+}

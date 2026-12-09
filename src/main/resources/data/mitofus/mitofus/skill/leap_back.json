@@ -1,0 +1,35 @@
+{
+  "name": {
+    "translate": "skill.mitofus.leap_back"
+  },
+  "description": {
+    "translate": "skill.mitofus.leap_back.desc"
+  },
+  "icon": "minecraft:rabbit_foot",
+  "mana_cost": 10,
+  "cooldown_ticks": 200,
+  "effects": [
+    {
+      "type": "area_damage",
+      "range": 3.0,
+      "cone_degrees": 90,
+      "damage_multiplier": 0.0,
+      "target_effects": [
+        {
+          "id": "mitofus:slowed",
+          "amplifier": 0,
+          "duration": 40
+        }
+      ],
+      "vfx": {
+        "cast": "mitofus:steel_sweep",
+        "hit": "mitofus:steel_impact"
+      }
+    },
+    {
+      "type": "leap",
+      "strength": 1.2,
+      "lift": 0.35
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "name": {
+    "translate": "skill.mitofus.caltrops"
+  },
+  "description": {
+    "translate": "skill.mitofus.caltrops.desc"
+  },
+  "icon": "minecraft:pointed_dripstone",
+  "mana_cost": 14,
+  "cooldown_ticks": 300,
+  "effects": [
+    {
+      "type": "area_damage",
+      "range": 3.5,
+      "cone_degrees": 360,
+      "damage_multiplier": 0.5,
+      "target_effects": [
+        {
+          "id": "mitofus:slowed",
+          "amplifier": 0,
+          "duration": 60
+        }
+      ],
+      "vfx": {
+        "cast": "mitofus:earth_ring",
+        "hit": "mitofus:steel_impact"
+      }
+    },
+    {
+      "type": "leap",
+      "strength": 0.9,
+      "lift": 0.3
+    }
+  ]
+}

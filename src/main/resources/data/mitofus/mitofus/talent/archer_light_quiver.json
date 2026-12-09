@@ -1,0 +1,24 @@
+{
+  "class": "mitofus:archer",
+  "branch": "longshot",
+  "name": {
+    "translate": "talent_node.mitofus.archer_light_quiver"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.archer_light_quiver.desc"
+  },
+  "icon": "minecraft:leather",
+  "x": -2,
+  "y": 4,
+  "cost": 1,
+  "requires": [
+    "mitofus:archer_vital_points"
+  ],
+  "effects": [
+    {
+      "type": "skill_boost",
+      "skill": "mitofus:piercing_shot",
+      "mana_cost_multiplier": 0.8
+    }
+  ]
+}

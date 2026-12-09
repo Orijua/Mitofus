@@ -9,9 +9,12 @@
     "agility": 3,
     "dexterity": 3
   },
-  "skills": [],
+  "skills": [
+    "mitofus:aimed_shot"
+  ],
   "passives": [
-    "mitofus:night_eyes"
+    "mitofus:night_eyes",
+    "mitofus:steady_aim"
   ],
   "icon": "minecraft:bow"
 }

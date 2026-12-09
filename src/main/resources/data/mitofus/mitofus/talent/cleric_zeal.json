@@ -1,0 +1,24 @@
+{
+  "class": "mitofus:cleric",
+  "branch": "bastion",
+  "name": {
+    "translate": "talent_node.mitofus.cleric_zeal"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.cleric_zeal.desc"
+  },
+  "icon": "minecraft:clock",
+  "x": -2,
+  "y": 4,
+  "cost": 1,
+  "requires": [
+    "mitofus:cleric_plated"
+  ],
+  "effects": [
+    {
+      "type": "skill_boost",
+      "skill": "mitofus:holy_smite",
+      "cooldown_multiplier": 0.85
+    }
+  ]
+}

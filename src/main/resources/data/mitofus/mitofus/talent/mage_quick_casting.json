@@ -1,0 +1,24 @@
+{
+  "class": "mitofus:mage",
+  "branch": "focus",
+  "name": {
+    "translate": "talent_node.mitofus.mage_quick_casting"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.mage_quick_casting.desc"
+  },
+  "icon": "minecraft:clock",
+  "x": -1,
+  "y": 2,
+  "cost": 1,
+  "requires": [
+    "mitofus:mage_precision"
+  ],
+  "effects": [
+    {
+      "type": "skill_boost",
+      "skill": "mitofus:flame_bolt",
+      "cooldown_multiplier": 0.85
+    }
+  ]
+}

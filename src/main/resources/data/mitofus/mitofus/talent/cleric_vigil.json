@@ -1,0 +1,29 @@
+{
+  "class": "mitofus:cleric",
+  "branch": "mercy",
+  "name": {
+    "translate": "talent_node.mitofus.cleric_vigil"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.cleric_vigil.desc"
+  },
+  "icon": "minecraft:candle",
+  "x": 2,
+  "y": 1,
+  "cost": 1,
+  "requires": [
+    "mitofus:cleric_gentle_light"
+  ],
+  "effects": [
+    {
+      "type": "passive_boost",
+      "passive": "mitofus:steadfast",
+      "bonuses": [
+        {
+          "type": "health_regen",
+          "amount": 1
+        }
+      ]
+    }
+  ]
+}

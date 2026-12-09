@@ -1,0 +1,29 @@
+{
+  "class": "mitofus:cleric",
+  "branch": "mercy",
+  "name": {
+    "translate": "talent_node.mitofus.cleric_deep_faith"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.cleric_deep_faith.desc"
+  },
+  "icon": "minecraft:lapis_lazuli",
+  "x": 2,
+  "y": 2,
+  "cost": 1,
+  "requires": [
+    "mitofus:cleric_calm_hands"
+  ],
+  "effects": [
+    {
+      "type": "passive_boost",
+      "passive": "mitofus:steadfast",
+      "bonuses": [
+        {
+          "type": "max_mana",
+          "amount": 20
+        }
+      ]
+    }
+  ]
+}

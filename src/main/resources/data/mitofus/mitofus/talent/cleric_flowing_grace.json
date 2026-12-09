@@ -1,0 +1,24 @@
+{
+  "class": "mitofus:cleric",
+  "branch": "mercy",
+  "name": {
+    "translate": "talent_node.mitofus.cleric_flowing_grace"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.cleric_flowing_grace.desc"
+  },
+  "icon": "minecraft:clock",
+  "x": 2,
+  "y": 3,
+  "cost": 1,
+  "requires": [
+    "mitofus:cleric_renewal"
+  ],
+  "effects": [
+    {
+      "type": "skill_boost",
+      "skill": "mitofus:renewal",
+      "cooldown_multiplier": 0.85
+    }
+  ]
+}

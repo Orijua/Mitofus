@@ -1,0 +1,24 @@
+{
+  "class": "mitofus:mage",
+  "branch": "focus",
+  "name": {
+    "translate": "talent_node.mitofus.mage_deep_current"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.mage_deep_current.desc"
+  },
+  "icon": "minecraft:heart_of_the_sea",
+  "x": -2,
+  "y": 3,
+  "cost": 1,
+  "requires": [
+    "mitofus:mage_tide_lance"
+  ],
+  "effects": [
+    {
+      "type": "skill_boost",
+      "skill": "mitofus:tide_lance",
+      "damage_multiplier": 1.15
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "name": {
+    "translate": "skill.mitofus.renewal"
+  },
+  "description": {
+    "translate": "skill.mitofus.renewal.desc"
+  },
+  "icon": "minecraft:golden_apple",
+  "mana_cost": 25,
+  "cooldown_ticks": 400,
+  "effects": [
+    {
+      "type": "area_buff",
+      "radius": 6,
+      "effects": [
+        {
+          "id": "minecraft:regeneration",
+          "amplifier": 1,
+          "duration": 160
+        }
+      ],
+      "duration_per_level": 2,
+      "vfx": {
+        "cast": "mitofus:light_buff"
+      }
+    }
+  ]
+}

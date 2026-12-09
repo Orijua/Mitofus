@@ -1,0 +1,21 @@
+{
+  "name": {
+    "translate": "skill.mitofus.aimed_shot"
+  },
+  "description": {
+    "translate": "skill.mitofus.aimed_shot.desc"
+  },
+  "icon": "minecraft:arrow",
+  "mana_cost": 8,
+  "cooldown_ticks": 60,
+  "required_item": "mitofus:bows",
+  "weapon_wear": 1,
+  "effects": [
+    {
+      "type": "arrow_shot",
+      "damage_multiplier": 1.6,
+      "damage_multiplier_per_level": 0.02,
+      "dexterity_scaling": 0.02
+    }
+  ]
+}

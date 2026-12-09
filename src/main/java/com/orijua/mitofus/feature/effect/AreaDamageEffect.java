@@ -52,7 +52,10 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
                                boolean onHitOnly,
                                boolean targetOnly,
                                boolean widenedByWeapon,
-                               Optional<Vfx> vfx) implements Effect {
+                               Optional<Vfx> vfx,
+                               double baseDamage,
+                               double intelligenceScaling,
+                               double undeadMultiplier) implements Effect {
     /** The widest a weapon can make the cone: a frontal half circle, so nothing behind the caster is ever hit. */
     public static final double MAX_WIDENED_CONE = 180.0;
 
@@ -60,6 +63,13 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
                             double dexterityScaling, List<MobEffectInstance> targetEffects, double damageMultiplierPerLevel) {
         this(range, coneDegrees, damageMultiplier, strengthScaling, dexterityScaling, targetEffects, damageMultiplierPerLevel,
                 Optional.empty(), Optional.empty(), false, false, false, Optional.empty());
+    }
+
+    public AreaDamageEffect(double range, double coneDegrees, double damageMultiplier, double strengthScaling, double dexterityScaling,
+                            List<MobEffectInstance> targetEffects, double damageMultiplierPerLevel, Optional<ResourceLocation> element,
+                            Optional<ParticleOptions> particle, boolean onHitOnly, boolean targetOnly, boolean widenedByWeapon, Optional<Vfx> vfx) {
+        this(range, coneDegrees, damageMultiplier, strengthScaling, dexterityScaling, targetEffects, damageMultiplierPerLevel, element, particle,
+                onHitOnly, targetOnly, widenedByWeapon, vfx, 0.0, 0.0, 1.0);
     }
 
     public AreaDamageEffect(double range, double coneDegrees, double damageMultiplier, double strengthScaling,
@@ -81,7 +91,12 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
             Codec.BOOL.optionalFieldOf("on_hit_only", false).forGetter(AreaDamageEffect::onHitOnly),
             Codec.BOOL.optionalFieldOf("target_only", false).forGetter(AreaDamageEffect::targetOnly),
             Codec.BOOL.optionalFieldOf("widened_by_weapon", false).forGetter(AreaDamageEffect::widenedByWeapon),
-            Vfx.CODEC.optionalFieldOf("vfx").forGetter(AreaDamageEffect::vfx)
+            Vfx.CODEC.optionalFieldOf("vfx").forGetter(AreaDamageEffect::vfx),
+            // A spell: this flat damage replaces the weapon's attack when above 0, and grows with Intelligence.
+            Codec.doubleRange(0, 1000).optionalFieldOf("base_damage", 0.0).forGetter(AreaDamageEffect::baseDamage),
+            Codec.DOUBLE.optionalFieldOf("intelligence_scaling", 0.0).forGetter(AreaDamageEffect::intelligenceScaling),
+            // Undead targets (the minecraft:undead entity tag) take this many times the damage.
+            Codec.doubleRange(0, 10).optionalFieldOf("undead_multiplier", 1.0).forGetter(AreaDamageEffect::undeadMultiplier)
     ).apply(instance, AreaDamageEffect::new));
 
     @Override
@@ -97,16 +112,19 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
         Vec3 look = context.direction();
         double minDot = EffectRules.coneMinDot(coneFor(caster));
         // A caster without an attack attribute (some mobs) does no base damage.
-        double attack = caster.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE) ? caster.getAttributeValue(Attributes.ATTACK_DAMAGE) : 0;
+        double attack = baseDamage > 0 ? baseDamage
+                : caster.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE) ? caster.getAttributeValue(Attributes.ATTACK_DAMAGE) : 0;
         float damage = context.magnitude() * EffectRules.areaDamage(attack, damageMultiplier + damageMultiplierPerLevel * (context.skillLevel() - 1), strengthScaling, dexterityScaling,
-                context.casterStats().strength(), context.casterStats().dexterity());
+                context.casterStats().strength(), context.casterStats().dexterity())
+                * (float) (1.0 + intelligenceScaling * context.casterStats().intelligence());
 
         List<LivingEntity> hit = level.getEntitiesOfClass(LivingEntity.class, new AABB(eye, eye).inflate(range),
                 target -> (!targetOnly || context.target().filter(target::equals).isPresent())
                         && EffectTargets.canAffect(caster, target) && inCone(eye, look, target, minDot) && EffectTargets.canSee(caster, target));
         boolean anyAccepted = false;
         for (LivingEntity target : hit) {
-            boolean accepted = target.hurt(EffectTargets.attackSource(caster), (float) (damage * elementMultiplier(level, target)));
+            double undead = target.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD) ? undeadMultiplier : 1.0;
+            boolean accepted = target.hurt(EffectTargets.attackSource(caster), (float) (damage * elementMultiplier(level, target) * undead));
             anyAccepted |= accepted;
             if (accepted) {
                 VfxEvents.hit(caster, vfx, target, look, element, context.skillLevel());

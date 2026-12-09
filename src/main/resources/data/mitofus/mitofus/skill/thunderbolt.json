@@ -1,0 +1,27 @@
+{
+  "name": {
+    "translate": "skill.mitofus.thunderbolt"
+  },
+  "description": {
+    "translate": "skill.mitofus.thunderbolt.desc"
+  },
+  "icon": "minecraft:lightning_rod",
+  "mana_cost": 25,
+  "cooldown_ticks": 300,
+  "effects": [
+    {
+      "type": "area_damage",
+      "range": 14,
+      "cone_degrees": 16,
+      "damage_multiplier": 2.6,
+      "base_damage": 4.0,
+      "intelligence_scaling": 0.03,
+      "damage_multiplier_per_level": 0.02,
+      "element": "mitofus:lightning",
+      "vfx": {
+        "cast": "mitofus:lightning_sweep",
+        "hit": "mitofus:lightning_big_impact"
+      }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "class": "mitofus:mage",
+  "branch": "tempest",
+  "name": {
+    "translate": "talent_node.mitofus.mage_light_rubble"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.mage_light_rubble.desc"
+  },
+  "icon": "minecraft:gravel",
+  "x": 2,
+  "y": 4,
+  "cost": 1,
+  "requires": [
+    "mitofus:mage_flow"
+  ],
+  "effects": [
+    {
+      "type": "skill_boost",
+      "skill": "mitofus:stone_burst",
+      "mana_cost_multiplier": 0.8
+    }
+  ]
+}

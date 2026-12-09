@@ -1,0 +1,21 @@
+{
+  "name": {
+    "translate": "skill.mitofus.deadeye_shot"
+  },
+  "description": {
+    "translate": "skill.mitofus.deadeye_shot.desc"
+  },
+  "icon": "minecraft:spectral_arrow",
+  "mana_cost": 14,
+  "cooldown_ticks": 160,
+  "required_item": "mitofus:bows",
+  "weapon_wear": 1,
+  "effects": [
+    {
+      "type": "arrow_shot",
+      "damage_multiplier": 2.4,
+      "damage_multiplier_per_level": 0.03,
+      "dexterity_scaling": 0.02
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": {
+    "translate": "skill.mitofus.tide_lance"
+  },
+  "description": {
+    "translate": "skill.mitofus.tide_lance.desc"
+  },
+  "icon": "minecraft:prismarine_shard",
+  "mana_cost": 12,
+  "cooldown_ticks": 80,
+  "effects": [
+    {
+      "type": "area_damage",
+      "range": 12,
+      "cone_degrees": 16,
+      "damage_multiplier": 1.8,
+      "base_damage": 4.0,
+      "intelligence_scaling": 0.03,
+      "damage_multiplier_per_level": 0.02,
+      "element": "mitofus:water",
+      "vfx": {
+        "cast": "mitofus:water_sweep",
+        "hit": "mitofus:water_impact"
+      }
+    }
+  ]
+}

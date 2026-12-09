@@ -1,0 +1,29 @@
+{
+  "class": "mitofus:mage",
+  "branch": "tempest",
+  "name": {
+    "translate": "talent_node.mitofus.mage_raw_power"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.mage_raw_power.desc"
+  },
+  "icon": "minecraft:blaze_powder",
+  "x": 2,
+  "y": 2,
+  "cost": 1,
+  "requires": [
+    "mitofus:mage_wide_reserve"
+  ],
+  "effects": [
+    {
+      "type": "passive_boost",
+      "passive": "mitofus:mana_reserve",
+      "bonuses": [
+        {
+          "type": "damage",
+          "amount": 0.05
+        }
+      ]
+    }
+  ]
+}

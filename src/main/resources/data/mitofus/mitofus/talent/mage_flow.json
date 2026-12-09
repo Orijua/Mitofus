@@ -1,0 +1,29 @@
+{
+  "class": "mitofus:mage",
+  "branch": "tempest",
+  "name": {
+    "translate": "talent_node.mitofus.mage_flow"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.mage_flow.desc"
+  },
+  "icon": "minecraft:clock",
+  "x": 1,
+  "y": 4,
+  "cost": 1,
+  "requires": [
+    "mitofus:mage_shatter"
+  ],
+  "effects": [
+    {
+      "type": "passive_boost",
+      "passive": "mitofus:mana_reserve",
+      "bonuses": [
+        {
+          "type": "cooldown_reduction",
+          "amount": 0.1
+        }
+      ]
+    }
+  ]
+}

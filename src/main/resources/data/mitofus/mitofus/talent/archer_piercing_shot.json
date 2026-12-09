@@ -1,0 +1,23 @@
+{
+  "class": "mitofus:archer",
+  "branch": "longshot",
+  "name": {
+    "translate": "talent_node.mitofus.archer_piercing_shot"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.archer_piercing_shot.desc"
+  },
+  "icon": "minecraft:tipped_arrow",
+  "x": -1,
+  "y": 3,
+  "cost": 2,
+  "requires": [
+    "mitofus:archer_unseen"
+  ],
+  "effects": [
+    {
+      "type": "grant_skill",
+      "skill": "mitofus:piercing_shot"
+    }
+  ]
+}

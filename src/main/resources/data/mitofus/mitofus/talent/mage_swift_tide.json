@@ -1,0 +1,24 @@
+{
+  "class": "mitofus:mage",
+  "branch": "focus",
+  "name": {
+    "translate": "talent_node.mitofus.mage_swift_tide"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.mage_swift_tide.desc"
+  },
+  "icon": "minecraft:clock",
+  "x": -2,
+  "y": 4,
+  "cost": 1,
+  "requires": [
+    "mitofus:mage_true_aim"
+  ],
+  "effects": [
+    {
+      "type": "skill_boost",
+      "skill": "mitofus:tide_lance",
+      "cooldown_multiplier": 0.85
+    }
+  ]
+}

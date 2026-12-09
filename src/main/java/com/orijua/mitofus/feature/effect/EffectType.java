@@ -10,7 +10,10 @@ public enum EffectType implements StringRepresentable {
     AREA_DAMAGE("area_damage", () -> AreaDamageEffect.CODEC),
     SELF_BUFF("self_buff", () -> SelfBuffEffect.CODEC),
     STONE_SKIN("stone_skin", () -> StoneSkinEffect.CODEC),
-    PROJECTILE("projectile", () -> ProjectileEffect.CODEC);
+    PROJECTILE("projectile", () -> ProjectileEffect.CODEC),
+    AREA_BUFF("area_buff", () -> AreaBuffEffect.CODEC),
+    ARROW_SHOT("arrow_shot", () -> ArrowShotEffect.CODEC),
+    LEAP("leap", () -> LeapEffect.CODEC);
 
     public static final Codec<EffectType> CODEC = StringRepresentable.fromEnum(EffectType::values);
 
@@ -29,8 +32,8 @@ public enum EffectType implements StringRepresentable {
     /** Whether an effect of this kind hurts others (refused while the caster is stunned). */
     public boolean dealsDamage() {
         return switch (this) {
-            case AREA_DAMAGE, PROJECTILE -> true;
-            case SELF_BUFF, STONE_SKIN -> false;
+            case AREA_DAMAGE, PROJECTILE, ARROW_SHOT -> true;
+            case SELF_BUFF, STONE_SKIN, AREA_BUFF, LEAP -> false;
         };
     }
 

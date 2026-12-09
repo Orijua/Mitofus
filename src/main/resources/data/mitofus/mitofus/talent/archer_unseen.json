@@ -1,0 +1,29 @@
+{
+  "class": "mitofus:archer",
+  "branch": "longshot",
+  "name": {
+    "translate": "talent_node.mitofus.archer_unseen"
+  },
+  "description": {
+    "translate": "talent_node.mitofus.archer_unseen.desc"
+  },
+  "icon": "minecraft:ender_eye",
+  "x": -2,
+  "y": 2,
+  "cost": 1,
+  "requires": [
+    "mitofus:archer_quick_draw"
+  ],
+  "effects": [
+    {
+      "type": "passive_boost",
+      "passive": "mitofus:steady_aim",
+      "bonuses": [
+        {
+          "type": "damage_vs_unaware",
+          "amount": 0.15
+        }
+      ]
+    }
+  ]
+}
