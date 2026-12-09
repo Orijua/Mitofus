@@ -27,8 +27,13 @@ public record AttributeOptionEffect(Holder<Attribute> attribute, AttributeModifi
     @Override
     public Component formatValue(float value) {
         return operation == AttributeModifier.Operation.ADD_VALUE
-                ? Component.literal(String.format("+%.1f", value))
+                ? flat(value)
                 : Component.literal(String.format("+%.0f%%", value * 100));
+    }
+
+    /** A flat bonus as every equipment effect line shows it: "+2.5". */
+    public static Component flat(double value) {
+        return Component.literal(String.format("+%.1f", value));
     }
 
     @Override

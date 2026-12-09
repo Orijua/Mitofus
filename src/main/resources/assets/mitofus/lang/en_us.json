@@ -216,7 +216,7 @@
   "rating.mitofus.ancestral": "Ancestral",
   "rating.mitofus.mythic": "Mythic",
   "tooltip.mitofus.rating": "Rating: %s",
-  "tooltip.mitofus.rating_bonus": "Rating: %s (+%s damage)",
+  "tooltip.mitofus.rating_damage": "Rating damage",
   "tooltip.mitofus.rating_forge": "Rating: %s (%s forging)",
   "tooltip.mitofus.enhancement": "Enhancement +%s (+%s damage, +%s)",
   "tooltip.mitofus.enhancement_armor": "Enhancement +%s (+%s armor, +%s)",
