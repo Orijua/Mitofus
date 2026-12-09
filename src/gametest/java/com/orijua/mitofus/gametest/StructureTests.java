@@ -151,18 +151,37 @@ public final class StructureTests {
         helper.succeed();
     }
 
-    /** The square, and on its sides Smith's smithy, the chief's house, the mine and at least one house. */
+    /**
+     * The square, and on its sides Smith's smithy, the tavern, the chief's house, the mine and the main street; along the
+     * street 7 houses, 2 vegetable gardens and the stall, and the hermitage at its end. Nothing is left out for lack of room.
+     */
     @GameTest(template = TestSupport.EMPTY)
     public static void covadongaAssemblesAroundItsSquare(GameTestHelper helper) {
         StructureStart start = assemble(helper, Covadonga.STRUCTURE);
         helper.assertTrue(start.isValid(), "Covadonga should assemble");
         List<ResourceLocation> pieces = templates(start);
         helper.assertTrue(pieces.getFirst().equals(Mitofus.id(Covadonga.PLAZA)), "starts at the square: " + pieces);
-        for (String building : List.of(Covadonga.SMITHY, Covadonga.CHIEF_HOUSE, Covadonga.MINE)) {
-            helper.assertTrue(pieces.stream().filter(Mitofus.id(building)::equals).count() == 1, "one " + building + " in " + pieces);
+        for (String building : List.of(Covadonga.SMITHY, Covadonga.CHIEF_HOUSE, Covadonga.MINE, Covadonga.STREET, Covadonga.TAVERN,
+                Covadonga.STALL, Covadonga.HERMITAGE)) {
+            helper.assertTrue(count(pieces, building) == 1, "one " + building + " in " + pieces);
         }
-        helper.assertTrue(pieces.contains(Mitofus.id(Covadonga.HOUSE)) || pieces.contains(Mitofus.id(Covadonga.GARDEN_HOUSE)),
-                "houses in " + pieces);
+        helper.assertTrue(count(pieces, Covadonga.VEGETABLE_GARDEN) == 2, "two vegetable gardens in " + pieces);
+        long houses = count(pieces, Covadonga.HOUSE) + count(pieces, Covadonga.GARDEN_HOUSE);
+        helper.assertTrue(houses == 7, "seven houses, got " + houses + " in " + pieces);
+        helper.succeed();
+    }
+
+    private static long count(List<ResourceLocation> pieces, String template) {
+        return pieces.stream().filter(Mitofus.id(template)::equals).count();
+    }
+
+    /** The tavern piece: its counter, and the keeper, a Covadonga resident. */
+    @GameTest(template = Covadonga.TAVERN)
+    public static void tavernPieceHasItsKeeper(GameTestHelper helper) {
+        helper.assertBlockPresent(Blocks.BARREL, inPiece(1, 1, 1));
+        List<net.minecraft.world.entity.npc.Villager> keepers = helper.getEntities(net.minecraft.world.entity.EntityType.VILLAGER);
+        helper.assertTrue(keepers.size() == 1, "one keeper, got " + keepers.size());
+        helper.assertTrue(keepers.getFirst().getTags().contains(com.orijua.mitofus.feature.view.Talents.COVADONGA_RESIDENT), "a resident");
         helper.succeed();
     }
 

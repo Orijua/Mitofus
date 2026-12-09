@@ -400,6 +400,8 @@
   "screen.mitofus.job_change_free": "gratis (primer cambio)",
   "screen.mitofus.job_change_first_free": "Cambiar de trabajo: la primera vez es gratis",
   "screen.mitofus.job_change_paid": "Cambiar de trabajo: tiene precio",
+  "screen.mitofus.job_gives": "Da:",
+  "screen.mitofus.job_smithing_bonus": "+%s niveles de herrería",
   "message.mitofus.job_changed": "Ahora tu trabajo es: %s",
   "message.mitofus.job_change_poor": "No puedes pagar el cambio de trabajo",
   "screen.mitofus.class_slot_level": "Hueco %s: %s · nivel %s · %s",
