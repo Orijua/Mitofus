@@ -6,7 +6,7 @@ import com.orijua.mitofus.feature.equipment.ItemRating;
 
 /**
  * Pure rules of the item production contest against Mencia in Eibar's square. How it is scored is our own design:
- * one piece forged by hand within the time limit, worth {@link #POINTS_PER_RATING} per rating step above Normal plus
+ * one piece forged by hand within the time limit, worth {@link #POINTS_PER_RATING} per rating step above Common plus
  * the minigame's precision in percent, against Mencia's roll (by default 150-300, between a fair Rare and a perfect
  * Epic). The time and her range are in the story data ({@link ContestBalance}).
  */

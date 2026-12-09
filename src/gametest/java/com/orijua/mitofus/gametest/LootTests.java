@@ -74,7 +74,7 @@ public final class LootTests {
     public static void alreadyRatedLootKeepsItsRating(GameTestHelper helper) {
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         sword.set(ModDataComponents.ITEM_RATING, ItemRating.ANCESTRAL);
-        EquipmentService.rateLoot(helper.getLevel(), sword, 0, ItemRating.NORMAL, helper.getLevel().getRandom());
+        EquipmentService.rateLoot(helper.getLevel(), sword, 0, ItemRating.COMMON, helper.getLevel().getRandom());
         helper.assertTrue(sword.get(ModDataComponents.ITEM_RATING) == ItemRating.ANCESTRAL, "a forged Ancestral stays Ancestral");
         helper.succeed();
     }

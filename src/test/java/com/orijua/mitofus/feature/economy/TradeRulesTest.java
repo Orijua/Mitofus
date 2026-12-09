@@ -46,11 +46,11 @@ class TradeRulesTest {
 
     @Test
     void theReferenceIsTheRoundedDownValueAndTheValueKeepsTheDecimals() {
-        assertEquals(0.5, TradeRules.referenceValue(ItemRating.NORMAL, 0.5, 1, 0, 0, false, 1.0, B), 1e-12);
+        assertEquals(0.5, TradeRules.referenceValue(ItemRating.COMMON, 0.5, 1, 0, 0, false, 1.0, B), 1e-12);
         assertEquals(46.08, TradeRules.referenceValue(ItemRating.UNIQUE, 1.0, 15, 2, 0, false, 1.0, B), 1e-9);
         assertEquals(11.52, TradeRules.referenceValue(ItemRating.UNIQUE, 1.0, 15, 2, 0, true, 1.0, B), 1e-9);
         assertEquals(7 * 2.0 * 1.38 * 1.1 * 1.0, TradeRules.referenceValue(ItemRating.EPIC, 2.0, 20, 1, 0, false, 1.0, B), 1e-9);
-        assertEquals(Money.gold(0.5), TradeRules.reference(ItemRating.NORMAL, 0.5, 1, 0, 0, false, 1.0, B));
+        assertEquals(Money.gold(0.5), TradeRules.reference(ItemRating.COMMON, 0.5, 1, 0, 0, false, 1.0, B));
         for (ItemRating rating : ItemRating.values()) {
             for (int level = 0; level < 40; level += 3) {
                 double value = TradeRules.referenceValue(rating, 1.0, level, 1, 2, false, 0.6, B);
@@ -73,7 +73,7 @@ class TradeRulesTest {
 
     @Test
     void aWoodenNormalPieceIsWorthAtLeastOne() {
-        long ref = TradeRules.reference(ItemRating.NORMAL, 0.5, 1, 0, 0, false, B);
+        long ref = TradeRules.reference(ItemRating.COMMON, 0.5, 1, 0, 0, false, B);
         assertEquals(1, ref);
         assertEquals(1, TradeRules.sellPrice(ref, 0, B));
     }
@@ -82,22 +82,24 @@ class TradeRulesTest {
     void enhancementCountsForEveryPiece() {
         assertEquals(10, TradeRules.reference(ItemRating.EPIC, 1.0, 1, 0, 5, false, B), "7 x 1,5 = 10,5");
         assertEquals(7, TradeRules.reference(ItemRating.EPIC, 1.0, 1, 0, 0, false, B));
+        assertEquals(15, TradeRules.reference(ItemRating.EXCEPTIONAL, 1.0, 1, 0, 0, false, B));
     }
 
     @Test
     void everyBasePrice() {
-        assertEquals(1, TradeRules.reference(ItemRating.NORMAL, 1.0, 1, 0, 0, false, B));
+        assertEquals(1, TradeRules.reference(ItemRating.COMMON, 1.0, 1, 0, 0, false, B));
         assertEquals(3, TradeRules.reference(ItemRating.RARE, 1.0, 1, 0, 0, false, B));
         assertEquals(7, TradeRules.reference(ItemRating.EPIC, 1.0, 1, 0, 0, false, B));
         assertEquals(30, TradeRules.reference(ItemRating.UNIQUE, 1.0, 1, 0, 0, false, B));
         assertEquals(150, TradeRules.reference(ItemRating.LEGENDARY, 1.0, 1, 0, 0, false, B));
         assertEquals(600, TradeRules.reference(ItemRating.ANCESTRAL, 1.0, 1, 0, 0, false, B));
+        assertEquals(2400, TradeRules.reference(ItemRating.MYTHIC, 1.0, 1, 0, 0, false, B));
     }
 
     /** The approved table: rating, material, level, options. */
     @Test
     void theApprovedReferenceTable() {
-        assertEquals(1, TradeRules.reference(ItemRating.NORMAL, 1.0, 5, 0, 0, false, B), "iron normal level 5: 1 x 1,08 = 1,08");
+        assertEquals(1, TradeRules.reference(ItemRating.COMMON, 1.0, 5, 0, 0, false, B), "iron normal level 5: 1 x 1,08 = 1,08");
         assertEquals(3, TradeRules.reference(ItemRating.RARE, 1.0, 7, 1, 0, false, B), "iron rare level 7, 1 option: 3 x 1,12 x 1,1 = 3,696");
         assertEquals(9, TradeRules.reference(ItemRating.EPIC, 1.0, 10, 1, 0, false, B), "iron epic level 10, 1 option: 7 x 1,18 x 1,1 = 9,086");
         assertEquals(21, TradeRules.reference(ItemRating.EPIC, 2.0, 20, 1, 0, false, B), "diamond epic level 20, 1 option: 7 x 2 x 1,38 x 1,1 = 21,252");
@@ -537,7 +539,7 @@ class TradeRulesTest {
         assertEquals(150, TradeRules.reference(ItemRating.LEGENDARY, 1.0, 1, 0, 0, false, 1.0, B));
         assertEquals(93, TradeRules.reference(ItemRating.LEGENDARY, 1.0, 1, 0, 0, false, 0.625, B), "93,75 rounded down once");
         assertEquals(37, TradeRules.reference(ItemRating.LEGENDARY, 1.0, 1, 0, 0, false, 0.25, B), "37,5 rounded down once");
-        assertEquals(1, TradeRules.reference(ItemRating.NORMAL, 0.5, 1, 0, 0, false, 0.0, B), "a broken piece still pays at least 1");
+        assertEquals(1, TradeRules.reference(ItemRating.COMMON, 0.5, 1, 0, 0, false, 0.0, B), "a broken piece still pays at least 1");
         assertEquals(TradeRules.reference(ItemRating.EPIC, 2.0, 7, 2, 3, false, B), TradeRules.reference(ItemRating.EPIC, 2.0, 7, 2, 3, false, 1.0, B));
     }
 
@@ -656,7 +658,7 @@ class TradeRulesTest {
         assertFalse(TradeRules.payable(Long.MAX_VALUE, B));
         assertTrue(TradeRules.sellPrice(huge, 0, B) > B.maxSellGold());
         assertEquals(Long.MAX_VALUE, TradeRules.reference(ItemRating.ANCESTRAL, 1e300, 1_000_000, 1_000_000, 1_000_000, false, B));
-        assertEquals(1, TradeRules.reference(ItemRating.NORMAL, Double.NaN, 1, 0, 0, false, B), "a NaN material still prices at 1");
+        assertEquals(1, TradeRules.reference(ItemRating.COMMON, Double.NaN, 1, 0, 0, false, B), "a NaN material still prices at 1");
     }
 
     @Test

@@ -33,7 +33,7 @@ public final class UiStyle {
     public static int ratingNameColor(ItemStack stack) {
         ItemRating rating = AppraisalService.visibleRating(stack).orElse(null);
         if (rating == null) {
-            return stack.has(ModDataComponents.ITEM_RATING) ? 0xFF000000 | ItemRating.NORMAL.color() : MUTED;
+            return stack.has(ModDataComponents.ITEM_RATING) ? 0xFF000000 | ItemRating.COMMON.color() : MUTED;
         }
         return 0xFF000000 | rating.color();
     }

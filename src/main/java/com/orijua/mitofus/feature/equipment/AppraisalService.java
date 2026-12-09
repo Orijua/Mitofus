@@ -74,7 +74,7 @@ public final class AppraisalService {
     /** The rating that counts for bonuses: Normal while unappraised, the real one otherwise (null if the piece has none). */
     @Nullable
     public static ItemRating activeRating(ItemStack stack) {
-        return isUnappraised(stack) ? ItemRating.NORMAL : stack.get(ModDataComponents.ITEM_RATING);
+        return isUnappraised(stack) ? ItemRating.COMMON : stack.get(ModDataComponents.ITEM_RATING);
     }
 
     /**

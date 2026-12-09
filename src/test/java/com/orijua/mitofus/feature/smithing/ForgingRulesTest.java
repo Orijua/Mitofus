@@ -51,7 +51,7 @@ class ForgingRulesTest {
         double[] auto = RatingRoller.odds(10, 2);
         double[] botched = RatingRoller.odds(10, 2, ForgingRules.manualSkillBonus(0));
         double[] perfect = RatingRoller.odds(10, 2, ForgingRules.manualSkillBonus(1));
-        int normal = ItemRating.NORMAL.ordinal();
+        int normal = ItemRating.COMMON.ordinal();
         assertTrue(botched[normal] > auto[normal], "a botched manual forge is more likely Normal than the automatic one");
         assertTrue(perfect[normal] < auto[normal], "a perfect one is less likely Normal");
         assertTrue(perfect[ItemRating.EPIC.ordinal()] > auto[ItemRating.EPIC.ordinal()], "and more likely Epic");
@@ -102,7 +102,7 @@ class ForgingRulesTest {
 
     @Test
     void aGreatSuccessRaisesOneStepWithinTheRange() {
-        assertEquals(ItemRating.RARE, ForgingRules.raise(ItemRating.NORMAL, ItemRating.ANCESTRAL));
+        assertEquals(ItemRating.RARE, ForgingRules.raise(ItemRating.COMMON, ItemRating.ANCESTRAL));
         assertEquals(ItemRating.LEGENDARY, ForgingRules.raise(ItemRating.LEGENDARY, ItemRating.LEGENDARY), "Guadalete stays within its range");
         assertEquals(ItemRating.LEGENDARY, ForgingRules.raise(ItemRating.UNIQUE, ItemRating.LEGENDARY), "never lowers a roll above the maximum");
         assertEquals(ItemRating.LEGENDARY, ForgingRules.raise(ItemRating.LEGENDARY, ItemRating.UNIQUE), "a roll above the maximum stays as it is");

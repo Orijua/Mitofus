@@ -121,7 +121,7 @@ public final class EliteDropRules {
         if (level >= EPIC_FROM) {
             return ItemRating.EPIC;
         }
-        return level >= RARE_FROM ? ItemRating.RARE : ItemRating.NORMAL;
+        return level >= RARE_FROM ? ItemRating.RARE : ItemRating.COMMON;
     }
 
     /**

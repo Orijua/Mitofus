@@ -29,7 +29,7 @@ public final class GreatSuccess {
     }
 
     public static void celebrate(ServerPlayer smith, ItemStack piece, BlockPos anvil) {
-        ItemRating rating = piece.getOrDefault(ModDataComponents.ITEM_RATING, ItemRating.NORMAL);
+        ItemRating rating = piece.getOrDefault(ModDataComponents.ITEM_RATING, ItemRating.COMMON);
         GoalTracker.milestone(smith, MILESTONE);
         NotificationEvents.send(smith, SystemNotification.Kind.GREAT_SUCCESS,
                 List.of(Component.translatable("notification.mitofus.great_success.body", piece.getHoverName(), rating.displayName())));

@@ -316,7 +316,7 @@ public final class MitofusOnlyTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void lootEquipmentIsRatedOutsideWithTheLootMultiplier(GameTestHelper helper) {
-        RateEquipmentModifier modifier = new RateEquipmentModifier(new LootItemCondition[0], "chests/", 0, ItemRating.NORMAL);
+        RateEquipmentModifier modifier = new RateEquipmentModifier(new LootItemCondition[0], "chests/", 0, ItemRating.COMMON);
         realWorld(helper, () -> com.orijua.mitofus.core.config.OutsideBalance.withOverride(outsideAt(1, 0.0), () -> {
             ObjectArrayList<ItemStack> loot = new ObjectArrayList<>(List.of(new ItemStack(Items.IRON_SWORD)));
             modifier.apply(loot, lootContext(helper));

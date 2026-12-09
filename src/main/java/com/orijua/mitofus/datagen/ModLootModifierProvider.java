@@ -24,7 +24,7 @@ final class ModLootModifierProvider extends GlobalLootModifierProvider {
     @Override
     protected void start() {
         // Weapons and armor in any chest come rated, at base odds (the same as a novice smith).
-        add("rate_chest_equipment", new RateEquipmentModifier(new LootItemCondition[0], "chests/", 0, ItemRating.NORMAL));
+        add("rate_chest_equipment", new RateEquipmentModifier(new LootItemCondition[0], "chests/", 0, ItemRating.COMMON));
         // End City treasure chests may hold the Ender Lens; its chance is in the added table (Mitofus-docs#331).
         add("end_city_ender_lens", new AddTableLootModifier(new LootItemCondition[]{
                 LootTableIdCondition.builder(ResourceLocation.withDefaultNamespace("chests/end_city_treasure")).build()},

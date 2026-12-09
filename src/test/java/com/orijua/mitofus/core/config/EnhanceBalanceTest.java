@@ -44,7 +44,7 @@ class EnhanceBalanceTest {
         assertEquals(0.05, d.bonusPerLevel());
         assertEquals(0.07, d.bonusPerLevelHigh());
         assertEquals(6, d.bonusHighFromLevel());
-        assertEquals(1.0, d.chanceFactor(ItemRating.NORMAL));
+        assertEquals(1.0, d.chanceFactor(ItemRating.COMMON));
         assertEquals(0.95, d.chanceFactor(ItemRating.RARE));
         assertEquals(0.85, d.chanceFactor(ItemRating.EPIC));
         assertEquals(0.7, d.chanceFactor(ItemRating.UNIQUE));

@@ -322,12 +322,12 @@ public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMe
     }
 
     /**
-     * The ratings the odds list shows: up to Unique. Legendary and Ancestral stay out (the player never forges them on
+     * The ratings the odds list shows: up to Unique. Legendary and above stay out (the player never forges them on
      * purpose), unless the recipe restricts the range, like Guadalete's Unique-Legendary, where they are what it gives.
      */
     private List<ItemRating> shownRatings() {
         ForgingExtras extras = recipe.map(ForgingRecipe::extras).orElse(ForgingExtras.NONE);
-        boolean restricted = extras.minRating() != ItemRating.NORMAL || extras.maxRating() != ItemRating.ANCESTRAL;
+        boolean restricted = extras.minRating() != ItemRating.COMMON || extras.maxRating() != ItemRating.HIGHEST;
         List<ItemRating> shown = new java.util.ArrayList<>();
         for (ItemRating rating : ItemRating.values()) {
             if (rating.ordinal() <= ItemRating.UNIQUE.ordinal() || restricted && autoOdds[rating.ordinal()] > 0) {

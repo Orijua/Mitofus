@@ -22,7 +22,7 @@ public record FixedOption(ResourceLocation option, float value, ItemRating minRa
     public static final Codec<FixedOption> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ResourceLocation.CODEC.fieldOf("option").forGetter(FixedOption::option),
             Codec.FLOAT.fieldOf("value").forGetter(FixedOption::value),
-            ItemRating.CODEC.optionalFieldOf("min_rating", ItemRating.NORMAL).forGetter(FixedOption::minRating),
+            ItemRating.CODEC.optionalFieldOf("min_rating", ItemRating.COMMON).forGetter(FixedOption::minRating),
             ItemRating.CODEC.optionalFieldOf("max_rating", HIGHEST).forGetter(FixedOption::maxRating)
     ).apply(instance, FixedOption::new));
 
@@ -38,7 +38,7 @@ public record FixedOption(ResourceLocation option, float value, ItemRating minRa
     }
 
     public FixedOption(ResourceLocation option, float value) {
-        this(option, value, ItemRating.NORMAL, HIGHEST);
+        this(option, value, ItemRating.COMMON, HIGHEST);
     }
 
     /** The options of {@code fixed} a forge rated {@code rating} gets, ready to stamp on the item. */

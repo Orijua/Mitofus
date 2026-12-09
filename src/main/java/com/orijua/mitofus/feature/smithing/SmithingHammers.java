@@ -39,7 +39,7 @@ public final class SmithingHammers {
         if (!(stack.getItem() instanceof SmithingHammerItem hammer)) {
             return 0;
         }
-        ItemRating rating = Optional.ofNullable(AppraisalService.activeRating(stack)).orElse(ItemRating.NORMAL);
+        ItemRating rating = Optional.ofNullable(AppraisalService.activeRating(stack)).orElse(ItemRating.COMMON);
         return HammerRules.skillBonus(EnhanceBalance.current(), hammer.materialBonus(), rating, stack.getOrDefault(ModDataComponents.ENHANCEMENT, 0),
                 sumOptions(registries, stack, OptionEffect::forgingSkill));
     }

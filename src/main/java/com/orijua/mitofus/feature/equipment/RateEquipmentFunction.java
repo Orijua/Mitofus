@@ -22,7 +22,7 @@ import java.util.List;
 public final class RateEquipmentFunction extends LootItemConditionalFunction {
     public static final MapCodec<RateEquipmentFunction> CODEC = RecordCodecBuilder.mapCodec(instance -> commonFields(instance).and(instance.group(
             Codec.intRange(0, 1000).optionalFieldOf("luck", 0).forGetter(f -> f.luck),
-            ItemRating.CODEC.optionalFieldOf("min_rating", ItemRating.NORMAL).forGetter(f -> f.minimum)
+            ItemRating.CODEC.optionalFieldOf("min_rating", ItemRating.COMMON).forGetter(f -> f.minimum)
     )).apply(instance, RateEquipmentFunction::new));
 
     private final int luck;

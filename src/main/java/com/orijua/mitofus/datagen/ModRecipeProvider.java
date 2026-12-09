@@ -126,7 +126,7 @@ final class ModRecipeProvider extends RecipeProvider {
         forge(output, "guadalete_sword", ModItems.AZURITE_INGOT.get(), 15, ModItems.GUADALETE_BLUEPRINT.get(),
                 ModItems.GUADALETE_SWORD.get(), 500, Optional.of(new EquipRequirements(300, Map.of(StatType.STRENGTH, 5000))),
                 new ForgingExtras(Optional.of(Mitofus.id("legendary_blacksmith")), ItemRating.UNIQUE, ItemRating.LEGENDARY,
-                        List.of(new FixedOption(Mitofus.id("guadalete_agility"), 30, ItemRating.NORMAL, ItemRating.UNIQUE),
+                        List.of(new FixedOption(Mitofus.id("guadalete_agility"), 30, ItemRating.COMMON, ItemRating.UNIQUE),
                                 new FixedOption(Mitofus.id("guadalete_agility"), 50, ItemRating.LEGENDARY),
                                 new FixedOption(Mitofus.id("guadalete_block"), 0.15f),
                                 new FixedOption(Mitofus.id("guadalete_darkness"), 0.2f),

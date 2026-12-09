@@ -101,10 +101,10 @@ public final class EquipLevelTests {
             helper.assertTrue(EquipLevels.requirements(unrated).orElseThrow().level() == 7, "no rating: what it has stays");
 
             helper.assertTrue(EquipLevels.derivedLevel(rated(ModItems.WOLFRAM_SWORD.get(), ItemRating.RARE)) == 10, "Wolfram sword: 8 + 2");
-            helper.assertTrue(EquipLevels.derivedLevel(rated(ModItems.MITHRIL_SMITHING_HAMMER.get(), ItemRating.NORMAL)) == 20, "mithril hammer: 20");
+            helper.assertTrue(EquipLevels.derivedLevel(rated(ModItems.MITHRIL_SMITHING_HAMMER.get(), ItemRating.COMMON)) == 20, "mithril hammer: 20");
             helper.assertTrue(EquipLevels.derivedLevel(rated(Items.DIAMOND_CHESTPLATE, ItemRating.EPIC)) == 20, "diamond armor: 15 + 5");
-            helper.assertTrue(EquipLevels.derivedLevel(rated(Items.LEATHER_BOOTS, ItemRating.NORMAL)) == 1, "leather armor: 1");
-            helper.assertTrue(EquipLevels.derivedLevel(rated(Items.BOW, ItemRating.NORMAL)) == 5, "any other material: 5");
+            helper.assertTrue(EquipLevels.derivedLevel(rated(Items.LEATHER_BOOTS, ItemRating.COMMON)) == 1, "leather armor: 1");
+            helper.assertTrue(EquipLevels.derivedLevel(rated(Items.BOW, ItemRating.COMMON)) == 5, "any other material: 5");
         });
         helper.succeed();
     }

@@ -63,8 +63,8 @@ class EliteDropRulesTest {
 
     @Test
     void theMinimumRatingRisesWithTheLevel() {
-        assertEquals(ItemRating.NORMAL, EliteDropRules.minimumRating(1));
-        assertEquals(ItemRating.NORMAL, EliteDropRules.minimumRating(34));
+        assertEquals(ItemRating.COMMON, EliteDropRules.minimumRating(1));
+        assertEquals(ItemRating.COMMON, EliteDropRules.minimumRating(34));
         assertEquals(ItemRating.RARE, EliteDropRules.minimumRating(35));
         assertEquals(ItemRating.RARE, EliteDropRules.minimumRating(49));
         assertEquals(ItemRating.EPIC, EliteDropRules.minimumRating(50));

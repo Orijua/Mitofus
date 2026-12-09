@@ -17,10 +17,12 @@ class EquipmentRulesTest {
 
     @Test
     void betterRatingsRollMoreOptions() {
-        assertEquals(0, EquipmentRules.optionCount(ItemRating.NORMAL));
+        assertEquals(0, EquipmentRules.optionCount(ItemRating.COMMON));
         assertEquals(1, EquipmentRules.optionCount(ItemRating.EPIC));
         assertEquals(2, EquipmentRules.optionCount(ItemRating.UNIQUE));
         assertEquals(3, EquipmentRules.optionCount(ItemRating.ANCESTRAL));
+        assertEquals(2, EquipmentRules.optionCount(ItemRating.EXCEPTIONAL));
+        assertEquals(3, EquipmentRules.optionCount(ItemRating.MYTHIC));
     }
 
     @Test
@@ -30,7 +32,7 @@ class EquipmentRulesTest {
             float high = EquipmentRules.rollValue(1, 5, rating, 0.999);
             assertTrue(low >= 1 && high <= 5, rating + " out of range: " + low + ".." + high);
         }
-        assertEquals(1.0f, EquipmentRules.rollValue(1, 5, ItemRating.NORMAL, 0.0));
+        assertEquals(1.0f, EquipmentRules.rollValue(1, 5, ItemRating.COMMON, 0.0));
         assertTrue(EquipmentRules.rollValue(1, 5, ItemRating.ANCESTRAL, 0.0) > EquipmentRules.rollValue(1, 5, ItemRating.RARE, 0.0));
     }
 

@@ -48,9 +48,10 @@ final class TradeBalances {
     }
 
     private static TradeBalance preGoldWith(double other, long maxSell) {
-        return new TradeBalance(java.util.Map.of(com.orijua.mitofus.feature.equipment.ItemRating.NORMAL, 3, com.orijua.mitofus.feature.equipment.ItemRating.RARE, 9,
-                com.orijua.mitofus.feature.equipment.ItemRating.EPIC, 21, com.orijua.mitofus.feature.equipment.ItemRating.UNIQUE, 90,
-                com.orijua.mitofus.feature.equipment.ItemRating.LEGENDARY, 450, com.orijua.mitofus.feature.equipment.ItemRating.ANCESTRAL, 1800),
+        return new TradeBalance(java.util.Map.of(com.orijua.mitofus.feature.equipment.ItemRating.COMMON, 3, com.orijua.mitofus.feature.equipment.ItemRating.RARE, 9,
+                com.orijua.mitofus.feature.equipment.ItemRating.EPIC, 21, com.orijua.mitofus.feature.equipment.ItemRating.EXCEPTIONAL, 45, com.orijua.mitofus.feature.equipment.ItemRating.UNIQUE, 90,
+                com.orijua.mitofus.feature.equipment.ItemRating.LEGENDARY, 450, com.orijua.mitofus.feature.equipment.ItemRating.ANCESTRAL, 1800,
+                com.orijua.mitofus.feature.equipment.ItemRating.MYTHIC, 7200),
                 D.materialMultiplier(), other, D.enhancementBonus(), D.levelBonus(), D.optionBonus(), D.impossibleMargin(), D.impossibleFactor(), D.sellShare(),
                 D.saturationStep(), D.saturationFloor(), D.recoveryPerDay(), D.pressureCap(), maxSell, D.minDurabilityFactor(), D.itemMultiplier());
     }

@@ -10,13 +10,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HammerRulesTest {
     @Test
     void aBetterHammerAddsMoreSkill() {
-        assertEquals(0, HammerRules.ratingBonus(ItemRating.NORMAL));
+        assertEquals(0, HammerRules.ratingBonus(ItemRating.COMMON));
         assertEquals(2, HammerRules.ratingBonus(ItemRating.RARE));
         assertEquals(4, HammerRules.ratingBonus(ItemRating.EPIC));
+        assertEquals(5, HammerRules.ratingBonus(ItemRating.EXCEPTIONAL));
         assertEquals(7, HammerRules.ratingBonus(ItemRating.UNIQUE));
         assertEquals(11, HammerRules.ratingBonus(ItemRating.LEGENDARY));
         assertEquals(16, HammerRules.ratingBonus(ItemRating.ANCESTRAL));
-        assertEquals(5, HammerRules.skillBonus(EnhanceBalance.DEFAULT, 5, ItemRating.NORMAL, 0, 0), 1e-6, "a plain iron hammer");
+        assertEquals(22, HammerRules.ratingBonus(ItemRating.MYTHIC));
+        assertEquals(5, HammerRules.skillBonus(EnhanceBalance.DEFAULT, 5, ItemRating.COMMON, 0, 0), 1e-6, "a plain iron hammer");
         assertEquals(17.5, HammerRules.skillBonus(EnhanceBalance.DEFAULT, 10, ItemRating.EPIC, 0, 3.5), 1e-6, "material + rating + options at +0");
         assertEquals(36, HammerRules.skillBonus(EnhanceBalance.DEFAULT, 20, ItemRating.ANCESTRAL, 0, 0), 1e-6, "a Ancestral mithril hammer at +0");
     }
@@ -51,23 +53,23 @@ class HammerRulesTest {
 
     @Test
     void enhancementMultipliesMaterialAndRatingWithTheCompoundingFactor() {
-        assertEquals(6.3814078, HammerRules.skillBonus(EnhanceBalance.DEFAULT, 5, ItemRating.NORMAL, 5, 0), 1e-6, "+5");
-        assertEquals(33.4588956, HammerRules.skillBonus(EnhanceBalance.DEFAULT, 20, ItemRating.NORMAL, 9, 0), 1e-6, "+9");
-        assertEquals(17.9005091, HammerRules.skillBonus(EnhanceBalance.DEFAULT, 10, ItemRating.NORMAL, 10, 0), 1e-6, "+10");
-        assertEquals(17.9005091, HammerRules.skillBonus(EnhanceBalance.DEFAULT, 10, ItemRating.NORMAL, 11, 0), 1e-6, "level 11 counts as +10");
+        assertEquals(6.3814078, HammerRules.skillBonus(EnhanceBalance.DEFAULT, 5, ItemRating.COMMON, 5, 0), 1e-6, "+5");
+        assertEquals(33.4588956, HammerRules.skillBonus(EnhanceBalance.DEFAULT, 20, ItemRating.COMMON, 9, 0), 1e-6, "+9");
+        assertEquals(17.9005091, HammerRules.skillBonus(EnhanceBalance.DEFAULT, 10, ItemRating.COMMON, 10, 0), 1e-6, "+10");
+        assertEquals(17.9005091, HammerRules.skillBonus(EnhanceBalance.DEFAULT, 10, ItemRating.COMMON, 11, 0), 1e-6, "level 11 counts as +10");
     }
 
     @Test
     void optionsAreNotMultipliedButRatingIs() {
-        assertEquals(10.9502546, HammerRules.skillBonus(EnhanceBalance.DEFAULT, 5, ItemRating.NORMAL, 10, 2), 1e-6, "options added after the factor");
+        assertEquals(10.9502546, HammerRules.skillBonus(EnhanceBalance.DEFAULT, 5, ItemRating.COMMON, 10, 2), 1e-6, "options added after the factor");
         assertEquals(18.935, HammerRules.skillBonus(EnhanceBalance.DEFAULT, 10, ItemRating.EPIC, 2, 3.5), 1e-6, "(10 + 4) * 1.05^2 + 3.5");
     }
 
     @Test
     void everyLevelGivesMoreSkill() {
         for (int level = 1; level <= 10; level++) {
-            assertTrue(HammerRules.skillBonus(EnhanceBalance.DEFAULT, 10, ItemRating.NORMAL, level, 0)
-                    > HammerRules.skillBonus(EnhanceBalance.DEFAULT, 10, ItemRating.NORMAL, level - 1, 0), "+" + level + " beats +" + (level - 1));
+            assertTrue(HammerRules.skillBonus(EnhanceBalance.DEFAULT, 10, ItemRating.COMMON, level, 0)
+                    > HammerRules.skillBonus(EnhanceBalance.DEFAULT, 10, ItemRating.COMMON, level - 1, 0), "+" + level + " beats +" + (level - 1));
         }
     }
 

@@ -28,30 +28,30 @@ class EquipLevelRulesTest {
         assertEquals(Map.of("wood", 1, "gold", 1, "leather", 1, "stone", 3, "chainmail", 3, "iron", 5, "diamond", 15, "netherite", 25),
                 B.materialLevel());
         assertEquals(5, B.otherMaterialLevel());
-        assertEquals(Map.of(ItemRating.NORMAL, 0, ItemRating.RARE, 2, ItemRating.EPIC, 5, ItemRating.UNIQUE, 10,
-                ItemRating.LEGENDARY, 20, ItemRating.ANCESTRAL, 40), B.ratingExtra());
+        assertEquals(Map.of(ItemRating.COMMON, 0, ItemRating.RARE, 2, ItemRating.EPIC, 5, ItemRating.EXCEPTIONAL, 7, ItemRating.UNIQUE, 10,
+                ItemRating.LEGENDARY, 20, ItemRating.ANCESTRAL, 40, ItemRating.MYTHIC, 60), B.ratingExtra());
         assertEquals(Map.of(id("wolfram_sword"), 8, id("wolfram_smithing_hammer"), 8, id("mithril_smithing_hammer"), 20), B.itemLevel());
     }
 
     @Test
     void theDerivedLevelIsTheMaterialPlusTheRatingExtra() {
-        assertEquals(5, level("iron", ItemRating.NORMAL));
+        assertEquals(5, level("iron", ItemRating.COMMON));
         assertEquals(7, level("iron", ItemRating.RARE));
         assertEquals(10, level("iron", ItemRating.EPIC));
         assertEquals(15, level("iron", ItemRating.UNIQUE));
         assertEquals(35, level("diamond", ItemRating.LEGENDARY));
         assertEquals(65, level("netherite", ItemRating.ANCESTRAL));
-        assertEquals(1, level("wood", ItemRating.NORMAL));
-        assertEquals(1, level("gold", ItemRating.NORMAL));
-        assertEquals(1, level("leather", ItemRating.NORMAL));
-        assertEquals(3, level("stone", ItemRating.NORMAL));
-        assertEquals(3, level("chainmail", ItemRating.NORMAL));
+        assertEquals(1, level("wood", ItemRating.COMMON));
+        assertEquals(1, level("gold", ItemRating.COMMON));
+        assertEquals(1, level("leather", ItemRating.COMMON));
+        assertEquals(3, level("stone", ItemRating.COMMON));
+        assertEquals(3, level("chainmail", ItemRating.COMMON));
     }
 
     @Test
     void anUnknownMaterialOrNoMaterialUsesTheOtherMaterialLevel() {
-        assertEquals(5, level("copper", ItemRating.NORMAL));
-        assertEquals(5, level(null, ItemRating.NORMAL));
+        assertEquals(5, level("copper", ItemRating.COMMON));
+        assertEquals(5, level(null, ItemRating.COMMON));
         assertEquals(15, level(null, ItemRating.UNIQUE));
     }
 
@@ -84,13 +84,13 @@ class EquipLevelRulesTest {
     @Test
     void theRangeOfLevelsGoesFromTheLowestToTheHighestPossibleRating() {
         // iron (5): normal 5 ... ancestral 45
-        assertEquals(new EquipLevelRules.Range(5, 45), EquipLevelRules.effectiveRange(5, ItemRating.NORMAL, ItemRating.ANCESTRAL, 0, B));
+        assertEquals(new EquipLevelRules.Range(5, 45), EquipLevelRules.effectiveRange(5, ItemRating.COMMON, ItemRating.ANCESTRAL, 0, B));
         // a single possible rating gives one number
         assertEquals(new EquipLevelRules.Range(15, 15), EquipLevelRules.effectiveRange(5, ItemRating.UNIQUE, ItemRating.UNIQUE, 0, B));
         // Guadalete-like: netherite 25, unique to legendary (35 to 45), recipe 300 wins on both ends
         assertEquals(new EquipLevelRules.Range(300, 300), EquipLevelRules.effectiveRange(25, ItemRating.UNIQUE, ItemRating.LEGENDARY, 300, B));
         // a recipe level in the middle only lifts the low end
-        assertEquals(new EquipLevelRules.Range(20, 45), EquipLevelRules.effectiveRange(5, ItemRating.NORMAL, ItemRating.ANCESTRAL, 20, B));
+        assertEquals(new EquipLevelRules.Range(20, 45), EquipLevelRules.effectiveRange(5, ItemRating.COMMON, ItemRating.ANCESTRAL, 20, B));
     }
 
     @Test

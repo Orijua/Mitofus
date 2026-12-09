@@ -284,7 +284,7 @@ public final class TradeTests {
     }
 
     private static void category(GameTestHelper helper, Item item, TradeCategory expected, double material) {
-        ItemStack stack = rated(item, ItemRating.NORMAL);
+        ItemStack stack = rated(item, ItemRating.COMMON);
         TradeCategory actual = TradeGoods.key(stack).category();
         helper.assertTrue(actual == expected, item + ": category " + expected + ", got " + actual);
         double multiplier = TradeGoods.material(stack, B);
@@ -806,10 +806,10 @@ public final class TradeTests {
         // Limit: a tier of another mod or foreign armor cannot be tested without registering an item after the registry froze.
         TradeBalance other = TradeBalances.preGoldWithOtherMaterial(7.0);
         for (Item item : new Item[]{Items.BOW, Items.SHIELD, Items.TRIDENT, ModItems.IRON_SMITHING_HAMMER.get()}) {
-            double material = TradeGoods.material(rated(item, ItemRating.NORMAL), other);
+            double material = TradeGoods.material(rated(item, ItemRating.COMMON), other);
             helper.assertTrue(material == 7.0, item + ": expected 7.0, got " + material);
         }
-        double hoe = TradeGoods.material(rated(Items.IRON_HOE, ItemRating.NORMAL), other);
+        double hoe = TradeGoods.material(rated(Items.IRON_HOE, ItemRating.COMMON), other);
         helper.assertTrue(hoe == 1.0, "an iron hoe is still iron: expected 1.0, got " + hoe);
         helper.succeed();
     }
