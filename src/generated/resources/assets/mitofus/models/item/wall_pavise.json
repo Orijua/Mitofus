@@ -6,6 +6,19 @@
       "predicate": {
         "minecraft:blocking": 1.0
       }
+    },
+    {
+      "model": "mitofus:item/wall_pavise_worn",
+      "predicate": {
+        "mitofus:worn": 1.0
+      }
+    },
+    {
+      "model": "mitofus:item/wall_pavise_worn_blocking",
+      "predicate": {
+        "minecraft:blocking": 1.0,
+        "mitofus:worn": 1.0
+      }
     }
   ],
   "textures": {

@@ -30,17 +30,20 @@ import java.util.Optional;
  * <li>{@code bow}: bows (see {@link Bow}).</li>
  * <li>{@code sweep_extra_degrees}: degrees the weapon adds, in the main hand, to the arc of skills that opt in with
  * {@code widened_by_weapon} (the Heavy Strike sweep); see {@code AreaDamageEffect}.</li>
+ * <li>{@code worn_at}: share of durability left (0.25 = 25 %) at or below which the item shows its worn look; 0 = never.
+ * Only the look changes.</li>
  * </ul>
  */
 public record SignatureDefinition(List<RolledOption> options, int piercing, int extraChargeTicks, Optional<Aging> aging,
-                                  Optional<Bow> bow, int sweepExtraDegrees) {
+                                  Optional<Bow> bow, int sweepExtraDegrees, float wornAt) {
     public static final Codec<SignatureDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             RolledOption.CODEC.listOf().optionalFieldOf("options", List.of()).forGetter(SignatureDefinition::options),
             Codec.intRange(0, 5).optionalFieldOf("piercing", 0).forGetter(SignatureDefinition::piercing),
             Codec.intRange(-20, 40).optionalFieldOf("extra_charge_ticks", 0).forGetter(SignatureDefinition::extraChargeTicks),
             Aging.CODEC.optionalFieldOf("aging").forGetter(SignatureDefinition::aging),
             Bow.CODEC.optionalFieldOf("bow").forGetter(SignatureDefinition::bow),
-            Codec.intRange(0, 90).optionalFieldOf("sweep_extra_degrees", 0).forGetter(SignatureDefinition::sweepExtraDegrees)
+            Codec.intRange(0, 90).optionalFieldOf("sweep_extra_degrees", 0).forGetter(SignatureDefinition::sweepExtraDegrees),
+            Codec.floatRange(0, 1).optionalFieldOf("worn_at", 0f).forGetter(SignatureDefinition::wornAt)
     ).apply(instance, SignatureDefinition::new));
 
     /**
@@ -97,6 +100,16 @@ public record SignatureDefinition(List<RolledOption> options, int piercing, int 
     /** Degrees {@code stack} adds to a weapon-widened sweep (0 for an empty hand or an item without the rule). */
     public static int sweepExtraDegrees(ItemStack stack) {
         return stack.isEmpty() ? 0 : of(stack.getItem()).map(SignatureDefinition::sweepExtraDegrees).orElse(0);
+    }
+
+    /** Whether the stack shows its worn look: its durability left is at or below its signature's {@code worn_at}. */
+    public static boolean isWorn(ItemStack stack) {
+        if (stack.isEmpty() || !stack.isDamageableItem()) {
+            return false;
+        }
+        float wornAt = of(stack.getItem()).map(SignatureDefinition::wornAt).orElse(0f);
+        int max = stack.getMaxDamage();
+        return wornAt > 0 && max - stack.getDamageValue() <= max * wornAt;
     }
 
     /** The aging stage of the stack (0 for a piece that does not age). */

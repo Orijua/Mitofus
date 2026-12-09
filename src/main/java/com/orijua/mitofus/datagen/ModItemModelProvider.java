@@ -70,6 +70,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         hammer3d(ModItems.BLACK_HEATHER_STEEL.get());
         agingSword3d(ModItems.RIVERBANK_FALCATA.get());
         hammer3d(ModItems.SHEPHERDS_CUDGEL.get());
+        wornHammer3d(ModItems.SHEPHERDS_CUDGEL.get());
         crossbow(ModItems.WATCHTOWER_CROSSBOW.get());
         basicItem(ModItems.FRONTIER_MAIL_HELMET.get());
         basicItem(ModItems.FRONTIER_MAIL_CHESTPLATE.get());
@@ -85,7 +86,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         bow(ModItems.FALCONERS_BOW.get());
         shield(ModItems.TAIFA_RODELA.get());
         shield(ModItems.LEATHER_ADARGA.get());
-        shield(ModItems.WALL_PAVISE.get());
+        wornShield(ModItems.WALL_PAVISE.get());
         basicItem(ModItems.PILGRIMS_GAMBESON_HELMET.get());
         basicItem(ModItems.PILGRIMS_GAMBESON_CHESTPLATE.get());
         basicItem(ModItems.PILGRIMS_GAMBESON_LEGGINGS.get());
@@ -117,7 +118,10 @@ final class ModItemModelProvider extends ItemModelProvider {
     }
 
     private void solid3d(Item item, String flatParent) {
-        String id = BuiltInRegistries.ITEM.getKey(item).getPath();
+        solid3d(BuiltInRegistries.ITEM.getKey(item).getPath(), flatParent);
+    }
+
+    private void solid3d(String id, String flatParent) {
         ModelFile solid = new ModelFile.UncheckedModelFile(modLoc("item/" + id + "_3d"));
         ItemModelBuilder builder = getBuilder(id).parent(new ModelFile.UncheckedModelFile("minecraft:item/generated"));
         SeparateTransformsModelBuilder<ItemModelBuilder> loader = builder.customLoader(SeparateTransformsModelBuilder::begin);
@@ -208,6 +212,30 @@ final class ModItemModelProvider extends ItemModelProvider {
      * A shield drawn by its own renderer (vanilla shield model, textures/entity/shield/<id>.png, see ShieldItemRenderer),
      * with vanilla's hand transforms; the icon is only its particle.
      */
+    /**
+     * The worn look of a 3D hammer-like weapon ({@code mitofus:worn} at 1): <id>_worn built like {@link #hammer3d}, from
+     * item/<id>_worn.png and the authored item/<id>_worn_3d model.
+     */
+    private void wornHammer3d(Item item) {
+        String id = BuiltInRegistries.ITEM.getKey(item).getPath();
+        solid3d(id + "_worn", "minecraft:item/handheld");
+        getBuilder(id).override().predicate(modLoc("worn"), 1).model(new ModelFile.UncheckedModelFile(modLoc("item/" + id + "_worn"))).end();
+    }
+
+    /** A named shield with a worn look: the worn models only change the particle; the renderer swaps the texture. */
+    private void wornShield(Item item) {
+        String id = BuiltInRegistries.ITEM.getKey(item).getPath();
+        ModelFile blocking = withExistingParent(id + "_blocking", "minecraft:item/shield_blocking")
+                .texture("particle", modLoc("item/" + id));
+        ModelFile worn = withExistingParent(id + "_worn", "minecraft:item/shield").texture("particle", modLoc("item/" + id + "_worn"));
+        ModelFile wornBlocking = withExistingParent(id + "_worn_blocking", "minecraft:item/shield_blocking")
+                .texture("particle", modLoc("item/" + id + "_worn"));
+        withExistingParent(id, "minecraft:item/shield").texture("particle", modLoc("item/" + id))
+                .override().predicate(mcLoc("blocking"), 1).model(blocking).end()
+                .override().predicate(modLoc("worn"), 1).model(worn).end()
+                .override().predicate(modLoc("worn"), 1).predicate(mcLoc("blocking"), 1).model(wornBlocking).end();
+    }
+
     private void shield(Item item) {
         String id = BuiltInRegistries.ITEM.getKey(item).getPath();
         ModelFile blocking = withExistingParent(id + "_blocking", "minecraft:item/shield_blocking")

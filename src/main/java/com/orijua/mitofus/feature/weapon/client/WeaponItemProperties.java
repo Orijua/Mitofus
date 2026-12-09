@@ -51,6 +51,10 @@ public final class WeaponItemProperties {
                     entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0f : 0.0f);
         }
 
+        for (Item worn : List.of(ModItems.SHEPHERDS_CUDGEL.get(), ModItems.WALL_PAVISE.get())) {
+            ItemProperties.register(worn, Mitofus.id("worn"), (stack, level, entity, seed) -> SignatureDefinition.isWorn(stack) ? 1.0f : 0.0f);
+        }
+
         for (Item aging : List.of(ModItems.RIVERBANK_FALCATA.get(), ModItems.RIVERBANK_HARNESS_HELMET.get(),
                 ModItems.RIVERBANK_HARNESS_CHESTPLATE.get(), ModItems.RIVERBANK_HARNESS_LEGGINGS.get(),
                 ModItems.RIVERBANK_HARNESS_BOOTS.get())) {

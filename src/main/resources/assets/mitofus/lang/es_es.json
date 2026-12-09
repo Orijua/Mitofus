@@ -260,6 +260,7 @@
   "option.mitofus.every_seconds": "cada %s s",
   "option.mitofus.at_night": "%s de noche",
   "tooltip.mitofus.signature": "Propia",
+  "tooltip.mitofus.worn": "Gastado: repáralo para que recupere su aspecto",
   "tooltip.mitofus.signature_piercing.one": "Los virotes atraviesan %s enemigo más",
   "tooltip.mitofus.signature_piercing.many": "Los virotes atraviesan %s enemigos más",
   "tooltip.mitofus.signature_sweep": "Golpe de barrido: arco %s° más ancho",

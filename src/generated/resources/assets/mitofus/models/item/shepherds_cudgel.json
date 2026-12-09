@@ -4,6 +4,14 @@
     "parent": "mitofus:item/shepherds_cudgel_3d"
   },
   "loader": "neoforge:separate_transforms",
+  "overrides": [
+    {
+      "model": "mitofus:item/shepherds_cudgel_worn",
+      "predicate": {
+        "mitofus:worn": 1.0
+      }
+    }
+  ],
   "perspectives": {
     "fixed": {
       "parent": "minecraft:item/handheld",
