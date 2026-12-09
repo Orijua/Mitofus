@@ -44,6 +44,15 @@ public abstract class MitofusTab {
         return MitofusScreen.PANEL_WIDTH;
     }
 
+    /**
+     * Height of this view's content for a body of {@code width} x {@code visible} pixels. A taller content scrolls as a
+     * whole inside the journal (its widgets move and are clipped to the body); views with their own lists keep
+     * {@code visible}.
+     */
+    public int contentHeight(int width, int visible) {
+        return visible;
+    }
+
     public void tick() {
     }
 
