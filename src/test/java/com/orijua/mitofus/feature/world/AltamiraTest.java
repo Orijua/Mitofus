@@ -1,5 +1,7 @@
 package com.orijua.mitofus.feature.world;
 
+import com.orijua.mitofus.feature.mob.AltamiraKeeper;
+import com.orijua.mitofus.feature.mob.CampMobs;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -49,11 +51,13 @@ class AltamiraTest {
     void theHallIsFullOfLockedArmoredStands() {
         TemplateBuilder hall = Altamira.hall();
         List<String> ids = hall.entityIds();
-        assertEquals(10, ids.size(), "one on each of the four piles and six along the aisle");
-        assertTrue(ids.stream().allMatch("minecraft:armor_stand"::equals));
+        assertEquals(10, ids.stream().filter("minecraft:armor_stand"::equals).count(), "one on each of the four piles and six along the aisle");
         ListTag entities = hall.build(1).getList("entities", Tag.TAG_COMPOUND);
         for (int i = 0; i < entities.size(); i++) {
             CompoundTag stand = entities.getCompound(i).getCompound("nbt");
+            if (!stand.getString("id").equals("minecraft:armor_stand")) {
+                continue;
+            }
             assertTrue(stand.getBoolean("Invulnerable"), "unbreakable");
             assertEquals(Altamira.ALL_SLOTS_DISABLED, stand.getInt("DisabledSlots"), "nothing can be taken or swapped");
             assertEquals(Altamira.RELIC_TAG, stand.getList("Tags", Tag.TAG_STRING).getString(0));
@@ -61,6 +65,41 @@ class AltamiraTest {
             assertTrue(stand.getList("HandItems", Tag.TAG_COMPOUND).getCompound(0).getString("id").endsWith("_sword"));
         }
         assertEquals("minecraft:air", hall.blockAt(11, 3, 11), "the aisle is clear");
+    }
+
+    @Test
+    void theDescentAndTheHallHoldLevelledUndeadAndSpawners() {
+        assertEquals(List.of("minecraft:stray", "minecraft:stray"), Altamira.descent().entityIds());
+        TemplateBuilder hall = Altamira.hall();
+        assertEquals(4, hall.entityIds().stream().filter(id -> !id.equals("minecraft:armor_stand")).count(), "four undead");
+        assertCreaturesTagged(Altamira.descent(), CampMobs.CAMP);
+        assertCreaturesTagged(hall, CampMobs.CAMP);
+        assertEquals("minecraft:spawner", hall.blockAt(4, 2, 2));
+        assertEquals("minecraft:spawner", hall.blockAt(18, 2, 2));
+    }
+
+    @Test
+    void theKeeperGuardsTheSanctum() {
+        TemplateBuilder sanctum = Altamira.sanctum();
+        assertEquals(List.of("minecraft:stray"), sanctum.entityIds());
+        CompoundTag keeper = sanctum.build(1).getList("entities", Tag.TAG_COMPOUND).getCompound(0).getCompound("nbt");
+        assertEquals(AltamiraKeeper.TAG, keeper.getList("Tags", Tag.TAG_STRING).getString(0));
+        assertEquals("mitofus:entities/altamira_keeper", keeper.getString("DeathLootTable"), "its reward");
+        assertTrue(keeper.getString("CustomName").contains("entity.mitofus.altamira_keeper"), "named");
+        assertTrue(keeper.getBoolean("PersistenceRequired"), "it stays");
+    }
+
+    /** Every creature (not the relic stands) carries {@code tag} and never despawns. */
+    private static void assertCreaturesTagged(TemplateBuilder piece, String tag) {
+        ListTag entities = piece.build(1).getList("entities", Tag.TAG_COMPOUND);
+        for (int i = 0; i < entities.size(); i++) {
+            CompoundTag mob = entities.getCompound(i).getCompound("nbt");
+            if (mob.getString("id").equals("minecraft:armor_stand")) {
+                continue;
+            }
+            assertEquals(tag, mob.getList("Tags", Tag.TAG_STRING).getString(0));
+            assertTrue(mob.getBoolean("PersistenceRequired"), "it stays");
+        }
     }
 
     @Test

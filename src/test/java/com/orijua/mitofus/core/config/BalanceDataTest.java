@@ -61,6 +61,7 @@ class BalanceDataTest {
         assertShippedIsDefault("mob", MobBalance.CODEC, MobBalance.DEFAULT);
         assertShippedIsDefault("stun", StunBalance.CODEC, StunBalance.DEFAULT);
         assertShippedIsDefault("outside", OutsideBalance.CODEC, OutsideBalance.DEFAULT);
+        assertShippedIsDefault("altamira", AltamiraBalance.CODEC, AltamiraBalance.DEFAULT);
         assertShippedIsDefault("apprentice", ApprenticeBalance.CODEC, ApprenticeBalance.DEFAULT);
         assertShippedIsDefault("story", ContestBalance.CODEC, ContestBalance.DEFAULT);
         assertShippedIsDefault("progression", Balance.CODEC, Balance.DEFAULT);
@@ -133,6 +134,23 @@ class BalanceDataTest {
         assertRefused("outside", c, "bands out of order", j -> j.getAsJsonArray("overworld").get(2).getAsJsonObject().addProperty("from_blocks", 500));
         assertRefused("outside", c, "a band upside down", j -> j.getAsJsonArray("overworld").get(1).getAsJsonObject().addProperty("max_level", 4));
         assertRefused("outside", c, "a missing Nether", j -> j.remove("nether"));
+    }
+
+    @Test
+    void altamiraRefusesBadNumbersAndPlacesTheKeeperAboveThePlayer() throws IOException {
+        Codec<AltamiraBalance> c = AltamiraBalance.CODEC;
+        assertRefused("altamira", c, "a health multiplier below 1", j -> j.addProperty("health_multiplier", 0.5));
+        assertRefused("altamira", c, "a negative level gap", j -> j.addProperty("levels_above_player", -1));
+        assertRefused("altamira", c, "a burst too often", j -> j.addProperty("burst_interval_seconds", AltamiraBalance.MIN_INTERVAL - 1));
+        assertRefused("altamira", c, "a burst of no radius", j -> j.addProperty("burst_radius", 0));
+        assertRefused("altamira", c, "a radius beyond the limit", j -> j.addProperty("burst_radius", AltamiraBalance.MAX_RADIUS + 1));
+        assertRefused("altamira", c, "negative damage", j -> j.addProperty("burst_damage", -1));
+        assertRefused("altamira", c, "a slowness beyond the limit", j -> j.addProperty("burst_slow_amplifier", AltamiraBalance.MAX_SLOW_AMPLIFIER + 1));
+        assertRefused("altamira", c, "a missing radius", j -> j.remove("burst_radius"));
+        AltamiraBalance shipped = AltamiraBalance.DEFAULT;
+        assertEquals(1 + shipped.levelsAbovePlayer(), shipped.keeperLevel(1));
+        assertEquals(Math.max(1, shipped.levelsAbovePlayer()), shipped.keeperLevel(0), "with no player near");
+        assertEquals(30 + shipped.levelsAbovePlayer(), shipped.keeperLevel(30));
     }
 
     @Test

@@ -7,6 +7,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -15,7 +17,8 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
 
 /**
  * The system won't let anyone take what lies in the Altamira Cave. Survival players can't break its blocks or touch the armored stands, and explosions
- * leave both alone. Only the book on the golden table can be taken. Creative players may still build and break.
+ * leave both alone. Only the book on the golden table can be taken, and the spawners can be broken so the cave can be
+ * cleared. Creative players may still build and break.
  */
 public final class AltamiraProtection {
     private AltamiraProtection() {
@@ -34,12 +37,17 @@ public final class AltamiraProtection {
         return level instanceof ServerLevel server && server.structureManager().getStructureWithPieceAt(pos, structure -> structure.is(Altamira.KEY)).isValid();
     }
 
+    /** The cave's blocks a survival player may still break: its spawners, so the cave can be cleared. */
+    public static boolean breakable(BlockState state) {
+        return state.is(Blocks.SPAWNER);
+    }
+
     public static boolean isRelic(Entity entity) {
         return entity.getTags().contains(Altamira.RELIC_TAG);
     }
 
     private static void onBreak(BlockEvent.BreakEvent event) {
-        if (!event.getPlayer().isCreative() && inCave(event.getLevel(), event.getPos())) {
+        if (!event.getPlayer().isCreative() && !breakable(event.getState()) && inCave(event.getLevel(), event.getPos())) {
             event.setCanceled(true);
             refuse(event.getPlayer());
         }

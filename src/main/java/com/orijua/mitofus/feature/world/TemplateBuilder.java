@@ -80,12 +80,28 @@ public final class TemplateBuilder {
         return put(x, y, z, BlockSpec.parse("minecraft:chest[facing=" + facing + ",type=single,waterlogged=false]"), nbt);
     }
 
-    /** A monster spawner of {@code entity} ("minecraft:stray"). */
+    /** A monster spawner of {@code entity} ("minecraft:stray"), which spawns only in the dark as vanilla's do. */
     public TemplateBuilder spawner(int x, int y, int z, String entity) {
+        return spawner(x, y, z, entity, -1);
+    }
+
+    /**
+     * A monster spawner of {@code entity} that also spawns where the block light is at most {@code maxBlockLight}, for
+     * lit rooms; -1 keeps the usual rule (darkness only).
+     */
+    public TemplateBuilder spawner(int x, int y, int z, String entity, int maxBlockLight) {
         CompoundTag spawned = new CompoundTag();
         spawned.putString("id", entity);
         CompoundTag spawnData = new CompoundTag();
         spawnData.put("entity", spawned);
+        if (maxBlockLight >= 0) {
+            CompoundTag light = new CompoundTag();
+            light.putInt("min_inclusive", 0);
+            light.putInt("max_inclusive", maxBlockLight);
+            CompoundTag rules = new CompoundTag();
+            rules.put("block_light_limit", light);
+            spawnData.put("custom_spawn_rules", rules);
+        }
         CompoundTag nbt = new CompoundTag();
         nbt.putString("id", "minecraft:mob_spawner");
         nbt.put("SpawnData", spawnData);
