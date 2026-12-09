@@ -450,7 +450,10 @@ public final class NamedWeaponTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void falconersBowMarksTheTarget(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper); // looks towards +Z
-        helper.spawn(EntityType.ZOMBIE, 0, 1, 8);
+        // The zombie stands inside the 3x3x3 template (outside it, its chunk may not be reachable yet), two blocks ahead;
+        // the player looks down at its middle, so it sits inside the aiming cone.
+        helper.spawn(EntityType.ZOMBIE, 0, 1, 2);
+        player.setXRot((float) Math.toDegrees(Math.atan2(player.getEyeHeight() - EntityType.ZOMBIE.getHeight() / 2, 2)));
         ItemStack bow = new ItemStack(ModItems.FALCONERS_BOW.get());
         net.minecraft.world.entity.projectile.Arrow arrow = new net.minecraft.world.entity.projectile.Arrow(
                 helper.getLevel(), player, new ItemStack(Items.ARROW), bow);
