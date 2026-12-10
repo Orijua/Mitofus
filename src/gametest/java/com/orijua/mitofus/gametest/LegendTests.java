@@ -57,14 +57,17 @@ public final class LegendTests {
         return Definitions.get(helper.getLevel(), ModDatapackRegistries.QUEST, id).orElseThrow();
     }
 
-    /** A hostile kill by an arrow {@code player} shot from {@code distance} blocks (the zombie is placed and the kill posted). */
+    /**
+     * A hostile kill by an arrow {@code player} shot from {@code distance} blocks: one killing hit through the real death
+     * path, as in play (the zombie's last damage source is only recorded after it dies).
+     */
     private static void arrowKill(GameTestHelper helper, ServerPlayer player, double distance, boolean arrow) {
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, 1, 1, 1);
         player.moveTo(zombie.getX(), zombie.getY(), zombie.getZ() - distance);
         var source = arrow ? player.damageSources().arrow(new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), null), player)
                 : player.damageSources().playerAttack(player);
-        zombie.hurt(source, 1f);
-        NeoForge.EVENT_BUS.post(new com.orijua.mitofus.feature.mob.MobKilledEvent(player, zombie));
+        zombie.hurt(source, 1000f);
+        helper.assertTrue(zombie.isDeadOrDying(), "the hit kills the zombie");
         zombie.discard();
     }
 
