@@ -1,0 +1,12 @@
+{
+  "structures": [
+    {
+      "structure": "mitofus:field_of_the_fallen",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "mitofus:world_site",
+    "site": "field_of_the_fallen"
+  }
+}

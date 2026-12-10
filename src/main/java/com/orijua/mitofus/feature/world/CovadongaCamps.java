@@ -222,7 +222,7 @@ public final class CovadongaCamps {
     }
 
     /** A camp undead wearing {@code helmet}, which it keeps from burning by day. */
-    private static CompoundTag helmeted(String helmet) {
+    static CompoundTag helmeted(String helmet) {
         CompoundTag mob = camper(null);
         ListTag armor = new ListTag();
         for (String item : List.of("", "", "", helmet)) {

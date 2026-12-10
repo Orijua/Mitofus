@@ -127,6 +127,7 @@ public class Mitofus {
         com.orijua.mitofus.feature.form.FormLooks.register(NeoForge.EVENT_BUS);
         MobLevelEvents.register(NeoForge.EVENT_BUS);
         CampMobs.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.mob.FallenFieldRising.register(NeoForge.EVENT_BUS);
         AltamiraKeeper.register(NeoForge.EVENT_BUS);
         NpcLevels.register(NeoForge.EVENT_BUS);
         StunService.register(NeoForge.EVENT_BUS);

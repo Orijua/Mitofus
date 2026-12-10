@@ -284,6 +284,9 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
         }
         if (tickCount % 20 == 0) {
             regenerateOutOfCombat();
+            if (FallenFieldRising.sinkIfLeft(this, ticksSinceHurt)) {
+                return;
+            }
             updateBarViewers();
         }
         bossEvent.setProgress(getHealth() / getMaxHealth());

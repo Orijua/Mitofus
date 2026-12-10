@@ -28,6 +28,8 @@ public final class WorldSites {
     public static final String TORRE_DEL_ORO = "torre_del_oro";
     /** The district of Eibar with Velasco's smithy. */
     public static final String EIBAR = "eibar";
+    /** The Field of the Fallen, where the Lord of the Bones rises. */
+    public static final String FIELD_OF_THE_FALLEN = "field_of_the_fallen";
 
     private static final Map<Long, Map<String, ChunkPos>> SITES = new ConcurrentHashMap<>();
     /** Where a player lands in Covadonga (on its plaza), by seed. */

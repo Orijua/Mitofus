@@ -205,7 +205,7 @@ public final class BossTests {
         TestSupport.assertClose(helper, 1.0, flame.elementMultiplier(level, boss), "Fire against Shadow is neutral");
         BossBalance water = new BossBalance(Mitofus.id("water"), B.phaseTwoHealth(), B.phaseThreeHealth(), B.phaseTwoSummons(),
                 B.waveRadius(), B.phaseTwoWaveDamage(), B.phaseTwoWaveSeconds(), B.phaseThreeWaveDamage(), B.phaseThreeWaveSeconds(),
-                B.phaseThreeSpeedBonus(), B.guards(), B.guardedDamageTaken(), B.guardRaiseSeconds(), B.regenPercent(), B.outOfCombatSeconds());
+                B.phaseThreeSpeedBonus(), B.guards(), B.guardedDamageTaken(), B.guardRaiseSeconds(), B.regenPercent(), B.outOfCombatSeconds(), B.rising());
         BossBalance.withOverride(water, () ->
                 TestSupport.assertClose(helper, 0.90, flame.elementMultiplier(level, boss), "the skill hook reads the boss's type from the data"));
         boss.discard();
@@ -287,6 +287,111 @@ public final class BossTests {
             helper.assertTrue(rewards == 1, "exactly one rated piece per kill, got " + rewards);
         }
         boss.discard();
+        helper.succeed();
+    }
+
+    /** A field stone (the structure's marker) in the middle of the test, as the Field of the Fallen places it. */
+    private static net.minecraft.world.entity.Marker fieldStone(GameTestHelper helper) {
+        net.minecraft.world.entity.Marker stone = EntityType.MARKER.create(helper.getLevel());
+        net.minecraft.world.phys.Vec3 middle = helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5));
+        stone.moveTo(middle.x, middle.y, middle.z);
+        stone.addTag(com.orijua.mitofus.feature.world.FallenField.STONE_TAG);
+        helper.getLevel().addFreshEntity(stone);
+        return stone;
+    }
+
+    private static List<BoneLord> bossesNear(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(BoneLord.class, new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO)).inflate(16));
+    }
+
+    /** With no warning, so a rising takes two checks: the tremble, then the boss. */
+    private static final BossBalance NO_WARNING = withRising(new BossBalance.Rising(8.0, 0, 1200, 30, 50, 2));
+
+    private static BossBalance withRising(BossBalance.Rising rising) {
+        return new BossBalance(B.element(), B.phaseTwoHealth(), B.phaseThreeHealth(), B.phaseTwoSummons(),
+                B.waveRadius(), B.phaseTwoWaveDamage(), B.phaseTwoWaveSeconds(), B.phaseThreeWaveDamage(), B.phaseThreeWaveSeconds(),
+                B.phaseThreeSpeedBonus(), B.guards(), B.guardedDamageTaken(), B.guardRaiseSeconds(), B.regenPercent(), B.outOfCombatSeconds(),
+                rising);
+    }
+
+    /** At night, near the stone, it rises once with a level of at least 50; by day or with no player near, nothing happens. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theLordRisesFromTheFieldStoneOnlyAtNight(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        net.minecraft.world.entity.Marker stone = fieldStone(helper);
+        BossBalance.withOverride(NO_WARNING, () -> {
+            com.orijua.mitofus.feature.mob.FallenFieldRising.tick(level, List.of(), true);
+            com.orijua.mitofus.feature.mob.FallenFieldRising.tick(level, List.of(), true);
+            helper.assertTrue(bossesNear(helper).isEmpty(), "no player near: nothing rises");
+            com.orijua.mitofus.feature.mob.FallenFieldRising.tick(level, List.of(player), false);
+            com.orijua.mitofus.feature.mob.FallenFieldRising.tick(level, List.of(player), false);
+            helper.assertTrue(bossesNear(helper).isEmpty(), "by day nothing rises");
+            com.orijua.mitofus.feature.mob.FallenFieldRising.tick(level, List.of(player), true);
+            helper.assertTrue(bossesNear(helper).isEmpty(), "the first night check only makes the ground tremble");
+            com.orijua.mitofus.feature.mob.FallenFieldRising.tick(level, List.of(player), true);
+            List<BoneLord> risen = bossesNear(helper);
+            helper.assertTrue(risen.size() == 1, "then it rises, once: " + risen.size());
+            BoneLord boss = risen.getFirst();
+            helper.assertTrue(com.orijua.mitofus.feature.mob.FallenFieldRising.bossOf(level, stone).isPresent(), "the stone knows its boss");
+            helper.assertTrue(MobLevelService.get(boss).level() == 50, "never below level 50: " + MobLevelService.get(boss));
+            helper.assertTrue(boss.getMainHandItem().is(Items.DIAMOND_SWORD), "with its sword");
+            com.orijua.mitofus.feature.mob.FallenFieldRising.tick(level, List.of(player), true);
+            com.orijua.mitofus.feature.mob.FallenFieldRising.tick(level, List.of(player), true);
+            helper.assertTrue(bossesNear(helper).size() == 1, "one at a time");
+            cleanUp(boss);
+        });
+        stone.discard();
+        helper.succeed();
+    }
+
+    /** After its defeat the stone rests (a day by default); with no rest it can rise again the next night. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theFieldStoneRestsAfterTheLordFalls(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        net.minecraft.world.entity.Marker stone = fieldStone(helper);
+        BossBalance.withOverride(NO_WARNING, () -> {
+            com.orijua.mitofus.feature.mob.FallenFieldRising.tick(level, List.of(player), true);
+            com.orijua.mitofus.feature.mob.FallenFieldRising.tick(level, List.of(player), true);
+            BoneLord boss = bossesNear(helper).getFirst();
+            com.orijua.mitofus.feature.mob.FallenFieldRising.defeated(level, boss);
+            cleanUp(boss);
+            com.orijua.mitofus.feature.mob.FallenFieldRising.tick(level, List.of(player), true);
+            com.orijua.mitofus.feature.mob.FallenFieldRising.tick(level, List.of(player), true);
+            helper.assertTrue(bossesNear(helper).isEmpty(), "the stone rests after a defeat");
+        });
+        BossBalance.withOverride(withRising(new BossBalance.Rising(8.0, 0, 0, 30, 50, 2)), () -> {
+            stone.getPersistentData().putLong("mitofus_rest_until", level.getGameTime());
+            com.orijua.mitofus.feature.mob.FallenFieldRising.tick(level, List.of(player), true);
+            com.orijua.mitofus.feature.mob.FallenFieldRising.tick(level, List.of(player), true);
+            List<BoneLord> again = bossesNear(helper);
+            helper.assertTrue(again.size() == 1, "once rested it rises again: " + again.size());
+            cleanUp(again.getFirst());
+        });
+        stone.discard();
+        helper.succeed();
+    }
+
+    /** A risen lord left alone, healed and unhurt sinks back; a summoned one never does. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aRisenLordLeftAloneSinksBack(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        net.minecraft.world.entity.Marker stone = fieldStone(helper);
+        BossBalance.withOverride(NO_WARNING, () -> {
+            com.orijua.mitofus.feature.mob.FallenFieldRising.tick(level, List.of(player), true);
+            com.orijua.mitofus.feature.mob.FallenFieldRising.tick(level, List.of(player), true);
+            BoneLord boss = bossesNear(helper).getFirst();
+            helper.assertFalse(com.orijua.mitofus.feature.mob.FallenFieldRising.sinkIfLeft(boss, 20), "not before the sink time");
+            helper.assertTrue(com.orijua.mitofus.feature.mob.FallenFieldRising.sinkIfLeft(boss, 30 * 20), "it sinks back after it");
+            helper.assertTrue(boss.isRemoved(), "and is gone");
+            helper.assertTrue(com.orijua.mitofus.feature.mob.FallenFieldRising.bossOf(level, stone).isEmpty(), "the stone is free again");
+        });
+        BoneLord summoned = spawnBoss(helper);
+        helper.assertFalse(com.orijua.mitofus.feature.mob.FallenFieldRising.sinkIfLeft(summoned, 30 * 20), "a summoned lord stays");
+        cleanUp(summoned);
+        stone.discard();
         helper.succeed();
     }
 }

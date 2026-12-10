@@ -13,5 +13,13 @@
   "guarded_damage_taken": 0.4,
   "guard_raise_seconds": 15,
   "regen_percent": 2.0,
-  "out_of_combat_seconds": 10.0
+  "out_of_combat_seconds": 10.0,
+  "rising": {
+    "radius": 8.0,
+    "warning_seconds": 3,
+    "rest_seconds": 1200,
+    "sink_seconds": 30,
+    "min_level": 50,
+    "levels_above_player": 2
+  }
 }

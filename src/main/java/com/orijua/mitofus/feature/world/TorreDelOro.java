@@ -99,10 +99,11 @@ public final class TorreDelOro {
         }
         StructureStart start = manor.generate(registries, generator, generator.getBiomeSource(), random, templates, seed, chunk, 0,
                 height, biome -> true);
-        return start.isValid() && flatAndDry(start.getPieces().getFirst().getBoundingBox(), generator, random, height);
+        return start.isValid() && flatAndDry(start.getPieces().getFirst().getBoundingBox(), generator, random, height, MAX_SLOPE);
     }
 
-    private static boolean flatAndDry(BoundingBox box, ChunkGenerator generator, RandomState random, LevelHeightAccessor height) {
+    /** Whether the land under {@code box} is dry at its corners and middle and rises at most {@code maxSlope} blocks. */
+    static boolean flatAndDry(BoundingBox box, ChunkGenerator generator, RandomState random, LevelHeightAccessor height, int maxSlope) {
         int lowest = Integer.MAX_VALUE;
         int highest = Integer.MIN_VALUE;
         for (BlockPos corner : List.of(new BlockPos(box.minX(), 0, box.minZ()), new BlockPos(box.maxX(), 0, box.minZ()),
@@ -114,6 +115,6 @@ public final class TorreDelOro {
             lowest = Math.min(lowest, surface);
             highest = Math.max(highest, surface);
         }
-        return highest - lowest <= MAX_SLOPE;
+        return highest - lowest <= maxSlope;
     }
 }

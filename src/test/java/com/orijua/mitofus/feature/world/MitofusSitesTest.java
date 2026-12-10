@@ -23,8 +23,8 @@ class MitofusSitesTest {
     }
 
     @Test
-    void theFourPlacesAreThereAndNothingElse() {
-        assertEquals(List.of(WorldSites.COVADONGA, WorldSites.ALTAMIRA, WorldSites.TORRE_DEL_ORO, WorldSites.EIBAR),
+    void theFivePlacesAreThereAndNothingElse() {
+        assertEquals(List.of(WorldSites.COVADONGA, WorldSites.ALTAMIRA, WorldSites.TORRE_DEL_ORO, WorldSites.EIBAR, WorldSites.FIELD_OF_THE_FALLEN),
                 List.copyOf(SITES.all().keySet()));
     }
 

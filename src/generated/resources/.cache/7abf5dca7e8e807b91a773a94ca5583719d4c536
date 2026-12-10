@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-09T09:29:40.356206431	Structure pieces
+// 1.21.1	2026-12-10T10:52:14.320929018	Structure pieces
 ea2ebcbc853622ba453423c1381401427ccbd894 data/mitofus/structure/adventurer_camp/center.nbt
 0ab14e69c43c576fc5cdd8838bd4425053d58513 data/mitofus/structure/adventurer_camp/forge.nbt
 87218bbd38e2b11178bb5a55e17ef96effbedec3 data/mitofus/structure/adventurer_camp/tent.nbt
@@ -25,4 +25,5 @@ ff1ff345d92c254ae56d7824168cdcf6758df410 data/mitofus/structure/covadonga/vegeta
 3f577e0e570cdb9b9274210be40c77c114954316 data/mitofus/structure/eibar/square.nbt
 1b535d8ce96dda37d4930304798ad395731b6dd8 data/mitofus/structure/eibar/velasco_smithy.nbt
 294ae2544ecf3743e257a52988c67d1a61756b1a data/mitofus/structure/eibar/velasco_smithy_restored.nbt
+03343f2e06be2e53b3ffb0cd9fd0d6e989acbcac data/mitofus/structure/field_of_the_fallen/field.nbt
 15502dc7e96fb60fdd77f3664779d5b3bfef6bb0 data/mitofus/structure/torre_del_oro/manor.nbt
