@@ -78,17 +78,17 @@ public final class ProgressionRules {
     }
 
     /**
-     * Kill or smithing XP earned outside the Mitofus dimension: {@code xp} times {@code outsideXpMultiplier}, rounded.
+     * Kill or smithing XP earned outside the Mitofus dimension: {@code xp} times that dimension's {@code multiplier}, rounded.
      * A positive gain never drops below 1 unless the multiplier is 0; an {@code xp} that is not positive stays.
      */
-    public static int outsideXp(Balance balance, int xp) {
+    public static int outsideXp(double multiplier, int xp) {
         if (xp <= 0) {
             return xp;
         }
-        if (balance.outsideXpMultiplier() <= 0) {
+        if (multiplier <= 0) {
             return 0;
         }
-        return (int) Math.max(1, Math.round(xp * balance.outsideXpMultiplier()));
+        return (int) Math.max(1, Math.round(xp * multiplier));
     }
 
     /** Level, XP in the level, XP the level needs and XP still missing (never negative). */

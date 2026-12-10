@@ -1,11 +1,11 @@
-// 1.21.1	2026-12-10T10:52:14.320929018	Structure pieces
+// 1.21.1	2026-12-10T09:06:06.72796443	Structure pieces
 ea2ebcbc853622ba453423c1381401427ccbd894 data/mitofus/structure/adventurer_camp/center.nbt
 0ab14e69c43c576fc5cdd8838bd4425053d58513 data/mitofus/structure/adventurer_camp/forge.nbt
 87218bbd38e2b11178bb5a55e17ef96effbedec3 data/mitofus/structure/adventurer_camp/tent.nbt
 1c588989292470272a7d128208f78efcd4d3d102 data/mitofus/structure/altamira/descent.nbt
 f4a05a22563ff6ae5168f0f3f32d9216cd71b384 data/mitofus/structure/altamira/entrance.nbt
 979623a80faf002be24b0ee2126c691b6c6ed2e7 data/mitofus/structure/altamira/hall.nbt
-3bc872ceafa6d849460e4fcaac0bb71dc829ad23 data/mitofus/structure/altamira/sanctum.nbt
+57dd45ddc32034296411456955b2e55b67ac76e2 data/mitofus/structure/altamira/sanctum.nbt
 36cb4d890b96b4341b112d03edbdb246fde97f5c data/mitofus/structure/camps/bandit_camp.nbt
 39973b70d6a90e7c414327956a699912c95d891f data/mitofus/structure/camps/undead_camp.nbt
 041ca9fb70429c3e5d0141d58c555b26e680216d data/mitofus/structure/camps/wolf_den.nbt

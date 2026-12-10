@@ -55,6 +55,12 @@ public final class ModDataComponents {
                     .networkSynchronized(ResourceLocation.STREAM_CODEC));
 
     /** On an item a quest giver lends: the quest it is lent for; it is taken back when that quest ends. */
+    /** The final class (combination id) a Golden Orb makes its reader legendary in (see combination.GoldenOrbItem). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceLocation>> LEGEND =
+            DATA_COMPONENTS.registerComponentType("legend", builder -> builder
+                    .persistent(ResourceLocation.CODEC)
+                    .networkSynchronized(ResourceLocation.STREAM_CODEC));
+
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceLocation>> LOANED_FOR =
             DATA_COMPONENTS.registerComponentType("loaned_for", builder -> builder
                     .persistent(ResourceLocation.CODEC)

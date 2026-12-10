@@ -177,20 +177,34 @@ class ProgressionRulesTest {
 
     @Test
     void outsideXpIsScaledRoundedAndNeverZeroForAGain() {
-        Balance b = Balance.DEFAULT; // 0.75
-        assertEquals(21, ProgressionRules.outsideXp(b, 28));
-        assertEquals(1, ProgressionRules.outsideXp(b, 1), "a gain of 1 stays 1");
-        assertEquals(0, ProgressionRules.outsideXp(b, 0));
-        Balance none = new Balance(2, 1.0, 2.0, 1.0, 0.25, 50, 25, 20.0f, 2.5f, 1.0f, 0.1f, 2, 0.0, 3);
-        assertEquals(0, ProgressionRules.outsideXp(none, 28), "a multiplier of 0 gives nothing");
-        Balance whole = new Balance(2, 1.0, 2.0, 1.0, 0.25, 50, 25, 20.0f, 2.5f, 1.0f, 0.1f, 2, 1.0, 3);
-        assertEquals(28, ProgressionRules.outsideXp(whole, 28));
+        assertEquals(21, ProgressionRules.outsideXp(0.75, 28));
+        assertEquals(17, ProgressionRules.outsideXp(0.6, 28), "the Overworld's share, rounded");
+        assertEquals(1, ProgressionRules.outsideXp(0.6, 1), "a gain of 1 stays 1");
+        assertEquals(0, ProgressionRules.outsideXp(0.6, 0));
+        assertEquals(0, ProgressionRules.outsideXp(0.0, 28), "a multiplier of 0 gives nothing");
+        assertEquals(28, ProgressionRules.outsideXp(1.0, 28));
+    }
+
+    @Test
+    void harderWorldsPayMoreAndOtherDimensionsPayAsTheOverworld() {
+        var rewards = com.orijua.mitofus.core.config.OutsideBalance.DEFAULT.rewards();
+        var overworld = rewards.in(net.minecraft.world.level.Level.OVERWORLD);
+        var nether = rewards.in(net.minecraft.world.level.Level.NETHER);
+        var end = rewards.in(net.minecraft.world.level.Level.END);
+        assertEquals(new com.orijua.mitofus.core.config.OutsideBalance.Rewards(0.6, 0.5), overworld);
+        assertEquals(new com.orijua.mitofus.core.config.OutsideBalance.Rewards(0.8, 0.7), nether);
+        assertEquals(new com.orijua.mitofus.core.config.OutsideBalance.Rewards(0.95, 0.9), end);
+        assertTrue(overworld.xp() < nether.xp() && nether.xp() < end.xp() && end.xp() < 1.0, "XP grows with the danger, below Mitofus");
+        assertTrue(overworld.loot() < nether.loot() && nether.loot() < end.loot() && end.loot() < 1.0, "and so does loot");
+        var modded = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("othermod", "caves"));
+        assertEquals(overworld, rewards.in(modded), "another mod's dimension pays as the Overworld");
     }
 
     @Test
     void aNewCharacterGetsTheStartingPointsOfTheBalance() {
         assertEquals(2, PlayerStats.DEFAULT.freePoints());
-        Balance five = new Balance(2, 1.0, 2.0, 1.0, 0.25, 50, 25, 20.0f, 2.5f, 1.0f, 0.1f, 5, 0.75, 3);
+        Balance five = new Balance(2, 1.0, 2.0, 1.0, 0.25, 50, 25, 20.0f, 2.5f, 1.0f, 0.1f, 5, 3);
         PlayerStats fresh = PlayerStats.starting(five);
         assertEquals(5, fresh.freePoints());
         assertEquals(1, fresh.level());

@@ -47,6 +47,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -433,6 +434,26 @@ public class ProfileTab extends MitofusTab {
         }
     }
 
+    /**
+     * Over the name of a final class with talents of its own: each one, earned or still to earn (see combination.LegendService).
+     * The detailed layout waits for the UI review.
+     */
+    private void finalClassTooltip(Component name) {
+        com.orijua.mitofus.feature.combination.LegendService.held(player()).filter(entry -> !entry.value().talents().isEmpty()).ifPresent(entry -> {
+            var legends = com.orijua.mitofus.feature.combination.LegendService.get(player());
+            List<Component> lines = new ArrayList<>(List.of(name, Component.translatable("screen.mitofus.final_class_talents")));
+            for (var talent : entry.value().talents()) {
+                boolean earned = legends.owns(entry.id(), talent.id());
+                lines.add(Component.translatable(earned ? "screen.mitofus.final_class_talent_earned" : "screen.mitofus.final_class_talent_missing",
+                        talent.name()).withColor(earned ? UiStyle.GOOD : UiStyle.MUTED));
+                if (earned) {
+                    lines.add(talent.description().copy().withColor(UiStyle.MUTED));
+                }
+            }
+            deferTooltip(lines.stream().flatMap(line -> font().split(line, 200).stream()).toList());
+        });
+    }
+
     /** The blacksmith level with its stage and XP; the tooltip gives what makes it up. */
     private void renderBlacksmith(GuiGraphics graphics, int y, int mouseX, int mouseY) {
         BlacksmithLevel level = ProgressionService.blacksmith(player());
@@ -466,11 +487,14 @@ public class ProfileTab extends MitofusTab {
         heading(graphics, heading, top);
         if (!classes().slots().isEmpty()) {
             // The combination's name over the rule, on a patch of panel so the line does not cross it.
-            Component combination = CombinationText.name(player().level(), classes().classIds());
+            Component combination = CombinationText.name(player());
             int comboX = left + font().width(heading) + 6;
             Component shown = UiStyle.ellipsize(font(), combination, left + width - comboX);
             graphics.fill(comboX - 2, top, comboX + font().width(shown) + 2, top + 9, PANEL);
             UiStyle.text(graphics, font(), shown, comboX, top, UiStyle.GOLD);
+            if (mouseX >= comboX && mouseX < comboX + font().width(shown) && mouseY >= top - 1 && mouseY < top + 9) {
+                finalClassTooltip(combination);
+            }
         }
         int classY = top + layout.classLines();
         for (ClassSlot placed : classes().slots()) {

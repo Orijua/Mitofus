@@ -105,6 +105,11 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<List<UUID>>> APPRENTICES =
             playerData("apprentices", List::of, UUIDUtil.CODEC.listOf(), ByteBufCodecs.fromCodec(UUIDUtil.CODEC.listOf()), true);
 
+    /** The talents and legendary status a player has earned in each final class (see feature.combination.LegendService). */
+    public static final Supplier<AttachmentType<com.orijua.mitofus.feature.combination.PlayerLegends>> PLAYER_LEGENDS =
+            playerData("player_legends", () -> com.orijua.mitofus.feature.combination.PlayerLegends.EMPTY,
+                    com.orijua.mitofus.feature.combination.PlayerLegends.CODEC, com.orijua.mitofus.feature.combination.PlayerLegends.STREAM_CODEC, true);
+
     /** Iron earned today from apprentice pieces, against the daily limit (#113). */
     public static final Supplier<AttachmentType<com.orijua.mitofus.feature.economy.ApprenticeSales>> APPRENTICE_SALES =
             playerData("apprentice_sales", () -> com.orijua.mitofus.feature.economy.ApprenticeSales.EMPTY,

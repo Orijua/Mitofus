@@ -56,6 +56,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         // Batch 2: own 32x32 textures. Held objects have a 3D model in hands and on the ground.
         held3d(ModItems.SKILL_BOOK.get());
         held3d(ModItems.ORBE_AURIFERO.get());
+        basicItem(ModItems.GOLDEN_ORB.get());
         basicItem(ModItems.GUADALETE_BLUEPRINT.get());
         basicItem(ModItems.UNAPPRAISED_BOOK.get());
         basicItem(ModItems.APPRAISER_EYE.get());

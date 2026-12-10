@@ -126,7 +126,7 @@ public final class MitofusOnlyTests {
 
     // ---- Progression ----
 
-    /** Level XP and smithing XP are earned in every world (Mitofus-docs#231); smithing XP outside is scaled by outside_xp_multiplier. */
+    /** Level XP and smithing XP are earned in every world (Mitofus-docs#231); smithing XP outside is the dimension's XP share. */
     @GameTest(template = TestSupport.EMPTY)
     public static void xpAndSmithingXpAreEarnedInEveryWorld(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
@@ -136,7 +136,7 @@ public final class MitofusOnlyTests {
             PlayerStats stats = ProgressionService.get(player);
             PlayerStats expected = ProgressionRules.addXp(Balance.current(), PlayerStats.DEFAULT, 50).stats();
             helper.assertTrue(stats.xp() == expected.xp() && stats.level() == expected.level(), "a direct award is whole outside too: " + stats);
-            int smithing = ProgressionRules.outsideXp(Balance.current(), 50);
+            int smithing = ProgressionRules.outsideXp(overworldXp(), 50);
             helper.assertTrue(smithing < 50 && stats.smithingXp() == smithing, "smithing XP outside is scaled: " + stats.smithingXp() + ", expected " + smithing);
         });
         int before = ProgressionService.get(player).smithingXp();
@@ -208,7 +208,7 @@ public final class MitofusOnlyTests {
     public static void killingAMobGivesXpAndAKillInEveryWorld(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         int killXp = zombieKillXp(helper);
-        int outsideXp = ProgressionRules.outsideXp(Balance.current(), killXp);
+        int outsideXp = ProgressionRules.outsideXp(overworldXp(), killXp);
         helper.assertTrue(killXp > 0 && outsideXp > 0 && outsideXp < killXp, "a zombie is worth less outside: " + killXp + " vs " + outsideXp);
         realWorld(helper, () -> {
             helper.assertTrue(killZombieForReal(helper, player) == 1, "the kill counts outside");
@@ -290,11 +290,42 @@ public final class MitofusOnlyTests {
         helper.succeed();
     }
 
-    /** One overworld band of exactly {@code level}, so the test does not depend on how far from spawn it runs. */
+    /** Harder worlds pay more: the same smithing gain is worth more in the Nether and the End than in the Overworld. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void harderDimensionsGiveMoreXp(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        int[] gained = new int[3];
+        List<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>> worlds = List.of(
+                net.minecraft.world.level.Level.OVERWORLD, net.minecraft.world.level.Level.NETHER, net.minecraft.world.level.Level.END);
+        realWorld(helper, () -> {
+            for (int i = 0; i < worlds.size(); i++) {
+                ServerLevel level = server.getLevel(worlds.get(i));
+                helper.assertTrue(level != null, "the test server has " + worlds.get(i).location());
+                ServerPlayer player = TestSupport.fakePlayerIn(level);
+                int before = ProgressionService.get(player).smithingXp();
+                ProgressionService.addSmithingXp(player, 100);
+                gained[i] = ProgressionService.get(player).smithingXp() - before;
+            }
+        });
+        helper.assertTrue(gained[0] == 60 && gained[1] == 80 && gained[2] == 95,
+                "100 smithing XP is worth 60 / 80 / 95 in the Overworld, Nether and End: " + java.util.Arrays.toString(gained));
+        helper.succeed();
+    }
+
+    /** The XP share of the test's real world (the Overworld). */
+    private static double overworldXp() {
+        return com.orijua.mitofus.core.config.OutsideBalance.current().rewards().in(net.minecraft.world.level.Level.OVERWORLD).xp();
+    }
+
+    /**
+     * One overworld band of exactly {@code level}, so the test does not depend on how far from spawn it runs, and a loot
+     * share of {@code lootMultiplier} in every dimension.
+     */
     static com.orijua.mitofus.core.config.OutsideBalance outsideAt(int level, double lootMultiplier) {
         var range = new com.orijua.mitofus.core.config.OutsideBalance.LevelRange(level, level);
+        var rewards = new com.orijua.mitofus.core.config.OutsideBalance.Rewards(0.6, lootMultiplier);
         return new com.orijua.mitofus.core.config.OutsideBalance(List.of(new com.orijua.mitofus.core.config.OutsideBalance.Band(0, range)),
-                range, range, 1000, lootMultiplier);
+                range, range, 1000, new com.orijua.mitofus.core.config.OutsideBalance.RewardTable(rewards, rewards, rewards));
     }
 
     @GameTest(template = TestSupport.EMPTY)

@@ -79,9 +79,9 @@ public final class LootEvents {
                 event.getDrops().add(new ItemEntity(mob.level(), mob.getX(), mob.getY(), mob.getZ(), stack)));
     }
 
-    /** How much of Mitofus's loot luck applies here: all of it in Mitofus, {@link OutsideBalance#lootMultiplier()} elsewhere. */
+    /** How much of Mitofus's loot luck applies here: all of it in Mitofus, the dimension's loot share elsewhere. */
     public static double lootFactor(net.minecraft.world.level.Level level) {
-        return MitofusWorld.is(level) ? 1.0 : OutsideBalance.current().lootMultiplier();
+        return MitofusWorld.is(level) ? 1.0 : OutsideBalance.current().rewards().in(level.dimension()).loot();
     }
 
     /** Whether one chest weapon or armour piece is rated here: always in Mitofus, with the outside chance elsewhere. */

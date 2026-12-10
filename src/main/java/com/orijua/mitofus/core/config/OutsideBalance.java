@@ -4,6 +4,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import java.util.List;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 
 /**
  * The tunable numbers of hostile mobs and loot outside the Mitofus dimension. Inside Mitofus a mob scales with the nearest
@@ -16,10 +18,9 @@ import java.util.List;
  * @param end                  the level range in the End
  * @param starterCapAbovePlayer a mob is never more than this many levels above the nearest player (within the usual
  *                             range), so a new player is not met by a wall; with no player near, the zone alone decides
- * @param lootMultiplier       outside Mitofus, the elite drop chance and the chance that a chest weapon or armour piece is
- *                             rated are multiplied by this (0 = never, 1 = as in Mitofus)
+ * @param rewards              what each dimension pays against Mitofus: harder worlds pay more (Orijua, 2026-12-10)
  */
-public record OutsideBalance(List<Band> overworld, LevelRange nether, LevelRange end, int starterCapAbovePlayer, double lootMultiplier) {
+public record OutsideBalance(List<Band> overworld, LevelRange nether, LevelRange end, int starterCapAbovePlayer, RewardTable rewards) {
     public static final int MAX_LEVEL = 1000;
     public static final int MAX_CAP = 1000;
 
@@ -52,9 +53,44 @@ public record OutsideBalance(List<Band> overworld, LevelRange nether, LevelRange
         ).apply(instance, (from, min, max) -> new Band(from, new LevelRange(min, max)))));
     }
 
+    /**
+     * What a dimension pays against Mitofus (1 = the same): {@code xp} multiplies kill and smithing XP, {@code loot} the elite
+     * drop chance and the chance that a chest weapon or armour piece is rated. Form XP and quest rewards are whole everywhere.
+     */
+    public record Rewards(double xp, double loot) {
+        public Rewards {
+            if (!(xp >= 0.0 && xp <= 1.0) || !(loot >= 0.0 && loot <= 1.0)) {
+                throw new IllegalArgumentException("a reward multiplier must be between 0 and 1: xp " + xp + ", loot " + loot);
+            }
+        }
+
+        static final Codec<Rewards> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
+                Codec.DOUBLE.fieldOf("xp").forGetter(Rewards::xp),
+                Codec.DOUBLE.fieldOf("loot").forGetter(Rewards::loot)
+        ).apply(instance, Rewards::new)));
+    }
+
+    /** The rewards of the Overworld, the Nether and the End; any other dimension (from other mods) pays as the Overworld. */
+    public record RewardTable(Rewards overworld, Rewards nether, Rewards end) {
+        static final Codec<RewardTable> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Rewards.CODEC.fieldOf("overworld").forGetter(RewardTable::overworld),
+                Rewards.CODEC.fieldOf("nether").forGetter(RewardTable::nether),
+                Rewards.CODEC.fieldOf("end").forGetter(RewardTable::end)
+        ).apply(instance, RewardTable::new));
+
+        /** What {@code dimension} pays (not Mitofus, which pays in full and is never asked). */
+        public Rewards in(ResourceKey<Level> dimension) {
+            if (dimension == Level.NETHER) {
+                return nether;
+            }
+            return dimension == Level.END ? end : overworld;
+        }
+    }
+
     public static final OutsideBalance DEFAULT = new OutsideBalance(
             List.of(new Band(0, new LevelRange(1, 5)), new Band(1000, new LevelRange(5, 15)), new Band(3000, new LevelRange(10, 25))),
-            new LevelRange(15, 30), new LevelRange(25, 40), 2, 0.5);
+            new LevelRange(15, 30), new LevelRange(25, 40), 2,
+            new RewardTable(new Rewards(0.6, 0.5), new Rewards(0.8, 0.7), new Rewards(0.95, 0.9)));
 
     public OutsideBalance {
         overworld = List.copyOf(overworld);
@@ -69,9 +105,6 @@ public record OutsideBalance(List<Band> overworld, LevelRange nether, LevelRange
         if (starterCapAbovePlayer < 0 || starterCapAbovePlayer > MAX_CAP) {
             throw new IllegalArgumentException("starter_cap_above_player must be between 0 and " + MAX_CAP + ": " + starterCapAbovePlayer);
         }
-        if (!(lootMultiplier >= 0.0 && lootMultiplier <= 1.0)) {
-            throw new IllegalArgumentException("loot_multiplier must be between 0 and 1: " + lootMultiplier);
-        }
     }
 
     /** The shape of {@code data/mitofus/mitofus/outside/default.json}. */
@@ -80,7 +113,7 @@ public record OutsideBalance(List<Band> overworld, LevelRange nether, LevelRange
             LevelRange.CODEC.fieldOf("nether").forGetter(OutsideBalance::nether),
             LevelRange.CODEC.fieldOf("end").forGetter(OutsideBalance::end),
             BalanceData.WHOLE.fieldOf("starter_cap_above_player").forGetter(OutsideBalance::starterCapAbovePlayer),
-            Codec.DOUBLE.fieldOf("loot_multiplier").forGetter(OutsideBalance::lootMultiplier)
+            RewardTable.CODEC.fieldOf("rewards").forGetter(OutsideBalance::rewards)
     ).apply(instance, OutsideBalance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */

@@ -75,6 +75,13 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("mesnadero"));
 
+    // The champion of a duel trial: called for one player by a quest (feature.trial.DuelService).
+    public static final DeferredHolder<EntityType<?>, EntityType<com.orijua.mitofus.feature.trial.DuelChampion>> DUEL_CHAMPION =
+            ENTITIES.register("duel_champion", () -> EntityType.Builder.of(com.orijua.mitofus.feature.trial.DuelChampion::new, MobCategory.MISC)
+                    .sized(0.6f, 1.95f)
+                    .clientTrackingRange(10)
+                    .build("duel_champion"));
+
     // Velasco, Eibar's old blacksmith: drinks in his ruined smithy until Sancho's successor comes to help.
     public static final DeferredHolder<EntityType<?>, EntityType<VelascoNpc>> VELASCO = ENTITIES.register("velasco",
             () -> EntityType.Builder.of(VelascoNpc::new, MobCategory.MISC)
@@ -113,6 +120,7 @@ public final class ModEntities {
         event.put(APPRENTICE_SMITH.get(), ApprenticeSmith.createAttributes().build());
         event.put(CONDE_NUNO.get(), CondeNuno.createAttributes().build());
         event.put(MESNADERO.get(), Mesnadero.createAttributes().build());
+        event.put(DUEL_CHAMPION.get(), com.orijua.mitofus.feature.trial.DuelChampion.createAttributes().build());
         event.put(VELASCO.get(), VelascoNpc.createAttributes().build());
         event.put(LEVANTE_THUG.get(), LevanteThug.createAttributes().build());
         event.put(MENCIA.get(), MenciaNpc.createAttributes().build());

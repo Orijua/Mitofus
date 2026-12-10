@@ -29,6 +29,12 @@ public final class CombinationText {
         return CombinationRules.find(written(level), held).orElseGet(() -> generated(level, held));
     }
 
+    /** The name of {@code player}'s class: the legendary name when they are legendary in the final class they hold. */
+    public static Component name(net.minecraft.world.entity.player.Player player) {
+        return LegendService.legendaryName(player).orElseGet(() ->
+                name(player.level(), player.getData(com.orijua.mitofus.core.registry.ModAttachments.PLAYER_CLASSES).classIds()));
+    }
+
     /** Every written combination name, by its key. */
     public static Map<List<ResourceLocation>, Component> written(Level level) {
         Map<List<ResourceLocation>, Component> written = new HashMap<>();

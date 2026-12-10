@@ -1,0 +1,27 @@
+{
+  "name": { "translate": "quest.mitofus.arcane_duelist_legend" },
+  "description": { "translate": "quest.mitofus.arcane_duelist_legend.desc" },
+  "giver": "mitofus:village_chief",
+  "requires_quests": [
+    "mitofus:arcane_duelist_long_shot",
+    "mitofus:arcane_duelist_duel"
+  ],
+  "goal": {
+    "type": "milestone",
+    "milestone": "mitofus:golden_guardian_defeated"
+  },
+  "required_classes": [
+    "mitofus:archer",
+    "mitofus:mage",
+    "mitofus:swordsman"
+  ],
+  "required_level": 50,
+  "braziers": {
+    "count": 3,
+    "guardian_levels_above_player": 3,
+    "guardian_health_multiplier": 4.0
+  },
+  "item_rewards": [
+    { "id": "mitofus:golden_orb", "components": { "mitofus:legend": "mitofus:arcane_duelist" } }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": {
+    "translate": "skill.mitofus.mirror_arrow"
+  },
+  "description": {
+    "translate": "skill.mitofus.mirror_arrow.desc"
+  },
+  "icon": "minecraft:spectral_arrow",
+  "mana_cost": 15,
+  "cooldown_ticks": 240,
+  "required_item": "mitofus:bows",
+  "weapon_wear": 1,
+  "effects": [
+    {
+      "type": "arrow_shot",
+      "damage_multiplier": 1.2,
+      "damage_multiplier_per_level": 0.02,
+      "dexterity_scaling": 0.02,
+      "mirror_seconds": 6,
+      "mirror_share": 1.0
+    }
+  ]
+}

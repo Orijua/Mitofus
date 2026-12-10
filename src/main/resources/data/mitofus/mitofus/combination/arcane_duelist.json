@@ -6,5 +6,29 @@
   ],
   "name": {
     "translate": "combination.mitofus.arcane_duelist"
+  },
+  "talents": [
+    {
+      "id": "long_sight",
+      "name": { "translate": "combination_talent.mitofus.arcane_duelist.long_sight" },
+      "description": { "translate": "combination_talent.mitofus.arcane_duelist.long_sight.desc" },
+      "effects": [{ "type": "stat", "stat": "dexterity", "amount": 5 }]
+    },
+    {
+      "id": "duelists_poise",
+      "name": { "translate": "combination_talent.mitofus.arcane_duelist.duelists_poise" },
+      "description": { "translate": "combination_talent.mitofus.arcane_duelist.duelists_poise.desc" },
+      "effects": [{ "type": "stat", "stat": "agility", "amount": 5 }]
+    },
+    {
+      "id": "mirror_arrow",
+      "name": { "translate": "combination_talent.mitofus.arcane_duelist.mirror_arrow" },
+      "description": { "translate": "combination_talent.mitofus.arcane_duelist.mirror_arrow.desc" },
+      "effects": [{ "type": "grant_skill", "skill": "mitofus:mirror_arrow" }]
+    }
+  ],
+  "legendary": {
+    "name": { "translate": "combination.mitofus.arcane_duelist.legendary" },
+    "talent": "mirror_arrow"
   }
 }

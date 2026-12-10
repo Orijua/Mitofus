@@ -114,6 +114,12 @@ public final class VfxEvents {
         send(attacker, payload(MELEE_CRIT, attacker, target.getBoundingBox().getCenter(), direction, 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT));
     }
 
+    /** A cue of the server's own on {@code target}, as a hit cue (e.g. the Mirror Arrow's double, feature.effect.MirrorArrow). */
+    public static void on(Entity caster, ResourceLocation cue, Entity target) {
+        Vec3 direction = target.getBoundingBox().getCenter().subtract(caster.getEyePosition());
+        send(caster, payload(cue, caster, target.getBoundingBox().getCenter(), direction, 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT));
+    }
+
     /** A form cue (put on or taken off) on the player, from their feet and facing their body. */
     public static void form(Entity player, ResourceLocation cue, Optional<ResourceLocation> element) {
         Vec3 facing = Vec3.directionFromRotation(0, player.getVisualRotationYInDegrees());

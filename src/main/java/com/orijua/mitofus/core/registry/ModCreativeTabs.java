@@ -65,6 +65,10 @@ public final class ModCreativeTabs {
                         // One book per skill defined in the loaded datapacks.
                         parameters.holders().lookup(ModDatapackRegistries.SKILL).ifPresent(skills -> skills.listElementIds()
                                 .forEach(key -> output.accept(SkillBookItem.forSkill(ModItems.SKILL_BOOK.get(), key.location()))));
+                        // One Golden Orb per final class with a legendary.
+                        parameters.holders().lookup(ModDatapackRegistries.COMBINATION).ifPresent(combinations -> combinations.listElements()
+                                .filter(holder -> holder.value().legendary().isPresent())
+                                .forEach(holder -> output.accept(com.orijua.mitofus.feature.combination.GoldenOrbItem.forCombination(holder.key().location()))));
                     })
                     .build());
 

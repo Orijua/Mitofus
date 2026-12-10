@@ -116,12 +116,15 @@ public final class ClassService {
 
     /**
      * What depends on the held branches as a set: final-class quests restart their progress (see
-     * {@link com.orijua.mitofus.feature.quest.QuestService#restartOnClassChange}) and a form the new set no longer gives is taken off.
+     * {@link com.orijua.mitofus.feature.quest.QuestService#restartOnClassChange}), a form the new set no longer gives is taken off and the skills
+     * of the final class talents follow the trio held.
      */
     private static void afterClassesChanged(ServerPlayer player, PlayerClasses before) {
         com.orijua.mitofus.feature.quest.QuestService.restartOnClassChange(player, java.util.Set.copyOf(before.classIds()),
                 java.util.Set.copyOf(classes(player).classIds()));
         com.orijua.mitofus.feature.form.FormService.equipped(player);
+        // The talents of a final class work only while its trio is held: their skills follow.
+        com.orijua.mitofus.feature.combination.LegendService.sync(player);
     }
 
     /** The skills a placed branch gives: its class skills plus those its bought talent nodes teach. */

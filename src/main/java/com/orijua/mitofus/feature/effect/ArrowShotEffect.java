@@ -22,9 +22,12 @@ import java.util.Optional;
  * {@code damage_multiplier} (plus {@code damage_multiplier_per_level} for each mastery level above the first), raised by
  * {@code dexterity_scaling} per point of Dexterity; {@code pierce} is how many extra creatures it passes through,
  * {@code count} arrows fan out a little, and {@code target_effects} go to whoever an arrow hits. The arrows cannot be picked up.
+ * {@code mirror_seconds} above 0 makes it a Mirror Arrow ({@link MirrorArrow}): the creature it hits is marked for that long, and
+ * the caster's next melee hit is repeated on it at {@code mirror_share} of its damage.
  */
 public record ArrowShotEffect(int count, double damageMultiplier, double damageMultiplierPerLevel, double dexterityScaling, int pierce,
-                              double speed, List<MobEffectInstance> targetEffects, Optional<Vfx> vfx) implements Effect {
+                              double speed, List<MobEffectInstance> targetEffects, Optional<Vfx> vfx, int mirrorSeconds,
+                              double mirrorShare) implements Effect {
     public static final MapCodec<ArrowShotEffect> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Codec.intRange(1, 10).optionalFieldOf("count", 1).forGetter(ArrowShotEffect::count),
             Codec.doubleRange(0, 20).optionalFieldOf("damage_multiplier", 1.0).forGetter(ArrowShotEffect::damageMultiplier),
@@ -33,7 +36,9 @@ public record ArrowShotEffect(int count, double damageMultiplier, double damageM
             Codec.intRange(0, 10).optionalFieldOf("pierce", 0).forGetter(ArrowShotEffect::pierce),
             Codec.doubleRange(0.5, 5).optionalFieldOf("speed", 3.0).forGetter(ArrowShotEffect::speed),
             MobEffectInstance.CODEC.listOf().optionalFieldOf("target_effects", List.of()).forGetter(ArrowShotEffect::targetEffects),
-            Vfx.CODEC.optionalFieldOf("vfx").forGetter(ArrowShotEffect::vfx)
+            Vfx.CODEC.optionalFieldOf("vfx").forGetter(ArrowShotEffect::vfx),
+            Codec.intRange(0, 60).optionalFieldOf("mirror_seconds", 0).forGetter(ArrowShotEffect::mirrorSeconds),
+            Codec.doubleRange(0, 5).optionalFieldOf("mirror_share", 1.0).forGetter(ArrowShotEffect::mirrorShare)
     ).apply(instance, ArrowShotEffect::new));
 
     @Override
@@ -62,6 +67,9 @@ public record ArrowShotEffect(int count, double damageMultiplier, double damageM
             arrow.setPierceLevel((byte) pierce);
             arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
             targetEffects.forEach(effect -> arrow.addEffect(new MobEffectInstance(effect)));
+            if (mirrorSeconds > 0) {
+                MirrorArrow.tag(arrow, mirrorSeconds, mirrorShare);
+            }
             context.level().addFreshEntity(arrow);
             VfxEvents.launch(arrow, caster, vfx, direction, context.skillLevel());
         }
