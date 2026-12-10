@@ -83,6 +83,7 @@ public class Mitofus {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public Mitofus(IEventBus modEventBus, ModContainer modContainer) {
+        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, com.orijua.mitofus.core.config.ServerSwitches.SPEC);
         // Registries (mod bus): content must be registered before the game freezes registries.
         ModBlocks.BLOCKS.register(modEventBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);

@@ -204,7 +204,7 @@ public final class ProgressionService {
     /** Adds smithing experience, raised by the titles that boost it (Velasco's Disciple); less outside Mitofus. */
     public static void addSmithingXp(ServerPlayer player, int amount) {
         if (!MitofusWorld.is(player.level())) {
-            amount = ProgressionRules.outsideXp(Balance.current(), amount);
+            amount = com.orijua.mitofus.core.config.ServerSwitches.worldRulesOutside() ? ProgressionRules.outsideXp(Balance.current(), amount) : 0;
         }
         PlayerStats stats = get(player);
         long total = (long) stats.smithingXp() + ProgressionRules.boostedSmithingXp(amount, titleSmithingXpBonus(player));

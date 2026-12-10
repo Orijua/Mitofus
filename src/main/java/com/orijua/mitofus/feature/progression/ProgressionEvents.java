@@ -63,9 +63,11 @@ public final class ProgressionEvents {
             xp = ProgressionRules.passiveKillXp(PassiveXpBalance.current(), xp, ProgressionService.get(killer).level());
         }
         if (!MitofusWorld.is(victim.level())) {
-            xp = ProgressionRules.outsideXp(Balance.current(), xp);
+            xp = com.orijua.mitofus.core.config.ServerSwitches.worldRulesOutside() ? ProgressionRules.outsideXp(Balance.current(), xp) : 0;
         }
-        ProgressionService.awardXp(killer, xp);
+        if (xp > 0) {
+            ProgressionService.awardXp(killer, xp);
+        }
         NeoForge.EVENT_BUS.post(new MobKilledEvent(killer, victim));
     }
 

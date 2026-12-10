@@ -2,6 +2,7 @@ package com.orijua.mitofus.feature.mob;
 
 import com.orijua.mitofus.core.config.MobBalance;
 import com.orijua.mitofus.core.config.OutsideBalance;
+import com.orijua.mitofus.core.config.ServerSwitches;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.core.BlockPos;
@@ -33,6 +34,9 @@ public final class MobLevelEvents {
             return;
         }
         ServerLevel level = event.getLevel().getLevel();
+        if (!MitofusWorld.is(level) && !ServerSwitches.worldRulesOutside()) {
+            return;
+        }
         Player nearest = event.getLevel().getNearestPlayer(event.getX(), event.getY(), event.getZ(), PLAYER_RANGE, false);
         int playerLevel = nearest != null ? ProgressionService.get(nearest).level() : 0;
         MobBalance balance = MobBalance.current();

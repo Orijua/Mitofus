@@ -314,6 +314,32 @@ public final class MitofusOnlyTests {
         return new LootContext.Builder(params).withQueriedLootTableId(BuiltInLootTables.VILLAGE_WEAPONSMITH.location()).create(Optional.empty());
     }
 
+    /** The server switch off keeps the other dimensions vanilla: no mob levels, no kill or smithing XP, no rated loot; Mitofus is unchanged. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theServerSwitchTurnsTheWorldRulesOffOutside(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        com.orijua.mitofus.core.config.ServerSwitches.withWorldRulesOutside(false, () -> {
+            realWorld(helper, () -> com.orijua.mitofus.core.config.OutsideBalance.withOverride(outsideAt(17, 1.0), () -> {
+                helper.assertFalse(spawnedLevel(helper).isLeveled(), "no mob level outside with the switch off");
+                helper.assertTrue(com.orijua.mitofus.feature.equipment.LootEvents.lootFactor(helper.getLevel()) == 0.0, "no rated loot outside");
+                helper.assertTrue(killZombieForReal(helper, player) == 1, "the kill still counts for quests and titles");
+                ProgressionService.addSmithingXp(player, 50);
+                PlayerStats stats = ProgressionService.get(player);
+                helper.assertTrue(stats.xp() == 0 && stats.level() == PlayerStats.DEFAULT.level() && stats.smithingXp() == 0,
+                        "no kill or smithing XP outside: " + stats);
+            }));
+            mitofus(helper, () -> {
+                helper.assertTrue(spawnedWithALevel(helper), "Mitofus keeps its mob levels");
+                helper.assertTrue(com.orijua.mitofus.feature.equipment.LootEvents.lootFactor(helper.getLevel()) == 1.0, "and its loot");
+                ProgressionService.addSmithingXp(player, 50);
+                helper.assertTrue(ProgressionService.get(player).smithingXp() == 50, "and its smithing XP: " + ProgressionService.get(player));
+            });
+        });
+        realWorld(helper, () -> com.orijua.mitofus.core.config.OutsideBalance.withOverride(outsideAt(17, 1.0), () ->
+                helper.assertTrue(spawnedLevel(helper).level() == 17, "the switch is on again by default")));
+        helper.succeed();
+    }
+
     @GameTest(template = TestSupport.EMPTY)
     public static void lootEquipmentIsRatedOutsideWithTheLootMultiplier(GameTestHelper helper) {
         RateEquipmentModifier modifier = new RateEquipmentModifier(new LootItemCondition[0], "chests/", 0, ItemRating.COMMON);
