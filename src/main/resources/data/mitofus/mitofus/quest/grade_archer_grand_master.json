@@ -1,0 +1,25 @@
+{
+  "name": {
+    "translate": "quest.mitofus.grade_archer_grand_master"
+  },
+  "description": {
+    "translate": "quest.mitofus.grade_archer_grand_master.desc"
+  },
+  "giver": "mitofus:village_chief",
+  "required_class": "mitofus:archer",
+  "grade_quest": {
+    "from": "master"
+  },
+  "goal": {
+    "type": "kill",
+    "count": 30,
+    "hostile": true
+  },
+  "xp_reward": 10000,
+  "item_rewards": [
+    {
+      "id": "mitofus:diamond_coin",
+      "count": 3
+    }
+  ]
+}

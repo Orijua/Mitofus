@@ -1,0 +1,40 @@
+{
+  "name": {
+    "translate": "quest.mitofus.grade_archer_master_fisher"
+  },
+  "description": {
+    "translate": "quest.mitofus.grade_archer_master_fisher.desc"
+  },
+  "giver": "mitofus:village_chief",
+  "required_class": "mitofus:archer",
+  "grade_quest": {
+    "from": "expert",
+    "job": "mitofus:fisher"
+  },
+  "goal": {
+    "type": "all",
+    "goals": [
+      {
+        "type": "milestone",
+        "milestone": "mitofus:fish_caught",
+        "count": 12
+      },
+      {
+        "type": "milestone",
+        "milestone": "mitofus:items_cooked",
+        "count": 8
+      }
+    ]
+  },
+  "xp_reward": 4000,
+  "item_rewards": [
+    {
+      "id": "mitofus:gold_coin",
+      "count": 8
+    },
+    {
+      "id": "mitofus:blessed_enhancement_scroll",
+      "count": 1
+    }
+  ]
+}
