@@ -64,7 +64,7 @@ class EffectTypeTest {
         expectedAll.put("healing_light", false);
         expectedAll.put("shield_bash", true);
         // The branch trees: archer shots and traps, cleric smite and auras, mage spells.
-        for (String hit : List.of("aimed_shot", "deadeye_shot", "piercing_shot", "leap_back", "caltrops", "holy_smite", "shield_bash_rampart", "tide_lance", "thunderbolt", "stone_burst", "storm_ring")) {
+        for (String hit : List.of("aimed_shot", "deadeye_shot", "mirror_arrow", "piercing_shot", "leap_back", "caltrops", "holy_smite", "shield_bash_rampart", "tide_lance", "thunderbolt", "stone_burst", "storm_ring")) {
             expectedAll.put(hit, true);
         }
         expectedAll.put("renewal", false);

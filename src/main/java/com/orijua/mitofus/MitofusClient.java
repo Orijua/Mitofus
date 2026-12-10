@@ -152,6 +152,7 @@ public class MitofusClient {
         event.registerEntityRenderer(ModEntities.APPRENTICE_SMITH.get(), context -> new NpcRenderer<>(context, NpcRenderer.APPRENTICE_SMITH));
         event.registerEntityRenderer(ModEntities.CONDE_NUNO.get(), context -> new NunoRenderer<>(context, NunoRenderer.NUNO));
         event.registerEntityRenderer(ModEntities.MESNADERO.get(), context -> new NunoRenderer<>(context, NunoRenderer.KNIGHT));
+        event.registerEntityRenderer(ModEntities.DUEL_CHAMPION.get(), context -> new NunoRenderer<>(context, NunoRenderer.CHAMPION));
         event.registerEntityRenderer(ModEntities.VELASCO.get(), context -> new NpcRenderer<>(context, NpcRenderer.VELASCO));
         event.registerEntityRenderer(ModEntities.LEVANTE_THUG.get(), LevanteThugRenderer::new);
         event.registerEntityRenderer(ModEntities.MENCIA.get(), MenciaRenderer::new);

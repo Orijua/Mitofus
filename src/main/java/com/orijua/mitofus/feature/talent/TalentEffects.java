@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** What the talent nodes a player owns do. Works on both sides (the nodes and the slots are synced). */
+/** What the talent nodes a player owns do, plus the talents of the final class they hold. Works on both sides (the nodes and the slots are synced). */
 public final class TalentEffects {
     private TalentEffects() {
     }
@@ -59,6 +59,7 @@ public final class TalentEffects {
     private static List<TalentEffect> effects(Player player) {
         List<TalentEffect> result = new ArrayList<>();
         owned(player).forEach(node -> result.addAll(node.effects()));
+        result.addAll(com.orijua.mitofus.feature.combination.LegendService.activeEffects(player));
         return result;
     }
 
@@ -69,6 +70,14 @@ public final class TalentEffects {
             for (TalentEffect effect : node.effects()) {
                 if (effect instanceof StatTalentEffect stat) {
                     result.add(StatModifier.add(new StatSource(node.name()), stat.stat(), stat.amount()));
+                }
+            }
+        }
+        // The talents of the final class held (see combination.LegendService) add theirs too.
+        for (com.orijua.mitofus.feature.combination.CombinationTalent talent : com.orijua.mitofus.feature.combination.LegendService.active(player)) {
+            for (TalentEffect effect : talent.effects()) {
+                if (effect instanceof StatTalentEffect stat) {
+                    result.add(StatModifier.add(new StatSource(talent.name()), stat.stat(), stat.amount()));
                 }
             }
         }

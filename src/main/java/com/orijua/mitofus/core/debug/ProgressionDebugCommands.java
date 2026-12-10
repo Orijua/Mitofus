@@ -417,6 +417,8 @@ public final class ProgressionDebugCommands {
         if (done.contains(id)) {
             QuestDefinition requested = Definitions.get(player.level(), ModDatapackRegistries.QUEST, id).orElseThrow();
             QuestService.giveRewards(player, requested);
+            requested.talentReward().ifPresent(reward ->
+                    com.orijua.mitofus.feature.combination.LegendService.grantTalent(player, reward.combination(), reward.talent()));
         }
         done.forEach(quest -> NeoForge.EVENT_BUS.post(new QuestCompletedEvent(player, quest)));
         QuestService.checkDiscoveries(player);

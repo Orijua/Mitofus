@@ -1,0 +1,18 @@
+{
+  "name": { "translate": "quest.mitofus.arcane_duelist_long_shot" },
+  "description": { "translate": "quest.mitofus.arcane_duelist_long_shot.desc" },
+  "giver": "mitofus:village_chief",
+  "goal": {
+    "type": "kill",
+    "count": 10,
+    "hostile": true,
+    "arrow_from": 24
+  },
+  "required_classes": [
+    "mitofus:archer",
+    "mitofus:mage",
+    "mitofus:swordsman"
+  ],
+  "required_level": 50,
+  "talent_reward": { "combination": "mitofus:arcane_duelist", "talent": "long_sight" }
+}

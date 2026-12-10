@@ -66,7 +66,7 @@ public final class ProgressionEvents {
             xp = ProgressionRules.outsideXp(Balance.current(), xp);
         }
         ProgressionService.awardXp(killer, xp);
-        NeoForge.EVENT_BUS.post(new MobKilledEvent(killer, victim));
+        NeoForge.EVENT_BUS.post(new MobKilledEvent(killer, victim, event.getSource()));
     }
 
     /** What killing a mob is worth: nothing (and it does not count as a kill), the normal XP, or the XP that falls with the level. */

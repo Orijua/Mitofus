@@ -116,6 +116,8 @@ public final class ContentScanner {
                 references.add(new Reference(from, Kind.QUEST, id));
                 questRequirements.put(entry.getKey(), id);
             });
+            quest.requiresQuests().forEach(id -> references.add(new Reference(from, Kind.QUEST, id)));
+            quest.requiredClasses().forEach(id -> references.add(new Reference(from, Kind.CLASS, id)));
             quest.classReward().ifPresent(id -> {
                 references.add(new Reference(from, Kind.CLASS, id));
                 rewardedClasses.add(id);
