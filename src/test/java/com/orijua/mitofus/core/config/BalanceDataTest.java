@@ -88,8 +88,6 @@ class BalanceDataTest {
         assertRefused("progression", p, "a regen per intelligence above 100", j -> j.addProperty("mana_regen_per_intelligence", 101));
         assertRefused("progression", p, "more than 100 starting points", j -> j.addProperty("starting_stat_points", 101));
         assertRefused("progression", p, "fractional starting points", j -> j.addProperty("starting_stat_points", 2.5));
-        assertRefused("progression", p, "an outside XP multiplier above 1", j -> j.addProperty("outside_xp_multiplier", 1.01));
-        assertRefused("progression", p, "a negative outside XP multiplier", j -> j.addProperty("outside_xp_multiplier", -0.1));
         assertRefused("progression", p, "a combat wait above 60 seconds", j -> j.addProperty("branch_change_combat_seconds", 61));
         assertRefused("progression", p, "a negative combat wait", j -> j.addProperty("branch_change_combat_seconds", -1));
         assertRefused("progression", p, "a fractional combat wait", j -> j.addProperty("branch_change_combat_seconds", 2.5));
@@ -126,8 +124,9 @@ class BalanceDataTest {
     @Test
     void outsideRefusesBadZonesAndNumbers() throws IOException {
         Codec<OutsideBalance> c = OutsideBalance.CODEC;
-        assertRefused("outside", c, "a loot multiplier above 1", j -> j.addProperty("loot_multiplier", 1.1));
-        assertRefused("outside", c, "a negative loot multiplier", j -> j.addProperty("loot_multiplier", -0.1));
+        assertRefused("outside", c, "a loot share above 1", j -> j.getAsJsonObject("rewards").getAsJsonObject("end").addProperty("loot", 1.1));
+        assertRefused("outside", c, "a negative XP share", j -> j.getAsJsonObject("rewards").getAsJsonObject("nether").addProperty("xp", -0.1));
+        assertRefused("outside", c, "no End rewards", j -> j.getAsJsonObject("rewards").remove("end"));
         assertRefused("outside", c, "a negative cap", j -> j.addProperty("starter_cap_above_player", -1));
         assertRefused("outside", c, "a fractional cap", j -> j.addProperty("starter_cap_above_player", 2.5));
         assertRefused("outside", c, "a Nether range upside down", j -> j.getAsJsonObject("nether").addProperty("min_level", 31));
