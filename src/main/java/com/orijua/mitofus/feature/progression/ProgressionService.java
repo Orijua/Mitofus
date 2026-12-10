@@ -201,10 +201,10 @@ public final class ProgressionService {
         }
     }
 
-    /** Adds smithing experience, raised by the titles that boost it (Velasco's Disciple); less outside Mitofus. */
+    /** Adds smithing experience, raised by the titles that boost it (Velasco's Disciple); outside Mitofus, the dimension's share. */
     public static void addSmithingXp(ServerPlayer player, int amount) {
         if (!MitofusWorld.is(player.level())) {
-            amount = ProgressionRules.outsideXp(Balance.current(), amount);
+            amount = ProgressionRules.outsideXp(com.orijua.mitofus.core.config.OutsideBalance.current().rewards().in(player.level().dimension()).xp(), amount);
         }
         PlayerStats stats = get(player);
         long total = (long) stats.smithingXp() + ProgressionRules.boostedSmithingXp(amount, titleSmithingXpBonus(player));
