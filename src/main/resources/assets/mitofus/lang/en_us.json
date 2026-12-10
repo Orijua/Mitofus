@@ -1606,5 +1606,8 @@
   "message.mitofus.guardian_defeated": "The Golden Guardian falls. Go back to the village chief for your reward.",
   "message.mitofus.debug_legendary_given": "Every talent and the legendary status of %s given.",
   "message.mitofus.debug_legendary_unknown": "%s is not a final class with talents.",
-  "message.mitofus.debug_legendary_reset": "Final class talents and legendary status reset."
+  "message.mitofus.debug_legendary_reset": "Final class talents and legendary status reset.",
+  "screen.mitofus.final_class_talents": "Final class talents:",
+  "screen.mitofus.final_class_talent_earned": "✔ %s",
+  "screen.mitofus.final_class_talent_missing": "✘ %s (not earned yet)"
 }

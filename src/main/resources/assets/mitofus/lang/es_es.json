@@ -1606,5 +1606,8 @@
   "message.mitofus.guardian_defeated": "El Guardián Dorado cae. Vuelve con el jefe de la aldea a por tu recompensa.",
   "message.mitofus.debug_legendary_given": "Dados todos los talentos y el estado legendario de %s.",
   "message.mitofus.debug_legendary_unknown": "%s no es una clase final con talentos.",
-  "message.mitofus.debug_legendary_reset": "Talentos de clase final y estado legendario reiniciados."
+  "message.mitofus.debug_legendary_reset": "Talentos de clase final y estado legendario reiniciados.",
+  "screen.mitofus.final_class_talents": "Talentos de la clase final:",
+  "screen.mitofus.final_class_talent_earned": "✔ %s",
+  "screen.mitofus.final_class_talent_missing": "✘ %s (aún sin ganar)"
 }
