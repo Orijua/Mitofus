@@ -92,4 +92,29 @@ class BossBalanceTest {
         assertRefused("a bad element id", j -> j.addProperty("element", "Not An Id"));
         assertRefused("a missing number", j -> j.remove("guards"));
     }
+
+    @Test
+    void risingRulesAndOldFilesWithoutThem() throws IOException {
+        BossBalance.Rising rising = D.rising();
+        assertAll(
+                () -> assertEquals(50, rising.level(0), "never below level 50 with no player near"),
+                () -> assertEquals(50, rising.level(30), "a level 30 player still meets level 50"),
+                () -> assertEquals(62, rising.level(60), "two levels above a level 60 player"),
+                () -> assertEquals(1200, rising.restSeconds(), "one in-game day of rest"));
+        JsonObject old = shipped();
+        old.remove("rising");
+        assertEquals(D, BossBalance.CODEC.parse(JsonOps.INSTANCE, old).getOrThrow(), "a file without rising gets the defaults");
+        assertRefused("a zero rising radius", json -> json.getAsJsonObject("rising").addProperty("radius", 0.0));
+        assertRefused("a zero minimum level", json -> json.getAsJsonObject("rising").addProperty("min_level", 0));
+        assertRefused("a negative rest", json -> json.getAsJsonObject("rising").addProperty("rest_seconds", -1));
+    }
+
+    @Test
+    void nightIsFromDuskToDawn() {
+        assertAll(
+                () -> assertTrue(!com.orijua.mitofus.feature.mob.FallenFieldRising.isNight(6_000L), "noon is day"),
+                () -> assertTrue(com.orijua.mitofus.feature.mob.FallenFieldRising.isNight(18_000L), "midnight is night"),
+                () -> assertTrue(com.orijua.mitofus.feature.mob.FallenFieldRising.isNight(24_000L * 5 + 13_000L), "dusk of a later day"),
+                () -> assertTrue(!com.orijua.mitofus.feature.mob.FallenFieldRising.isNight(24_000L * 5 + 23_000L), "dawn is day"));
+    }
 }

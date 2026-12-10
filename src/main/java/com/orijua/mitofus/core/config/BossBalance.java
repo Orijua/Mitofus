@@ -26,11 +26,12 @@ import net.minecraft.resources.ResourceLocation;
  * @param guardRaiseSeconds     seconds after the last guard falls before new guards rise
  * @param regenPercent          percent of its max health it heals per second when left alone
  * @param outOfCombatSeconds    seconds without being hurt before it starts healing
+ * @param rising                how it rises at its place in the world (optional in the file; the defaults otherwise)
  */
 public record BossBalance(ResourceLocation element, double phaseTwoHealth, double phaseThreeHealth, int phaseTwoSummons,
                           double waveRadius, double phaseTwoWaveDamage, int phaseTwoWaveSeconds, double phaseThreeWaveDamage,
                           int phaseThreeWaveSeconds, double phaseThreeSpeedBonus, int guards, double guardedDamageTaken,
-                          int guardRaiseSeconds, double regenPercent, double outOfCombatSeconds) {
+                          int guardRaiseSeconds, double regenPercent, double outOfCombatSeconds, Rising rising) {
     public static final ResourceLocation BONE_LORD = Mitofus.id("bone_lord");
     public static final int MAX_SUMMONS = 8;
     public static final double MAX_RADIUS = 16.0;
@@ -40,7 +41,45 @@ public record BossBalance(ResourceLocation element, double phaseTwoHealth, doubl
 
     /** The Bone Lord as designed: Shadow, phases at 66 % and 33 %, two guards that leave it 40 % of the damage. */
     public static final BossBalance DEFAULT = new BossBalance(Mitofus.id("shadow"), 0.66, 0.33, 2,
-            5.0, 6.0, 8, 8.0, 6, 0.3, 2, 0.4, 15, 2.0, 10.0);
+            5.0, 6.0, 8, 8.0, 6, 0.3, 2, 0.4, 15, 2.0, 10.0, Rising.DEFAULT);
+
+    /**
+     * How a boss rises at its place in the world (the Lord of the Bones on the Field of the Fallen): at night, when a player
+     * comes within {@code radius} blocks of its stone, after a warning of {@code warningSeconds}; never again before
+     * {@code restSeconds} after its defeat. Its level is the nearest player's plus {@code levelsAbovePlayer}, never below
+     * {@code minLevel}. Fully healed and with no player near for {@code sinkSeconds}, it sinks back into the stone.
+     */
+    public record Rising(double radius, int warningSeconds, int restSeconds, int sinkSeconds, int minLevel, int levelsAbovePlayer) {
+        public static final int MAX_LEVEL = 1000;
+        public static final int MAX_REST = 24_000 * 7 / 20;
+        /** One in-game day of rest, a short warning, never below level 50: late-core content (Orijua, 2026-12-10). */
+        public static final Rising DEFAULT = new Rising(8.0, 3, 1200, 30, 50, 2);
+
+        public Rising {
+            if (!(radius > 0.0 && radius <= MAX_RADIUS)) {
+                throw new IllegalArgumentException("rising.radius must be above 0 and at most " + MAX_RADIUS + ": " + radius);
+            }
+            check("rising.warning_seconds", warningSeconds, 0, MAX_SECONDS);
+            check("rising.rest_seconds", restSeconds, 0, MAX_REST);
+            check("rising.sink_seconds", sinkSeconds, 1, MAX_SECONDS);
+            check("rising.min_level", minLevel, 1, MAX_LEVEL);
+            check("rising.levels_above_player", levelsAbovePlayer, 0, MAX_LEVEL);
+        }
+
+        /** The level it rises at with {@code playerLevel} as the nearest player's (0 with no player near). */
+        public int level(int playerLevel) {
+            return Math.min(MAX_LEVEL, Math.max(minLevel, playerLevel + levelsAbovePlayer));
+        }
+
+        static final Codec<Rising> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
+                Codec.DOUBLE.fieldOf("radius").forGetter(Rising::radius),
+                BalanceData.WHOLE.fieldOf("warning_seconds").forGetter(Rising::warningSeconds),
+                BalanceData.WHOLE.fieldOf("rest_seconds").forGetter(Rising::restSeconds),
+                BalanceData.WHOLE.fieldOf("sink_seconds").forGetter(Rising::sinkSeconds),
+                BalanceData.WHOLE.fieldOf("min_level").forGetter(Rising::minLevel),
+                BalanceData.WHOLE.fieldOf("levels_above_player").forGetter(Rising::levelsAbovePlayer)
+        ).apply(instance, Rising::new)));
+    }
 
     public BossBalance {
         check("phase_two_health", phaseTwoHealth, 0.0, 1.0);
@@ -114,7 +153,8 @@ public record BossBalance(ResourceLocation element, double phaseTwoHealth, doubl
             Codec.DOUBLE.fieldOf("guarded_damage_taken").forGetter(BossBalance::guardedDamageTaken),
             BalanceData.WHOLE.fieldOf("guard_raise_seconds").forGetter(BossBalance::guardRaiseSeconds),
             Codec.DOUBLE.fieldOf("regen_percent").forGetter(BossBalance::regenPercent),
-            Codec.DOUBLE.fieldOf("out_of_combat_seconds").forGetter(BossBalance::outOfCombatSeconds)
+            Codec.DOUBLE.fieldOf("out_of_combat_seconds").forGetter(BossBalance::outOfCombatSeconds),
+            Rising.CODEC.optionalFieldOf("rising", Rising.DEFAULT).forGetter(BossBalance::rising)
     ).apply(instance, BossBalance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #boneLord()} before the data. */
