@@ -195,8 +195,9 @@ public final class Altamira {
     }
 
     /**
-     * The innermost room: quartz pillars, a ring of red carpet and, in the middle, the golden table with Sancho's book. The
-     * Keeper of Altamira stands between the door and the table; its reward is its own loot table.
+     * The innermost room: quartz pillars, a ring of red carpet and, in the middle, the golden table with Sancho's book, with three
+     * unlit braziers around it for the legendary trial. The Keeper of Altamira stands between the door and the table; its reward
+     * is its own loot table.
      */
     static TemplateBuilder sanctum() {
         TemplateBuilder piece = new TemplateBuilder(13, 9, 13);
@@ -213,6 +214,10 @@ public final class Altamira {
                 .set(6, 7, 6, "minecraft:soul_lantern[hanging=true]")
                 .set(3, 7, 3, "minecraft:soul_lantern[hanging=true]")
                 .set(9, 7, 9, "minecraft:soul_lantern[hanging=true]");
+        // The three braziers of the legendary trial (feature.trial.BrazierService), unlit, around the table.
+        for (int[] brazier : BRAZIERS) {
+            piece.set(brazier[0], 2, brazier[1], BRAZIER);
+        }
         CompoundTag keeper = creature(KEEPER_NAME, AltamiraKeeper.TAG, "minecraft:bow", "minecraft:chainmail_helmet");
         keeper.putString("DeathLootTable", AltamiraKeeper.LOOT.toString());
         ListTag rotation = new ListTag();
@@ -222,6 +227,11 @@ public final class Altamira {
         piece.entity(6, 2, 9, "minecraft:stray", keeper);
         return piece.jigsaw(6, 1, 12, "south_up", IN, OUT, NO_POOL, "minecraft:polished_deepslate");
     }
+
+    /** An unlit brazier (campfire) of the legendary trial. */
+    static final String BRAZIER = "minecraft:campfire[lit=false,facing=south,signal_fire=false,waterlogged=false]";
+    /** The braziers' places in the sanctum (x, z), on its floor: west and east of the table and behind it. */
+    static final int[][] BRAZIERS = {{3, 6}, {9, 6}, {6, 3}};
 
     /** Where the cave is looked for on the map, as chunks from Covadonga (Covadonga's chunk is the map's origin). */
     public static ChunkPos mapOffset(MitofusMapData map) {

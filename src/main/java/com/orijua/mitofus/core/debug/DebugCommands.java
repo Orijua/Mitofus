@@ -61,6 +61,7 @@ public final class DebugCommands {
         nodes.addAll(WorldDebugCommands.nodes(context));
         nodes.addAll(SkillDebugCommands.nodes());
         nodes.addAll(FormDebugCommands.nodes());
+        nodes.addAll(LegendDebugCommands.nodes());
         return nodes;
     }
 

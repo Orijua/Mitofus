@@ -1,0 +1,21 @@
+{
+  "name": { "translate": "quest.mitofus.arcane_duelist_duel" },
+  "description": { "translate": "quest.mitofus.arcane_duelist_duel.desc" },
+  "giver": "mitofus:village_chief",
+  "goal": {
+    "type": "milestone",
+    "milestone": "mitofus:duel_won"
+  },
+  "required_classes": [
+    "mitofus:archer",
+    "mitofus:mage",
+    "mitofus:swordsman"
+  ],
+  "required_level": 50,
+  "duel": {
+    "max_hits_taken": 3,
+    "levels_above_player": 2,
+    "health_multiplier": 1.5
+  },
+  "talent_reward": { "combination": "mitofus:arcane_duelist", "talent": "duelists_poise" }
+}

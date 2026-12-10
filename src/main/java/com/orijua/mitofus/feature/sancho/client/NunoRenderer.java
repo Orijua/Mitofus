@@ -1,7 +1,6 @@
 package com.orijua.mitofus.feature.sancho.client;
 
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.feature.sancho.Mesnada;
 import net.minecraft.client.model.HumanoidArmorModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -11,11 +10,13 @@ import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Conde Nuno and his knights: the player's model with what they wear (Nuno's crown and robe, the knights' iron).
+ * Conde Nuno and his knights, and the duel champion: the player's model with what they wear (Nuno's crown and robe, the knights' iron).
  */
-public final class NunoRenderer<T extends Mesnada> extends HumanoidMobRenderer<T, HumanoidModel<T>> {
+public final class NunoRenderer<T extends net.minecraft.world.entity.Mob> extends HumanoidMobRenderer<T, HumanoidModel<T>> {
     public static final ResourceLocation NUNO = Mitofus.id("textures/entity/conde_nuno.png");
     public static final ResourceLocation KNIGHT = Mitofus.id("textures/entity/mesnadero.png");
+    /** The duel champion wears the knights' look (feature.trial.DuelChampion). */
+    public static final ResourceLocation CHAMPION = KNIGHT;
 
     private final ResourceLocation texture;
 

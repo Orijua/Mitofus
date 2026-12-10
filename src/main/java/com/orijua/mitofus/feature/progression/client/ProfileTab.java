@@ -466,7 +466,7 @@ public class ProfileTab extends MitofusTab {
         heading(graphics, heading, top);
         if (!classes().slots().isEmpty()) {
             // The combination's name over the rule, on a patch of panel so the line does not cross it.
-            Component combination = CombinationText.name(player().level(), classes().classIds());
+            Component combination = CombinationText.name(player());
             int comboX = left + font().width(heading) + 6;
             Component shown = UiStyle.ellipsize(font(), combination, left + width - comboX);
             graphics.fill(comboX - 2, top, comboX + font().width(shown) + 2, top + 9, PANEL);

@@ -3,7 +3,10 @@ package com.orijua.mitofus.feature.quest;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.orijua.mitofus.feature.combination.TalentReward;
 import com.orijua.mitofus.feature.quest.goal.Goal;
+import com.orijua.mitofus.feature.trial.BrazierTrial;
+import com.orijua.mitofus.feature.trial.DuelTrial;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
@@ -35,6 +38,9 @@ import java.util.Set;
  * {@code required_classes} and {@code form_reward} is the unlock quest of that final class's form (see form.FinalClassAccess).
  * {@code legacy_goal} is the goal the quest had before {@code goal} replaced it: runs accepted before the change keep it, with
  * their stored progress, until claimed or abandoned (see {@link #goalFor}).
+ * {@code talent_reward} is a final class talent given when claimed (see combination.LegendService). {@code requires_quests} chains
+ * the quest to several others, all of them completed, in any order. {@code duel} and {@code braziers} are the trials a quest can
+ * run (see the trial package): a champion called on accepting it, or braziers to light in the Altamira sanctum.
  */
 public record QuestDefinition(
         Component name,
@@ -57,7 +63,11 @@ public record QuestDefinition(
         Optional<ResourceLocation> formReward,
         List<ResourceLocation> requiredClasses,
         int requiredLevel,
-        Optional<Goal> legacyGoal) {
+        Optional<Goal> legacyGoal,
+        Optional<TalentReward> talentReward,
+        List<ResourceLocation> requiresQuests,
+        Optional<DuelTrial> duel,
+        Optional<BrazierTrial> braziers) {
 
     /** One Minecraft day, in ticks of day time. */
     public static final long DAY_TICKS = 24_000L;
@@ -78,19 +88,25 @@ public record QuestDefinition(
             ItemStack.CODEC.listOf().optionalFieldOf("loaned_items", List.of()).forGetter(QuestDefinition::loanedItems),
             Codec.intRange(1, 365).optionalFieldOf("time_limit_days").forGetter(QuestDefinition::timeLimitDays),
             Extras.CODEC.forGetter(quest -> new Extras(quest.acceptSkill(), quest.failLevelPenalty(), quest.gradeQuest(), quest.formReward(),
-                    quest.requiredClasses(), quest.requiredLevel(), quest.legacyGoal()))
+                    quest.requiredClasses(), quest.requiredLevel(), quest.legacyGoal(), quest.talentReward(), quest.requiresQuests(),
+                    quest.duel(), quest.braziers()))
     ).apply(instance, (name, description, goal, requiredClass, requiresQuest, discoverWhen, xpReward, itemRewards, classReward,
                        jobReward, repeatable, giver, loanedItems, timeLimitDays, extras) -> new QuestDefinition(name, description, goal,
             requiredClass, requiresQuest, discoverWhen, xpReward, itemRewards, classReward, jobReward, repeatable, giver, loanedItems,
             timeLimitDays, extras.acceptSkill(), extras.failLevelPenalty(), extras.gradeQuest(), extras.formReward(),
-            extras.requiredClasses(), extras.requiredLevel(), extras.legacyGoal())));
+            extras.requiredClasses(), extras.requiredLevel(), extras.legacyGoal(), extras.talentReward(), extras.requiresQuests(),
+            extras.duel(), extras.braziers())));
 
     /** The last fields of the JSON, grouped only because a codec takes at most 16 fields; they stay flat in the file. */
     private record Extras(Optional<ResourceLocation> acceptSkill, int failLevelPenalty, Optional<GradeQuest> gradeQuest,
                           Optional<ResourceLocation> formReward,
         List<ResourceLocation> requiredClasses,
         int requiredLevel,
-        Optional<Goal> legacyGoal) {
+        Optional<Goal> legacyGoal,
+        Optional<TalentReward> talentReward,
+        List<ResourceLocation> requiresQuests,
+        Optional<DuelTrial> duel,
+        Optional<BrazierTrial> braziers) {
         static final MapCodec<Extras> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.optionalFieldOf("accept_skill").forGetter(Extras::acceptSkill),
                 Codec.intRange(0, 100).optionalFieldOf("fail_level_penalty", 0).forGetter(Extras::failLevelPenalty),
@@ -98,7 +114,11 @@ public record QuestDefinition(
                 ResourceLocation.CODEC.optionalFieldOf("form_reward").forGetter(Extras::formReward),
                 ResourceLocation.CODEC.listOf().optionalFieldOf("required_classes", List.of()).forGetter(Extras::requiredClasses),
                 Codec.intRange(0, 100_000).optionalFieldOf("required_level", 0).forGetter(Extras::requiredLevel),
-                Goal.CODEC.optionalFieldOf("legacy_goal").forGetter(Extras::legacyGoal)
+                Goal.CODEC.optionalFieldOf("legacy_goal").forGetter(Extras::legacyGoal),
+                TalentReward.CODEC.optionalFieldOf("talent_reward").forGetter(Extras::talentReward),
+                ResourceLocation.CODEC.listOf().optionalFieldOf("requires_quests", List.of()).forGetter(Extras::requiresQuests),
+                DuelTrial.CODEC.optionalFieldOf("duel").forGetter(Extras::duel),
+                BrazierTrial.CODEC.optionalFieldOf("braziers").forGetter(Extras::braziers)
         ).apply(instance, Extras::new));
     }
 
@@ -131,9 +151,9 @@ public record QuestDefinition(
         return !requiredClasses.isEmpty() && formReward.isPresent();
     }
 
-    /** No previous quest in the chain, or the player has completed it. */
+    /** No previous quest in the chain, or the player has completed it (and every one of {@code requires_quests}). */
     public boolean isUnlockedBy(PlayerQuests quests) {
-        return requiresQuest.map(quests::isCompleted).orElse(true);
+        return requiresQuest.map(quests::isCompleted).orElse(true) && requiresQuests.stream().allMatch(quests::isCompleted);
     }
 
     public boolean isGivenBy(EntityType<?> type) {

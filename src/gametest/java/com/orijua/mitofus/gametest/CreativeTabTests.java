@@ -30,7 +30,8 @@ public final class CreativeTabTests {
         helper.assertTrue(unique.size() == listed.size(), "duplicate entries in the Mitofus tab");
         Set<ResourceLocation> missing = ModItems.ITEMS.getEntries().stream()
                 .map(DeferredHolder::getId)
-                .filter(id -> !id.equals(ModItems.SKILL_BOOK.getId()) && !unique.contains(id))
+                // Skill books and Golden Orbs are listed one per skill and per legendary final class, from the loaded data.
+                .filter(id -> !id.equals(ModItems.SKILL_BOOK.getId()) && !id.equals(ModItems.GOLDEN_ORB.getId()) && !unique.contains(id))
                 .collect(Collectors.toSet());
         helper.assertTrue(missing.isEmpty(), "items missing from the Mitofus tab: " + missing);
         helper.assertTrue(ModItems.GOLDEN_TABLE.get() instanceof BlockItem, "the golden table should be placeable");

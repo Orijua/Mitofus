@@ -77,6 +77,13 @@ public final class QuestService {
         return progress(goal(player, id, quest), baseline, player.getData(ModAttachments.PLAYER_COUNTERS), ProgressionService.get(player));
     }
 
+    /** Whether {@code id} is active and its goal is met, ready to claim. */
+    public static boolean progressDone(Player player, ResourceLocation id) {
+        PlayerQuests quests = get(player);
+        return quests.isActive(id) && Definitions.get(player.level(), ModDatapackRegistries.QUEST, id)
+                .map(quest -> progress(player, id, quest, quests.active().get(id)) >= quest.goalFor(id, quests).target()).orElse(false);
+    }
+
     /**
      * Visible (a hidden quest must be discovered), not already active, not done (unless repeatable), not failed,
      * the player has the required class if there is one, and the previous quest of its chain is completed.
@@ -422,6 +429,7 @@ public final class QuestService {
         quest.classReward().ifPresent(classId -> ClassService.grantClass(player, classId));
         quest.jobReward().ifPresent(jobId -> ClassService.grantJob(player, jobId));
         quest.formReward().ifPresent(formId -> com.orijua.mitofus.feature.form.FormService.grant(player, formId));
+        quest.talentReward().ifPresent(reward -> com.orijua.mitofus.feature.combination.LegendService.grantTalent(player, reward.combination(), reward.talent()));
         quest.gradeQuest().ifPresent(grade -> quest.requiredClass().ifPresent(classId -> raiseGrade(player, classId)));
         player.displayClientMessage(Component.translatable("message.mitofus.quest_completed", quest.name()), false);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.5f);
