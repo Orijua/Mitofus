@@ -292,10 +292,15 @@ public final class QuestTests {
 
     /** A swordsman of class level {@code level} and the given grade that owns every talent node its grade lets it buy. */
     private static void swordsmanWithFullTree(ServerPlayer player, int level, ClassGrade grade) {
-        ClassService.chooseClass(player, 0, SWORDSMAN);
+        classWithFullTree(player, SWORDSMAN, level, grade);
+    }
+
+    /** A {@code classId} in slot 0 of class level {@code level} and the given grade that owns every node its grade lets it buy. */
+    private static void classWithFullTree(ServerPlayer player, ResourceLocation classId, int level, ClassGrade grade) {
+        ClassService.chooseClass(player, 0, classId);
         ClassSlot placed = ClassService.classes(player).slot(0).orElseThrow().withProgress(level, 0).withGrade(grade);
         List<ResourceLocation> nodes = TalentService.all(player.level()).entrySet().stream()
-                .filter(entry -> entry.getValue().playerClass().equals(SWORDSMAN) && entry.getValue().minGrade().ordinal() <= grade.ordinal())
+                .filter(entry -> entry.getValue().playerClass().equals(classId) && entry.getValue().minGrade().ordinal() <= grade.ordinal())
                 .map(java.util.Map.Entry::getKey).toList();
         player.setData(ModAttachments.PLAYER_CLASSES, ClassService.classes(player).withSlot(placed.withTalents(nodes)));
     }
@@ -318,6 +323,25 @@ public final class QuestTests {
         helper.assertTrue(QuestService.claim(player, adept, chief) == QuestService.Result.SUCCESS, "30 kills complete it");
         helper.assertTrue(ClassService.classes(player).slot(0).orElseThrow().grade() == ClassGrade.ADEPT, "the grade went up");
         helper.assertTrue(QuestService.accept(player, adept, chief) == QuestService.Result.NOT_AVAILABLE, "it cannot be taken twice");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theArcherClericAndMageClimbToAdeptThroughTheirOwnGradeQuest(GameTestHelper helper) {
+        VillageChiefNpc chief = TestSupport.chief(helper);
+        for (String classId : new String[] {"archer", "cleric", "mage"}) {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            ResourceLocation adept = Mitofus.id("grade_" + classId + "_adept");
+            classWithFullTree(player, Mitofus.id(classId), 100, ClassGrade.APPRENTICE);
+            helper.assertTrue(QuestService.accept(player, Mitofus.id("grade_swordsman_adept"), chief) == QuestService.Result.NOT_AVAILABLE,
+                    classId + " does not get the swordsman's quest");
+            helper.assertTrue(QuestService.accept(player, adept, chief) == QuestService.Result.SUCCESS, classId + " opens its own quest");
+            for (int i = 0; i < 30; i++) {
+                TestSupport.killZombie(helper, player);
+            }
+            helper.assertTrue(QuestService.claim(player, adept, chief) == QuestService.Result.SUCCESS, classId + " completes it with 30 kills");
+            helper.assertTrue(ClassService.classes(player).slot(0).orElseThrow().grade() == ClassGrade.ADEPT, classId + " is now Adept");
+        }
         helper.succeed();
     }
 
