@@ -102,6 +102,8 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.COACHMAN_SPAWN_EGG.get());
         basicItem(ModItems.STOREKEEPER_SPAWN_EGG.get());
         basicItem(ModItems.BONE_LORD_SPAWN_EGG.get());
+        basicItem(ModItems.GUESTIA_WANDERER_SPAWN_EGG.get());
+        basicItem(ModItems.LOBISHOME_SPAWN_EGG.get());
         basicItem(ModItems.VELASCO_SPAWN_EGG.get());
     }
 
