@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Draws the elemental aura of every visible boss with an element, from the {@link BossLook} the server syncs: the cue its
+ * Draws the elemental aura of every visible boss (and elite, #403) with an element, from the {@link BossLook} the server syncs: the cue its
  * element names for the boss's phase ({@code boss_aura} in the element type JSON). Only the cue's particles, scaled to the
  * boss's size; the body layer is for the player model only. It follows the intensity and the others' effects settings.
  */
@@ -34,9 +34,9 @@ public final class BossAuras {
     private BossAuras() {
     }
 
-    /** The aura cue a boss shows now, if any. */
+    /** The aura cue a boss, or an elite with an element (#403, as a boss in phase 1), shows now, if any. */
     public static Optional<VfxCue> cue(Entity boss) {
-        BossLook look = boss.getExistingData(ModAttachments.BOSS_LOOK).orElse(BossLook.NONE);
+        BossLook look = boss.getExistingData(ModAttachments.BOSS_LOOK).or(() -> eliteLook(boss)).orElse(BossLook.NONE);
         if (look.element().isEmpty() || look.phase() <= 0) {
             return Optional.empty();
         }
@@ -44,6 +44,13 @@ public final class BossAuras {
                 .map(ElementTypeDefinition::vfx)
                 .flatMap(vfx -> vfx.bossAuraCue(look.phase()))
                 .flatMap(VfxCues.INSTANCE::get);
+    }
+
+    /** An elite's look: its element at phase 1; nothing for a plain mob or one with no element. */
+    private static Optional<BossLook> eliteLook(Entity entity) {
+        return entity.getExistingData(ModAttachments.MOB_LEVEL)
+                .filter(level -> level.elite() && level.element().isPresent())
+                .map(level -> new BossLook(level.element(), 1));
     }
 
     public static void tick(ClientTickEvent.Post event) {
@@ -56,7 +63,7 @@ public final class BossAuras {
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
         for (Entity entity : level.entitiesForRendering()) {
             if (!(entity instanceof LivingEntity living) || entity instanceof Player || !living.isAlive() || living.isInvisible()
-                    || !entity.hasData(ModAttachments.BOSS_LOOK)
+                    || !(entity.hasData(ModAttachments.BOSS_LOOK) || entity.hasData(ModAttachments.MOB_LEVEL))
                     || entity.distanceToSqr(camera) > VfxRules.AURA_RANGE * VfxRules.AURA_RANGE) {
                 continue;
             }
