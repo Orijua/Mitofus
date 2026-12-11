@@ -14,6 +14,16 @@ import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.feature.equipment.EquipmentService;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.mob.BoneLord;
+import com.orijua.mitofus.feature.mob.BossLook;
+import com.orijua.mitofus.feature.mob.BossLooks;
+import com.orijua.mitofus.core.registry.ModAttachments;
+import com.orijua.mitofus.feature.effect.EffectContext;
+import com.orijua.mitofus.feature.effect.EffectSource;
+import com.orijua.mitofus.feature.form.MatchupCues;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
+import com.orijua.mitofus.feature.vfx.VfxPayload;
+import com.orijua.mitofus.feature.progression.PlayerStats;
+import net.minecraft.network.chat.Component;
 import com.orijua.mitofus.feature.mob.MobLevelService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -392,6 +402,57 @@ public final class BossTests {
         helper.assertFalse(com.orijua.mitofus.feature.mob.FallenFieldRising.sinkIfLeft(summoned, 30 * 20), "a summoned lord stays");
         cleanUp(summoned);
         stone.discard();
+        helper.succeed();
+    }
+
+    /** Its element and phase reach the players who see it (its aura), and follow the phase. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theBossShowsItsElementAndPhase(GameTestHelper helper) {
+        BoneLord boss = spawnBoss(helper);
+        BossLooks.refresh(boss);
+        helper.assertTrue(boss.getData(ModAttachments.BOSS_LOOK).equals(new BossLook(Optional.of(Mitofus.id("shadow")), 1)),
+                "Shadow, phase one: " + boss.getData(ModAttachments.BOSS_LOOK));
+        hitTo(helper, boss, B.phaseTwoHealth());
+        BossLooks.refresh(boss);
+        helper.assertTrue(boss.getData(ModAttachments.BOSS_LOOK).phase() == 2, "the look follows phase two");
+        hitTo(helper, boss, B.phaseThreeHealth());
+        BossLooks.refresh(boss);
+        helper.assertTrue(boss.getData(ModAttachments.BOSS_LOOK).phase() == 3, "and phase three");
+        ResourceLocation shadow = Mitofus.id("shadow");
+        var vfx = Definitions.get(helper.getLevel(), ModDatapackRegistries.ELEMENT_TYPE, shadow).orElseThrow().vfx();
+        helper.assertTrue(vfx.bossAuraCue(1).equals(Optional.of(Mitofus.id("aura/shadow_2")))
+                && vfx.bossAuraCue(3).equals(Optional.of(Mitofus.id("aura/shadow_4"))), "the Shadow boss aura grows with the phase");
+        cleanUp(boss);
+        helper.succeed();
+    }
+
+    private static final EffectSource SKILL = new EffectSource(EffectSource.Kind.BOSS, Mitofus.id("test"), Component.literal("test"));
+
+    /** The matchup cues a skill of {@code element} sends when it hits the boss. */
+    private static List<ResourceLocation> matchupCues(GameTestHelper helper, BoneLord boss, String element) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        AreaDamageEffect effect = new AreaDamageEffect(6, 360, 1.0, 0, 0, List.of(), 0.0, Optional.of(Mitofus.id(element)),
+                Optional.empty(), false, false, false, Optional.empty());
+        boss.invulnerableTime = 0;
+        List<ResourceLocation> cues = new java.util.ArrayList<>();
+        VfxEvents.recording(payload -> cues.add(payload.cue()),
+                () -> effect.apply(EffectContext.of(player, SKILL, PlayerStats.DEFAULT)));
+        return cues.stream().filter(cue -> cue.getPath().startsWith("matchup/")).toList();
+    }
+
+    /** A strong elemental hit shows its element's strong cue, a weak one the weak cue, a neutral one nothing extra. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void elementalHitsShowTheirMatchup(GameTestHelper helper) {
+        BoneLord boss = spawnBoss(helper);
+        helper.assertTrue(matchupCues(helper, boss, "light").equals(List.of(Mitofus.id("matchup/strong_light"))), "Light beats the Shadow boss");
+        helper.assertTrue(matchupCues(helper, boss, "fire").isEmpty(), "Fire against Shadow is neutral: nothing extra");
+        BossBalance water = new BossBalance(Mitofus.id("water"), B.phaseTwoHealth(), B.phaseThreeHealth(), B.phaseTwoSummons(),
+                B.waveRadius(), B.phaseTwoWaveDamage(), B.phaseTwoWaveSeconds(), B.phaseThreeWaveDamage(), B.phaseThreeWaveSeconds(),
+                B.phaseThreeSpeedBonus(), B.guards(), B.guardedDamageTaken(), B.guardRaiseSeconds(), B.regenPercent(), B.outOfCombatSeconds(), B.rising());
+        BossBalance.withOverride(water, () -> helper.assertTrue(matchupCues(helper, boss, "fire").equals(List.of(MatchupCues.WEAK)),
+                "Fire against a Water boss is weak"));
+        helper.assertTrue(MatchupCues.cue(helper.getLevel(), Optional.empty(), 1.15).isEmpty(), "no element, no matchup cue");
+        cleanUp(boss);
         helper.succeed();
     }
 }

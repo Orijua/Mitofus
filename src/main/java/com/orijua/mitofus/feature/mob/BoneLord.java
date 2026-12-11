@@ -139,6 +139,7 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
     }
 
     /** The phase it is in: 1, 2 or 3. */
+    @Override
     public int phase() {
         return phase;
     }
@@ -318,7 +319,9 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
             double multiplier = ElementRules.multiplier(element, elementType, defense,
                     defense.flatMap(id -> Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, id)));
             float damage = (float) (balance.waveDamage(phase) * multiplier);
-            player.hurt(damageSources().mobAttack(this), damage);
+            if (player.hurt(damageSources().mobAttack(this), damage)) {
+                com.orijua.mitofus.feature.form.MatchupCues.hit(level, this, player, element, multiplier);
+            }
             caught.put(player, damage);
         }
         VfxEvents.cast(this, Optional.empty(), WAVE_CUE, getEyePosition(), getLookAngle(), radius, 360, element, phase);
