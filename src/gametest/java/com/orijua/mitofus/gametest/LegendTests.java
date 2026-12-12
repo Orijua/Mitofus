@@ -13,6 +13,7 @@ import com.orijua.mitofus.feature.mob.MobLevelService;
 import com.orijua.mitofus.feature.progression.ClassService;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.quest.QuestDefinition;
+import com.orijua.mitofus.feature.quest.QuestFailures;
 import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.skill.SkillService;
 import com.orijua.mitofus.feature.trial.BrazierService;
@@ -135,7 +136,7 @@ public final class LegendTests {
         NeoForge.EVENT_BUS.post(new LivingDamageEvent.Post(player, new DamageContainer(player.damageSources().mobAttack(champion), 2f)));
         helper.assertFalse(QuestService.get(player).isActive(DUEL), "the fourth ends the duel and drops the quest");
         helper.assertTrue(champion.isRemoved(), "the champion leaves");
-        helper.assertFalse(QuestService.get(player).isFailed(DUEL), "at no cost");
+        helper.assertFalse(QuestService.get(player).isWaiting(DUEL, QuestFailures.now(player)), "at no cost: no wait");
 
         helper.assertTrue(QuestService.accept(player, DUEL, chief) == QuestService.Result.SUCCESS, "taken again at once");
         DuelChampion second = DuelService.champions(helper.getLevel(), player).get(0);

@@ -49,7 +49,7 @@ public final class ModItems {
     public static final DeferredItem<Item> RAW_AZURITE = ITEMS.registerSimpleItem("raw_azurite");
     public static final DeferredItem<Item> AZURITE_INGOT = ITEMS.registerSimpleItem("azurite_ingot");
 
-    // Mithril: ore -> raw mithril -> (smelter only) ingot -> higher-tier material (enhancement stones, respec scrolls, Cid's sword).
+    // Mithril: ore -> raw mithril -> (smelter only) ingot -> higher-tier material (enhancement stones, respec scrolls, Durandarte).
     public static final DeferredItem<BlockItem> MITHRIL_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.MITHRIL_ORE);
     public static final DeferredItem<BlockItem> DEEPSLATE_MITHRIL_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.DEEPSLATE_MITHRIL_ORE);
     public static final DeferredItem<Item> RAW_MITHRIL = ITEMS.registerSimpleItem("raw_mithril");
@@ -66,7 +66,7 @@ public final class ModItems {
             () -> new SwordItem(Tiers.DIAMOND, new Item.Properties()
                     .attributes(SwordItem.createAttributes(Tiers.DIAMOND, 5, -2.4f))));
 
-    // Guadalete: Cid's first legendary work, a blue azurite greatsword whose requirements nobody meets.
+    // Guadalete: the first legendary work, a blue azurite greatsword whose requirements nobody meets.
     // Forged only from its blueprint, which the Sancho's Successor quest gives and the forge uses up.
     public static final DeferredItem<SwordItem> GUADALETE_SWORD = ITEMS.register("guadalete_sword",
             () -> new SwordItem(Tiers.NETHERITE, new Item.Properties()

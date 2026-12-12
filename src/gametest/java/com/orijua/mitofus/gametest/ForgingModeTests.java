@@ -134,7 +134,7 @@ public final class ForgingModeTests {
         menu.getSlot(SmithingAnvilMenu.TOP_SLOT).set(new ItemStack(Items.DIAMOND, 4));
         menu.getSlot(SmithingAnvilMenu.BOTTOM_SLOT).set(new ItemStack(Items.BLAZE_ROD));
         menu.broadcastChanges();
-        helper.assertTrue(menu.canForge(), "diamonds + blaze rod make Cid's sword, another recipe");
+        helper.assertTrue(menu.canForge(), "diamonds + blaze rod make Durandarte, another recipe");
         helper.runAtTickTime(ForgingRules.MIN_MANUAL_TICKS + 10, () -> {
             helper.assertFalse(menu.finishManual(smith, 1.0), "the result is for the Wolfram sword, not for this");
             helper.assertTrue(menu.getSlot(SmithingAnvilMenu.TOP_SLOT).getItem().getCount() == 4

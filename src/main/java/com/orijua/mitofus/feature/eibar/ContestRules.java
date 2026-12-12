@@ -1,7 +1,6 @@
 package com.orijua.mitofus.feature.eibar;
 
 import com.orijua.mitofus.core.config.ContestBalance;
-import com.orijua.mitofus.core.config.ContestBalance.ContestLoss;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 
 /**
@@ -46,22 +45,13 @@ public final class ContestRules {
         return score > rivalScore;
     }
 
-    /** Whether losing closes the quest for good, or allows a rematch the next day. */
-    public static boolean failsForGood(ContestLoss loss, boolean wholeWorld) {
-        return switch (loss) {
-            case FAIL -> true;
-            case REMATCH -> false;
-            case AUTO -> wholeWorld;
-        };
-    }
-
     /** Game ticks left of a contest that began at {@code startedAt}; never negative. */
     public static long ticksLeft(long startedAt, long now) {
         return Math.max(0, timeLimitTicks() - (now - startedAt));
     }
 
-    /** A player who lost on {@code lostDay} (negative: never lost) can try again from the next day. */
-    public static boolean canRematch(long lostDay, long today) {
-        return lostDay < 0 || today > lostDay;
+    /** A player who lost can try again once the game time reaches {@code rematchAt}. */
+    public static boolean canRematch(long rematchAt, long now) {
+        return now >= rematchAt;
     }
 }

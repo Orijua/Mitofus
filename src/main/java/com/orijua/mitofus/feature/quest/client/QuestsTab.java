@@ -14,7 +14,7 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.progression.PlayerClassDefinition;
 import com.orijua.mitofus.feature.quest.PlayerQuests;
 import com.orijua.mitofus.feature.quest.QuestActionPayload;
-import com.orijua.mitofus.feature.quest.QuestDeadlines;
+import com.orijua.mitofus.feature.quest.QuestFailures;
 import com.orijua.mitofus.feature.quest.QuestDefinition;
 import com.orijua.mitofus.feature.quest.GradeQuestRules;
 import com.orijua.mitofus.feature.quest.QuestService;
@@ -48,7 +48,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -316,7 +315,7 @@ public class QuestsTab extends MitofusTab {
         }
     }
 
-    /** A quest line: ✔ done, ✖ failed, » accepted, ○ to accept (grey when its class can't). */
+    /** A quest line: ✔ done, » accepted, ⌛ waiting after a failure or an abandon, ○ to accept (grey when its class can't). */
     private void addQuest(ResourceLocation id, QuestDefinition quest, int depth, Component right, int rightColor) {
         String mark;
         int color;
@@ -326,9 +325,9 @@ public class QuestsTab extends MitofusTab {
         } else if (shownState.isCompleted(id) && !quest.repeatable()) {
             mark = "✔";
             color = UiStyle.GOOD;
-        } else if (shownState.isFailed(id)) {
-            mark = "✖";
-            color = UiStyle.BAD;
+        } else if (shownState.isWaiting(id, QuestFailures.now(player()))) {
+            mark = "⌛";
+            color = UiStyle.MUTED;
         } else {
             mark = "○";
             color = classAllows(quest) ? UiStyle.TEXT : UiStyle.MUTED;
@@ -374,9 +373,6 @@ public class QuestsTab extends MitofusTab {
                     .build(MitofusButton::new);
             track.active = tracked || shownState.tracked().size() < PlayerQuests.MAX_TRACKED;
             addWidget.accept(track);
-            if (shownState.deadline(id).isPresent()) {
-                return; // a quest against the clock can't be dropped
-            }
             addWidget.accept(Button.builder(Component.literal("✖"),
                             b -> PacketDistributor.sendToServer(new QuestActionPayload(id, QuestActionPayload.Action.ABANDON)))
                     .bounds(left + width - 16, y, 16, 16)
@@ -623,14 +619,9 @@ public class QuestsTab extends MitofusTab {
             UiStyle.bar(graphics, x + 1, y + 2, barWidth, 5, target == 0 ? 1 : (float) progress / target, QuestUi.barColor(done));
             graphics.drawString(font(), count, x + barWidth + 5, y, done ? UiStyle.GOOD : UiStyle.TEXT);
             y += 12;
-            OptionalLong deadline = shownState.deadline(id);
-            if (deadline.isPresent()) {
-                y = drawWrapped(graphics, Component.translatable("screen.mitofus.quest_time_left",
-                        QuestDeadlines.timeLeft(deadline.getAsLong(), QuestDeadlines.now(player()))), x, y, detailWidth, UiStyle.BAD);
-            }
-        } else if (shownState.isFailed(id)) {
-            graphics.drawString(font(), Component.literal("✖ ").append(Component.translatable("screen.mitofus.quest_failed")), x, y, UiStyle.BAD);
-            y += 12;
+        } else if (shownState.isWaiting(id, QuestFailures.now(player()))) {
+            y = drawWrapped(graphics, Component.literal("⌛ ").append(Component.translatable("screen.mitofus.quest_retry_in",
+                    QuestFailures.minutesUntil(shownState.retryAt(id).getAsLong(), QuestFailures.now(player())))), x, y, detailWidth, UiStyle.MUTED);
         } else if (shownState.isCompleted(id)) {
             Component completed = quest.repeatable()
                     ? Component.translatable("screen.mitofus.quest_completed_times", shownState.timesCompleted(id))

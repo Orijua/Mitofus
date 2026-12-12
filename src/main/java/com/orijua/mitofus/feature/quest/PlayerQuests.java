@@ -18,18 +18,16 @@ import java.util.OptionalLong;
  * kills/forges count, or for a deliver goal what has been handed over so far),
  * the ids of quests already completed (and how many times, for repeatable ones), the hidden quests the player has
  * discovered, which of those discoveries they have already seen in the Quests tab (the rest are marked "New!"),
- * the accepted quests they follow on the HUD (at most {@link #MAX_TRACKED}), and for quests with a time limit: when
- * each one fails (in overworld day time), which ones have already given their last-day warning, and the quests failed
- * for good. {@code currentGoal} lists the active runs of quests with a {@code legacy_goal} that were accepted with the quest's
+ * the accepted quests they follow on the HUD (at most {@link #MAX_TRACKED}), and when each quest failed or abandoned can
+ * be taken again (game time). {@code currentGoal} lists the active runs of quests with a {@code legacy_goal} that were accepted with the quest's
  * current goal; an active run of such a quest that is not listed was accepted before the goal changed and keeps the legacy one.
  */
 public record PlayerQuests(Map<ResourceLocation, Integer> active, List<ResourceLocation> completed,
                            List<ResourceLocation> discovered, List<ResourceLocation> seen,
                            Map<ResourceLocation, Integer> timesCompleted, List<ResourceLocation> tracked,
-                           Map<ResourceLocation, Long> deadlines, List<ResourceLocation> warned,
-                           List<ResourceLocation> failed, List<ResourceLocation> currentGoal) {
+                           Map<ResourceLocation, Long> retryAt, List<ResourceLocation> currentGoal) {
     public static final PlayerQuests EMPTY = new PlayerQuests(Map.of(), List.of(), List.of(), List.of(), Map.of(), List.of(),
-            Map.of(), List.of(), List.of(), List.of());
+            Map.of(), List.of());
 
     /** How many quests the HUD panel follows at once. */
     public static final int MAX_TRACKED = 3;
@@ -44,11 +42,10 @@ public record PlayerQuests(Map<ResourceLocation, Integer> active, List<ResourceL
             Codec.unboundedMap(ResourceLocation.CODEC, Codec.INT).optionalFieldOf("times_completed", Map.of())
                     .forGetter(PlayerQuests::timesCompleted),
             ResourceLocation.CODEC.listOf().optionalFieldOf("tracked", List.of()).forGetter(PlayerQuests::tracked),
-            // And worlds saved before quests had time limits.
-            Codec.unboundedMap(ResourceLocation.CODEC, Codec.LONG).optionalFieldOf("deadlines", Map.of())
-                    .forGetter(PlayerQuests::deadlines),
-            ResourceLocation.CODEC.listOf().optionalFieldOf("warned", List.of()).forGetter(PlayerQuests::warned),
-            ResourceLocation.CODEC.listOf().optionalFieldOf("failed", List.of()).forGetter(PlayerQuests::failed),
+            // Saves from when quests had deadlines and failed for good keep "deadlines", "warned" and "failed", which are
+            // no longer read: those quests can be taken again at once.
+            Codec.unboundedMap(ResourceLocation.CODEC, Codec.LONG).optionalFieldOf("retry_at", Map.of())
+                    .forGetter(PlayerQuests::retryAt),
             // Optional: runs saved before a quest changed its goal are not listed, so they keep its legacy goal.
             ResourceLocation.CODEC.listOf().optionalFieldOf("current_goal", List.of()).forGetter(PlayerQuests::currentGoal)
     ).apply(instance, PlayerQuests::new));
@@ -63,9 +60,16 @@ public record PlayerQuests(Map<ResourceLocation, Integer> active, List<ResourceL
         return completed.contains(quest);
     }
 
-    /** Failed for good: the time ran out. It can never be accepted again. */
-    public boolean isFailed(ResourceLocation quest) {
-        return failed.contains(quest);
+    /** When a quest failed or abandoned can be taken again (game time); empty if it is not waiting. */
+    public OptionalLong retryAt(ResourceLocation quest) {
+        Long at = retryAt.get(quest);
+        return at == null ? OptionalLong.empty() : OptionalLong.of(at);
+    }
+
+    /** Failed or abandoned, and still waiting at {@code now} before it can be taken again. */
+    public boolean isWaiting(ResourceLocation quest, long now) {
+        Long at = retryAt.get(quest);
+        return at != null && now < at;
     }
 
     /** At least 1 once completed, even for saves from before completions were counted. */
@@ -90,30 +94,14 @@ public record PlayerQuests(Map<ResourceLocation, Integer> active, List<ResourceL
         return discovered.stream().anyMatch(quest -> !seen.contains(quest));
     }
 
-    /** When an accepted quest with a time limit fails (overworld day time); empty for quests without one. */
-    public OptionalLong deadline(ResourceLocation quest) {
-        Long at = deadlines.get(quest);
-        return at == null ? OptionalLong.empty() : OptionalLong.of(at);
-    }
-
-    /** Active quests whose time ran out at {@code now}. */
-    public List<ResourceLocation> overdue(long now) {
-        return deadlines.entrySet().stream().filter(entry -> now >= entry.getValue()).map(Map.Entry::getKey).sorted().toList();
-    }
-
-    /** Active quests with less than {@code window} left at {@code now} that haven't been warned yet. */
-    public List<ResourceLocation> dueSoon(long now, long window) {
-        return deadlines.entrySet().stream()
-                .filter(entry -> entry.getValue() - now <= window && !warned.contains(entry.getKey()))
-                .map(Map.Entry::getKey).sorted().toList();
-    }
-
     /** Also follows it on the HUD while there is room. */
     public PlayerQuests accept(ResourceLocation quest, int baseline) {
         Map<ResourceLocation, Integer> newActive = new HashMap<>(active);
         newActive.put(quest, baseline);
         List<ResourceLocation> newTracked = tracked.size() < MAX_TRACKED && !isTracked(quest) ? with(tracked, quest) : tracked;
-        return new PlayerQuests(Map.copyOf(newActive), completed, discovered, seen, timesCompleted, newTracked, deadlines, warned, failed, currentGoal);
+        Map<ResourceLocation, Long> newRetry = new HashMap<>(retryAt);
+        newRetry.remove(quest);
+        return new PlayerQuests(Map.copyOf(newActive), completed, discovered, seen, timesCompleted, newTracked, Map.copyOf(newRetry), currentGoal);
     }
 
     /** Marks an active run as accepted with its quest's current goal (see {@link QuestDefinition#goalFor}); unchanged if not active. */
@@ -121,40 +109,11 @@ public record PlayerQuests(Map<ResourceLocation, Integer> active, List<ResourceL
         if (!isActive(quest) || currentGoal.contains(quest)) {
             return this;
         }
-        return new PlayerQuests(active, completed, discovered, seen, timesCompleted, tracked, deadlines, warned, failed, with(currentGoal, quest));
+        return new PlayerQuests(active, completed, discovered, seen, timesCompleted, tracked, retryAt, with(currentGoal, quest));
     }
 
     public boolean isOnCurrentGoal(ResourceLocation quest) {
         return currentGoal.contains(quest);
-    }
-
-    /** Sets when an active quest fails; unchanged if the quest isn't active. */
-    public PlayerQuests withDeadline(ResourceLocation quest, long at) {
-        if (!isActive(quest)) {
-            return this;
-        }
-        Map<ResourceLocation, Long> newDeadlines = new HashMap<>(deadlines);
-        newDeadlines.put(quest, at);
-        return new PlayerQuests(active, completed, discovered, seen, timesCompleted, tracked, Map.copyOf(newDeadlines),
-                without(warned, quest), failed, currentGoal);
-    }
-
-    /** Pushes every deadline {@code ticks} later (the time spent outside Mitofus doesn't count); unchanged if there are none. */
-    public PlayerQuests shiftDeadlines(long ticks) {
-        if (ticks <= 0 || deadlines.isEmpty()) {
-            return this;
-        }
-        Map<ResourceLocation, Long> shifted = new HashMap<>();
-        deadlines.forEach((quest, at) -> shifted.put(quest, at + ticks));
-        return new PlayerQuests(active, completed, discovered, seen, timesCompleted, tracked, Map.copyOf(shifted), warned, failed, currentGoal);
-    }
-
-    /** The last-day warning for {@code quest} has been given. */
-    public PlayerQuests warn(ResourceLocation quest) {
-        if (warned.contains(quest)) {
-            return this;
-        }
-        return new PlayerQuests(active, completed, discovered, seen, timesCompleted, tracked, deadlines, with(warned, quest), failed, currentGoal);
     }
 
     /** Adds {@code amount} to what an active deliver quest has received; unchanged if the quest isn't active. */
@@ -164,11 +123,12 @@ public record PlayerQuests(Map<ResourceLocation, Integer> active, List<ResourceL
         }
         Map<ResourceLocation, Integer> newActive = new HashMap<>(active);
         newActive.merge(quest, amount, Integer::sum);
-        return new PlayerQuests(Map.copyOf(newActive), completed, discovered, seen, timesCompleted, tracked, deadlines, warned, failed, currentGoal);
+        return new PlayerQuests(Map.copyOf(newActive), completed, discovered, seen, timesCompleted, tracked, retryAt, currentGoal);
     }
 
-    public PlayerQuests abandon(ResourceLocation quest) {
-        return close(quest);
+    /** Dropped without rewards; it can be taken again from {@code retryAt} (game time). */
+    public PlayerQuests abandon(ResourceLocation quest, long retryAt) {
+        return close(quest).waitUntil(quest, retryAt);
     }
 
     public PlayerQuests complete(ResourceLocation quest) {
@@ -177,12 +137,12 @@ public record PlayerQuests(Map<ResourceLocation, Integer> active, List<ResourceL
         Map<ResourceLocation, Integer> newTimes = new HashMap<>(timesCompleted);
         newTimes.put(quest, timesCompleted(quest) + 1);
         return new PlayerQuests(closed.active, newCompleted, discovered, seen, Map.copyOf(newTimes), closed.tracked,
-                closed.deadlines, closed.warned, failed, closed.currentGoal);
+                closed.retryAt, closed.currentGoal);
     }
 
-    /** The time ran out: no longer active, and failed for good. */
-    public PlayerQuests fail(ResourceLocation quest) {
-        return close(quest).withFailed(isFailed(quest) ? failed : with(failed, quest));
+    /** Failed (lost Velasco's contest, died while Nuno hunted the player): no longer active, it can be taken again from {@code retryAt}. */
+    public PlayerQuests fail(ResourceLocation quest, long retryAt) {
+        return close(quest).waitUntil(quest, retryAt);
     }
 
     /**
@@ -191,38 +151,38 @@ public record PlayerQuests(Map<ResourceLocation, Integer> active, List<ResourceL
      */
     public PlayerQuests toggleTracked(ResourceLocation quest) {
         if (isTracked(quest)) {
-            return new PlayerQuests(active, completed, discovered, seen, timesCompleted, without(tracked, quest), deadlines, warned, failed, currentGoal);
+            return new PlayerQuests(active, completed, discovered, seen, timesCompleted, without(tracked, quest), retryAt, currentGoal);
         }
         if (!isActive(quest) || tracked.size() >= MAX_TRACKED) {
             return this;
         }
-        return new PlayerQuests(active, completed, discovered, seen, timesCompleted, with(tracked, quest), deadlines, warned, failed, currentGoal);
+        return new PlayerQuests(active, completed, discovered, seen, timesCompleted, with(tracked, quest), retryAt, currentGoal);
     }
 
     public PlayerQuests discover(ResourceLocation quest) {
         if (isDiscovered(quest)) {
             return this;
         }
-        return new PlayerQuests(active, completed, with(discovered, quest), seen, timesCompleted, tracked, deadlines, warned, failed, currentGoal);
+        return new PlayerQuests(active, completed, with(discovered, quest), seen, timesCompleted, tracked, retryAt, currentGoal);
     }
 
     /** Every discovery so far counts as seen; returns the same instance if there was nothing new. */
     public PlayerQuests seeAllDiscovered() {
-        return hasNew() ? new PlayerQuests(active, completed, discovered, discovered, timesCompleted, tracked, deadlines, warned, failed, currentGoal) : this;
+        return hasNew() ? new PlayerQuests(active, completed, discovered, discovered, timesCompleted, tracked, retryAt, currentGoal) : this;
     }
 
-    /** No longer active, followed or timed. */
+    /** No longer active or followed. */
     private PlayerQuests close(ResourceLocation quest) {
         Map<ResourceLocation, Integer> newActive = new HashMap<>(active);
         newActive.remove(quest);
-        Map<ResourceLocation, Long> newDeadlines = new HashMap<>(deadlines);
-        newDeadlines.remove(quest);
         return new PlayerQuests(Map.copyOf(newActive), completed, discovered, seen, timesCompleted, without(tracked, quest),
-                Map.copyOf(newDeadlines), without(warned, quest), failed, without(currentGoal, quest));
+                retryAt, without(currentGoal, quest));
     }
 
-    private PlayerQuests withFailed(List<ResourceLocation> newFailed) {
-        return new PlayerQuests(active, completed, discovered, seen, timesCompleted, tracked, deadlines, warned, newFailed, currentGoal);
+    private PlayerQuests waitUntil(ResourceLocation quest, long at) {
+        Map<ResourceLocation, Long> newRetry = new HashMap<>(retryAt);
+        newRetry.put(quest, at);
+        return new PlayerQuests(active, completed, discovered, seen, timesCompleted, tracked, Map.copyOf(newRetry), currentGoal);
     }
 
     private static List<ResourceLocation> with(List<ResourceLocation> list, ResourceLocation quest) {

@@ -28,9 +28,9 @@ import java.util.Set;
  * {@code giver} is the NPC (entity type) that gives it: such a quest is only accepted, delivered to and claimed at an NPC
  * of that type, from its quest window; the Quests tab lists it with a hint to go and talk to them.
  * {@code loaned_items} are lent on accepting it and taken back (from the inventory) when it is claimed or abandoned.
- * {@code time_limit_days} gives it a deadline in game days (sleeping counts) from accepting it: such a quest can't be
- * abandoned, warns when one day is left, and when the time runs out it fails for good and can never be taken again.
- * {@code fail_level_penalty} is how many levels failing it costs; never below level 1.
+ * No quest has a deadline. Failing or abandoning one costs a short wait before it can be taken again and a small fee
+ * ({@link com.orijua.mitofus.core.config.QuestRetryBalance}); {@code retry_penalty} gives a quest its own numbers. Grade
+ * quests cost nothing.
  * {@code grade_quest} makes it a class grade quest: it needs {@code required_class} and raises that class's grade when claimed.
  * {@code accept_skill} is a skill learned on accepting it.
  * {@code required_classes} limits it to players holding all those branches (in any slot order): with a full trio this is
@@ -56,9 +56,8 @@ public record QuestDefinition(
         boolean repeatable,
         Optional<EntityType<?>> giver,
         List<ItemStack> loanedItems,
-        Optional<Integer> timeLimitDays,
+        Optional<RetryPenalty> retryPenalty,
         Optional<ResourceLocation> acceptSkill,
-        int failLevelPenalty,
         Optional<GradeQuest> gradeQuest,
         Optional<ResourceLocation> formReward,
         List<ResourceLocation> requiredClasses,
@@ -68,9 +67,6 @@ public record QuestDefinition(
         List<ResourceLocation> requiresQuests,
         Optional<DuelTrial> duel,
         Optional<BrazierTrial> braziers) {
-
-    /** One Minecraft day, in ticks of day time. */
-    public static final long DAY_TICKS = 24_000L;
 
     public static final Codec<QuestDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ComponentSerialization.CODEC.fieldOf("name").forGetter(QuestDefinition::name),
@@ -86,19 +82,19 @@ public record QuestDefinition(
             Codec.BOOL.optionalFieldOf("repeatable", false).forGetter(QuestDefinition::repeatable),
             BuiltInRegistries.ENTITY_TYPE.byNameCodec().optionalFieldOf("giver").forGetter(QuestDefinition::giver),
             ItemStack.CODEC.listOf().optionalFieldOf("loaned_items", List.of()).forGetter(QuestDefinition::loanedItems),
-            Codec.intRange(1, 365).optionalFieldOf("time_limit_days").forGetter(QuestDefinition::timeLimitDays),
-            Extras.CODEC.forGetter(quest -> new Extras(quest.acceptSkill(), quest.failLevelPenalty(), quest.gradeQuest(), quest.formReward(),
+            RetryPenalty.CODEC.optionalFieldOf("retry_penalty").forGetter(QuestDefinition::retryPenalty),
+            Extras.CODEC.forGetter(quest -> new Extras(quest.acceptSkill(), quest.gradeQuest(), quest.formReward(),
                     quest.requiredClasses(), quest.requiredLevel(), quest.legacyGoal(), quest.talentReward(), quest.requiresQuests(),
                     quest.duel(), quest.braziers()))
     ).apply(instance, (name, description, goal, requiredClass, requiresQuest, discoverWhen, xpReward, itemRewards, classReward,
-                       jobReward, repeatable, giver, loanedItems, timeLimitDays, extras) -> new QuestDefinition(name, description, goal,
+                       jobReward, repeatable, giver, loanedItems, retryPenalty, extras) -> new QuestDefinition(name, description, goal,
             requiredClass, requiresQuest, discoverWhen, xpReward, itemRewards, classReward, jobReward, repeatable, giver, loanedItems,
-            timeLimitDays, extras.acceptSkill(), extras.failLevelPenalty(), extras.gradeQuest(), extras.formReward(),
+            retryPenalty, extras.acceptSkill(), extras.gradeQuest(), extras.formReward(),
             extras.requiredClasses(), extras.requiredLevel(), extras.legacyGoal(), extras.talentReward(), extras.requiresQuests(),
             extras.duel(), extras.braziers())));
 
     /** The last fields of the JSON, grouped only because a codec takes at most 16 fields; they stay flat in the file. */
-    private record Extras(Optional<ResourceLocation> acceptSkill, int failLevelPenalty, Optional<GradeQuest> gradeQuest,
+    private record Extras(Optional<ResourceLocation> acceptSkill, Optional<GradeQuest> gradeQuest,
                           Optional<ResourceLocation> formReward,
         List<ResourceLocation> requiredClasses,
         int requiredLevel,
@@ -109,7 +105,6 @@ public record QuestDefinition(
         Optional<BrazierTrial> braziers) {
         static final MapCodec<Extras> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.optionalFieldOf("accept_skill").forGetter(Extras::acceptSkill),
-                Codec.intRange(0, 100).optionalFieldOf("fail_level_penalty", 0).forGetter(Extras::failLevelPenalty),
                 GradeQuest.CODEC.optionalFieldOf("grade_quest").forGetter(Extras::gradeQuest),
                 ResourceLocation.CODEC.optionalFieldOf("form_reward").forGetter(Extras::formReward),
                 ResourceLocation.CODEC.listOf().optionalFieldOf("required_classes", List.of()).forGetter(Extras::requiredClasses),

@@ -42,7 +42,7 @@ import java.util.function.Predicate;
 import javax.annotation.Nullable;
 
 public final class QuestService {
-    public enum Result { SUCCESS, UNKNOWN_QUEST, NOT_AVAILABLE, NOT_ACTIVE, NOT_DONE, TALK_TO_GIVER, NOTHING_TO_DELIVER, TRACKING_FULL, CANNOT_ABANDON }
+    public enum Result { SUCCESS, UNKNOWN_QUEST, NOT_AVAILABLE, NOT_ACTIVE, NOT_DONE, TALK_TO_GIVER, NOTHING_TO_DELIVER, TRACKING_FULL }
 
     /** How close (in blocks) the player must stand to an NPC to deal with its quests. */
     public static final double GIVER_REACH = 8.0;
@@ -85,14 +85,14 @@ public final class QuestService {
     }
 
     /**
-     * Visible (a hidden quest must be discovered), not already active, not done (unless repeatable), not failed,
+     * Visible (a hidden quest must be discovered), not already active, not done (unless repeatable), not waiting after a failure or an abandon,
      * the player has the required class if there is one, and the previous quest of its chain is completed.
      */
     public static boolean canAccept(Player player, ResourceLocation id, QuestDefinition quest) {
         PlayerQuests quests = get(player);
         return quest.isVisibleTo(id, quests)
                 && !quests.isActive(id)
-                && !quests.isFailed(id)
+                && !quests.isWaiting(id, QuestFailures.now(player))
                 && (quest.repeatable() || !quests.isCompleted(id))
                 && quest.allowsClass(Set.copyOf(player.getData(ModAttachments.PLAYER_CLASSES).classIds()))
                 && fitsFinalClass(player, quest)
@@ -191,9 +191,6 @@ public final class QuestService {
         PlayerQuests accepted = quests.accept(id, stored);
         if (quest.get().legacyGoal().isPresent()) {
             accepted = accepted.onCurrentGoal(id);
-        }
-        if (quest.get().timeLimitDays().isPresent()) {
-            accepted = accepted.withDeadline(id, QuestDeadlines.now(player) + quest.get().timeLimitDays().get() * QuestDefinition.DAY_TICKS);
         }
         player.setData(ModAttachments.PLAYER_QUESTS, accepted);
         player.displayClientMessage(Component.translatable("message.mitofus.quest_accepted", quest.get().name()), true);
@@ -340,20 +337,29 @@ public final class QuestService {
         return Result.SUCCESS;
     }
 
-    /** Drops an accepted quest without rewards; it can be accepted again later. Not a quest with a time limit. */
+    /**
+     * Drops an accepted quest without rewards. Like failing it, it costs a short wait before it can be taken again and a
+     * small fee (none for a grade quest; see {@link QuestFailures}).
+     */
     public static Result abandon(ServerPlayer player, ResourceLocation id) {
+        return abandon(player, id, true);
+    }
+
+    /** Drops an accepted quest at no cost, to be taken again at once: a lost legendary trial (see trial.DuelService). */
+    public static Result drop(ServerPlayer player, ResourceLocation id) {
+        return abandon(player, id, false);
+    }
+
+    private static Result abandon(ServerPlayer player, ResourceLocation id, boolean penalty) {
         PlayerQuests quests = get(player);
         if (!quests.isActive(id)) {
             return Result.NOT_ACTIVE;
         }
-        if (quests.deadline(id).isPresent()) {
-            player.displayClientMessage(Component.translatable("message.mitofus.quest_cannot_abandon"), true);
-            return Result.CANNOT_ABANDON;
-        }
-        player.setData(ModAttachments.PLAYER_QUESTS, quests.abandon(id));
+        Optional<QuestDefinition> quest = Definitions.get(player.level(), ModDatapackRegistries.QUEST, id);
+        quest.ifPresent(found -> player.displayClientMessage(Component.translatable("message.mitofus.quest_abandoned", found.name()), false));
+        long retryAt = penalty ? QuestFailures.charge(player, QuestFailures.penaltyOf(quest)) : QuestFailures.now(player);
+        player.setData(ModAttachments.PLAYER_QUESTS, get(player).abandon(id, retryAt));
         reclaimLoans(player, id);
-        Definitions.get(player.level(), ModDatapackRegistries.QUEST, id).ifPresent(quest ->
-                player.displayClientMessage(Component.translatable("message.mitofus.quest_abandoned", quest.name()), true));
         return Result.SUCCESS;
     }
 

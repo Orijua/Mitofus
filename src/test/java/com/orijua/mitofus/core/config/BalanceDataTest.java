@@ -64,6 +64,7 @@ class BalanceDataTest {
         assertShippedIsDefault("altamira", AltamiraBalance.CODEC, AltamiraBalance.DEFAULT);
         assertShippedIsDefault("apprentice", ApprenticeBalance.CODEC, ApprenticeBalance.DEFAULT);
         assertShippedIsDefault("story", ContestBalance.CODEC, ContestBalance.DEFAULT);
+        assertShippedIsDefault("quest_retry", QuestRetryBalance.CODEC, QuestRetryBalance.DEFAULT);
         assertShippedIsDefault("progression", Balance.CODEC, Balance.DEFAULT);
         assertShippedIsDefault("passive_xp", PassiveXpBalance.CODEC, PassiveXpBalance.DEFAULT);
         assertShippedIsDefault("skill_cast", SkillBalance.CODEC, SkillBalance.DEFAULT);
@@ -191,13 +192,17 @@ class BalanceDataTest {
             j.addProperty("rival_min_score", 300);
             j.addProperty("rival_max_score", 150);
         });
-        assertRefused("story", c, "an unknown loss rule", j -> j.addProperty("contest_loss", "draw"));
-        assertRefused("story", c, "a missing loss rule", j -> j.remove("contest_loss"));
-        for (ContestBalance.ContestLoss loss : ContestBalance.ContestLoss.values()) {
-            JsonObject json = shipped("story");
-            json.addProperty("contest_loss", loss.name().toLowerCase(java.util.Locale.ROOT));
-            assertEquals(loss, parse(c, json).getOrThrow().contestLoss());
-        }
+        assertRefused("story", c, "a missing score", j -> j.remove("rival_max_score"));
+    }
+
+    @Test
+    void questRetryRefusesBadNumbers() throws IOException {
+        Codec<QuestRetryBalance> c = QuestRetryBalance.CODEC;
+        assertRefused("quest_retry", c, "a negative wait", j -> j.addProperty("wait_minutes", -1));
+        assertRefused("quest_retry", c, "a wait longer than a day", j -> j.addProperty("wait_minutes", QuestRetryBalance.MAX_WAIT_MINUTES + 1));
+        assertRefused("quest_retry", c, "a negative fee", j -> j.addProperty("copper", -1));
+        assertRefused("quest_retry", c, "a fee above the top", j -> j.addProperty("copper", QuestRetryBalance.MAX_COPPER + 1));
+        assertRefused("quest_retry", c, "a missing fee", j -> j.remove("copper"));
     }
 
     @Test

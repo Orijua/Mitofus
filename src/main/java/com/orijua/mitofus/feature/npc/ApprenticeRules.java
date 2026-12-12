@@ -4,8 +4,8 @@ import com.orijua.mitofus.core.config.ApprenticeBalance;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 
 /**
- * Pure rules of the apprentice blacksmiths (own design : Cid trains a
- * hundred smiths into a production system). They forge alone, slowly and not as well as their master, can botch a piece,
+ * Pure rules of the apprentice blacksmiths (own design: a master smith trains
+ * apprentices into a production system). They forge alone, slowly and not as well as their master, can botch a piece,
  * get better with every piece and cost a daily wage.
  */
 public final class ApprenticeRules {

@@ -1,7 +1,9 @@
 package com.orijua.mitofus.gametest;
 
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.core.config.ContestBalance;
+import com.orijua.mitofus.core.config.QuestRetryBalance;
+import com.orijua.mitofus.feature.economy.Purse;
+import com.orijua.mitofus.feature.economy.Wallet;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
@@ -10,7 +12,6 @@ import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.sancho.SanchoStory;
 import com.orijua.mitofus.feature.progression.ProgressionService;
-import com.orijua.mitofus.feature.quest.QuestDeadlines;
 import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.quest.goal.GoalTracker;
 import com.orijua.mitofus.feature.skill.SkillService;
@@ -116,8 +117,8 @@ public final class EibarTests {
     }
 
     /**
-     * The whole quest: accepting it creates the skill and brings 5 thugs who only the player can hurt;
-     * it can't be abandoned; the last thug drops the contract, and tearing it up lets Velasco's quest be claimed.
+     * The whole quest: accepting it creates the skill and brings 5 thugs who only the player can hurt; there is no
+     * deadline; the last thug drops the contract, and tearing it up lets Velasco's quest be claimed.
      */
     @GameTest(template = TestSupport.EMPTY)
     public static void theBlacksmithsRageFromStartToEnd(GameTestHelper helper) {
@@ -126,8 +127,6 @@ public final class EibarTests {
         helper.assertTrue(QuestService.get(player).isDiscovered(EibarStory.VELASCOS_RAGE), "meeting Velasco reveals his quest");
         helper.assertTrue(QuestService.accept(player, EibarStory.VELASCOS_RAGE, velasco) == QuestService.Result.SUCCESS, "accepted at Velasco");
         helper.assertTrue(SkillService.get(player).knows(BLACKSMITH_RAGE), "accepting creates the Blacksmith's Rage");
-        helper.assertTrue(QuestService.get(player).deadline(EibarStory.VELASCOS_RAGE).isPresent(), "the clock runs");
-        helper.assertTrue(QuestService.abandon(player, EibarStory.VELASCOS_RAGE) == QuestService.Result.CANNOT_ABANDON, "no way out");
 
         List<LevanteThug> thugs = thugs(helper, velasco);
         helper.assertTrue(thugs.size() == EibarStory.THUGS, "5 thugs in the smithy, got " + thugs.size());
@@ -148,29 +147,6 @@ public final class EibarTests {
         player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         helper.assertTrue(player.getMainHandItem().isEmpty(), "torn up");
         helper.assertTrue(QuestService.claim(player, EibarStory.VELASCOS_RAGE, velasco) == QuestService.Result.SUCCESS, "Velasco's smithy is saved");
-        helper.succeed();
-    }
-
-    /** With a day left a warning comes once; when the time runs out the quest fails and Velasco is lost for that player. */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void whenTheTimeRunsOutVelascoIsLost(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        VelascoNpc velasco = metVelasco(helper, player);
-        QuestService.accept(player, EibarStory.VELASCOS_RAGE, velasco);
-        long now = QuestDeadlines.now(player);
-        player.setData(ModAttachments.PLAYER_QUESTS, QuestService.get(player).withDeadline(EibarStory.VELASCOS_RAGE, now + 100));
-        QuestDeadlines.check(player);
-        helper.assertTrue(QuestService.get(player).warned().contains(EibarStory.VELASCOS_RAGE), "warned on the last day");
-        helper.assertTrue(QuestService.get(player).isActive(EibarStory.VELASCOS_RAGE), "still running");
-
-        player.setData(ModAttachments.PLAYER_QUESTS, QuestService.get(player).withDeadline(EibarStory.VELASCOS_RAGE, now - 1));
-        QuestDeadlines.check(player);
-        helper.assertTrue(QuestService.get(player).isFailed(EibarStory.VELASCOS_RAGE), "failed");
-        helper.assertTrue(EibarStory.hasLostVelasco(player) && !EibarStory.heardByVelasco(player), "Velasco no longer speaks to them");
-        helper.assertFalse(QuestService.canAccept(player, EibarStory.VELASCOS_RAGE,
-                Definitions.get(helper.getLevel(), ModDatapackRegistries.QUEST, EibarStory.VELASCOS_RAGE).orElseThrow()), "never again");
-        helper.assertTrue(velasco.isAlive(), "a test server isn't a single-player world: Velasco lives on for the others");
-        thugs(helper, velasco).forEach(LevanteThug::discard);
         helper.succeed();
     }
 
@@ -251,33 +227,23 @@ public final class EibarTests {
         helper.succeed();
     }
 
-    /** With rematches (a shared world's default), losing allows another try only the next day. */
+    /** Losing is always a rematch: the quest goes on, after the wait and the fee of a failed quest. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void losingGivesARematchTheNextDay(GameTestHelper helper) {
-        ContestBalance.withOverride(ContestBalance.DEFAULT.withContestLoss(ContestBalance.ContestLoss.REMATCH), () -> {
+    public static void losingGivesARematchAfterTheWait(GameTestHelper helper) {
+        QuestRetryBalance.withOverride(new QuestRetryBalance(5, 20), () -> {
             ServerPlayer player = TestSupport.fakePlayer(helper);
             contestAccepted(helper, player);
-            VelascoContest.start(player, 300);
-            forgeByHand(player, ItemRating.RARE, 0.5);
-            helper.assertTrue(QuestService.get(player).isActive(VelascoContest.VELASCOS_CONTEST), "the quest goes on");
-            helper.assertFalse(VelascoContest.canStart(player), "not again today");
-            ContestState lost = VelascoContest.state(player);
-            player.setData(ModAttachments.VELASCO_CONTEST, lost.lost(lost.lostDay() - 1));
-            helper.assertTrue(VelascoContest.canStart(player), "tomorrow, a rematch");
-        });
-        helper.succeed();
-    }
-
-    /** Failing for good (a single-player world's default): the Levante keeps the smithy and Velasco is lost. */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void losingForGoodFailsTheQuest(GameTestHelper helper) {
-        ContestBalance.withOverride(ContestBalance.DEFAULT.withContestLoss(ContestBalance.ContestLoss.FAIL), () -> {
-            ServerPlayer player = TestSupport.fakePlayer(helper);
-            contestAccepted(helper, player);
+            player.setData(ModAttachments.PURSE.get(), new Purse(1));
             VelascoContest.start(player, 300);
             forgeByHand(player, ItemRating.EPIC, 1);
-            helper.assertTrue(QuestService.get(player).isFailed(VelascoContest.VELASCOS_CONTEST), "a tie goes to Mencia: failed");
-            helper.assertTrue(EibarStory.hasLostVelasco(player) && !EibarStory.heardByVelasco(player), "Velasco no longer teaches them");
+            helper.assertTrue(QuestService.get(player).isActive(VelascoContest.VELASCOS_CONTEST), "a tie goes to Mencia, and the quest goes on");
+            helper.assertTrue(EibarStory.heardByVelasco(player), "Velasco still teaches them");
+            helper.assertTrue(Wallet.purse(player).equals(new Purse(0, 80)), "20 copper paid: " + Wallet.purse(player));
+            helper.assertFalse(VelascoContest.canStart(player), "not at once");
+            ContestState lost = VelascoContest.state(player);
+            helper.assertTrue(lost.rematchAt() == helper.getLevel().getGameTime() + 5 * 1200, "five minutes: " + lost.rematchAt());
+            player.setData(ModAttachments.VELASCO_CONTEST, lost.lost(helper.getLevel().getGameTime()));
+            helper.assertTrue(VelascoContest.canStart(player), "after the wait, a rematch");
         });
         helper.succeed();
     }
@@ -285,7 +251,7 @@ public final class EibarTests {
     /** No piece when the time is up is a loss. */
     @GameTest(template = TestSupport.EMPTY)
     public static void whenTheContestTimeRunsOutItIsLost(GameTestHelper helper) {
-        ContestBalance.withOverride(ContestBalance.DEFAULT.withContestLoss(ContestBalance.ContestLoss.REMATCH), () -> {
+        QuestRetryBalance.withOverride(new QuestRetryBalance(5, 20), () -> {
             ServerPlayer player = TestSupport.fakePlayer(helper);
             contestAccepted(helper, player);
             VelascoContest.start(player, 150);
@@ -295,19 +261,8 @@ public final class EibarTests {
             player.setData(ModAttachments.VELASCO_CONTEST, VelascoContest.state(player).start(late, 150));
             VelascoContest.tick(player);
             helper.assertFalse(VelascoContest.state(player).running(), "time's up");
-            helper.assertTrue(VelascoContest.state(player).lostDay() >= 0, "lost");
+            helper.assertFalse(VelascoContest.canStart(player), "lost: the rematch waits");
         });
-        helper.succeed();
-    }
-
-    /** Velasco dead for the whole world: a grave sign where he stood. */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void velascoIsBuriedWhereHeStood(GameTestHelper helper) {
-        VelascoNpc velasco = helper.spawn(ModEntities.VELASCO.get(), 1, 1, 2);
-        BlockPos at = velasco.blockPosition();
-        EibarStory.bury(velasco);
-        helper.assertTrue(velasco.isRemoved(), "Velasco is gone");
-        helper.assertTrue(helper.getLevel().getBlockState(at).is(Blocks.OAK_SIGN), "a grave sign");
         helper.succeed();
     }
 }

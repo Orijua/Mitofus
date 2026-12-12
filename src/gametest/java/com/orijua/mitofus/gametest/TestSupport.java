@@ -150,6 +150,13 @@ final class TestSupport {
         player.setData(ModAttachments.PLAYER_QUESTS, state);
     }
 
+    /** The wait after failing or abandoning quests is over: they can all be taken again at once. */
+    static void retryWaitOver(ServerPlayer player) {
+        PlayerQuests q = QuestService.get(player);
+        player.setData(ModAttachments.PLAYER_QUESTS, new PlayerQuests(q.active(), q.completed(), q.discovered(), q.seen(),
+                q.timesCompleted(), q.tracked(), java.util.Map.of(), q.currentGoal()));
+    }
+
     /** Attack damage {@code weapon} gives on top of a plain iron sword, for a level 1 player. */
     static double attackBonusOver(GameTestHelper helper, ItemStack weapon) {
         return attackBonusOver(helper, weapon, 1);

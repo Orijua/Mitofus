@@ -153,19 +153,6 @@ public final class ProgressionRules {
         return new XpResult(stats.withProgress(level, xp, points), gained);
     }
 
-    /**
-     * Loses {@code levels} levels (never going below level 1): the XP of the level is lost too, and the free points
-     * that those levels gave go with them as far as the player still has them; points already spent stay.
-     */
-    public static PlayerStats loseLevels(Balance balance, PlayerStats stats, int levels) {
-        int lost = Math.min(Math.max(0, levels), stats.level() - 1);
-        if (lost == 0) {
-            return stats;
-        }
-        int points = Math.max(0, stats.freePoints() - lost * balance.statPointsPerLevel());
-        return stats.withProgress(stats.level() - lost, 0, points);
-    }
-
     /** Final value of one stat: every ADD summed, then raised by the sum of every MULTIPLY, rounded down, never below 0. */
     public static int total(StatType stat, List<StatModifier> modifiers) {
         double flat = 0;

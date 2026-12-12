@@ -4,7 +4,7 @@ import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.quest.PlayerQuests;
-import com.orijua.mitofus.feature.quest.QuestDeadlines;
+import com.orijua.mitofus.feature.quest.QuestFailures;
 import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.quest.goal.GoalTracker;
 import com.orijua.mitofus.feature.world.MitofusWorld;
@@ -21,7 +21,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.MapItem;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.neoforged.bus.api.EventPriority;
@@ -104,7 +103,8 @@ public final class NunoBetrayal {
         }
         PlayerQuests quests = QuestService.get(player);
         if (quests.isActive(SanchoStory.SECRET_REQUEST)) {
-            player.setData(ModAttachments.PLAYER_QUESTS, quests.abandon(SanchoStory.SECRET_REQUEST));
+            // the story drops it, not the player: no wait and no fee
+            player.setData(ModAttachments.PLAYER_QUESTS, quests.abandon(SanchoStory.SECRET_REQUEST, QuestFailures.now(player)));
         }
         boolean first = GoalTracker.milestones(player, SanchoStory.BETRAYAL) == 0;
         GoalTracker.milestone(player, SanchoStory.BETRAYAL);
@@ -176,9 +176,9 @@ public final class NunoBetrayal {
         if (taken) {
             player.displayClientMessage(Component.translatable("message.mitofus.nuno_took_book"), false);
         }
-        // Dying while he hunts you also fails his quest (and costs its levels), like running out of time.
+        // Dying while he hunts you fails his quest: a short wait and a small fee, then it can be taken again.
         if (QuestService.get(player).isActive(SanchoStory.ANGER)) {
-            QuestDeadlines.fail(player, SanchoStory.ANGER);
+            QuestFailures.fail(player, SanchoStory.ANGER);
         }
     }
 

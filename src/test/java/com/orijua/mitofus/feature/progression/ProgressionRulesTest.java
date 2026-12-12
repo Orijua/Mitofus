@@ -351,17 +351,4 @@ class ProgressionRulesTest {
         assertEquals(1, ProgressionRules.progress(B, stats.withProgress(1, 74, 0)).remaining());
         assertEquals(0, ProgressionRules.progress(B, stats.withProgress(1, 80, 0)).remaining());
     }
-
-    @Test
-    void losingLevelsLowersTheLevelAndKeepsAtLeastLevelOne() {
-        PlayerStats stats = PlayerStats.DEFAULT.withProgress(10, 50, 7);
-        PlayerStats lost = ProgressionRules.loseLevels(B, stats, 2);
-        assertEquals(8, lost.level());
-        assertEquals(0, lost.xp(), "the XP of the level is lost too");
-        assertEquals(Math.max(0, 7 - 2 * B.statPointsPerLevel()), lost.freePoints(), "free points of those levels go with them, never below 0");
-        assertEquals(1, ProgressionRules.loseLevels(B, PlayerStats.DEFAULT.withProgress(2, 10, 0), 2).level(), "never below level 1");
-        PlayerStats first = PlayerStats.DEFAULT.withProgress(1, 30, 3);
-        assertEquals(first, ProgressionRules.loseLevels(B, first, 2), "at level 1 nothing changes, not even the XP");
-        assertEquals(stats, ProgressionRules.loseLevels(B, stats, 0), "zero levels is nothing");
-    }
 }

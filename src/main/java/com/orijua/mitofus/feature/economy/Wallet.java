@@ -85,6 +85,23 @@ public final class Wallet {
         return deliver(player, safeCopper(iron), true);
     }
 
+    /**
+     * A small fee in copper taken only from the purse, as much as it holds: it never leaves a debt and never fails. Nothing is
+     * taken while the purse is {@link #frozen}. Returns the copper taken.
+     */
+    public static long takeFee(ServerPlayer player, long copper) {
+        if (frozen(player) || copper <= 0L) {
+            return 0L;
+        }
+        Purse before = purse(player);
+        Purse after = before.minusCopperUpTo(copper);
+        long taken = (before.iron() - after.iron()) * Money.COPPER_PER_IRON + before.copper() - after.copper();
+        if (taken > 0L) {
+            player.setData(ModAttachments.PURSE.get(), after);
+        }
+        return taken;
+    }
+
     /** Whether {@link #add} of {@code iron} would work now, with nothing changed. Ask it before taking anything for a payment. */
     public static boolean canAdd(ServerPlayer player, long iron) {
         return !PreservedAttachments.unresolved(player, "purse") && deliver(player, safeCopper(iron), false);

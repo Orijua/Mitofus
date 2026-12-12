@@ -5,6 +5,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 
@@ -20,7 +22,18 @@ import java.util.Map;
  * real world) disappears. It runs in every world, like the quests.
  */
 public final class LoanGuard {
+    /** How often the guard looks. */
+    static final int CHECK_TICKS = 20;
+
     private LoanGuard() {
+    }
+
+    public static void register(IEventBus gameBus) {
+        gameBus.addListener((PlayerTickEvent.Post event) -> {
+            if (event.getEntity() instanceof ServerPlayer player && player.tickCount % CHECK_TICKS == 0) {
+                purge(player);
+            }
+        });
     }
 
     /** Removes the loans of quests that are not active for the player. Returns how many stacks were removed. */

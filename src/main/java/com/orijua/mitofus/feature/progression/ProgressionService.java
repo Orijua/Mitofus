@@ -148,16 +148,6 @@ public final class ProgressionService {
         EquipmentBonuses.apply(player);
     }
 
-    /** Takes {@code levels} levels off the player (see {@link ProgressionRules#loseLevels}); returns how many they lost. */
-    public static int loseLevels(ServerPlayer player, int levels) {
-        PlayerStats before = get(player);
-        PlayerStats after = ProgressionRules.loseLevels(Balance.current(), before, levels);
-        if (after.level() != before.level()) {
-            set(player, after);
-        }
-        return before.level() - after.level();
-    }
-
     public static void awardXp(ServerPlayer player, int amount) {
         ProgressionRules.XpResult result = ProgressionRules.addXp(Balance.current(), get(player), amount);
         XpRateService.record(player, amount);

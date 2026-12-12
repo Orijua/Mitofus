@@ -31,7 +31,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 /**
- * The Altamira Cave, where Cid finds Sancho's rare book. One
+ * The Altamira Cave, where the player finds Sancho's rare book. One
  * per world, far to the north of Covadonga, in a cold biome when there is one within reach. The cave is not on the
  * map: we put it on the snowy north coast of the West Continent, near the cold target. The place and what is in it
  * are; the layout, where exactly it is and the trap on the way down are our own design.
