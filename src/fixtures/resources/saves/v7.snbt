@@ -45,5 +45,6 @@
     from_spawner: 1b,
     mob_level: {level: 25, elite: 1b},
     passive_overrides: {granted: ["mitofus:mana_reserve"], revoked: ["mitofus:composure"]},
-    form_look: {element: "mitofus:fire", step: 2}
+    form_look: {element: "mitofus:fire", step: 2},
+    boss_look: {element: "mitofus:shadow", phase: 2}
 }
