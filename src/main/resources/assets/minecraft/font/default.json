@@ -1,0 +1,58 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "mitofus:gui/element/fire.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue9a0"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mitofus:gui/element/water.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue9a1"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mitofus:gui/element/earth.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue9a2"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mitofus:gui/element/lightning.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue9a3"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mitofus:gui/element/light.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue9a4"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mitofus:gui/element/shadow.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue9a5"
+      ]
+    }
+  ]
+}

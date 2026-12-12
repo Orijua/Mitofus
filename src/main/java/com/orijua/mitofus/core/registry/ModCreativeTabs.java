@@ -36,7 +36,7 @@ public final class ModCreativeTabs {
             ModItems.WATCHTOWER_CROSSBOW, ModItems.FRONTIER_MAIL_HELMET, ModItems.FRONTIER_MAIL_CHESTPLATE,
             ModItems.FRONTIER_MAIL_LEGGINGS, ModItems.FRONTIER_MAIL_BOOTS,
             ModItems.TAIFA_SWORD, ModItems.PILGRIMS_BLADE, ModItems.BELL_MACE, ModItems.HERMITAGE_MORNING_STAR, ModItems.JET_WAND,
-            ModItems.GREEN_WICKER_BOW, ModItems.FALCONERS_BOW, ModItems.TAIFA_RODELA, ModItems.LEATHER_ADARGA, ModItems.WALL_PAVISE,
+            ModItems.GREEN_WICKER_BOW, ModItems.FALCONERS_BOW, ModItems.TAIFA_RODELA, ModItems.LEATHER_ADARGA, ModItems.WALL_PAVISE, ModItems.TARASCA_SHELL,
             ModItems.MESNADERO_GREATSWORD,
             ModItems.PILGRIMS_GAMBESON_HELMET, ModItems.PILGRIMS_GAMBESON_CHESTPLATE, ModItems.PILGRIMS_GAMBESON_LEGGINGS,
             ModItems.PILGRIMS_GAMBESON_BOOTS, ModItems.RIVERBANK_HARNESS_HELMET, ModItems.RIVERBANK_HARNESS_CHESTPLATE,
@@ -52,7 +52,8 @@ public final class ModCreativeTabs {
             ModItems.COPPER_COIN, ModItems.IRON_COIN, ModItems.GOLD_COIN, ModItems.DIAMOND_COIN,
             // Spawn eggs
             ModItems.BLACKSMITH_SPAWN_EGG, ModItems.VILLAGE_CHIEF_SPAWN_EGG, ModItems.COACHMAN_SPAWN_EGG,
-            ModItems.STOREKEEPER_SPAWN_EGG, ModItems.VELASCO_SPAWN_EGG, ModItems.BONE_LORD_SPAWN_EGG);
+            ModItems.STOREKEEPER_SPAWN_EGG, ModItems.VELASCO_SPAWN_EGG, ModItems.BONE_LORD_SPAWN_EGG,
+            ModItems.GUESTIA_WANDERER_SPAWN_EGG, ModItems.LOBISHOME_SPAWN_EGG, ModItems.TARASCA_SPAWN_EGG);
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MITOFUS_TAB = CREATIVE_MODE_TABS.register("mitofus",
             () -> CreativeModeTab.builder()
@@ -97,6 +98,7 @@ public final class ModCreativeTabs {
             event.accept(ModItems.TAIFA_RODELA);
             event.accept(ModItems.LEATHER_ADARGA);
             event.accept(ModItems.WALL_PAVISE);
+            event.accept(ModItems.TARASCA_SHELL);
             event.accept(ModItems.MESNADERO_GREATSWORD);
             event.accept(ModItems.PILGRIMS_GAMBESON_HELMET);
             event.accept(ModItems.PILGRIMS_GAMBESON_CHESTPLATE);
@@ -130,6 +132,9 @@ public final class ModCreativeTabs {
             event.accept(ModItems.STOREKEEPER_SPAWN_EGG);
             event.accept(ModItems.BONE_LORD_SPAWN_EGG);
             event.accept(ModItems.VELASCO_SPAWN_EGG);
+            event.accept(ModItems.GUESTIA_WANDERER_SPAWN_EGG);
+            event.accept(ModItems.LOBISHOME_SPAWN_EGG);
+            event.accept(ModItems.TARASCA_SPAWN_EGG);
         }
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(ModItems.SMITHING_ANVIL);

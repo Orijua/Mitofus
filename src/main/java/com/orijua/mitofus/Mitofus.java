@@ -109,6 +109,7 @@ public class Mitofus {
         modEventBus.addListener(ModNetwork::register);
         modEventBus.addListener(ModCreativeTabs::addToVanillaTabs);
         modEventBus.addListener(ModEntities::registerAttributes);
+        modEventBus.addListener(ModEntities::registerSpawnPlacements);
         modEventBus.addListener(ModDataGenerators::gatherData);
 
         // Game bus events (gameplay: kills, ticks, item attributes...).
@@ -125,9 +126,11 @@ public class Mitofus {
         com.orijua.mitofus.feature.effect.StoneSkinEffect.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.vfx.VfxCombatEvents.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.form.FormLooks.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.mob.BossLooks.register(NeoForge.EVENT_BUS);
         MobLevelEvents.register(NeoForge.EVENT_BUS);
         CampMobs.register(NeoForge.EVENT_BUS);
-        com.orijua.mitofus.feature.mob.FallenFieldRising.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.mob.BossRising.register(NeoForge.EVENT_BUS, com.orijua.mitofus.feature.mob.FallenFieldRising.SITE,
+                com.orijua.mitofus.feature.mob.TarascaRising.SITE);
         AltamiraKeeper.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.trial.DuelService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.trial.BrazierService.register(NeoForge.EVENT_BUS);

@@ -304,6 +304,69 @@ public final class QuestTests {
         helper.succeed();
     }
 
+    /** What the talents quest lends in the split-loan tests: its sword and four arrows, a stackable loan no shipped quest has. */
+    private static List<ItemStack> swordAndFourArrows(ResourceLocation quest) {
+        return List.of(new ItemStack(ModItems.RULERS_SWORD.get()), new ItemStack(Items.ARROW, 4));
+    }
+
+    private static ItemStack loanedArrows(int count) {
+        ItemStack arrows = new ItemStack(Items.ARROW, count);
+        arrows.set(ModDataComponents.LOANED_FOR, TALENTS);
+        return arrows;
+    }
+
+    private static int loanedArrowsCarried(ServerPlayer player) {
+        return player.getInventory().countItem(Items.ARROW);
+    }
+
+    /** Audit Q2: a loan split into two stacks is still the lent amount, so neither half disappears. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aSplitLoanKeepsItsFullCount(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        QuestService.accept(player, TALENTS, talentsChief(helper, player));
+        player.getInventory().setItem(10, loanedArrows(2));
+        player.getInventory().setItem(11, loanedArrows(2));
+        helper.assertTrue(LoanGuard.purge(player, QuestTests::swordAndFourArrows) == 0, "nothing purged");
+        helper.assertTrue(loanedArrowsCarried(player) == 4, "both halves stay");
+        helper.assertTrue(player.getInventory().countItem(ModItems.RULERS_SWORD.get()) == 1, "the sword stays");
+        helper.succeed();
+    }
+
+    /** Only what goes over the lent amount goes: a split stack is trimmed, a stack too big is cut down to the loan. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void onlyWhatGoesOverTheLoanIsPurged(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        QuestService.accept(player, TALENTS, talentsChief(helper, player));
+        player.getInventory().setItem(10, loanedArrows(3));
+        player.getInventory().setItem(11, loanedArrows(3));
+        helper.assertTrue(LoanGuard.purge(player, QuestTests::swordAndFourArrows) == 1, "one stack trimmed");
+        helper.assertTrue(loanedArrowsCarried(player) == 4, "the lent four are left");
+        helper.assertTrue(player.getInventory().getItem(10).getCount() == 3 && player.getInventory().getItem(11).getCount() == 1,
+                "the first stack is kept whole, the second trimmed");
+        player.getInventory().setItem(10, ItemStack.EMPTY);
+        player.getInventory().setItem(11, loanedArrows(8)); // an old attempt's copy merged with the current loan
+        helper.assertTrue(LoanGuard.purge(player, QuestTests::swordAndFourArrows) == 1, "the big stack trimmed");
+        helper.assertTrue(player.getInventory().getItem(11).getCount() == 4, "cut down to the loan, not deleted");
+        helper.succeed();
+    }
+
+    /** The count runs across the inventory and what a carried shulker box holds; the rest of the box stays. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aSplitLoanIsCountedInsideAShulkerBoxToo(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        QuestService.accept(player, TALENTS, talentsChief(helper, player));
+        player.getInventory().setItem(10, loanedArrows(3));
+        ItemStack box = new ItemStack(Items.SHULKER_BOX);
+        box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.BREAD), loanedArrows(3))));
+        player.getInventory().setItem(11, box);
+        helper.assertTrue(LoanGuard.purge(player, QuestTests::swordAndFourArrows) == 1, "the stack in the box trimmed");
+        List<ItemStack> inside = player.getInventory().getItem(11).get(DataComponents.CONTAINER).stream().toList();
+        helper.assertTrue(inside.get(0).is(Items.BREAD) && inside.get(1).is(Items.ARROW) && inside.get(1).getCount() == 1,
+                "bread and one arrow stay in their slots: " + inside);
+        helper.assertTrue(loanedArrowsCarried(player) == 3, "the stack outside is kept whole");
+        helper.succeed();
+    }
+
     @GameTest(template = TestSupport.EMPTY)
     public static void aLoanWithoutItsQuestIsPurged(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);

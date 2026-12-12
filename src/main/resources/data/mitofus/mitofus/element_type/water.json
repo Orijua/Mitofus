@@ -26,6 +26,12 @@
         "level": 100,
         "cue": "mitofus:aura/water_4"
       }
+    ],
+    "strong_hit": "mitofus:matchup/strong_water",
+    "boss_aura": [
+      "mitofus:aura/water_2",
+      "mitofus:aura/water_3",
+      "mitofus:aura/water_4"
     ]
   }
 }

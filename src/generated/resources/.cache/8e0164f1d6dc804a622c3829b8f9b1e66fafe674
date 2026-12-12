@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-10T09:06:06.722675016	Item Models: mitofus
+// 1.21.1	2026-12-12T02:24:01.052959579	Item Models: mitofus
 57ffd2e361f8337c2f2a475cd61f960e7224f63c assets/mitofus/models/item/ancient_armor_enhancement_scroll.json
 63b322429b89bb25154838ec61077b9d6f66f88f assets/mitofus/models/item/ancient_weapon_enhancement_scroll.json
 a5de0f9ea3cebdc9526edf77c195e9c40c032078 assets/mitofus/models/item/appraiser_eye.json
@@ -37,6 +37,7 @@ ca149c294661167dc20e0c3505f9d761eb52d85c assets/mitofus/models/item/green_wicker
 aff75e1b74af1e4a1b005f0df58c1cd6574feaae assets/mitofus/models/item/green_wicker_bow_pulling_2.json
 cff445a9af5e90c388c9f94e23c1f474ee360043 assets/mitofus/models/item/guadalete_blueprint.json
 1274cb61d816443b7f4612b6b5f618c2e76a4049 assets/mitofus/models/item/guadalete_sword.json
+e0131c1f2cc0330d3dad3b4e8c02e60feb8fb1ba assets/mitofus/models/item/guestia_wanderer_spawn_egg.json
 e8bcd5bd416cf89f353056db8ddadfaa638b6a04 assets/mitofus/models/item/helmet.json
 f415735e4ef757e5b900757976cf55c88c3fdbc9 assets/mitofus/models/item/hermitage_morning_star.json
 4f44d4c0fbff009b9e1ff3a8c8067ff844151f89 assets/mitofus/models/item/iron_coin.json
@@ -44,6 +45,7 @@ f415735e4ef757e5b900757976cf55c88c3fdbc9 assets/mitofus/models/item/hermitage_mo
 e8dc4d0c86c507ef29ef64f701334ea90ce7fed4 assets/mitofus/models/item/jet_wand.json
 e01d569c7dc4dcb828d590881f4b3d5442936e04 assets/mitofus/models/item/leather_adarga.json
 9e6927b1c53e2fd6eab5eb035ca2753cf7ca9fe0 assets/mitofus/models/item/leather_adarga_blocking.json
+b3375b061894f35f2d927575972ea824514560ac assets/mitofus/models/item/lobishome_spawn_egg.json
 9912c79afd51296972591f04ed5dc7a2a102911f assets/mitofus/models/item/mesnadero_greatsword.json
 a7252638303f5a830668f47793e3fbba0a43cbd5 assets/mitofus/models/item/mithril_ingot.json
 a15b91e543e98cfc6a29b230bc413822ec19e08c assets/mitofus/models/item/mithril_smithing_hammer.json
@@ -82,6 +84,9 @@ d3be61041713d527b1a8b57b5ec62d49c9761f9f assets/mitofus/models/item/storekeeper_
 15736a70364ca1ec00e8519f8c84a4a3ef0259ad assets/mitofus/models/item/taifa_rodela_blocking.json
 432aa61d2c1251aa54330c488bce6c67ae9a2f53 assets/mitofus/models/item/taifa_sword.json
 2376c7b65e0b43dfdfc0c89be609ce44122d34cb assets/mitofus/models/item/talent_scroll.json
+573d131ce575121e2aadd888cb132b6612bfc4d4 assets/mitofus/models/item/tarasca_shell.json
+3d75d9fdb44f1d1a596a75c6b888afbee9d5c81b assets/mitofus/models/item/tarasca_shell_blocking.json
+f6e201cf84dc2d70b820de5a42725aafba50e262 assets/mitofus/models/item/tarasca_spawn_egg.json
 6de8d8cdebabebbb329e89058ec5174d9c8e1948 assets/mitofus/models/item/transfer_contract.json
 30bb8e4695d92f04c423af1b12c079f7a79a417f assets/mitofus/models/item/unappraised_book.json
 bf55c2d093a2a757e60076326649ef03f3a4162b assets/mitofus/models/item/velasco_spawn_egg.json

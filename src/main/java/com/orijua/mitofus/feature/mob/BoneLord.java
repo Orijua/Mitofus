@@ -78,8 +78,6 @@ import java.util.UUID;
 public class BoneLord extends AbstractSkeleton implements BossMob {
     /** The wave's visual cue: a ring of shadow around the boss. */
     public static final ResourceLocation WAVE_CUE = Mitofus.id("shadow_double_ring_inward");
-    /** Players within this many blocks see the boss bar. */
-    private static final double BAR_RANGE = 32.0;
     private static final ResourceLocation ENRAGED_SPEED = Mitofus.id("bone_lord_enraged");
     /** Tag of a raised guard, so the guards can be told apart from the phase two skeletons. */
     public static final String GUARD_TAG = "mitofus.bone_lord_guard";
@@ -139,6 +137,7 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
     }
 
     /** The phase it is in: 1, 2 or 3. */
+    @Override
     public int phase() {
         return phase;
     }
@@ -186,9 +185,7 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
     }
 
     private void announce(String key) {
-        for (ServerPlayer player : bossEvent.getPlayers()) {
-            player.displayClientMessage(Component.translatable(key, getDisplayName()), true);
-        }
+        BossSupport.announce(this, bossEvent, key);
     }
 
     /** Fully healed after the players left: the next fight starts from phase one again, and no more guards rise. */
@@ -304,48 +301,22 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
     public Map<Player, Float> waveAmong(List<? extends Player> players) {
         BossBalance balance = BossBalance.boneLord();
         waveCooldown = balance.waveSeconds(phase) * 20;
-        ServerLevel level = (ServerLevel) level();
         double radius = balance.waveRadius();
-        Optional<ResourceLocation> element = Optional.of(balance.element());
-        Optional<ElementTypeDefinition> elementType = Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, balance.element());
-        Map<Player, Float> caught = new LinkedHashMap<>();
-        for (Player player : players) {
-            if (!player.isAlive() || player.isSpectator() || player.isCreative() || player.level() != level
-                    || player.distanceToSqr(this) > radius * radius) {
-                continue;
-            }
-            Optional<ResourceLocation> defense = FormService.defenseElement(player);
-            double multiplier = ElementRules.multiplier(element, elementType, defense,
-                    defense.flatMap(id -> Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, id)));
-            float damage = (float) (balance.waveDamage(phase) * multiplier);
-            player.hurt(damageSources().mobAttack(this), damage);
-            caught.put(player, damage);
-        }
-        VfxEvents.cast(this, Optional.empty(), WAVE_CUE, getEyePosition(), getLookAngle(), radius, 360, element, phase);
+        Map<Player, Float> caught = BossSupport.hitAround(this, position(), players, radius, balance.waveDamage(phase), balance.element());
+        VfxEvents.cast(this, Optional.empty(), WAVE_CUE, getEyePosition(), getLookAngle(), radius, 360, Optional.of(balance.element()), phase);
         return caught;
     }
 
     private void regenerateOutOfCombat() {
         BossBalance balance = BossBalance.boneLord();
-        if (ticksSinceHurt < balance.outOfCombatTicks() || getHealth() >= getMaxHealth()) {
-            return;
-        }
-        heal(getMaxHealth() * (float) (balance.regenPercent() / 100.0));
-        if (phase > 1 && getHealth() >= getMaxHealth()) {
+        if (BossSupport.healIfLeftAlone(this, ticksSinceHurt, balance.outOfCombatTicks(), balance.regenPercent()) && phase > 1) {
             calmDown();
         }
     }
 
     /** Only players nearby see the bar, not everyone within entity tracking range. */
     private void updateBarViewers() {
-        Set<ServerPlayer> near = new HashSet<>(((ServerLevel) level()).getPlayers(
-                player -> player.isAlive() && !player.isSpectator() && distanceToSqr(player) <= BAR_RANGE * BAR_RANGE));
-        for (ServerPlayer viewer : List.copyOf(bossEvent.getPlayers())) {
-            if (!near.contains(viewer)) {
-                bossEvent.removePlayer(viewer);
-            }
-        }
-        near.forEach(bossEvent::addPlayer);
+        BossSupport.showBarNear(this, bossEvent);
     }
 
     @Override
@@ -362,8 +333,7 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
 
     /** The boss bar title: gold like every named character (see {@code NameColors}), unless the name already has a color. */
     private Component barName() {
-        Component name = getDisplayName();
-        return name.getStyle().getColor() == null ? name.copy().withStyle(ChatFormatting.GOLD) : name;
+        return BossSupport.barName(this);
     }
 
     @Override

@@ -112,9 +112,9 @@ class BossBalanceTest {
     @Test
     void nightIsFromDuskToDawn() {
         assertAll(
-                () -> assertTrue(!com.orijua.mitofus.feature.mob.FallenFieldRising.isNight(6_000L), "noon is day"),
-                () -> assertTrue(com.orijua.mitofus.feature.mob.FallenFieldRising.isNight(18_000L), "midnight is night"),
-                () -> assertTrue(com.orijua.mitofus.feature.mob.FallenFieldRising.isNight(24_000L * 5 + 13_000L), "dusk of a later day"),
-                () -> assertTrue(!com.orijua.mitofus.feature.mob.FallenFieldRising.isNight(24_000L * 5 + 23_000L), "dawn is day"));
+                () -> assertTrue(!com.orijua.mitofus.feature.mob.BossRising.isNight(6_000L), "noon is day"),
+                () -> assertTrue(com.orijua.mitofus.feature.mob.BossRising.isNight(18_000L), "midnight is night"),
+                () -> assertTrue(com.orijua.mitofus.feature.mob.BossRising.isNight(24_000L * 5 + 13_000L), "dusk of a later day"),
+                () -> assertTrue(!com.orijua.mitofus.feature.mob.BossRising.isNight(24_000L * 5 + 23_000L), "dawn is day"));
     }
 }

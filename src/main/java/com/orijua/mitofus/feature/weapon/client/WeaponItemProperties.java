@@ -78,7 +78,7 @@ public final class WeaponItemProperties {
     }
 
     private static List<Item> shields() {
-        return List.of(ModItems.TAIFA_RODELA.get(), ModItems.LEATHER_ADARGA.get(), ModItems.WALL_PAVISE.get());
+        return List.of(ModItems.TAIFA_RODELA.get(), ModItems.LEATHER_ADARGA.get(), ModItems.WALL_PAVISE.get(), ModItems.TARASCA_SHELL.get());
     }
 
     private static ResourceLocation mc(String path) {

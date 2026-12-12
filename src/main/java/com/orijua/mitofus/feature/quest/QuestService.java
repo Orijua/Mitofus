@@ -39,7 +39,7 @@ import java.util.List;
 import java.util.OptionalInt;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 import javax.annotation.Nullable;
 
 public final class QuestService {
@@ -231,74 +231,91 @@ public final class QuestService {
      * grid and what is inside shulker boxes and bundles being carried. Returns how many stacks.
      */
     public static int reclaimLoans(ServerPlayer player, ResourceLocation id) {
-        return sweep(player, stack -> id.equals(stack.get(ModDataComponents.LOANED_FOR)));
+        return sweep(player, stack -> id.equals(stack.get(ModDataComponents.LOANED_FOR)) ? stack.getCount() : 0);
     }
 
-    /** Removes from everywhere a player keeps things on them the stacks that match {@code remove}. Returns how many. */
-    static int sweep(ServerPlayer player, Predicate<ItemStack> remove) {
-        int taken = clear(player.getInventory(), remove) + clear(player.getEnderChestInventory(), remove)
-                + clear(player.inventoryMenu.getCraftSlots(), remove);
+    /**
+     * Takes from everywhere a player keeps things on them as many items of each stack as {@code take} says: all of them
+     * removes the stack, fewer trim it. Returns how many stacks were removed or trimmed.
+     */
+    static int sweep(ServerPlayer player, ToIntFunction<ItemStack> take) {
+        int taken = clear(player.getInventory(), take) + clear(player.getEnderChestInventory(), take)
+                + clear(player.inventoryMenu.getCraftSlots(), take);
         ItemStack carried = player.containerMenu.getCarried();
-        if (remove.test(carried)) {
-            player.containerMenu.setCarried(ItemStack.EMPTY);
-            taken++;
-        } else {
-            taken += strip(carried, remove);
+        if (!carried.isEmpty()) {
+            int amount = amount(take, carried);
+            if (amount > 0) {
+                player.containerMenu.setCarried(carried.copyWithCount(carried.getCount() - amount));
+                taken++;
+            } else {
+                taken += strip(carried, take);
+            }
         }
         return taken;
     }
 
-    private static int clear(Container container, Predicate<ItemStack> remove) {
+    private static int clear(Container container, ToIntFunction<ItemStack> take) {
         int taken = 0;
         for (int slot = 0; slot < container.getContainerSize(); slot++) {
             ItemStack stack = container.getItem(slot);
             if (stack.isEmpty()) {
                 continue;
             }
-            if (remove.test(stack)) {
-                container.setItem(slot, ItemStack.EMPTY);
+            int amount = amount(take, stack);
+            if (amount > 0) {
+                container.setItem(slot, stack.copyWithCount(stack.getCount() - amount));
                 taken++;
             } else {
-                taken += strip(stack, remove);
+                taken += strip(stack, take);
             }
         }
         return taken;
     }
 
-    /** Removes the matching stacks from inside a shulker box or a bundle. Returns how many. */
-    private static int strip(ItemStack holder, Predicate<ItemStack> remove) {
+    /** How many items to take from a nonempty stack, between 0 and its count. */
+    private static int amount(ToIntFunction<ItemStack> take, ItemStack stack) {
+        return Math.clamp(take.applyAsInt(stack), 0, stack.getCount());
+    }
+
+    /** Removes or trims the matching stacks inside a shulker box or a bundle. Returns how many. */
+    private static int strip(ItemStack holder, ToIntFunction<ItemStack> take) {
         int taken = 0;
         ItemContainerContents box = holder.get(DataComponents.CONTAINER);
         if (box != null) {
             List<ItemStack> kept = new ArrayList<>();
-            int before = 0;
-            for (ItemStack inside : box.nonEmptyItems()) {
-                before++;
-                if (!remove.test(inside)) {
-                    kept.add(inside.copy());
-                }
-            }
-            if (kept.size() != before) {
-                taken += before - kept.size();
+            int touched = keep(box.stream().toList(), take, kept);
+            if (touched > 0) {
+                taken += touched;
                 holder.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(kept));
             }
         }
         BundleContents bundle = holder.get(DataComponents.BUNDLE_CONTENTS);
         if (bundle != null) {
             List<ItemStack> kept = new ArrayList<>();
-            int before = 0;
-            for (ItemStack inside : bundle.items()) {
-                before++;
-                if (!remove.test(inside)) {
-                    kept.add(inside.copy());
-                }
-            }
-            if (kept.size() != before) {
-                taken += before - kept.size();
+            int touched = keep(bundle.itemCopyStream().toList(), take, kept);
+            if (touched > 0) {
+                taken += touched;
+                kept.removeIf(ItemStack::isEmpty);
                 holder.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(kept));
             }
         }
         return taken;
+    }
+
+    /**
+     * Copies into {@code kept} what is left of each of {@code stacks} after {@code take}, keeping the positions (an
+     * emptied stack stays as an empty one, so a shulker box keeps its slots). Returns how many stacks were touched.
+     */
+    private static int keep(List<ItemStack> stacks, ToIntFunction<ItemStack> take, List<ItemStack> kept) {
+        int touched = 0;
+        for (ItemStack inside : stacks) {
+            int amount = inside.isEmpty() ? 0 : amount(take, inside);
+            if (amount > 0) {
+                touched++;
+            }
+            kept.add(inside.copyWithCount(inside.getCount() - amount));
+        }
+        return touched;
     }
 
     /**
