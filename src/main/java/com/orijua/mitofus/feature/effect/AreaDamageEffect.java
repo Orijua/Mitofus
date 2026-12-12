@@ -18,12 +18,9 @@ import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.equipment.SignatureDefinition;
 import com.orijua.mitofus.feature.form.ElementRules;
-import com.orijua.mitofus.feature.form.FormService;
-import com.orijua.mitofus.feature.mob.BossMob;
 import com.orijua.mitofus.feature.vfx.Vfx;
 import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Player;
 
 /**
  * Hits every enemy in a cone in front of the player that it can see (a solid block in between protects), scaling the weapon's damage with STR/DEX.
@@ -172,8 +169,7 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
         if (element.isEmpty()) {
             return 1.0;
         }
-        Optional<ResourceLocation> defender = target instanceof Player player ? FormService.defenseElement(player)
-                : target instanceof BossMob boss ? boss.element() : Optional.empty();
+        Optional<ResourceLocation> defender = com.orijua.mitofus.feature.mob.MobElements.of(target);
         return ElementRules.multiplier(element, Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, element.get()),
                 defender, defender.flatMap(id -> Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, id)));
     }
