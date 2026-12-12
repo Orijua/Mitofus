@@ -763,6 +763,7 @@
   "message.mitofus.nuno_took_book": "Conde Nuño took the Auriferous Orb.",
   "message.mitofus.read_orbe": "You read the Auriferous Orb. You are now Heir of Sancho II... and back at level 1.",
   "message.mitofus.sancho_book_already_read": "You already know everything this book can teach you.",
+  "message.mitofus.sancho_book_cannot_read": "The pages stay blank: this book cannot be read right now.",
   "message.mitofus.legend_saved": "\"One Who Became a Legend\": you held on against death.",
   "message.mitofus.smelter_ready": "The smelter is ready for the bellows",
   "message.mitofus.smelter_slag": "The metal is ruined: slag",
