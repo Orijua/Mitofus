@@ -763,6 +763,7 @@
   "message.mitofus.nuno_took_book": "El conde Nuño se ha llevado el Orbe aurífero.",
   "message.mitofus.read_orbe": "Has leído el Orbe aurífero. Ahora eres el Heredero de Sancho II… y has vuelto al nivel 1.",
   "message.mitofus.sancho_book_already_read": "Ya conoces todo lo que este libro puede enseñarte.",
+  "message.mitofus.sancho_book_cannot_read": "Las páginas siguen en blanco: ahora no se puede leer este libro.",
   "message.mitofus.legend_saved": "«El que se convirtió en leyenda»: has resistido a la muerte.",
   "message.mitofus.smelter_ready": "La fundidora está lista para el fuelle",
   "message.mitofus.smelter_slag": "El metal se ha echado a perder: escoria",
