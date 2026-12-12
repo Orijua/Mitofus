@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * What is lent for a quest only lives while that quest is active. Reclaiming on abandon, complete or fail only reaches
@@ -23,23 +24,32 @@ public final class LoanGuard {
     private LoanGuard() {
     }
 
-    /** Removes the loans of quests that are not active for the player. Returns how many stacks were removed. */
+    /** Removes the loans of quests that are not active for the player. Returns how many stacks were removed or trimmed. */
     public static int purge(ServerPlayer player) {
+        return purge(player, quest -> Definitions.get(player.level(), ModDatapackRegistries.QUEST, quest)
+                .map(QuestDefinition::loanedItems).orElse(List.of()));
+    }
+
+    /**
+     * {@link #purge(ServerPlayer)} with what each quest lends given by {@code loansOf}, so tests can lend stackable
+     * items that no shipped quest lends.
+     */
+    public static int purge(ServerPlayer player, Function<ResourceLocation, List<ItemStack>> loansOf) {
         PlayerQuests quests = QuestService.get(player);
         ResourceLocation[] first = new ResourceLocation[1];
         Map<ResourceLocation, List<ItemStack>> allowed = new HashMap<>();
         int removed = QuestService.sweep(player, stack -> {
             ResourceLocation loan = stack.get(ModDataComponents.LOANED_FOR);
             if (loan == null) {
-                return false;
+                return 0;
             }
-            if (quests.isActive(loan) && takeFromAllowance(player, loan, stack, allowed)) {
-                return false;
-            }
-            if (first[0] == null) {
+            int excess = quests.isActive(loan)
+                    ? excess(allowed.computeIfAbsent(loan, id -> allowance(loansOf.apply(id))), stack)
+                    : stack.getCount();
+            if (excess > 0 && first[0] == null) {
                 first[0] = loan;
             }
-            return true;
+            return excess;
         });
         if (removed > 0) {
             Component name = Definitions.get(player.level(), ModDatapackRegistries.QUEST, first[0])
@@ -49,20 +59,32 @@ public final class LoanGuard {
         return removed;
     }
 
+    /** What an active quest still justifies: a copy of each lent stack, whose count goes down as stacks are found. */
+    private static List<ItemStack> allowance(List<ItemStack> loaned) {
+        List<ItemStack> left = new ArrayList<>();
+        for (ItemStack loan : loaned) {
+            left.add(loan.copy());
+        }
+        return left;
+    }
+
     /**
-     * An active quest justifies only what it lends: one stack per lent item. A second sword (the old one picked up
-     * again after abandoning and re-accepting) is a duplicate.
+     * How many items of {@code stack} are beyond what the quest lends, using up {@code left}: a loan split into several
+     * stacks is counted together, and only what goes over the lent amount is a duplicate (the old sword picked up again
+     * after abandoning and re-accepting, say). Public for tests.
      */
-    private static boolean takeFromAllowance(ServerPlayer player, ResourceLocation loan, ItemStack stack,
-            Map<ResourceLocation, List<ItemStack>> allowed) {
-        List<ItemStack> left = allowed.computeIfAbsent(loan, id -> new ArrayList<>(
-                Definitions.get(player.level(), ModDatapackRegistries.QUEST, id).map(QuestDefinition::loanedItems).orElse(List.of())));
-        for (int i = 0; i < left.size(); i++) {
-            if (ItemStack.isSameItem(left.get(i), stack)) {
-                left.remove(i);
-                return true;
+    public static int excess(List<ItemStack> left, ItemStack stack) {
+        int missing = stack.getCount();
+        for (ItemStack allowance : left) {
+            if (missing == 0) {
+                break;
+            }
+            if (!allowance.isEmpty() && ItemStack.isSameItem(allowance, stack)) {
+                int used = Math.min(missing, allowance.getCount());
+                allowance.shrink(used);
+                missing -= used;
             }
         }
-        return false;
+        return missing;
     }
 }
