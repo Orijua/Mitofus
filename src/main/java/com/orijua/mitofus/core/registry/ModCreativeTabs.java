@@ -52,7 +52,8 @@ public final class ModCreativeTabs {
             ModItems.COPPER_COIN, ModItems.IRON_COIN, ModItems.GOLD_COIN, ModItems.DIAMOND_COIN,
             // Spawn eggs
             ModItems.BLACKSMITH_SPAWN_EGG, ModItems.VILLAGE_CHIEF_SPAWN_EGG, ModItems.COACHMAN_SPAWN_EGG,
-            ModItems.STOREKEEPER_SPAWN_EGG, ModItems.VELASCO_SPAWN_EGG, ModItems.BONE_LORD_SPAWN_EGG);
+            ModItems.STOREKEEPER_SPAWN_EGG, ModItems.VELASCO_SPAWN_EGG, ModItems.BONE_LORD_SPAWN_EGG,
+            ModItems.GUESTIA_WANDERER_SPAWN_EGG, ModItems.LOBISHOME_SPAWN_EGG);
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MITOFUS_TAB = CREATIVE_MODE_TABS.register("mitofus",
             () -> CreativeModeTab.builder()
@@ -130,6 +131,8 @@ public final class ModCreativeTabs {
             event.accept(ModItems.STOREKEEPER_SPAWN_EGG);
             event.accept(ModItems.BONE_LORD_SPAWN_EGG);
             event.accept(ModItems.VELASCO_SPAWN_EGG);
+            event.accept(ModItems.GUESTIA_WANDERER_SPAWN_EGG);
+            event.accept(ModItems.LOBISHOME_SPAWN_EGG);
         }
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(ModItems.SMITHING_ANVIL);

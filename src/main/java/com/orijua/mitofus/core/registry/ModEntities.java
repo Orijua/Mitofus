@@ -103,12 +103,37 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("mencia"));
 
+    // The region mobs of the northern plateau (#403): they spawn only in Mitofus, in Earth biomes, at night.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.orijua.mitofus.feature.region.GuestiaWanderer>> GUESTIA_WANDERER =
+            ENTITIES.register("guestia_wanderer", () -> EntityType.Builder.of(com.orijua.mitofus.feature.region.GuestiaWanderer::new, MobCategory.MONSTER)
+                    .sized(0.6f, 1.95f)
+                    .eyeHeight(1.74f)
+                    .clientTrackingRange(8)
+                    .build("guestia_wanderer"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<com.orijua.mitofus.feature.region.Lobishome>> LOBISHOME =
+            ENTITIES.register("lobishome", () -> EntityType.Builder.of(com.orijua.mitofus.feature.region.Lobishome::new, MobCategory.MONSTER)
+                    .sized(0.6f, 0.85f) // the wolf's; the scale attribute grows it
+                    .eyeHeight(0.68f)
+                    .clientTrackingRange(10)
+                    .build("lobishome"));
+
     private ModEntities() {
     }
 
     /** The NPCs with a quest window: a quest's "giver" must be one of them. */
     public static Set<EntityType<?>> questGivers() {
         return Set.of(BLACKSMITH.get(), VILLAGE_CHIEF.get(), CONDE_NUNO.get(), VELASCO.get());
+    }
+
+    /** Region mobs spawn only in the Mitofus dimension, in the dark, on the ground (where: the biome modifier). */
+    public static void registerSpawnPlacements(net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent event) {
+        event.register(GUESTIA_WANDERER.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.orijua.mitofus.feature.region.RegionSpawns::canSpawn, net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        event.register(LOBISHOME.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.orijua.mitofus.feature.region.RegionSpawns::canSpawn, net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 
     public static void registerAttributes(EntityAttributeCreationEvent event) {
@@ -124,5 +149,7 @@ public final class ModEntities {
         event.put(VELASCO.get(), VelascoNpc.createAttributes().build());
         event.put(LEVANTE_THUG.get(), LevanteThug.createAttributes().build());
         event.put(MENCIA.get(), MenciaNpc.createAttributes().build());
+        event.put(GUESTIA_WANDERER.get(), com.orijua.mitofus.feature.region.GuestiaWanderer.createAttributes().build());
+        event.put(LOBISHOME.get(), com.orijua.mitofus.feature.region.Lobishome.createAttributes().build());
     }
 }

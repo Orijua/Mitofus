@@ -81,6 +81,8 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<OutsideBalance>> OUTSIDE = key("outside");
     /** Which element a hostile mob takes, by its biome or its type ({@code mob_type/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.MobElementBalance>> MOB_TYPE = key("mob_type");
+    /** The numbers of the region mobs ({@code region_mob/default.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.RegionMobBalance>> REGION_MOB = key("region_mob");
     public static final ResourceKey<Registry<AltamiraBalance>> ALTAMIRA = key("altamira");
     /** One file per region boss, named after it ({@code boss/bone_lord.json}). */
     public static final ResourceKey<Registry<BossBalance>> BOSS = key("boss");
@@ -126,6 +128,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(STUN, StunBalance.CODEC, StunBalance.CODEC);
         event.dataPackRegistry(OUTSIDE, OutsideBalance.CODEC, OutsideBalance.CODEC);
         event.dataPackRegistry(MOB_TYPE, com.orijua.mitofus.core.config.MobElementBalance.CODEC, com.orijua.mitofus.core.config.MobElementBalance.CODEC);
+        event.dataPackRegistry(REGION_MOB, com.orijua.mitofus.core.config.RegionMobBalance.CODEC, com.orijua.mitofus.core.config.RegionMobBalance.CODEC);
         event.dataPackRegistry(ALTAMIRA, AltamiraBalance.CODEC, AltamiraBalance.CODEC);
         event.dataPackRegistry(BOSS, BossBalance.CODEC, BossBalance.CODEC);
         event.dataPackRegistry(APPRENTICE, ApprenticeBalance.CODEC, ApprenticeBalance.CODEC);

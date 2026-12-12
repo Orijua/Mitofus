@@ -109,6 +109,7 @@ public class Mitofus {
         modEventBus.addListener(ModNetwork::register);
         modEventBus.addListener(ModCreativeTabs::addToVanillaTabs);
         modEventBus.addListener(ModEntities::registerAttributes);
+        modEventBus.addListener(ModEntities::registerSpawnPlacements);
         modEventBus.addListener(ModDataGenerators::gatherData);
 
         // Game bus events (gameplay: kills, ticks, item attributes...).

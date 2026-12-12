@@ -37,11 +37,22 @@ final class ModEntityLoot extends EntityLootSubProvider {
                 .withPool(reward)
                 .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
                         .add(LootItem.lootTableItem(Items.BONE).apply(SetItemCountFunction.setCount(UniformGenerator.between(4, 10))))));
+        // The region mobs of the northern plateau (#403): plain drops; rated pieces come from the elite rules.
+        add(ModEntities.GUESTIA_WANDERER.get(), LootTable.lootTable()
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
+                        .add(LootItem.lootTableItem(Items.ROTTEN_FLESH).apply(SetItemCountFunction.setCount(UniformGenerator.between(0, 2)))))
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
+                        .add(LootItem.lootTableItem(Items.CANDLE).when(net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition.randomChance(0.1f)))));
+        add(ModEntities.LOBISHOME.get(), LootTable.lootTable()
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
+                        .add(LootItem.lootTableItem(Items.BONE).apply(SetItemCountFunction.setCount(UniformGenerator.between(0, 2)))))
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
+                        .add(LootItem.lootTableItem(Items.LEATHER).apply(SetItemCountFunction.setCount(UniformGenerator.between(0, 1))))));
     }
 
     /** Only our entities: the blacksmith has no loot table on purpose. */
     @Override
     protected Stream<EntityType<?>> getKnownEntityTypes() {
-        return Stream.of(ModEntities.BONE_LORD.get());
+        return Stream.of(ModEntities.BONE_LORD.get(), ModEntities.GUESTIA_WANDERER.get(), ModEntities.LOBISHOME.get());
     }
 }

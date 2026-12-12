@@ -215,6 +215,10 @@ public final class ModItems {
             () -> new DeferredSpawnEggItem(ModEntities.COACHMAN, UNTINTED, UNTINTED, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> STOREKEEPER_SPAWN_EGG = ITEMS.register("storekeeper_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.STOREKEEPER, UNTINTED, UNTINTED, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> GUESTIA_WANDERER_SPAWN_EGG = ITEMS.register("guestia_wanderer_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.GUESTIA_WANDERER, UNTINTED, UNTINTED, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> LOBISHOME_SPAWN_EGG = ITEMS.register("lobishome_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.LOBISHOME, UNTINTED, UNTINTED, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> BONE_LORD_SPAWN_EGG = ITEMS.register("bone_lord_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.BONE_LORD, UNTINTED, UNTINTED, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> VELASCO_SPAWN_EGG = ITEMS.register("velasco_spawn_egg",

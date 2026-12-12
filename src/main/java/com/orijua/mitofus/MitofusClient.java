@@ -157,6 +157,8 @@ public class MitofusClient {
         event.registerEntityRenderer(ModEntities.VELASCO.get(), context -> new NpcRenderer<>(context, NpcRenderer.VELASCO));
         event.registerEntityRenderer(ModEntities.LEVANTE_THUG.get(), LevanteThugRenderer::new);
         event.registerEntityRenderer(ModEntities.MENCIA.get(), MenciaRenderer::new);
+        event.registerEntityRenderer(ModEntities.GUESTIA_WANDERER.get(), com.orijua.mitofus.feature.region.client.GuestiaWandererRenderer::new);
+        event.registerEntityRenderer(ModEntities.LOBISHOME.get(), com.orijua.mitofus.feature.region.client.LobishomeRenderer::new);
     }
 
     private static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
