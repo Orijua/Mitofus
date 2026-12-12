@@ -70,4 +70,20 @@ public final class MobLevelTests {
         TestSupport.assertClose(helper, 1.0, flame.elementMultiplier(level, cow), "so every skill is neutral on it");
         helper.succeed();
     }
+
+    /** A leveled hostile mob that joins the world with no element (an old save) takes its biome's element then. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aLeveledMobWithNoElementTakesItOnJoining(GameTestHelper helper) {
+        Zombie zombie = EntityType.ZOMBIE.create(helper.getLevel());
+        net.minecraft.world.phys.Vec3 pos = helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5));
+        zombie.moveTo(pos.x, pos.y, pos.z);
+        zombie.setData(com.orijua.mitofus.core.registry.ModAttachments.MOB_LEVEL, new MobLevel(5, false));
+        java.util.Optional<net.minecraft.resources.ResourceLocation> expected = com.orijua.mitofus.feature.mob.MobElements.forSpawn(zombie);
+        helper.getLevel().addFreshEntity(zombie);
+        helper.assertTrue(MobLevelService.get(zombie).element().equals(expected),
+                "on joining it takes " + expected + ", got " + MobLevelService.get(zombie).element());
+        helper.assertTrue(MobLevelService.get(zombie).level() == 5, "and keeps its level");
+        zombie.discard();
+        helper.succeed();
+    }
 }
