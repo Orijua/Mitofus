@@ -135,7 +135,6 @@ public final class LegendTests {
         NeoForge.EVENT_BUS.post(new LivingDamageEvent.Post(player, new DamageContainer(player.damageSources().mobAttack(champion), 2f)));
         helper.assertFalse(QuestService.get(player).isActive(DUEL), "the fourth ends the duel and drops the quest");
         helper.assertTrue(champion.isRemoved(), "the champion leaves");
-        helper.assertFalse(QuestService.get(player).isFailed(DUEL), "at no cost");
 
         helper.assertTrue(QuestService.accept(player, DUEL, chief) == QuestService.Result.SUCCESS, "taken again at once");
         DuelChampion second = DuelService.champions(helper.getLevel(), player).get(0);

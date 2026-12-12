@@ -54,7 +54,7 @@ public final class WorldBalanceReloadTests {
         edit(files, ModDatapackRegistries.MOB, json -> json.addProperty("elite_chance", 0.5));
         edit(files, ModDatapackRegistries.STUN, json -> json.addProperty("duration_seconds", 4));
         edit(files, ModDatapackRegistries.APPRENTICE, json -> json.addProperty("daily_wage", 3));
-        edit(files, ModDatapackRegistries.STORY, json -> json.addProperty("contest_loss", "rematch"));
+        edit(files, ModDatapackRegistries.STORY, json -> json.addProperty("contest_minutes", 7));
         return files;
     }
 
@@ -62,7 +62,7 @@ public final class WorldBalanceReloadTests {
         helper.assertTrue(MobBalance.current().eliteChance() == 0.5, "mob " + when);
         helper.assertTrue(StunBalance.current().durationSeconds() == 4, "stun " + when);
         helper.assertTrue(ApprenticeBalance.current().dailyWage() == 3, "apprentice " + when);
-        helper.assertTrue(ContestBalance.current().contestLoss() == ContestBalance.ContestLoss.REMATCH, "story " + when);
+        helper.assertTrue(ContestBalance.current().timeLimitMinutes() == 7, "story " + when);
     }
 
     @GameTest(template = TestSupport.EMPTY)
@@ -97,7 +97,7 @@ public final class WorldBalanceReloadTests {
                 json.addProperty("slowest_seconds_per_piece", 10);
                 json.addProperty("fastest_seconds_per_piece", 30);
             });
-            edit(bad, ModDatapackRegistries.STORY, json -> json.addProperty("contest_loss", "draw"));
+            edit(bad, ModDatapackRegistries.STORY, json -> json.addProperty("contest_minutes", 0));
             reload(helper, bad);
             assertChanged(helper, "kept after a broken file");
 

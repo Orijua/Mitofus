@@ -109,7 +109,7 @@ public final class SmithingTests {
         ForgingRecipeInput input = new ForgingRecipeInput(new ItemStack(Items.DIAMOND, 4), new ItemStack(Items.BLAZE_ROD));
         Optional<RecipeHolder<ForgingRecipe>> recipe = find(helper, input);
         helper.assertTrue(recipe.isPresent() && recipe.get().value().result().is(ModItems.DURANDARTE.get()),
-                "4 diamonds + blaze rod should forge Cid's sword");
+                "4 diamonds + blaze rod should forge Durandarte");
         EquipRequirements requirements = recipe.get().value().requirements().orElseThrow();
         helper.assertTrue(requirements.level() == 10 && requirements.stats().get(StatType.STRENGTH) == 8, "needs level 10 and 8 STR");
         helper.assertTrue(ModItems.DURANDARTE.toStack().is(ItemTags.SWORDS), "it is a sword, so weapon options can roll on it");
@@ -126,7 +126,7 @@ public final class SmithingTests {
                 }
             }
         }
-        helper.assertTrue(rolled > 0, "the forge rolled weapon options on Cid's sword in 200 forges");
+        helper.assertTrue(rolled > 0, "the forge rolled weapon options on Durandarte in 200 forges");
         helper.succeed();
     }
 

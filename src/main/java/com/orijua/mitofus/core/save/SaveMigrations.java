@@ -44,7 +44,7 @@ public final class SaveMigrations {
     public static final int BASELINE = 1;
 
     /** The version this build of the mod writes. */
-    public static final int CURRENT = 6;
+    public static final int CURRENT = 7;
 
     /** Brings a player from version {@code to - 1} to {@code to}; {@code what} is a short description for the log. */
     public record Step(int to, String what, Consumer<ServerPlayer> migrate) {
@@ -77,7 +77,12 @@ public final class SaveMigrations {
             // Four main branches: the spearman, squire and necromancer went. Their slots are freed to choose again at no cost and the
             // skills only they taught are forgotten; the ids are still read, so nothing else has to move.
             new Step(6, "spearman, squire and necromancer branches retired", player ->
-                    ClassService.retireUnknownBranches(player, RETIRED_BRANCH_SKILLS)));
+                    ClassService.retireUnknownBranches(player, RETIRED_BRANCH_SKILLS)),
+            // Quests lost their deadlines, level loss and failing for good: the quest state no longer reads "deadlines",
+            // "warned" and "failed", so a quest failed for good can be taken again at once, and the contest no longer reads
+            // "lost_day", so a rematch can start at once. Nothing has to move.
+            new Step(7, "quest deadlines and failing for good removed", player -> {
+            }));
 
 
     static {

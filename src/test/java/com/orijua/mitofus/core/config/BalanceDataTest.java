@@ -193,14 +193,9 @@ class BalanceDataTest {
             j.addProperty("rival_min_score", 300);
             j.addProperty("rival_max_score", 150);
         });
-        assertRefused("story", c, "an unknown loss rule", j -> j.addProperty("contest_loss", "draw"));
-        assertRefused("story", c, "a missing loss rule", j -> j.remove("contest_loss"));
-        for (ContestBalance.ContestLoss loss : ContestBalance.ContestLoss.values()) {
-            JsonObject json = shipped("story");
-            json.addProperty("contest_loss", loss.name().toLowerCase(java.util.Locale.ROOT));
-            assertEquals(loss, parse(c, json).getOrThrow().contestLoss());
-        }
+        assertRefused("story", c, "a missing score", j -> j.remove("rival_max_score"));
     }
+
 
     @Test
     void enhancementRefusesBadNumbersAndAMissingRank() throws IOException {

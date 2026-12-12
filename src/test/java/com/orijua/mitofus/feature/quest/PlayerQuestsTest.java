@@ -76,7 +76,7 @@ class PlayerQuestsTest {
         assertTrue(quests.toggleTracked(OTHER).toggleTracked(OTHER).isTracked(OTHER), "followed again");
         assertSame(quests, quests.toggleTracked(SECRET), "a quest that isn't active can't be followed");
         assertFalse(quests.complete(OTHER).isTracked(OTHER), "a completed quest stops being followed");
-        assertFalse(quests.abandon(OTHER).isTracked(OTHER), "so does an abandoned one");
+        assertFalse(quests.abandon(OTHER, 0).isTracked(OTHER), "so does an abandoned one");
     }
 
     @Test
@@ -90,40 +90,26 @@ class PlayerQuestsTest {
     }
 
     @Test
-    void aDeadlineWarnsOnceOnItsLastDayAndIsOverdueAfter() {
-        PlayerQuests quests = PlayerQuests.EMPTY.accept(OTHER, 0).withDeadline(OTHER, 1000);
-        assertEquals(1000L, quests.deadline(OTHER).getAsLong());
-        assertEquals(List.of(), quests.dueSoon(0, 500), "more than the window left");
-        assertEquals(List.of(OTHER), quests.dueSoon(600, 500), "inside the window");
-        assertEquals(List.of(), quests.warn(OTHER).dueSoon(600, 500), "warned once");
-        assertEquals(List.of(), quests.overdue(999));
-        assertEquals(List.of(OTHER), quests.overdue(1000));
-        assertSame(PlayerQuests.EMPTY, PlayerQuests.EMPTY.withDeadline(OTHER, 5), "only active quests get a deadline");
+    void aFailedOrAbandonedQuestCanBeTakenAgainAtOnceKeepingWhatItKept() {
+        PlayerQuests failed = PlayerQuests.EMPTY.accept(OTHER, 0).fail(OTHER, 0);
+        assertFalse(failed.isActive(OTHER) || failed.isTracked(OTHER) || failed.isCompleted(OTHER), "closed");
+        assertTrue(failed.keptProgress(OTHER).isEmpty(), "0 keeps nothing");
+        PlayerQuests abandoned = PlayerQuests.EMPTY.accept(OTHER, 0).abandon(OTHER, 6);
+        assertEquals(6, abandoned.keptProgress(OTHER).getAsInt(), "a chain quest keeps its progress");
+        PlayerQuests again = abandoned.accept(OTHER, 4);
+        assertTrue(again.isActive(OTHER) && again.keptProgress(OTHER).isEmpty(), "taking it again uses it up");
+        assertTrue(abandoned.accept(OTHER, 0).complete(OTHER).keptProgress(OTHER).isEmpty(), "nothing is kept once done");
     }
 
     @Test
-    void aFailedQuestIsClosedForGood() {
-        PlayerQuests failed = PlayerQuests.EMPTY.accept(OTHER, 0).withDeadline(OTHER, 1000).warn(OTHER).fail(OTHER);
-        assertTrue(failed.isFailed(OTHER));
-        assertFalse(failed.isActive(OTHER) || failed.isTracked(OTHER) || failed.isCompleted(OTHER));
-        assertTrue(failed.deadline(OTHER).isEmpty() && failed.warned().isEmpty(), "the clock is gone");
-        assertTrue(failed.overdue(Long.MAX_VALUE).isEmpty(), "it can't fail twice");
-    }
-
-    @Test
-    void completingOrAbandoningStopsTheClock() {
-        PlayerQuests timed = PlayerQuests.EMPTY.accept(OTHER, 0).withDeadline(OTHER, 1000);
-        assertTrue(timed.complete(OTHER).deadline(OTHER).isEmpty());
-        assertTrue(timed.abandon(OTHER).deadline(OTHER).isEmpty());
-        assertFalse(timed.complete(OTHER).isFailed(OTHER));
-    }
-
-    @Test
-    void shiftingDeadlinesPushesThemLater() {
-        PlayerQuests quests = PlayerQuests.EMPTY.accept(OTHER, 0).withDeadline(OTHER, 1000);
-        assertEquals(1500, quests.shiftDeadlines(500).deadline(OTHER).getAsLong());
-        assertSame(quests, quests.shiftDeadlines(0), "no time outside changes nothing");
-        assertSame(PlayerQuests.EMPTY, PlayerQuests.EMPTY.shiftDeadlines(500), "without deadlines there is nothing to move");
+    void keptProgressSurvivesSavingAndOldFailuresCanBeTakenAgain() {
+        PlayerQuests kept = PlayerQuests.EMPTY.accept(OTHER, 0).abandon(OTHER, 6);
+        PlayerQuests loaded = PlayerQuests.CODEC.parse(JsonOps.INSTANCE,
+                PlayerQuests.CODEC.encodeStart(JsonOps.INSTANCE, kept).getOrThrow()).getOrThrow();
+        assertEquals(6, loaded.keptProgress(OTHER).getAsInt());
+        PlayerQuests old = PlayerQuests.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+                "{\"failed\": [\"test:other\"], \"deadlines\": {\"test:secret\": 5}, \"warned\": [\"test:secret\"]}")).getOrThrow();
+        assertTrue(old.equals(PlayerQuests.EMPTY), "an old save's failures and deadlines are dropped: " + old);
     }
 
     @Test
@@ -142,6 +128,6 @@ class PlayerQuestsTest {
         assertTrue(loaded.isOnCurrentGoal(OTHER) && loaded.active().get(OTHER) == 7, "mark and baseline survive a reload");
         assertSame(PlayerQuests.EMPTY, PlayerQuests.EMPTY.onCurrentGoal(OTHER), "only an active run is marked");
         assertFalse(marked.complete(OTHER).isOnCurrentGoal(OTHER), "completing clears the mark");
-        assertFalse(marked.abandon(OTHER).isOnCurrentGoal(OTHER), "abandoning clears the mark");
+        assertFalse(marked.abandon(OTHER, 0).isOnCurrentGoal(OTHER), "abandoning clears the mark");
     }
 }

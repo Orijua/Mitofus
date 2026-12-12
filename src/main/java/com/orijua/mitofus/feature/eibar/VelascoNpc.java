@@ -4,7 +4,6 @@ import com.orijua.mitofus.feature.npc.PeacefulNpc;
 import com.orijua.mitofus.feature.npc.NpcRules;
 import com.orijua.mitofus.feature.quest.client.NpcQuestScreen;
 import com.orijua.mitofus.feature.rumor.Rumors;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -59,15 +58,6 @@ public class VelascoNpc extends PathfinderMob implements PeacefulNpc {
             }
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
-    }
-
-    /** Once he has died for the whole world (see {@link EibarStory#killVelasco}), he is buried as soon as his chunk loads. */
-    @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
-        if (tickCount % 20 == 0 && EibarStory.isVelascoDead((ServerLevel) level())) {
-            EibarStory.bury(this);
-        }
     }
 
     @Override

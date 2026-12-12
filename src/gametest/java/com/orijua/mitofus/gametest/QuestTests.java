@@ -18,6 +18,8 @@ import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionRules;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.quest.LoanGuard;
+import com.orijua.mitofus.feature.economy.Purse;
+import com.orijua.mitofus.feature.economy.Wallet;
 import com.orijua.mitofus.feature.quest.PlayerQuests;
 import com.orijua.mitofus.feature.quest.QuestDefinition;
 import com.orijua.mitofus.feature.quest.QuestService;
@@ -149,14 +151,66 @@ public final class QuestTests {
         helper.succeed();
     }
 
+    /** A chain quest (the plague opens the chief's next quests) keeps its progress when abandoned and goes on from it, at no cost. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void abandonedQuestCanBeTakenAgain(GameTestHelper helper) {
+    public static void abandoningAChainQuestKeepsItsProgress(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         VillageChiefNpc chief = TestSupport.chief(helper);
+        player.setData(ModAttachments.PURSE.get(), new Purse(0, 15));
         QuestService.accept(player, ZOMBIE_PLAGUE, chief);
+        TestSupport.killZombie(helper, player);
+        TestSupport.killZombie(helper, player);
+        var all = Definitions.all(helper.getLevel(), ModDatapackRegistries.QUEST);
+        QuestDefinition plague = Definitions.get(helper.getLevel(), ModDatapackRegistries.QUEST, ZOMBIE_PLAGUE).orElseThrow();
+        helper.assertTrue(QuestService.keepsProgress(all, ZOMBIE_PLAGUE, plague), "a chain quest");
+        helper.assertFalse(QuestService.losesProgress(player, all, ZOMBIE_PLAGUE, plague), "so no warning");
+
         helper.assertTrue(QuestService.abandon(player, ZOMBIE_PLAGUE) == QuestService.Result.SUCCESS, "active quest can be abandoned anywhere");
         helper.assertFalse(QuestService.get(player).isActive(ZOMBIE_PLAGUE), "abandoned quest is no longer active");
-        helper.assertTrue(QuestService.accept(player, ZOMBIE_PLAGUE, chief) == QuestService.Result.SUCCESS, "and can be accepted again");
+        helper.assertTrue(QuestService.get(player).keptProgress(ZOMBIE_PLAGUE).isPresent(), "its progress is kept");
+        helper.assertTrue(Wallet.purse(player).equals(new Purse(0, 15)), "abandoning costs nothing: " + Wallet.purse(player));
+        TestSupport.killZombie(helper, player); // while dropped: doesn't count
+        helper.assertTrue(QuestService.accept(player, ZOMBIE_PLAGUE, chief) == QuestService.Result.SUCCESS, "taken again at once");
+        int progress = QuestService.progress(player, ZOMBIE_PLAGUE, plague, QuestService.get(player).active().get(ZOMBIE_PLAGUE));
+        helper.assertValueEqual(progress, 2, "it goes on from where it was left");
+        helper.succeed();
+    }
+
+    /** A quest outside any chain starts over when abandoned; the Quests tab asks first, since there is progress to lose. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void abandoningALoneQuestStartsItOver(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ResourceLocation steady = Mitofus.id("steady_hand");
+        GoalTracker.milestone(player, Mitofus.id("great_success"));
+        helper.assertTrue(QuestService.accept(player, steady) == QuestService.Result.SUCCESS, "accepted");
+        var all = Definitions.all(helper.getLevel(), ModDatapackRegistries.QUEST);
+        QuestDefinition quest = Definitions.get(helper.getLevel(), ModDatapackRegistries.QUEST, steady).orElseThrow();
+        helper.assertFalse(QuestService.keepsProgress(all, steady, quest), "not in a chain");
+        helper.assertFalse(QuestService.losesProgress(player, all, steady, quest), "nothing done yet: no warning");
+        TestSupport.forge(player, ItemRating.EPIC);
+        helper.assertTrue(QuestService.losesProgress(player, all, steady, quest), "one forge done: the tab warns");
+
+        QuestService.abandon(player, steady);
+        helper.assertTrue(QuestService.get(player).keptProgress(steady).isEmpty(), "nothing is kept");
+        helper.assertTrue(QuestService.accept(player, steady) == QuestService.Result.SUCCESS, "taken again at once");
+        int progress = QuestService.progress(player, steady, quest, QuestService.get(player).active().get(steady));
+        helper.assertValueEqual(progress, 0, "from zero");
+        helper.succeed();
+    }
+
+    /** restart_on_abandon makes a chain quest start over like any other. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aChainQuestCanAskToStartOver(GameTestHelper helper) {
+        var all = Definitions.all(helper.getLevel(), ModDatapackRegistries.QUEST);
+        String json = "{\"name\": \"test\", \"goal\": {\"type\": \"kill\", \"entity\": \"minecraft:zombie\", \"count\": 3},"
+                + " \"requires_quest\": \"mitofus:zombie_plague\"";
+        QuestDefinition keeps = QuestDefinition.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE,
+                com.google.gson.JsonParser.parseString(json + "}")).getOrThrow();
+        QuestDefinition restarts = QuestDefinition.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE,
+                com.google.gson.JsonParser.parseString(json + ", \"restart_on_abandon\": true}")).getOrThrow();
+        ResourceLocation id = Mitofus.id("test_chain_link");
+        helper.assertTrue(QuestService.keepsProgress(all, id, keeps), "it needs another quest: a chain quest");
+        helper.assertFalse(QuestService.keepsProgress(all, id, restarts), "unless it says to start over");
         helper.succeed();
     }
 

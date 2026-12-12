@@ -53,7 +53,7 @@ import com.orijua.mitofus.feature.sancho.NunoBetrayal;
 import com.orijua.mitofus.feature.sancho.LegendTitle;
 import com.orijua.mitofus.feature.progression.ProgressionEvents;
 import com.orijua.mitofus.feature.progression.XpRateService;
-import com.orijua.mitofus.feature.quest.QuestDeadlines;
+import com.orijua.mitofus.feature.quest.LoanGuard;
 import com.orijua.mitofus.feature.coach.CoachService;
 import com.orijua.mitofus.feature.economy.WalletEvents;
 import com.orijua.mitofus.feature.quest.goal.GoalTracker;
@@ -140,7 +140,7 @@ public class Mitofus {
         LootEvents.register(NeoForge.EVENT_BUS);
         // Our own domain events (event/) have their subscribers on the same game bus.
         GoalTracker.register(NeoForge.EVENT_BUS);
-        QuestDeadlines.register(NeoForge.EVENT_BUS);
+        LoanGuard.register(NeoForge.EVENT_BUS);
         WalletEvents.register(NeoForge.EVENT_BUS);
         CoachService.register(NeoForge.EVENT_BUS);
         ContentValidationEvents.register(NeoForge.EVENT_BUS);

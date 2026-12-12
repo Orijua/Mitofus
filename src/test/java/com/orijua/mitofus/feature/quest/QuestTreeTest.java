@@ -55,13 +55,12 @@ class QuestTreeTest {
     }
 
     @Test
-    void aFailedQuestEndsItsChainAsFinished() {
-        PlayerQuests state = PlayerQuests.EMPTY.complete(WOOD).accept(IRON, 0).fail(IRON);
+    void aFailedQuestStaysCurrentBecauseItCanBeTakenAgain() {
+        PlayerQuests state = PlayerQuests.EMPTY.complete(WOOD).accept(IRON, 0).fail(IRON, 0);
         QuestTree.View view = QuestTree.build(QUESTS, state);
-        assertTrue(view.story().isEmpty(), "nothing left to do in it");
-        QuestTree.Chain chain = view.completed().getFirst().chains().getFirst();
-        assertEquals(List.of(new QuestTree.Node(WOOD, 0, QuestTree.State.DONE), new QuestTree.Node(IRON, 0, QuestTree.State.FAILED)),
-                chain.nodes(), "wolfram can never come");
+        assertTrue(view.completed().isEmpty(), "the chain is not over");
+        QuestTree.Chain chain = view.story().getFirst().chains().getFirst();
+        assertEquals(QuestTree.State.CURRENT, chain.nodes().get(1).state(), "iron is current again");
         assertEquals(1, chain.done());
     }
 

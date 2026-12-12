@@ -231,7 +231,7 @@ public final class TradeValueTests {
             brokenWolfram.setDamageValue(brokenWolfram.getMaxDamage());
             helper.assertTrue(TradeGoods.reference(brokenWolfram, B) == 1, "a broken rare Wolfram sword: 3 x 2 x 1,18 x 0,25 = 1,77, got " + TradeGoods.reference(brokenWolfram, B));
 
-            // Cid's legendary sword has no exception: it is still weighed as diamond (x2, level 15 + 20) and the damage multiplies on it.
+            // Durandarte has no exception: it is still weighed as diamond (x2, level 15 + 20) and the damage multiplies on it.
             ItemStack grid = rated(ModItems.DURANDARTE.get(), ItemRating.LEGENDARY);
             helper.assertFalse(B.itemMultiplier().containsKey(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(grid.getItem())),
                     "no exception for it");

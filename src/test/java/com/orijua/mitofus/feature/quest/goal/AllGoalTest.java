@@ -41,6 +41,18 @@ class AllGoalTest {
     }
 
     @Test
+    void eachPartKeepsItsProgressAndGoesOnFromItWhenTakenAgain() {
+        PlayerCounters before = with(with(PlayerCounters.EMPTY, A, 7), B, 2);
+        int stored = GOAL.startingValue(before, PlayerStats.DEFAULT);
+        PlayerCounters dropped = with(with(before, A, 4), B, 1);
+        int kept = GOAL.keptValue(stored, dropped, PlayerStats.DEFAULT);
+        PlayerCounters later = with(dropped, A, 9);
+        int resumed = GOAL.resumeValue(kept, later, PlayerStats.DEFAULT);
+        assertEquals(5, GOAL.questProgress(resumed, later, PlayerStats.DEFAULT), "4 of A and 1 of B, kept; what happened between doesn't count");
+        assertEquals(6, GOAL.questProgress(resumed, with(later, B, 1), PlayerStats.DEFAULT), "and it goes on from there");
+    }
+
+    @Test
     void itIsCountedByEvents() {
         assertTrue(GOAL.cumulative());
         assertEquals(GoalType.ALL, GOAL.type());

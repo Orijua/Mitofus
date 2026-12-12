@@ -4,7 +4,6 @@ import com.orijua.mitofus.core.client.UiStyle;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.quest.PlayerQuests;
-import com.orijua.mitofus.feature.quest.QuestDeadlines;
 import com.orijua.mitofus.feature.quest.QuestDefinition;
 import com.orijua.mitofus.feature.quest.QuestService;
 import net.minecraft.client.DeltaTracker;
@@ -61,7 +60,6 @@ public final class QuestTrackerHudLayer implements LayeredDraw.Layer {
             int progress = QuestService.progress(player, id, quest, stored);
             int target = quest.goalFor(id, quests).target();
             MutableComponent text = quest.name().copy().append(" " + progress + "/" + target);
-            quests.deadline(id).ifPresent(deadline -> text.append(" ⌛").append(QuestDeadlines.timeLeft(deadline, QuestDeadlines.now(player))));
             lines.add(new Line(text, progress >= target));
         }
         return lines;
