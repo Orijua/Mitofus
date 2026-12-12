@@ -402,11 +402,16 @@ public final class QuestService {
 
     /** {@code at}: the NPC whose quest window the player used, or null (see {@link #atGiver}). */
     public static Result claim(ServerPlayer player, ResourceLocation id, @Nullable Entity at) {
-        Optional<QuestDefinition> found = Definitions.get(player.level(), ModDatapackRegistries.QUEST, id);
-        if (found.isEmpty()) {
-            return Result.UNKNOWN_QUEST;
-        }
-        QuestDefinition quest = found.get();
+        return Definitions.get(player.level(), ModDatapackRegistries.QUEST, id).map(quest -> claim(player, id, quest, at)).orElse(Result.UNKNOWN_QUEST);
+    }
+
+    /**
+     * Claims {@code id} with the given definition (the loaded one in play; tests pass their own). The quest is marked completed before
+     * any reward is given, so a second claim is always refused and nothing is granted twice. A reward that names no loaded class,
+     * job or legendary talent is skipped and the others are still given; a class reward with no free slot tells the player and
+     * gives nothing (see {@link ClassService#grantClass}).
+     */
+    public static Result claim(ServerPlayer player, ResourceLocation id, QuestDefinition quest, @Nullable Entity at) {
         PlayerQuests quests = get(player);
         if (!quests.isActive(id)) {
             return Result.NOT_ACTIVE;
