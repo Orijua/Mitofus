@@ -26,6 +26,12 @@
         "level": 100,
         "cue": "mitofus:aura/fire_4"
       }
+    ],
+    "strong_hit": "mitofus:matchup/strong_fire",
+    "boss_aura": [
+      "mitofus:aura/fire_2",
+      "mitofus:aura/fire_3",
+      "mitofus:aura/fire_4"
     ]
   }
 }

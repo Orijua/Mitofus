@@ -40,4 +40,24 @@ class ElementVfxTest {
         var json = JsonParser.parseString("{\"aura_steps\": [{\"level\": 30, \"cue\": \"mitofus:a\"}, {\"level\": 1, \"cue\": \"mitofus:b\"}]}");
         assertTrue(ElementVfx.CODEC.parse(JsonOps.INSTANCE, json).isError());
     }
+
+    @Test
+    void aBossAuraFollowsThePhaseAndKeepsTheLastOne() {
+        ResourceLocation two = ResourceLocation.fromNamespaceAndPath("mitofus", "aura/fire_2");
+        ResourceLocation four = ResourceLocation.fromNamespaceAndPath("mitofus", "aura/fire_4");
+        ElementVfx vfx = new ElementVfx(Optional.empty(), Optional.empty(), List.of(), Optional.empty(), List.of(two, four));
+        assertEquals(Optional.of(two), vfx.bossAuraCue(1));
+        assertEquals(Optional.of(four), vfx.bossAuraCue(2));
+        assertEquals(Optional.of(four), vfx.bossAuraCue(3));
+        assertTrue(vfx.bossAuraCue(0).isEmpty());
+        assertTrue(ElementVfx.NONE.bossAuraCue(1).isEmpty());
+    }
+
+    @Test
+    void strongHitAndBossAuraAreReadFromJson() {
+        var json = JsonParser.parseString("{\"strong_hit\": \"mitofus:matchup/strong_fire\", \"boss_aura\": [\"mitofus:aura/fire_2\"]}");
+        ElementVfx vfx = ElementVfx.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertEquals(Optional.of(ResourceLocation.fromNamespaceAndPath("mitofus", "matchup/strong_fire")), vfx.strongHit());
+        assertEquals(1, vfx.bossAura().size());
+    }
 }

@@ -38,9 +38,9 @@ class VfxResourcesTest {
     private static final Set<String> SHAPES = Set.of("point", "line", "arc", "ring");
     private static final Set<String> TYPES = Set.of("particles", "trail", "screen", "camera", "follow");
     private static final Path PARTICLES = RESOURCES.resolve("assets/mitofus/particles");
-    /** The cues named in code: the defaults the effect types fall back to and the final class reveal (VfxEvents). */
+    /** The cues named in code: the defaults the effect types fall back to, the final class reveal (VfxEvents) and the weak hit (MatchupCues). */
     private static final List<String> DEFAULTS = List.of("mitofus:default_area_damage", "mitofus:default_projectile", "mitofus:default_self_buff",
-            "mitofus:finisher", "mitofus:melee_crit", "mitofus:final_class/reveal");
+            "mitofus:finisher", "mitofus:melee_crit", "mitofus:final_class/reveal", "mitofus:matchup/weak");
 
     @Test
     void everyReferencedCueHasAFile() throws IOException {
@@ -215,8 +215,9 @@ class VfxResourcesTest {
                 if (key.equals("vfx") && value.isJsonObject()) {
                     for (var entry : value.getAsJsonObject().entrySet()) {
                         if (entry.getValue().isJsonArray()) {
-                            // aura_steps: each step names its cue.
-                            entry.getValue().getAsJsonArray().forEach(step -> into.add(step.getAsJsonObject().get("cue").getAsString()));
+                            // aura_steps: each step names its cue; boss_aura: a list of cues.
+                            entry.getValue().getAsJsonArray().forEach(step -> into.add(step.isJsonObject()
+                                    ? step.getAsJsonObject().get("cue").getAsString() : step.getAsString()));
                         } else {
                             into.add(entry.getValue().getAsString());
                         }
