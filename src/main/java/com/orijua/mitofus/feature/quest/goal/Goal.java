@@ -33,5 +33,19 @@ public interface Goal {
         return cumulative() ? current - stored : current;
     }
 
-    Component describe();
+    /**
+     * What a quest run keeps of its progress when it is dropped, to go on later (see {@link #resumeValue}): the count made since
+     * accepting for counted goals, 0 (nothing to keep) for states like a level, which the player keeps anyway.
+     */
+    default int keptValue(int stored, PlayerCounters counters, PlayerStats stats) {
+        return cumulative() ? Math.max(0, Math.min(target(), questProgress(stored, counters, stats))) : 0;
+    }
+
+    /** What a quest taken again stores so that its progress starts from {@code kept} (see {@link #keptValue}) instead of 0. */
+    default int resumeValue(int kept, PlayerCounters counters, PlayerStats stats) {
+        int start = startingValue(counters, stats);
+        return cumulative() ? start - kept : start;
+    }
+
+        Component describe();
 }

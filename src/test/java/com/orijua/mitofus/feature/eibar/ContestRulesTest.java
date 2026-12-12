@@ -55,23 +55,6 @@ class ContestRulesTest {
     }
 
     @Test
-    void aRematchComesOnceTheWaitIsOver() {
-        assertTrue(ContestRules.canRematch(ContestState.ANY_TIME, 0), "never lost");
-        assertFalse(ContestRules.canRematch(6000, 5999));
-        assertTrue(ContestRules.canRematch(6000, 6000));
-    }
-
-    @Test
-    void theStateRemembersTheLossAfterANewStart() {
-        ContestState lost = ContestState.NONE.lost(3000);
-        assertFalse(lost.running());
-        ContestState again = lost.start(500, 222);
-        assertTrue(again.running());
-        assertEquals(222, again.rivalScore());
-        assertEquals(3000, again.rematchAt());
-    }
-
-    @Test
     void aServerCanChangeTheTimeAndMenciasRange() {
         ContestBalance hard = new ContestBalance(3, 250, 400);
         assertEquals(3 * 60 * 20, ContestRules.timeLimitTicks(hard));

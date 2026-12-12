@@ -21,6 +21,20 @@ class MilestoneGoalTest {
     }
 
     @Test
+    void aDroppedRunKeepsItsCountAndGoesOnFromIt() {
+        MilestoneGoal goal = new MilestoneGoal(READ, 5);
+        String key = MilestoneGoal.counterKey(READ);
+        PlayerCounters counters = PlayerCounters.EMPTY.increment(key);
+        int stored = goal.startingValue(counters, PlayerStats.DEFAULT);
+        counters = counters.increment(key).increment(key);
+        int kept = goal.keptValue(stored, counters, PlayerStats.DEFAULT);
+        assertEquals(2, kept);
+        counters = counters.increment(key);
+        assertEquals(2, goal.questProgress(goal.resumeValue(kept, counters, PlayerStats.DEFAULT), counters, PlayerStats.DEFAULT),
+                "back at 2: what happened while it was dropped doesn't count");
+    }
+
+    @Test
     void aQuestOnlyCountsWhatHappensAfterItIsAccepted() {
         MilestoneGoal goal = new MilestoneGoal(READ, 1);
         PlayerCounters before = PlayerCounters.EMPTY.increment(MilestoneGoal.counterKey(READ));

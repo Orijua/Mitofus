@@ -240,7 +240,6 @@ public final class ViewSwordTests {
         helper.assertTrue(TalentSearch.search(player, lentSword(player)) >= 1, "the resident is found");
         int after = GoalTracker.milestones(player, TalentSearch.MILESTONE);
         QuestService.abandon(player, TALENTS_QUEST);
-        TestSupport.retryWaitOver(player);
         helper.assertTrue(QuestService.accept(player, TALENTS_QUEST, chief) == QuestService.Result.SUCCESS, "accepted again");
         helper.assertTrue(TalentSearch.search(player, lentSword(player)) == 0, "already known to the player");
         helper.assertTrue(GoalTracker.milestones(player, TalentSearch.MILESTONE) == after && after > before, "the lifetime milestone didn't move");

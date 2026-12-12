@@ -36,6 +36,7 @@ import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -85,14 +86,13 @@ public final class QuestService {
     }
 
     /**
-     * Visible (a hidden quest must be discovered), not already active, not done (unless repeatable), not waiting after a failure or an abandon,
+     * Visible (a hidden quest must be discovered), not already active, not done (unless repeatable),
      * the player has the required class if there is one, and the previous quest of its chain is completed.
      */
     public static boolean canAccept(Player player, ResourceLocation id, QuestDefinition quest) {
         PlayerQuests quests = get(player);
         return quest.isVisibleTo(id, quests)
                 && !quests.isActive(id)
-                && !quests.isWaiting(id, QuestFailures.now(player))
                 && (quest.repeatable() || !quests.isCompleted(id))
                 && quest.allowsClass(Set.copyOf(player.getData(ModAttachments.PLAYER_CLASSES).classIds()))
                 && fitsFinalClass(player, quest)
@@ -187,7 +187,11 @@ public final class QuestService {
             return Result.TALK_TO_GIVER;
         }
         PlayerQuests quests = get(player);
-        int stored = quest.get().goal().startingValue(player.getData(ModAttachments.PLAYER_COUNTERS), ProgressionService.get(player));
+        PlayerCounters counters = player.getData(ModAttachments.PLAYER_COUNTERS);
+        PlayerStats stats = ProgressionService.get(player);
+        Goal goal = quest.get().goal();
+        OptionalInt kept = quests.keptProgress(id);
+        int stored = kept.isPresent() ? goal.resumeValue(kept.getAsInt(), counters, stats) : goal.startingValue(counters, stats);
         PlayerQuests accepted = quests.accept(id, stored);
         if (quest.get().legacyGoal().isPresent()) {
             accepted = accepted.onCurrentGoal(id);
@@ -338,29 +342,59 @@ public final class QuestService {
     }
 
     /**
-     * Drops an accepted quest without rewards. Like failing it, it costs a short wait before it can be taken again and a
-     * small fee (none for a grade quest; see {@link QuestFailures}).
+     * Drops an accepted quest without rewards, to be taken again at once. A chain quest keeps its progress for then (see
+     * {@link #keepsProgress}); any other starts over, which the Quests tab warns about first.
      */
     public static Result abandon(ServerPlayer player, ResourceLocation id) {
-        return abandon(player, id, true);
-    }
-
-    /** Drops an accepted quest at no cost, to be taken again at once: a lost legendary trial (see trial.DuelService). */
-    public static Result drop(ServerPlayer player, ResourceLocation id) {
-        return abandon(player, id, false);
-    }
-
-    private static Result abandon(ServerPlayer player, ResourceLocation id, boolean penalty) {
         PlayerQuests quests = get(player);
         if (!quests.isActive(id)) {
             return Result.NOT_ACTIVE;
         }
         Optional<QuestDefinition> quest = Definitions.get(player.level(), ModDatapackRegistries.QUEST, id);
         quest.ifPresent(found -> player.displayClientMessage(Component.translatable("message.mitofus.quest_abandoned", found.name()), false));
-        long retryAt = penalty ? QuestFailures.charge(player, QuestFailures.penaltyOf(quest)) : QuestFailures.now(player);
-        player.setData(ModAttachments.PLAYER_QUESTS, get(player).abandon(id, retryAt));
+        player.setData(ModAttachments.PLAYER_QUESTS, quests.abandon(id, keptOnDrop(player, id)));
         reclaimLoans(player, id);
         return Result.SUCCESS;
+    }
+
+    /**
+     * Whether quest {@code id} keeps its progress when failed or abandoned: it is linked in a chain (it needs another quest, or
+     * another quest needs it), unless its {@code restart_on_abandon} says to start over.
+     */
+    public static boolean keepsProgress(List<Definitions.Entry<QuestDefinition>> all, ResourceLocation id, QuestDefinition quest) {
+        if (quest.restartOnAbandon()) {
+            return false;
+        }
+        return quest.requiresQuest().isPresent() || !quest.requiresQuests().isEmpty()
+                || all.stream().map(Definitions.Entry::value)
+                        .anyMatch(other -> other.requiresQuest().filter(id::equals).isPresent() || other.requiresQuests().contains(id));
+    }
+
+    /**
+     * What the player's run of {@code id} would keep if dropped now, in its goal's own form (see {@link Goal#keptValue}): 0 for a
+     * quest that starts over, and for a run still on a goal the quest has since replaced (it is taken again on the new goal).
+     */
+    public static int keptOnDrop(Player player, ResourceLocation id) {
+        PlayerQuests quests = get(player);
+        Optional<QuestDefinition> quest = Definitions.get(player.level(), ModDatapackRegistries.QUEST, id);
+        if (!quests.isActive(id) || quest.isEmpty() || !keepsProgress(Definitions.all(player.level(), ModDatapackRegistries.QUEST), id, quest.get())
+                || quest.get().goalFor(id, quests) != quest.get().goal()) {
+            return 0;
+        }
+        return quest.get().goal().keptValue(quests.active().get(id), player.getData(ModAttachments.PLAYER_COUNTERS), ProgressionService.get(player));
+    }
+
+    /**
+     * Whether dropping the player's run of {@code id} now loses progress they made: it starts over (not a chain quest) and its goal
+     * counts something already done since accepting. Pure on the definitions given, so the client asks it too before abandoning.
+     */
+    public static boolean losesProgress(Player player, List<Definitions.Entry<QuestDefinition>> all, ResourceLocation id, QuestDefinition quest) {
+        PlayerQuests quests = get(player);
+        if (!quests.isActive(id) || keepsProgress(all, id, quest)) {
+            return false;
+        }
+        return quest.goalFor(id, quests).keptValue(quests.active().get(id), player.getData(ModAttachments.PLAYER_COUNTERS),
+                ProgressionService.get(player)) != 0;
     }
 
     /** Follows an accepted quest on the HUD panel, or stops following it; at most {@link PlayerQuests#MAX_TRACKED}. */

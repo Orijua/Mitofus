@@ -13,7 +13,6 @@ import com.orijua.mitofus.core.config.AltamiraBalance;
 import com.orijua.mitofus.core.config.BossBalance;
 import com.orijua.mitofus.core.config.OutsideBalance;
 import com.orijua.mitofus.core.config.StunBalance;
-import com.orijua.mitofus.core.config.QuestRetryBalance;
 import com.orijua.mitofus.core.config.CoachBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
@@ -100,7 +99,6 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.BOSS, BossBalance.CODEC),
             new Kind<>(ModDatapackRegistries.APPRENTICE, ApprenticeBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.STORY, ContestBalance.CODEC, true),
-            new Kind<>(ModDatapackRegistries.QUEST_RETRY, QuestRetryBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.PROGRESSION, Balance.CODEC, true),
             new Kind<>(ModDatapackRegistries.PASSIVE_XP, PassiveXpBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.SKILL_CAST, SkillBalance.CODEC, true));

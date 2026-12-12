@@ -64,7 +64,6 @@ class BalanceDataTest {
         assertShippedIsDefault("altamira", AltamiraBalance.CODEC, AltamiraBalance.DEFAULT);
         assertShippedIsDefault("apprentice", ApprenticeBalance.CODEC, ApprenticeBalance.DEFAULT);
         assertShippedIsDefault("story", ContestBalance.CODEC, ContestBalance.DEFAULT);
-        assertShippedIsDefault("quest_retry", QuestRetryBalance.CODEC, QuestRetryBalance.DEFAULT);
         assertShippedIsDefault("progression", Balance.CODEC, Balance.DEFAULT);
         assertShippedIsDefault("passive_xp", PassiveXpBalance.CODEC, PassiveXpBalance.DEFAULT);
         assertShippedIsDefault("skill_cast", SkillBalance.CODEC, SkillBalance.DEFAULT);
@@ -195,15 +194,6 @@ class BalanceDataTest {
         assertRefused("story", c, "a missing score", j -> j.remove("rival_max_score"));
     }
 
-    @Test
-    void questRetryRefusesBadNumbers() throws IOException {
-        Codec<QuestRetryBalance> c = QuestRetryBalance.CODEC;
-        assertRefused("quest_retry", c, "a negative wait", j -> j.addProperty("wait_minutes", -1));
-        assertRefused("quest_retry", c, "a wait longer than a day", j -> j.addProperty("wait_minutes", QuestRetryBalance.MAX_WAIT_MINUTES + 1));
-        assertRefused("quest_retry", c, "a negative fee", j -> j.addProperty("copper", -1));
-        assertRefused("quest_retry", c, "a fee above the top", j -> j.addProperty("copper", QuestRetryBalance.MAX_COPPER + 1));
-        assertRefused("quest_retry", c, "a missing fee", j -> j.remove("copper"));
-    }
 
     @Test
     void enhancementRefusesBadNumbersAndAMissingRank() throws IOException {

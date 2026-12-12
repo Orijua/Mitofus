@@ -103,8 +103,8 @@ public final class NunoBetrayal {
         }
         PlayerQuests quests = QuestService.get(player);
         if (quests.isActive(SanchoStory.SECRET_REQUEST)) {
-            // the story drops it, not the player: no wait and no fee
-            player.setData(ModAttachments.PLAYER_QUESTS, quests.abandon(SanchoStory.SECRET_REQUEST, QuestFailures.now(player)));
+            // the story drops it, not the player: nothing of it is kept
+            player.setData(ModAttachments.PLAYER_QUESTS, quests.abandon(SanchoStory.SECRET_REQUEST, 0));
         }
         boolean first = GoalTracker.milestones(player, SanchoStory.BETRAYAL) == 0;
         GoalTracker.milestone(player, SanchoStory.BETRAYAL);
@@ -176,7 +176,7 @@ public final class NunoBetrayal {
         if (taken) {
             player.displayClientMessage(Component.translatable("message.mitofus.nuno_took_book"), false);
         }
-        // Dying while he hunts you fails his quest: a short wait and a small fee, then it can be taken again.
+        // Dying while he hunts you fails his quest: it costs nothing and can be taken again at once.
         if (QuestService.get(player).isActive(SanchoStory.ANGER)) {
             QuestFailures.fail(player, SanchoStory.ANGER);
         }

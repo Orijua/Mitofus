@@ -1,12 +1,9 @@
 package com.orijua.mitofus.gametest;
 
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.core.config.QuestRetryBalance;
 import com.orijua.mitofus.feature.economy.Purse;
 import com.orijua.mitofus.feature.economy.Wallet;
-import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModAttachments;
-import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.equipment.ItemRating;
@@ -18,7 +15,6 @@ import com.orijua.mitofus.feature.skill.SkillService;
 import com.orijua.mitofus.feature.smithing.ItemForgedEvent;
 import com.orijua.mitofus.feature.smithing.SmithingAnvilMenu;
 import com.orijua.mitofus.feature.eibar.ContestRules;
-import com.orijua.mitofus.feature.eibar.ContestState;
 import com.orijua.mitofus.feature.eibar.MenciaNpc;
 import com.orijua.mitofus.feature.eibar.VelascoContest;
 import com.orijua.mitofus.feature.eibar.VelascoNpc;
@@ -227,42 +223,35 @@ public final class EibarTests {
         helper.succeed();
     }
 
-    /** Losing is always a rematch: the quest goes on, after the wait and the fee of a failed quest. */
+    /** Losing is always a rematch: the quest goes on, and the contest can start again at once, at no cost. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void losingGivesARematchAfterTheWait(GameTestHelper helper) {
-        QuestRetryBalance.withOverride(new QuestRetryBalance(5, 20), () -> {
-            ServerPlayer player = TestSupport.fakePlayer(helper);
-            contestAccepted(helper, player);
-            player.setData(ModAttachments.PURSE.get(), new Purse(1));
-            VelascoContest.start(player, 300);
-            forgeByHand(player, ItemRating.EPIC, 1);
-            helper.assertTrue(QuestService.get(player).isActive(VelascoContest.VELASCOS_CONTEST), "a tie goes to Mencia, and the quest goes on");
-            helper.assertTrue(EibarStory.heardByVelasco(player), "Velasco still teaches them");
-            helper.assertTrue(Wallet.purse(player).equals(new Purse(0, 80)), "20 copper paid: " + Wallet.purse(player));
-            helper.assertFalse(VelascoContest.canStart(player), "not at once");
-            ContestState lost = VelascoContest.state(player);
-            helper.assertTrue(lost.rematchAt() == helper.getLevel().getGameTime() + 5 * 1200, "five minutes: " + lost.rematchAt());
-            player.setData(ModAttachments.VELASCO_CONTEST, lost.lost(helper.getLevel().getGameTime()));
-            helper.assertTrue(VelascoContest.canStart(player), "after the wait, a rematch");
-        });
+    public static void losingGivesARematchAtOnce(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        contestAccepted(helper, player);
+        player.setData(ModAttachments.PURSE.get(), new Purse(1));
+        VelascoContest.start(player, 300);
+        forgeByHand(player, ItemRating.EPIC, 1);
+        helper.assertTrue(QuestService.get(player).isActive(VelascoContest.VELASCOS_CONTEST), "a tie goes to Mencia, and the quest goes on");
+        helper.assertTrue(EibarStory.heardByVelasco(player), "Velasco still teaches them");
+        helper.assertTrue(Wallet.purse(player).equals(new Purse(1)), "nothing paid: " + Wallet.purse(player));
+        helper.assertFalse(VelascoContest.state(player).running(), "the contest is over");
+        helper.assertTrue(VelascoContest.canStart(player), "a rematch at once");
         helper.succeed();
     }
 
     /** No piece when the time is up is a loss. */
     @GameTest(template = TestSupport.EMPTY)
     public static void whenTheContestTimeRunsOutItIsLost(GameTestHelper helper) {
-        QuestRetryBalance.withOverride(new QuestRetryBalance(5, 20), () -> {
-            ServerPlayer player = TestSupport.fakePlayer(helper);
-            contestAccepted(helper, player);
-            VelascoContest.start(player, 150);
-            VelascoContest.tick(player);
-            helper.assertTrue(VelascoContest.state(player).running(), "time left");
-            long late = helper.getLevel().getGameTime() - ContestRules.timeLimitTicks() - 1;
-            player.setData(ModAttachments.VELASCO_CONTEST, VelascoContest.state(player).start(late, 150));
-            VelascoContest.tick(player);
-            helper.assertFalse(VelascoContest.state(player).running(), "time's up");
-            helper.assertFalse(VelascoContest.canStart(player), "lost: the rematch waits");
-        });
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        contestAccepted(helper, player);
+        VelascoContest.start(player, 150);
+        VelascoContest.tick(player);
+        helper.assertTrue(VelascoContest.state(player).running(), "time left");
+        long late = helper.getLevel().getGameTime() - ContestRules.timeLimitTicks() - 1;
+        player.setData(ModAttachments.VELASCO_CONTEST, VelascoContest.state(player).start(late, 150));
+        VelascoContest.tick(player);
+        helper.assertFalse(VelascoContest.state(player).running(), "time's up");
+        helper.assertTrue(QuestService.get(player).isActive(VelascoContest.VELASCOS_CONTEST), "lost, and the quest goes on");
         helper.succeed();
     }
 }

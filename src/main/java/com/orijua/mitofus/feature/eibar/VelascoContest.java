@@ -1,8 +1,6 @@
 package com.orijua.mitofus.feature.eibar;
 
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.core.registry.Definitions;
-import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.core.registry.ModItems;
@@ -11,7 +9,6 @@ import com.orijua.mitofus.feature.notification.SystemNotification.Kind;
 import com.orijua.mitofus.feature.sancho.NunoBetrayal;
 import com.orijua.mitofus.feature.quest.QuestAcceptedEvent;
 import com.orijua.mitofus.feature.quest.QuestCompletedEvent;
-import com.orijua.mitofus.feature.quest.QuestFailures;
 import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.quest.goal.GoalTracker;
 import com.orijua.mitofus.feature.quest.goal.MilestoneGoal;
@@ -46,8 +43,7 @@ import java.util.Optional;
  * <p>
  * Winning counts {@link #CONTEST_WON}; claiming the quest at Velasco makes the player his disciple (the
  * {@link #VELASCOS_DISCIPLE} milestone, which earns the title) and rebuilds his smithy for the whole world. Losing, or
- * forging nothing in time, always allows a rematch: the quest stays active, and like any failed quest it costs a short
- * wait and a small fee ({@link QuestFailures}).
+ * forging nothing in time, always allows a rematch at once: the quest stays active.
  */
 public final class VelascoContest {
     public static final ResourceLocation VELASCOS_CONTEST = Mitofus.id("velascos_contest");
@@ -88,11 +84,10 @@ public final class VelascoContest {
         return player.getData(ModAttachments.PLAYER_COUNTERS).get(MilestoneGoal.counterKey(CONTEST_WON)) > 0;
     }
 
-    /** On the quest, not competing now, not won yet, and not waiting for the rematch. From synced data: both sides. */
+    /** On the quest, not competing now and not won yet (a lost contest can be tried again at once). From synced data: both sides. */
     public static boolean canStart(Player player) {
         ContestState state = state(player);
-        return QuestService.get(player).isActive(VELASCOS_CONTEST) && !state.running() && !hasWon(player)
-                && ContestRules.canRematch(state.rematchAt(), QuestFailures.now(player));
+        return QuestService.get(player).isActive(VELASCOS_CONTEST) && !state.running() && !hasWon(player);
     }
 
     /** Whether any player online has the contest quest: Mencia waits on the stage only for them. */
@@ -150,10 +145,6 @@ public final class VelascoContest {
             return;
         } else if (hasWon(player)) {
             line = "contest_go_to_velasco";
-        } else if (!ContestRules.canRematch(state.rematchAt(), QuestFailures.now(player))) {
-            player.displayClientMessage(Component.translatable("message.mitofus.mencia_later",
-                    QuestFailures.minutesUntil(state.rematchAt(), QuestFailures.now(player))), true);
-            return;
         } else {
             return;
         }
@@ -230,12 +221,10 @@ public final class VelascoContest {
         }
     }
 
-    /** Lost: always a rematch, after the wait and the fee of a failed quest. */
+    /** Lost: always a rematch, which can start at once. */
     private static void lose(ServerPlayer player) {
         player.displayClientMessage(Component.translatable("message.mitofus.contest_lost_rematch"), false);
-        long rematchAt = QuestFailures.charge(player, QuestFailures.penaltyOf(
-                Definitions.get(player.level(), ModDatapackRegistries.QUEST, VELASCOS_CONTEST)));
-        setState(player, state(player).lost(rematchAt));
+        setState(player, ContestState.NONE);
     }
 
     private static void onTick(PlayerTickEvent.Post event) {

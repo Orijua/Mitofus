@@ -18,7 +18,7 @@
         seen: ["mitofus:smith_wood"],
         times_completed: {"mitofus:zombie_plague": 2},
         tracked: ["mitofus:smith_iron"],
-        retry_at: {"mitofus:night_watch": 96000L}
+        kept_progress: {"mitofus:night_watch": 3}
     },
     apprentices: [[I; 1, 2, 3, 4]],
     apprentice_sales: {day: 14L, iron: 900L},
@@ -28,7 +28,7 @@
     view_learned: {day: 14L, targets: [[I; 5, 6, 7, 8]]},
     talents_found: [[I; 9, 10, 11, 12]],
     heard_rumors: ["mitofus:altamira"],
-    velasco_contest: {started_at: 24000L, rival_score: 4, rematch_at: 30000L},
+    velasco_contest: {started_at: 24000L, rival_score: 4},
     vrhelmet: {
         exit: {dimension: "minecraft:overworld", pos: [I; 11, 64, -20]},
         last_save: [I; 100, 70, 200]

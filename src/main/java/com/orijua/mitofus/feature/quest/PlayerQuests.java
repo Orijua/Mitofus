@@ -11,21 +11,22 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.OptionalLong;
+import java.util.OptionalInt;
 
 /**
  * Accepted quests, each with the value its goal stored (the goal's progress at the moment of accepting, so only later
  * kills/forges count, or for a deliver goal what has been handed over so far),
  * the ids of quests already completed (and how many times, for repeatable ones), the hidden quests the player has
  * discovered, which of those discoveries they have already seen in the Quests tab (the rest are marked "New!"),
- * the accepted quests they follow on the HUD (at most {@link #MAX_TRACKED}), and when each quest failed or abandoned can
- * be taken again (game time). {@code currentGoal} lists the active runs of quests with a {@code legacy_goal} that were accepted with the quest's
+ * the accepted quests they follow on the HUD (at most {@link #MAX_TRACKED}), and the progress kept by chain quests that were
+ * failed or abandoned, in their goal's own form (see {@link com.orijua.mitofus.feature.quest.goal.Goal#keptValue}), used when
+ * they are taken again. {@code currentGoal} lists the active runs of quests with a {@code legacy_goal} that were accepted with the quest's
  * current goal; an active run of such a quest that is not listed was accepted before the goal changed and keeps the legacy one.
  */
 public record PlayerQuests(Map<ResourceLocation, Integer> active, List<ResourceLocation> completed,
                            List<ResourceLocation> discovered, List<ResourceLocation> seen,
                            Map<ResourceLocation, Integer> timesCompleted, List<ResourceLocation> tracked,
-                           Map<ResourceLocation, Long> retryAt, List<ResourceLocation> currentGoal) {
+                           Map<ResourceLocation, Integer> kept, List<ResourceLocation> currentGoal) {
     public static final PlayerQuests EMPTY = new PlayerQuests(Map.of(), List.of(), List.of(), List.of(), Map.of(), List.of(),
             Map.of(), List.of());
 
@@ -44,8 +45,8 @@ public record PlayerQuests(Map<ResourceLocation, Integer> active, List<ResourceL
             ResourceLocation.CODEC.listOf().optionalFieldOf("tracked", List.of()).forGetter(PlayerQuests::tracked),
             // Saves from when quests had deadlines and failed for good keep "deadlines", "warned" and "failed", which are
             // no longer read: those quests can be taken again at once.
-            Codec.unboundedMap(ResourceLocation.CODEC, Codec.LONG).optionalFieldOf("retry_at", Map.of())
-                    .forGetter(PlayerQuests::retryAt),
+            Codec.unboundedMap(ResourceLocation.CODEC, Codec.INT).optionalFieldOf("kept_progress", Map.of())
+                    .forGetter(PlayerQuests::kept),
             // Optional: runs saved before a quest changed its goal are not listed, so they keep its legacy goal.
             ResourceLocation.CODEC.listOf().optionalFieldOf("current_goal", List.of()).forGetter(PlayerQuests::currentGoal)
     ).apply(instance, PlayerQuests::new));
@@ -60,16 +61,10 @@ public record PlayerQuests(Map<ResourceLocation, Integer> active, List<ResourceL
         return completed.contains(quest);
     }
 
-    /** When a quest failed or abandoned can be taken again (game time); empty if it is not waiting. */
-    public OptionalLong retryAt(ResourceLocation quest) {
-        Long at = retryAt.get(quest);
-        return at == null ? OptionalLong.empty() : OptionalLong.of(at);
-    }
-
-    /** Failed or abandoned, and still waiting at {@code now} before it can be taken again. */
-    public boolean isWaiting(ResourceLocation quest, long now) {
-        Long at = retryAt.get(quest);
-        return at != null && now < at;
+    /** The progress a chain quest kept when it was failed or abandoned; empty if it kept none. */
+    public OptionalInt keptProgress(ResourceLocation quest) {
+        Integer value = kept.get(quest);
+        return value == null ? OptionalInt.empty() : OptionalInt.of(value);
     }
 
     /** At least 1 once completed, even for saves from before completions were counted. */
@@ -94,14 +89,12 @@ public record PlayerQuests(Map<ResourceLocation, Integer> active, List<ResourceL
         return discovered.stream().anyMatch(quest -> !seen.contains(quest));
     }
 
-    /** Also follows it on the HUD while there is room. */
+    /** Also follows it on the HUD while there is room. Any progress kept for it is used up (the baseline already counts it). */
     public PlayerQuests accept(ResourceLocation quest, int baseline) {
         Map<ResourceLocation, Integer> newActive = new HashMap<>(active);
         newActive.put(quest, baseline);
         List<ResourceLocation> newTracked = tracked.size() < MAX_TRACKED && !isTracked(quest) ? with(tracked, quest) : tracked;
-        Map<ResourceLocation, Long> newRetry = new HashMap<>(retryAt);
-        newRetry.remove(quest);
-        return new PlayerQuests(Map.copyOf(newActive), completed, discovered, seen, timesCompleted, newTracked, Map.copyOf(newRetry), currentGoal);
+        return new PlayerQuests(Map.copyOf(newActive), completed, discovered, seen, timesCompleted, newTracked, without(kept, quest), currentGoal);
     }
 
     /** Marks an active run as accepted with its quest's current goal (see {@link QuestDefinition#goalFor}); unchanged if not active. */
@@ -109,7 +102,7 @@ public record PlayerQuests(Map<ResourceLocation, Integer> active, List<ResourceL
         if (!isActive(quest) || currentGoal.contains(quest)) {
             return this;
         }
-        return new PlayerQuests(active, completed, discovered, seen, timesCompleted, tracked, retryAt, with(currentGoal, quest));
+        return new PlayerQuests(active, completed, discovered, seen, timesCompleted, tracked, kept, with(currentGoal, quest));
     }
 
     public boolean isOnCurrentGoal(ResourceLocation quest) {
@@ -123,12 +116,15 @@ public record PlayerQuests(Map<ResourceLocation, Integer> active, List<ResourceL
         }
         Map<ResourceLocation, Integer> newActive = new HashMap<>(active);
         newActive.merge(quest, amount, Integer::sum);
-        return new PlayerQuests(Map.copyOf(newActive), completed, discovered, seen, timesCompleted, tracked, retryAt, currentGoal);
+        return new PlayerQuests(Map.copyOf(newActive), completed, discovered, seen, timesCompleted, tracked, kept, currentGoal);
     }
 
-    /** Dropped without rewards; it can be taken again from {@code retryAt} (game time). */
-    public PlayerQuests abandon(ResourceLocation quest, long retryAt) {
-        return close(quest).waitUntil(quest, retryAt);
+    /**
+     * Dropped without rewards; it can be taken again at once. {@code keptProgress} is what a chain quest keeps for then (see
+     * {@link com.orijua.mitofus.feature.quest.goal.Goal#keptValue}); 0 keeps nothing.
+     */
+    public PlayerQuests abandon(ResourceLocation quest, int keptProgress) {
+        return close(quest).keep(quest, keptProgress);
     }
 
     public PlayerQuests complete(ResourceLocation quest) {
@@ -137,12 +133,12 @@ public record PlayerQuests(Map<ResourceLocation, Integer> active, List<ResourceL
         Map<ResourceLocation, Integer> newTimes = new HashMap<>(timesCompleted);
         newTimes.put(quest, timesCompleted(quest) + 1);
         return new PlayerQuests(closed.active, newCompleted, discovered, seen, Map.copyOf(newTimes), closed.tracked,
-                closed.retryAt, closed.currentGoal);
+                without(kept, quest), closed.currentGoal);
     }
 
-    /** Failed (lost Velasco's contest, died while Nuno hunted the player): no longer active, it can be taken again from {@code retryAt}. */
-    public PlayerQuests fail(ResourceLocation quest, long retryAt) {
-        return close(quest).waitUntil(quest, retryAt);
+    /** Failed (lost Velasco's contest, died while Nuno hunted the player): as {@link #abandon}, it can be taken again at once. */
+    public PlayerQuests fail(ResourceLocation quest, int keptProgress) {
+        return abandon(quest, keptProgress);
     }
 
     /**
@@ -151,24 +147,24 @@ public record PlayerQuests(Map<ResourceLocation, Integer> active, List<ResourceL
      */
     public PlayerQuests toggleTracked(ResourceLocation quest) {
         if (isTracked(quest)) {
-            return new PlayerQuests(active, completed, discovered, seen, timesCompleted, without(tracked, quest), retryAt, currentGoal);
+            return new PlayerQuests(active, completed, discovered, seen, timesCompleted, without(tracked, quest), kept, currentGoal);
         }
         if (!isActive(quest) || tracked.size() >= MAX_TRACKED) {
             return this;
         }
-        return new PlayerQuests(active, completed, discovered, seen, timesCompleted, with(tracked, quest), retryAt, currentGoal);
+        return new PlayerQuests(active, completed, discovered, seen, timesCompleted, with(tracked, quest), kept, currentGoal);
     }
 
     public PlayerQuests discover(ResourceLocation quest) {
         if (isDiscovered(quest)) {
             return this;
         }
-        return new PlayerQuests(active, completed, with(discovered, quest), seen, timesCompleted, tracked, retryAt, currentGoal);
+        return new PlayerQuests(active, completed, with(discovered, quest), seen, timesCompleted, tracked, kept, currentGoal);
     }
 
     /** Every discovery so far counts as seen; returns the same instance if there was nothing new. */
     public PlayerQuests seeAllDiscovered() {
-        return hasNew() ? new PlayerQuests(active, completed, discovered, discovered, timesCompleted, tracked, retryAt, currentGoal) : this;
+        return hasNew() ? new PlayerQuests(active, completed, discovered, discovered, timesCompleted, tracked, kept, currentGoal) : this;
     }
 
     /** No longer active or followed. */
@@ -176,13 +172,26 @@ public record PlayerQuests(Map<ResourceLocation, Integer> active, List<ResourceL
         Map<ResourceLocation, Integer> newActive = new HashMap<>(active);
         newActive.remove(quest);
         return new PlayerQuests(Map.copyOf(newActive), completed, discovered, seen, timesCompleted, without(tracked, quest),
-                retryAt, without(currentGoal, quest));
+                kept, without(currentGoal, quest));
     }
 
-    private PlayerQuests waitUntil(ResourceLocation quest, long at) {
-        Map<ResourceLocation, Long> newRetry = new HashMap<>(retryAt);
-        newRetry.put(quest, at);
-        return new PlayerQuests(active, completed, discovered, seen, timesCompleted, tracked, Map.copyOf(newRetry), currentGoal);
+    private PlayerQuests keep(ResourceLocation quest, int keptProgress) {
+        Map<ResourceLocation, Integer> newKept = new HashMap<>(kept);
+        if (keptProgress == 0) {
+            newKept.remove(quest);
+        } else {
+            newKept.put(quest, keptProgress);
+        }
+        return new PlayerQuests(active, completed, discovered, seen, timesCompleted, tracked, Map.copyOf(newKept), currentGoal);
+    }
+
+    private static Map<ResourceLocation, Integer> without(Map<ResourceLocation, Integer> map, ResourceLocation quest) {
+        if (!map.containsKey(quest)) {
+            return map;
+        }
+        Map<ResourceLocation, Integer> copy = new HashMap<>(map);
+        copy.remove(quest);
+        return Map.copyOf(copy);
     }
 
     private static List<ResourceLocation> with(List<ResourceLocation> list, ResourceLocation quest) {

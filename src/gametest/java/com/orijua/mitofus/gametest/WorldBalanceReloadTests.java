@@ -5,7 +5,6 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.ApprenticeBalance;
 import com.orijua.mitofus.core.config.BalanceData;
 import com.orijua.mitofus.core.config.ContestBalance;
-import com.orijua.mitofus.core.config.QuestRetryBalance;
 import com.orijua.mitofus.core.config.MobBalance;
 import com.orijua.mitofus.core.config.StunBalance;
 import com.orijua.mitofus.core.registry.DefinitionOverlay;
@@ -38,14 +37,14 @@ import static com.orijua.mitofus.gametest.BalanceReloadTests.serverEntry;
 import static com.orijua.mitofus.gametest.BalanceReloadTests.shipped;
 
 /**
- * The world numbers (mobs, stun, apprentices, story, quest retries) after a {@code /reload}: both sides read the new ones, a broken or missing
+ * The world numbers (mobs, stun, apprentices, story) after a {@code /reload}: both sides read the new ones, a broken or missing
  * file keeps the last good ones, and an apprentice's window never charges a wage or a number of days ahead the player did not see.
  */
 @GameTestHolder(Mitofus.MODID)
 @PrefixGameTestTemplate(false)
 public final class WorldBalanceReloadTests {
     private static final List<ResourceKey<?>> WORLD = List.of(ModDatapackRegistries.MOB, ModDatapackRegistries.STUN,
-            ModDatapackRegistries.APPRENTICE, ModDatapackRegistries.STORY, ModDatapackRegistries.QUEST_RETRY);
+            ModDatapackRegistries.APPRENTICE, ModDatapackRegistries.STORY);
 
     private WorldBalanceReloadTests() {
     }
@@ -56,7 +55,6 @@ public final class WorldBalanceReloadTests {
         edit(files, ModDatapackRegistries.STUN, json -> json.addProperty("duration_seconds", 4));
         edit(files, ModDatapackRegistries.APPRENTICE, json -> json.addProperty("daily_wage", 3));
         edit(files, ModDatapackRegistries.STORY, json -> json.addProperty("contest_minutes", 7));
-        edit(files, ModDatapackRegistries.QUEST_RETRY, json -> json.addProperty("copper", 35));
         return files;
     }
 
@@ -65,7 +63,6 @@ public final class WorldBalanceReloadTests {
         helper.assertTrue(StunBalance.current().durationSeconds() == 4, "stun " + when);
         helper.assertTrue(ApprenticeBalance.current().dailyWage() == 3, "apprentice " + when);
         helper.assertTrue(ContestBalance.current().timeLimitMinutes() == 7, "story " + when);
-        helper.assertTrue(QuestRetryBalance.current().copper() == 35, "quest retry " + when);
     }
 
     @GameTest(template = TestSupport.EMPTY)
@@ -101,7 +98,6 @@ public final class WorldBalanceReloadTests {
                 json.addProperty("fastest_seconds_per_piece", 30);
             });
             edit(bad, ModDatapackRegistries.STORY, json -> json.addProperty("contest_minutes", 0));
-            edit(bad, ModDatapackRegistries.QUEST_RETRY, json -> json.addProperty("wait_minutes", -1));
             reload(helper, bad);
             assertChanged(helper, "kept after a broken file");
 

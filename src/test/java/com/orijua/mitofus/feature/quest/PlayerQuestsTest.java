@@ -90,29 +90,26 @@ class PlayerQuestsTest {
     }
 
     @Test
-    void aFailedOrAbandonedQuestWaitsAndCanBeTakenAgain() {
-        PlayerQuests failed = PlayerQuests.EMPTY.accept(OTHER, 0).fail(OTHER, 1000);
+    void aFailedOrAbandonedQuestCanBeTakenAgainAtOnceKeepingWhatItKept() {
+        PlayerQuests failed = PlayerQuests.EMPTY.accept(OTHER, 0).fail(OTHER, 0);
         assertFalse(failed.isActive(OTHER) || failed.isTracked(OTHER) || failed.isCompleted(OTHER), "closed");
-        assertTrue(failed.isWaiting(OTHER, 999), "waits until the retry time");
-        assertFalse(failed.isWaiting(OTHER, 1000), "then it can be taken again");
-        assertEquals(1000L, failed.retryAt(OTHER).getAsLong());
-        PlayerQuests again = failed.accept(OTHER, 0);
-        assertTrue(again.isActive(OTHER) && again.retryAt(OTHER).isEmpty(), "taking it again clears the wait");
-        PlayerQuests abandoned = PlayerQuests.EMPTY.accept(OTHER, 0).abandon(OTHER, 500);
-        assertTrue(abandoned.isWaiting(OTHER, 0) && !abandoned.isActive(OTHER), "abandoning waits too");
-        assertFalse(PlayerQuests.EMPTY.accept(OTHER, 0).complete(OTHER).isWaiting(OTHER, 0), "completing never waits");
+        assertTrue(failed.keptProgress(OTHER).isEmpty(), "0 keeps nothing");
+        PlayerQuests abandoned = PlayerQuests.EMPTY.accept(OTHER, 0).abandon(OTHER, 6);
+        assertEquals(6, abandoned.keptProgress(OTHER).getAsInt(), "a chain quest keeps its progress");
+        PlayerQuests again = abandoned.accept(OTHER, 4);
+        assertTrue(again.isActive(OTHER) && again.keptProgress(OTHER).isEmpty(), "taking it again uses it up");
+        assertTrue(abandoned.accept(OTHER, 0).complete(OTHER).keptProgress(OTHER).isEmpty(), "nothing is kept once done");
     }
 
     @Test
-    void theWaitSurvivesSavingAndOldFailuresCanBeTakenAgain() {
-        PlayerQuests waiting = PlayerQuests.EMPTY.accept(OTHER, 0).fail(OTHER, 1000);
+    void keptProgressSurvivesSavingAndOldFailuresCanBeTakenAgain() {
+        PlayerQuests kept = PlayerQuests.EMPTY.accept(OTHER, 0).abandon(OTHER, 6);
         PlayerQuests loaded = PlayerQuests.CODEC.parse(JsonOps.INSTANCE,
-                PlayerQuests.CODEC.encodeStart(JsonOps.INSTANCE, waiting).getOrThrow()).getOrThrow();
-        assertEquals(1000L, loaded.retryAt(OTHER).getAsLong());
+                PlayerQuests.CODEC.encodeStart(JsonOps.INSTANCE, kept).getOrThrow()).getOrThrow();
+        assertEquals(6, loaded.keptProgress(OTHER).getAsInt());
         PlayerQuests old = PlayerQuests.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
                 "{\"failed\": [\"test:other\"], \"deadlines\": {\"test:secret\": 5}, \"warned\": [\"test:secret\"]}")).getOrThrow();
-        assertFalse(old.isWaiting(OTHER, 0), "a quest failed for good in an old save can be taken again");
-        assertTrue(old.retryAt().isEmpty(), "old deadlines are dropped");
+        assertTrue(old.equals(PlayerQuests.EMPTY), "an old save's failures and deadlines are dropped: " + old);
     }
 
     @Test

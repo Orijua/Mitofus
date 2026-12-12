@@ -122,7 +122,7 @@ public final class DuelService {
         for (ResourceLocation quest : List.copyOf(QuestService.get(player).active().keySet())) {
             if (trial(player.serverLevel(), quest).isPresent() && !QuestService.progressDone(player, quest)
                     && champions(player.serverLevel(), player).isEmpty()) {
-                QuestService.drop(player, quest);
+                QuestService.abandon(player, quest);
                 player.sendSystemMessage(Component.translatable("message.mitofus.duel_left"));
             }
         }
@@ -142,7 +142,7 @@ public final class DuelService {
         champion.discard();
         champion.quest().ifPresent(quest -> {
             if (QuestService.get(player).isActive(quest)) {
-                QuestService.drop(player, quest);
+                QuestService.abandon(player, quest);
             }
         });
         player.sendSystemMessage(Component.translatable(messageKey));

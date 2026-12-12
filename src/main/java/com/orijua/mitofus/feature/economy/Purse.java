@@ -41,22 +41,6 @@ public record Purse(long iron, int copper) {
         return new Purse(Math.addExact(iron, Math.max(0L, amount)), copper);
     }
 
-    /**
-     * Takes up to {@code amount} copper, changing an iron into copper when the copper left over is short; never more than
-     * the purse holds (an empty purse stays empty).
-     */
-    public Purse minusCopperUpTo(long amount) {
-        long want = Math.max(0L, amount);
-        if (want <= copper) {
-            return new Purse(iron, (int) (copper - want));
-        }
-        long ironNeeded = (want - copper + Money.COPPER_PER_IRON - 1) / Money.COPPER_PER_IRON;
-        if (ironNeeded > iron) {
-            return EMPTY;
-        }
-        return new Purse(iron - ironNeeded, (int) (copper + ironNeeded * Money.COPPER_PER_IRON - want));
-    }
-
     /** Takes {@code amount} (never more than there is: callers check first). */
     public Purse minus(long amount) {
         return new Purse(iron - Math.max(0L, amount), copper);

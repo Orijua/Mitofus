@@ -56,7 +56,7 @@ class QuestTreeTest {
 
     @Test
     void aFailedQuestStaysCurrentBecauseItCanBeTakenAgain() {
-        PlayerQuests state = PlayerQuests.EMPTY.complete(WOOD).accept(IRON, 0).fail(IRON, 1000);
+        PlayerQuests state = PlayerQuests.EMPTY.complete(WOOD).accept(IRON, 0).fail(IRON, 0);
         QuestTree.View view = QuestTree.build(QUESTS, state);
         assertTrue(view.completed().isEmpty(), "the chain is not over");
         QuestTree.Chain chain = view.story().getFirst().chains().getFirst();

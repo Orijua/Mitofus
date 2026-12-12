@@ -34,8 +34,6 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import com.orijua.mitofus.feature.quest.QuestFailures;
-import com.orijua.mitofus.core.config.QuestRetryBalance;
 import com.orijua.mitofus.feature.economy.Purse;
 import com.orijua.mitofus.feature.economy.Wallet;
 import java.util.List;
@@ -120,26 +118,22 @@ public final class SanchoStoryTests {
         helper.succeed();
     }
 
-    /** Failing "Conde Nuno's Anger" by dying while he hunts the player costs no levels: a short wait and a small fee, then it can be taken again. */
+    /** Failing "Conde Nuno's Anger" by dying while he hunts the player costs nothing: no levels, no money, and it can be taken again at once. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void failingNunosAngerCostsAWaitAndAFee(GameTestHelper helper) {
-        QuestRetryBalance.withOverride(new QuestRetryBalance(5, 20), () -> {
-            ServerPlayer player = TestSupport.fakePlayer(helper);
-            ProgressionService.set(player, ProgressionService.get(player).withProgress(10, 0, 0));
-            player.setData(ModAttachments.PURSE.get(), new Purse(0, 50));
-            player.getInventory().add(new ItemStack(ModItems.UNAPPRAISED_BOOK.get()));
-            AppraiserEyeItem.appraise(player);
-            retinueAround(helper, player).forEach(Mesnada::discard);
-            helper.assertTrue(QuestService.get(player).isActive(SanchoStory.ANGER), "the quest is active");
+    public static void failingNunosAngerCostsNothing(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ProgressionService.set(player, ProgressionService.get(player).withProgress(10, 0, 0));
+        player.setData(ModAttachments.PURSE.get(), new Purse(0, 50));
+        player.getInventory().add(new ItemStack(ModItems.UNAPPRAISED_BOOK.get()));
+        AppraiserEyeItem.appraise(player);
+        retinueAround(helper, player).forEach(Mesnada::discard);
+        helper.assertTrue(QuestService.get(player).isActive(SanchoStory.ANGER), "the quest is active");
 
-            NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(player, player.damageSources().generic()));
-            helper.assertFalse(QuestService.get(player).isActive(SanchoStory.ANGER), "dying while he hunts the player fails the quest");
-            helper.assertTrue(ProgressionService.get(player).level() == 10, "no levels lost: " + ProgressionService.get(player).level());
-            helper.assertTrue(Wallet.purse(player).equals(new Purse(0, 30)), "20 copper paid: " + Wallet.purse(player));
-            long now = QuestFailures.now(player);
-            helper.assertTrue(QuestService.get(player).isWaiting(SanchoStory.ANGER, now), "it waits");
-            helper.assertFalse(QuestService.get(player).isWaiting(SanchoStory.ANGER, now + 5 * 1200), "five minutes later it can be taken again");
-        });
+        NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(player, player.damageSources().generic()));
+        helper.assertFalse(QuestService.get(player).isActive(SanchoStory.ANGER), "dying while he hunts the player fails the quest");
+        helper.assertTrue(ProgressionService.get(player).level() == 10, "no levels lost: " + ProgressionService.get(player).level());
+        helper.assertTrue(Wallet.purse(player).equals(new Purse(0, 50)), "nothing paid: " + Wallet.purse(player));
+        helper.assertTrue(QuestService.get(player).keptProgress(SanchoStory.ANGER).isEmpty(), "not a chain quest: nothing kept");
         helper.succeed();
     }
 

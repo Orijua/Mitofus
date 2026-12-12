@@ -28,9 +28,9 @@ import java.util.Set;
  * {@code giver} is the NPC (entity type) that gives it: such a quest is only accepted, delivered to and claimed at an NPC
  * of that type, from its quest window; the Quests tab lists it with a hint to go and talk to them.
  * {@code loaned_items} are lent on accepting it and taken back (from the inventory) when it is claimed or abandoned.
- * No quest has a deadline. Failing or abandoning one costs a short wait before it can be taken again and a small fee
- * ({@link com.orijua.mitofus.core.config.QuestRetryBalance}); {@code retry_penalty} gives a quest its own numbers. Grade
- * quests cost nothing.
+ * No quest has a deadline, and a quest failed or abandoned can be taken again at once. A quest linked in a chain (it needs
+ * another quest, or another needs it) keeps the progress made and goes on from there when taken again;
+ * {@code restart_on_abandon} makes it start over instead, like any other quest.
  * {@code grade_quest} makes it a class grade quest: it needs {@code required_class} and raises that class's grade when claimed.
  * {@code accept_skill} is a skill learned on accepting it.
  * {@code required_classes} limits it to players holding all those branches (in any slot order): with a full trio this is
@@ -56,7 +56,7 @@ public record QuestDefinition(
         boolean repeatable,
         Optional<EntityType<?>> giver,
         List<ItemStack> loanedItems,
-        Optional<RetryPenalty> retryPenalty,
+        boolean restartOnAbandon,
         Optional<ResourceLocation> acceptSkill,
         Optional<GradeQuest> gradeQuest,
         Optional<ResourceLocation> formReward,
@@ -82,14 +82,14 @@ public record QuestDefinition(
             Codec.BOOL.optionalFieldOf("repeatable", false).forGetter(QuestDefinition::repeatable),
             BuiltInRegistries.ENTITY_TYPE.byNameCodec().optionalFieldOf("giver").forGetter(QuestDefinition::giver),
             ItemStack.CODEC.listOf().optionalFieldOf("loaned_items", List.of()).forGetter(QuestDefinition::loanedItems),
-            RetryPenalty.CODEC.optionalFieldOf("retry_penalty").forGetter(QuestDefinition::retryPenalty),
+            Codec.BOOL.optionalFieldOf("restart_on_abandon", false).forGetter(QuestDefinition::restartOnAbandon),
             Extras.CODEC.forGetter(quest -> new Extras(quest.acceptSkill(), quest.gradeQuest(), quest.formReward(),
                     quest.requiredClasses(), quest.requiredLevel(), quest.legacyGoal(), quest.talentReward(), quest.requiresQuests(),
                     quest.duel(), quest.braziers()))
     ).apply(instance, (name, description, goal, requiredClass, requiresQuest, discoverWhen, xpReward, itemRewards, classReward,
-                       jobReward, repeatable, giver, loanedItems, retryPenalty, extras) -> new QuestDefinition(name, description, goal,
+                       jobReward, repeatable, giver, loanedItems, restartOnAbandon, extras) -> new QuestDefinition(name, description, goal,
             requiredClass, requiresQuest, discoverWhen, xpReward, itemRewards, classReward, jobReward, repeatable, giver, loanedItems,
-            retryPenalty, extras.acceptSkill(), extras.gradeQuest(), extras.formReward(),
+            restartOnAbandon, extras.acceptSkill(), extras.gradeQuest(), extras.formReward(),
             extras.requiredClasses(), extras.requiredLevel(), extras.legacyGoal(), extras.talentReward(), extras.requiresQuests(),
             extras.duel(), extras.braziers())));
 

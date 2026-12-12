@@ -49,9 +49,4 @@ public final class ContestRules {
     public static long ticksLeft(long startedAt, long now) {
         return Math.max(0, timeLimitTicks() - (now - startedAt));
     }
-
-    /** A player who lost can try again once the game time reaches {@code rematchAt}. */
-    public static boolean canRematch(long rematchAt, long now) {
-        return now >= rematchAt;
-    }
 }

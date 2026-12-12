@@ -14,7 +14,6 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.progression.PlayerClassDefinition;
 import com.orijua.mitofus.feature.quest.PlayerQuests;
 import com.orijua.mitofus.feature.quest.QuestActionPayload;
-import com.orijua.mitofus.feature.quest.QuestFailures;
 import com.orijua.mitofus.feature.quest.QuestDefinition;
 import com.orijua.mitofus.feature.quest.GradeQuestRules;
 import com.orijua.mitofus.feature.quest.QuestService;
@@ -315,7 +314,7 @@ public class QuestsTab extends MitofusTab {
         }
     }
 
-    /** A quest line: ✔ done, » accepted, ⌛ waiting after a failure or an abandon, ○ to accept (grey when its class can't). */
+    /** A quest line: ✔ done, » accepted, ○ to accept (grey when its class can't). */
     private void addQuest(ResourceLocation id, QuestDefinition quest, int depth, Component right, int rightColor) {
         String mark;
         int color;
@@ -325,9 +324,6 @@ public class QuestsTab extends MitofusTab {
         } else if (shownState.isCompleted(id) && !quest.repeatable()) {
             mark = "✔";
             color = UiStyle.GOOD;
-        } else if (shownState.isWaiting(id, QuestFailures.now(player()))) {
-            mark = "⌛";
-            color = UiStyle.MUTED;
         } else {
             mark = "○";
             color = classAllows(quest) ? UiStyle.TEXT : UiStyle.MUTED;
@@ -373,12 +369,27 @@ public class QuestsTab extends MitofusTab {
                     .build(MitofusButton::new);
             track.active = tracked || shownState.tracked().size() < PlayerQuests.MAX_TRACKED;
             addWidget.accept(track);
-            addWidget.accept(Button.builder(Component.literal("✖"),
-                            b -> PacketDistributor.sendToServer(new QuestActionPayload(id, QuestActionPayload.Action.ABANDON)))
+            addWidget.accept(Button.builder(Component.literal("✖"), b -> abandon(id, quest))
                     .bounds(left + width - 16, y, 16, 16)
                     .tooltip(Tooltip.create(Component.translatable("screen.mitofus.quest_abandon")))
                     .build(MitofusButton::new));
         }
+    }
+
+    /** Abandoning a quest that would lose the progress made (it is not a chain quest) asks first; otherwise it is dropped at once. */
+    private void abandon(ResourceLocation id, QuestDefinition quest) {
+        Runnable send = () -> PacketDistributor.sendToServer(new QuestActionPayload(id, QuestActionPayload.Action.ABANDON));
+        if (!QuestService.losesProgress(player(), Definitions.all(player().level(), ModDatapackRegistries.QUEST), id, quest)) {
+            send.run();
+            return;
+        }
+        Integer stored = shownState.active().get(id);
+        int progress = stored == null ? 0 : QuestService.progress(player(), id, quest, stored);
+        Component message = Component.translatable("screen.mitofus.confirm_abandon_progress", quest.name(), progress,
+                quest.goalFor(id, shownState).target());
+        Minecraft minecraft = Minecraft.getInstance();
+        minecraft.setScreen(new MitofusConfirmScreen(minecraft.screen,
+                Component.translatable("screen.mitofus.confirm_abandon_title"), message, send));
     }
 
     /** Claiming a quest that gives a class fills a slot for good, so it asks first. */
@@ -619,9 +630,8 @@ public class QuestsTab extends MitofusTab {
             UiStyle.bar(graphics, x + 1, y + 2, barWidth, 5, target == 0 ? 1 : (float) progress / target, QuestUi.barColor(done));
             graphics.drawString(font(), count, x + barWidth + 5, y, done ? UiStyle.GOOD : UiStyle.TEXT);
             y += 12;
-        } else if (shownState.isWaiting(id, QuestFailures.now(player()))) {
-            y = drawWrapped(graphics, Component.literal("⌛ ").append(Component.translatable("screen.mitofus.quest_retry_in",
-                    QuestFailures.minutesUntil(shownState.retryAt(id).getAsLong(), QuestFailures.now(player())))), x, y, detailWidth, UiStyle.MUTED);
+        } else if (shownState.keptProgress(id).isPresent()) {
+            y = drawWrapped(graphics, Component.translatable("screen.mitofus.quest_progress_kept"), x, y, detailWidth, UiStyle.MUTED);
         } else if (shownState.isCompleted(id)) {
             Component completed = quest.repeatable()
                     ? Component.translatable("screen.mitofus.quest_completed_times", shownState.timesCompleted(id))

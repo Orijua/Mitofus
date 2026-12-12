@@ -28,7 +28,6 @@ import com.orijua.mitofus.core.config.AltamiraBalance;
 import com.orijua.mitofus.core.config.BossBalance;
 import com.orijua.mitofus.core.config.OutsideBalance;
 import com.orijua.mitofus.core.config.StunBalance;
-import com.orijua.mitofus.core.config.QuestRetryBalance;
 import com.orijua.mitofus.core.config.CoachBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
@@ -85,7 +84,6 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<BossBalance>> BOSS = key("boss");
     public static final ResourceKey<Registry<ApprenticeBalance>> APPRENTICE = key("apprentice");
     public static final ResourceKey<Registry<ContestBalance>> STORY = key("story");
-    public static final ResourceKey<Registry<QuestRetryBalance>> QUEST_RETRY = key("quest_retry");
     // The tunable numbers of the RPG core (progression and mana, peaceful-mob XP, casting), in the same way.
     public static final ResourceKey<Registry<Balance>> PROGRESSION = key("progression");
     public static final ResourceKey<Registry<PassiveXpBalance>> PASSIVE_XP = key("passive_xp");
@@ -129,7 +127,6 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(BOSS, BossBalance.CODEC, BossBalance.CODEC);
         event.dataPackRegistry(APPRENTICE, ApprenticeBalance.CODEC, ApprenticeBalance.CODEC);
         event.dataPackRegistry(STORY, ContestBalance.CODEC, ContestBalance.CODEC);
-        event.dataPackRegistry(QUEST_RETRY, QuestRetryBalance.CODEC, QuestRetryBalance.CODEC);
         event.dataPackRegistry(PROGRESSION, Balance.CODEC, Balance.CODEC);
         event.dataPackRegistry(PASSIVE_XP, PassiveXpBalance.CODEC, PassiveXpBalance.CODEC);
         event.dataPackRegistry(SKILL_CAST, SkillBalance.CODEC, SkillBalance.CODEC);
