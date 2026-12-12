@@ -83,6 +83,8 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.MobElementBalance>> MOB_TYPE = key("mob_type");
     /** The numbers of the region mobs ({@code region_mob/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.RegionMobBalance>> REGION_MOB = key("region_mob");
+    /** La Tarasca's numbers ({@code tarasca/default.json}): its mechanic has its own fields, so it is not in {@code boss/}. */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.TarascaBalance>> TARASCA = key("tarasca");
     public static final ResourceKey<Registry<AltamiraBalance>> ALTAMIRA = key("altamira");
     /** One file per region boss, named after it ({@code boss/bone_lord.json}). */
     public static final ResourceKey<Registry<BossBalance>> BOSS = key("boss");
@@ -129,6 +131,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(OUTSIDE, OutsideBalance.CODEC, OutsideBalance.CODEC);
         event.dataPackRegistry(MOB_TYPE, com.orijua.mitofus.core.config.MobElementBalance.CODEC, com.orijua.mitofus.core.config.MobElementBalance.CODEC);
         event.dataPackRegistry(REGION_MOB, com.orijua.mitofus.core.config.RegionMobBalance.CODEC, com.orijua.mitofus.core.config.RegionMobBalance.CODEC);
+        event.dataPackRegistry(TARASCA, com.orijua.mitofus.core.config.TarascaBalance.CODEC, com.orijua.mitofus.core.config.TarascaBalance.CODEC);
         event.dataPackRegistry(ALTAMIRA, AltamiraBalance.CODEC, AltamiraBalance.CODEC);
         event.dataPackRegistry(BOSS, BossBalance.CODEC, BossBalance.CODEC);
         event.dataPackRegistry(APPRENTICE, ApprenticeBalance.CODEC, ApprenticeBalance.CODEC);

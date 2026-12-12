@@ -118,6 +118,14 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("lobishome"));
 
+    // La Tarasca, the shelled earth boss of the plateau hollow: a wide, low beast.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.orijua.mitofus.feature.mob.Tarasca>> TARASCA =
+            ENTITIES.register("tarasca", () -> EntityType.Builder.of(com.orijua.mitofus.feature.mob.Tarasca::new, MobCategory.MONSTER)
+                    .sized(2.0f, 1.9f)
+                    .eyeHeight(1.4f)
+                    .clientTrackingRange(10)
+                    .build("tarasca"));
+
     private ModEntities() {
     }
 
@@ -151,5 +159,6 @@ public final class ModEntities {
         event.put(MENCIA.get(), MenciaNpc.createAttributes().build());
         event.put(GUESTIA_WANDERER.get(), com.orijua.mitofus.feature.region.GuestiaWanderer.createAttributes().build());
         event.put(LOBISHOME.get(), com.orijua.mitofus.feature.region.Lobishome.createAttributes().build());
+        event.put(TARASCA.get(), com.orijua.mitofus.feature.mob.Tarasca.createAttributes().build());
     }
 }

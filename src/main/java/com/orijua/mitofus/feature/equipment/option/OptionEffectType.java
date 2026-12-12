@@ -27,7 +27,8 @@ public enum OptionEffectType implements StringRepresentable {
     PATH_SPEED("path_speed", () -> PathSpeedOptionEffect.CODEC),
     REFLECT_ON_BLOCK("reflect_on_block", () -> ReflectOnBlockOptionEffect.CODEC),
     BLOCK_ALL_SIDES("block_all_sides", () -> BlockAllSidesOptionEffect.CODEC),
-    QUICK_RAISE("quick_raise", () -> QuickRaiseOptionEffect.CODEC);
+    QUICK_RAISE("quick_raise", () -> QuickRaiseOptionEffect.CODEC),
+    STEADY_GUARD("steady_guard", () -> SteadyGuardOptionEffect.CODEC);
 
     public static final Codec<OptionEffectType> CODEC = StringRepresentable.fromEnum(OptionEffectType::values);
 
