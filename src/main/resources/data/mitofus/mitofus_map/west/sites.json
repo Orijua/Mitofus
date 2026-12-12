@@ -42,6 +42,14 @@
         54
       ],
       "note": "About 50 chunks south of Covadonga, toward the future Sierra Morena: where the Lord of the Bones rises."
+    },
+    {
+      "id": "tarasca_hollow",
+      "chunk": [
+        20,
+        8
+      ],
+      "note": "About 21 chunks east-south-east of Covadonga, on the plains: where La Tarasca digs out."
     }
   ]
 }

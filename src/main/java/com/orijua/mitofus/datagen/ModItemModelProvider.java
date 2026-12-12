@@ -87,6 +87,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         bow(ModItems.FALCONERS_BOW.get());
         shield(ModItems.TAIFA_RODELA.get());
         shield(ModItems.LEATHER_ADARGA.get());
+        shield(ModItems.TARASCA_SHELL.get());
         wornShield(ModItems.WALL_PAVISE.get());
         basicItem(ModItems.PILGRIMS_GAMBESON_HELMET.get());
         basicItem(ModItems.PILGRIMS_GAMBESON_CHESTPLATE.get());
@@ -104,6 +105,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.BONE_LORD_SPAWN_EGG.get());
         basicItem(ModItems.GUESTIA_WANDERER_SPAWN_EGG.get());
         basicItem(ModItems.LOBISHOME_SPAWN_EGG.get());
+        basicItem(ModItems.TARASCA_SPAWN_EGG.get());
         basicItem(ModItems.VELASCO_SPAWN_EGG.get());
     }
 

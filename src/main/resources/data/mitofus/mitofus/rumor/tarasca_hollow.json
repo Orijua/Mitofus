@@ -1,0 +1,13 @@
+{
+  "givers": [
+    "mitofus:village_chief"
+  ],
+  "text": {
+    "translate": "rumor.mitofus.tarasca_hollow"
+  },
+  "solved_by": {
+    "milestones": [
+      "mitofus:tarasca_defeated"
+    ]
+  }
+}

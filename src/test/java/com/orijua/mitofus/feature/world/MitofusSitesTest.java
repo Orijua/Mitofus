@@ -23,8 +23,9 @@ class MitofusSitesTest {
     }
 
     @Test
-    void theFivePlacesAreThereAndNothingElse() {
-        assertEquals(List.of(WorldSites.COVADONGA, WorldSites.ALTAMIRA, WorldSites.TORRE_DEL_ORO, WorldSites.EIBAR, WorldSites.FIELD_OF_THE_FALLEN),
+    void theSixPlacesAreThereAndNothingElse() {
+        assertEquals(List.of(WorldSites.COVADONGA, WorldSites.ALTAMIRA, WorldSites.TORRE_DEL_ORO, WorldSites.EIBAR, WorldSites.FIELD_OF_THE_FALLEN,
+                        WorldSites.TARASCA_HOLLOW),
                 List.copyOf(SITES.all().keySet()));
     }
 
@@ -47,6 +48,8 @@ class MitofusSitesTest {
                     chunk + " is above the shore");
         }
         assertEquals(MitofusMapData.PLAINS, MAP.regionAt(covadonga.getMiddleBlockX(), covadonga.getMiddleBlockZ()), "Covadonga on the plains");
+        ChunkPos hollow = site(WorldSites.TARASCA_HOLLOW);
+        assertEquals(MitofusMapData.PLAINS, MAP.regionAt(hollow.getMiddleBlockX(), hollow.getMiddleBlockZ()), "the Tarasca's Hollow on the plains");
         assertTrue(covadonga.z - cave.z >= Altamira.MIN_DISTANCE, "the cave far north of Covadonga: " + cave);
         assertTrue(MAP.reliefAt(cave.getMiddleBlockX(), cave.getMiddleBlockZ()) < Altamira.MAX_MAP_RELIEF, "the cave not on a mountain");
         ChunkPos glacier = Altamira.mapOffset(MitofusMapData.west());

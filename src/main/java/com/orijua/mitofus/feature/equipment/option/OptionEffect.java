@@ -56,6 +56,11 @@ public interface OptionEffect {
         return 0;
     }
 
+    /** True if the raised shield keeps its holder from being knocked back (the Tarasca Shell). */
+    default boolean steadiesWhileRaised(float value) {
+        return false;
+    }
+
     /** The damage the wearer's attack deals to {@code target}, before armor; returns {@code amount} unchanged by default. */
     default float outgoingDamage(ServerPlayer attacker, LivingEntity target, float amount, float value) {
         return amount;
