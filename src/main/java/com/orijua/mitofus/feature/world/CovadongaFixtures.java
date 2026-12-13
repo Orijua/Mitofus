@@ -54,7 +54,20 @@ public final class CovadongaFixtures {
         static Part sign(int x, int z, int rotation, String key) {
             return new Part(new BlockPos(x, 1, z), "minecraft:spruce_sign[rotation=" + rotation + "]", Optional.of(key));
         }
+
+        /** A sign hung on the front wall at {@code (x, 2, z - 1)}, looking out to the front (south in the template). */
+        static Part wallSign(int x, int z, String key) {
+            return new Part(new BlockPos(x, 2, z), WALL_SIGN, Optional.of(key));
+        }
+
+        /** Hangs on a wall instead of standing on the ground. */
+        public boolean onWall() {
+            return block.equals(WALL_SIGN);
+        }
     }
+
+    /** A workshop's sign, hung beside its door. */
+    private static final String WALL_SIGN = "minecraft:spruce_wall_sign[facing=south]";
 
     /** An item frame hung once its fixture is up, on the side {@code facing} of the block next to {@code local}. */
     public record Frame(BlockPos local, Direction facing, String item) {
@@ -74,7 +87,10 @@ public final class CovadongaFixtures {
     /** Sign text keys, one line each. */
     private static final String SIGN = "sign.mitofus.covadonga.";
 
-    /** Every fixture. A sign faces out of its building's front (south in the template: rotation 8). */
+    /**
+     * Every fixture. The square's sign stands on the ground facing south (rotation 8); a workshop's sign hangs on its front
+     * wall beside the door (or on the post or prop beside the entrance of the open stall and the mine), looking south.
+     */
     public static List<Fixture> all() {
         return List.of(
                 new Fixture(BOARD, Covadonga.PLAZA, List.of(
@@ -85,11 +101,11 @@ public final class CovadongaFixtures {
                 // The square's sign, by the street's mouth, pointing the way to every workshop.
                 new Fixture("square_sign", Covadonga.PLAZA, List.of(List.of(Part.sign(9, 13, 8, SIGN + "square")),
                         List.of(Part.sign(5, 13, 8, SIGN + "square"))), List.of()),
-                signs("smithy_sign", Covadonga.SMITHY, 3, 8, "smithy"),
-                signs("tavern_sign", Covadonga.TAVERN, 4, 10, "tavern"),
-                signs("mine_sign", Covadonga.MINE, 5, 11, "mine"),
-                signs("stall_sign", Covadonga.STALL, 2, 5, "stall"),
-                signs("hermitage_sign", Covadonga.HERMITAGE, 4, 12, "hermitage"),
+                signs("smithy_sign", Covadonga.SMITHY, 7, "smithy", 2, 4),
+                signs("tavern_sign", Covadonga.TAVERN, 9, "tavern", 3, 5),
+                signs("mine_sign", Covadonga.MINE, 9, "mine", 3, 7),
+                signs("stall_sign", Covadonga.STALL, 3, "stall", 0, 4),
+                signs("hermitage_sign", Covadonga.HERMITAGE, 10, "hermitage", 3, 5),
                 // The tailor's corner under the stall's awning: a loom, a dye barrel and a bolt of wool.
                 Fixture.of("tailor_corner", Covadonga.STALL, List.of(
                         Part.of(3, 1, 1, "minecraft:loom[facing=south]"),
@@ -105,11 +121,14 @@ public final class CovadongaFixtures {
                                 new Frame(new BlockPos(1, 1, 4), Direction.WEST, "minecraft:cod"))));
     }
 
-    /** A sign two blocks from the front path's middle, else on the other side, else one block from it. */
-    private static Fixture signs(String name, String template, int frontX, int frontZ, String key) {
+    /**
+     * A sign hung at eye height on the outside of the front wall at {@code wallZ}: on the block left of the door, else on the
+     * one right of it ({@code xs}, in that order).
+     */
+    private static Fixture signs(String name, String template, int wallZ, String key, int... xs) {
         List<List<Part>> candidates = new ArrayList<>();
-        for (int dx : new int[]{-2, 2, -1, 1}) {
-            candidates.add(List.of(Part.sign(frontX + dx, frontZ, 8, SIGN + key)));
+        for (int x : xs) {
+            candidates.add(List.of(Part.wallSign(x, wallZ + 1, SIGN + key)));
         }
         return new Fixture(name, template, candidates, List.of());
     }
@@ -216,12 +235,21 @@ public final class CovadongaFixtures {
         return Optional.empty();
     }
 
-    /** Every block is air; every block with no other part under it stands on {@link #ground}. */
+    /**
+     * Every block is air; a wall sign has a wall to hang on, and every other block with no other part under it stands on
+     * {@link #ground}.
+     */
     static boolean fits(ServerLevel level, List<Part> parts, BlockPos origin, Rotation rotation) {
         for (Part part : parts) {
             BlockPos pos = world(part.local(), origin, rotation);
             if (!level.getBlockState(pos).isAir()) {
                 return false;
+            }
+            if (part.onWall()) {
+                if (!state(level, part.block()).rotate(rotation).canSurvive(level, pos)) {
+                    return false;
+                }
+                continue;
             }
             boolean onPart = parts.stream().anyMatch(other -> other.local().equals(part.local().below()));
             if (!onPart && !ground(level, pos.below())) {

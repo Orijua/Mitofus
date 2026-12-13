@@ -13,9 +13,10 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
  * @param walkLeashBlocks     the walk ends if the player who asked for it is farther than this from the chief
  * @param walkSpeed           the chief's walking speed (a multiplier of his base speed)
  * @param fixtureRadiusBlocks the board and the signs are put up once a player in Mitofus comes this close to the landing spot
+ * @param walkStuckSeconds    a chief who has not reached his next stop (or his home) after this long is stuck: he is moved there
  */
 public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double walkLeashBlocks, double walkSpeed,
-                               double fixtureRadiusBlocks) {
+                               double fixtureRadiusBlocks, int walkStuckSeconds) {
     public static final int MAX_PAUSE = 30;
     public static final int MIN_WALK = 10;
     public static final int MAX_WALK = 900;
@@ -24,8 +25,10 @@ public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double 
     public static final double MAX_SPEED = 2.0;
     public static final double MIN_FIXTURE_RADIUS = 16.0;
     public static final double MAX_FIXTURE_RADIUS = 128.0;
+    public static final int MIN_STUCK = 5;
+    public static final int MAX_STUCK = 120;
 
-    public static final CovadongaBalance DEFAULT = new CovadongaBalance(4, 240, 48.0, 0.7, 48.0);
+    public static final CovadongaBalance DEFAULT = new CovadongaBalance(4, 240, 48.0, 0.7, 48.0, 20);
 
     public CovadongaBalance {
         if (walkPauseSeconds < 0 || walkPauseSeconds > MAX_PAUSE) {
@@ -44,6 +47,9 @@ public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double 
             throw new IllegalArgumentException("fixture_radius_blocks must be between " + MIN_FIXTURE_RADIUS + " and " + MAX_FIXTURE_RADIUS
                     + ": " + fixtureRadiusBlocks);
         }
+        if (walkStuckSeconds < MIN_STUCK || walkStuckSeconds > MAX_STUCK) {
+            throw new IllegalArgumentException("walk_stuck_seconds must be between " + MIN_STUCK + " and " + MAX_STUCK + ": " + walkStuckSeconds);
+        }
     }
 
     public int walkPauseTicks() {
@@ -54,13 +60,18 @@ public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double 
         return walkMaxSeconds * 20;
     }
 
+    public int walkStuckTicks() {
+        return walkStuckSeconds * 20;
+    }
+
     /** The shape of {@code data/mitofus/mitofus/covadonga/default.json}. */
     public static final Codec<CovadongaBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
             BalanceData.WHOLE.fieldOf("walk_pause_seconds").forGetter(CovadongaBalance::walkPauseSeconds),
             BalanceData.WHOLE.fieldOf("walk_max_seconds").forGetter(CovadongaBalance::walkMaxSeconds),
             Codec.DOUBLE.fieldOf("walk_leash_blocks").forGetter(CovadongaBalance::walkLeashBlocks),
             Codec.DOUBLE.fieldOf("walk_speed").forGetter(CovadongaBalance::walkSpeed),
-            Codec.DOUBLE.fieldOf("fixture_radius_blocks").forGetter(CovadongaBalance::fixtureRadiusBlocks)
+            Codec.DOUBLE.fieldOf("fixture_radius_blocks").forGetter(CovadongaBalance::fixtureRadiusBlocks),
+            BalanceData.WHOLE.fieldOf("walk_stuck_seconds").forGetter(CovadongaBalance::walkStuckSeconds)
     ).apply(instance, CovadongaBalance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */

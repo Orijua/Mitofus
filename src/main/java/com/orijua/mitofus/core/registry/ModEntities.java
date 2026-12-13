@@ -33,7 +33,8 @@ public final class ModEntities {
 
     public static final DeferredHolder<EntityType<?>, EntityType<VillageChiefNpc>> VILLAGE_CHIEF = ENTITIES.register("village_chief",
             () -> EntityType.Builder.of(VillageChiefNpc::new, MobCategory.MISC)
-                    .sized(0.6f, 1.95f)
+                    // A little under two blocks, so he fits a two-block door while standing on a carpet.
+                    .sized(0.6f, 1.9f)
                     .clientTrackingRange(10)
                     .build("village_chief"));
 

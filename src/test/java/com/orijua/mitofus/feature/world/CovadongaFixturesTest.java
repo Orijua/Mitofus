@@ -29,6 +29,21 @@ class CovadongaFixturesTest {
         }
     }
 
+    /** A workshop's sign hangs on the wall beside its door, at eye height, never on the ground (#426 test, 2026-12-13). */
+    @Test
+    void aWorkshopSignHangsBesideItsDoor() {
+        for (CovadongaFixtures.Fixture fixture : CovadongaFixtures.all()) {
+            if (!fixture.name().endsWith("_sign") || fixture.name().equals("square_sign")) {
+                continue;
+            }
+            TemplateBuilder piece = PIECES.get(fixture.template());
+            CovadongaFixtures.Part first = fixture.candidates().getFirst().getFirst();
+            assertTrue(first.onWall(), fixture.name() + " hangs on a wall");
+            assertEquals(2, first.local().getY(), fixture.name() + " at eye height");
+            assertTrue(fits(piece, fixture.candidates().getFirst()), fixture.name() + " fits its first spot");
+        }
+    }
+
     /** The board's first spot is free, so a new village gets it where it was designed. */
     @Test
     void theBoardFitsItsFirstSpot() {
@@ -41,6 +56,14 @@ class CovadongaFixturesTest {
             BlockPos at = part.local();
             if (!"minecraft:air".equals(piece.blockAt(at.getX(), at.getY(), at.getZ()))) {
                 return false;
+            }
+            if (part.onWall()) {
+                // Hangs on the front wall, one block north of it in the template.
+                String wall = piece.blockAt(at.getX(), at.getY(), at.getZ() - 1);
+                if (wall == null || wall.equals("minecraft:air") || wall.contains("pane") || wall.contains("door")) {
+                    return false;
+                }
+                continue;
             }
             boolean onPart = parts.stream().anyMatch(other -> other.local().equals(at.below()));
             String below = piece.blockAt(at.getX(), at.getY() - 1, at.getZ());

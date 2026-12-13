@@ -19,7 +19,8 @@ import java.util.UUID;
  * nothing. He walks to the commission board and to a workplace of each of the five jobs, stops at each and tells the player
  * who asked one line, then goes home. He walks whether or not the player follows; he gives up and goes home if that player
  * logs out, dies, leaves the world or goes farther than {@link CovadongaBalance#walkLeashBlocks}, or the walk takes longer
- * than {@link CovadongaBalance#walkMaxSeconds}.
+ * than {@link CovadongaBalance#walkMaxSeconds}. If he has not reached a stop after {@link CovadongaBalance#walkStuckSeconds}
+ * (something blocks his way), he is moved to it so the walk goes on.
  * <p>
  * One walk at a time: while he is showing someone around, anyone else who asks hears that he is busy and nothing starts.
  * Anyone can ask again later, as often as they like; nothing is recorded per player. A walk is not saved: a chief whose
@@ -28,8 +29,6 @@ import java.util.UUID;
 public final class ChiefWalk {
     /** How close to a stop counts as there. */
     private static final double REACHED = 2.0;
-    /** Give up on a stop he cannot find a path to after this many tries, a second apart. */
-    private static final int MAX_PATH_TRIES = 5;
 
     /** What became of a request: a walk started, the chief is busy with someone else, or there is no village to show. */
     public enum Answer { STARTED, BUSY, NOTHING }
@@ -40,8 +39,9 @@ public final class ChiefWalk {
     private final long startedAt;
     private int index;
     private int pauseLeft = -1;
-    private int pathTries;
     private int pathCooldown;
+    /** Ticks spent heading for the current stop: past {@link CovadongaBalance#walkStuckTicks} he is stuck and moved there. */
+    private int legTicks;
 
     private ChiefWalk(ServerPlayer asker, List<Stop> stops, long startedAt) {
         this.asker = asker;
@@ -117,6 +117,11 @@ public final class ChiefWalk {
             }
             return;
         }
+        if (++legTicks > balance.walkStuckTicks()) {
+            // Stuck on the way (a closed gate, a block in the path): put him at the stop, so the walk goes on.
+            chief.getNavigation().stop();
+            chief.moveTo(stop.pos().getX() + 0.5, stop.pos().getY(), stop.pos().getZ() + 0.5, chief.getYRot(), chief.getXRot());
+        }
         if (chief.blockPosition().closerToCenterThan(stop.pos().getCenter(), REACHED)) {
             chief.getNavigation().stop();
             say(chief, player, stop.key());
@@ -129,17 +134,15 @@ public final class ChiefWalk {
         }
         if (chief.getNavigation().isDone()) {
             pathCooldown = 20;
-            if (!chief.getNavigation().moveTo(stop.pos().getX() + 0.5, stop.pos().getY(), stop.pos().getZ() + 0.5, balance.walkSpeed())
-                    && ++pathTries >= MAX_PATH_TRIES) {
-                next(chief, player);
-            }
+            // With no path the stuck limit above takes him there.
+            chief.getNavigation().moveTo(stop.pos().getX() + 0.5, stop.pos().getY(), stop.pos().getZ() + 0.5, balance.walkSpeed());
         }
     }
 
     private void next(VillageChiefNpc chief, ServerPlayer player) {
         index++;
         pauseLeft = -1;
-        pathTries = 0;
+        legTicks = 0;
         if (index >= stops.size()) {
             end(chief, player);
         }

@@ -151,8 +151,11 @@ class BalanceDataTest {
         assertRefused("covadonga", c, "a fixture radius beyond the limit",
                 j -> j.addProperty("fixture_radius_blocks", CovadongaBalance.MAX_FIXTURE_RADIUS + 1));
         assertRefused("covadonga", c, "a missing pause", j -> j.remove("walk_pause_seconds"));
+        assertRefused("covadonga", c, "a stuck limit too short", j -> j.addProperty("walk_stuck_seconds", CovadongaBalance.MIN_STUCK - 1));
+        assertRefused("covadonga", c, "a stuck limit too long", j -> j.addProperty("walk_stuck_seconds", CovadongaBalance.MAX_STUCK + 1));
         assertEquals(80, CovadongaBalance.DEFAULT.walkPauseTicks());
         assertEquals(4800, CovadongaBalance.DEFAULT.walkMaxTicks());
+        assertEquals(400, CovadongaBalance.DEFAULT.walkStuckTicks());
     }
 
     @Test

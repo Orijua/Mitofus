@@ -2,6 +2,7 @@ package com.orijua.mitofus.feature.npc;
 
 import com.orijua.mitofus.feature.quest.client.NpcQuestScreen;
 import com.orijua.mitofus.feature.rumor.Rumors;
+import com.orijua.mitofus.core.config.CovadongaBalance;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModEntities;
@@ -21,6 +22,9 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.player.Player;
@@ -33,7 +37,8 @@ import net.minecraft.world.level.Level;
  * <p>
  * He has a home, the spot where he stands in his house (saved; a chief from before it was saved takes the spot where he
  * first stands). He leaves it only for his welcome walk ({@link ChiefWalk}), walks back when it is over, and a chief found
- * away from home when his chunk loads (a walk cut short) is put back there.
+ * away from home when his chunk loads (a walk cut short) is put back there. He opens doors on his way. If he cannot get
+ * home (something blocks his way) he is put back there after {@link CovadongaBalance#walkStuckSeconds}.
  */
 public class VillageChiefNpc extends PathfinderMob implements PeacefulNpc {
     private static final String HOME = "home";
@@ -43,6 +48,8 @@ public class VillageChiefNpc extends PathfinderMob implements PeacefulNpc {
     private BlockPos home;
     private boolean homeChecked;
     private ChiefWalk walk;
+    /** How long he has been away from home with no walk: past {@link CovadongaBalance#walkStuckTicks} he is stuck. */
+    private int awayTicks;
 
     public VillageChiefNpc(EntityType<? extends VillageChiefNpc> type, Level level) {
         super(type, level);
@@ -75,10 +82,20 @@ public class VillageChiefNpc extends PathfinderMob implements PeacefulNpc {
             }
         }
         if (walk != null) {
+            awayTicks = 0;
             walk.tick(this);
-        } else if (!blockPosition().closerToCenterThan(home.getCenter(), AWAY) && getNavigation().isDone() && tickCount % 20 == 0) {
-            getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5,
-                    com.orijua.mitofus.core.config.CovadongaBalance.current().walkSpeed());
+        } else if (!blockPosition().closerToCenterThan(home.getCenter(), AWAY)) {
+            CovadongaBalance balance = CovadongaBalance.current();
+            if (++awayTicks > balance.walkStuckTicks()) {
+                // Stuck on the way home: put him back there.
+                getNavigation().stop();
+                moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, getYRot(), getXRot());
+                awayTicks = 0;
+            } else if (getNavigation().isDone() && tickCount % 20 == 0) {
+                getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, balance.walkSpeed());
+            }
+        } else {
+            awayTicks = 0;
         }
     }
 
@@ -100,9 +117,20 @@ public class VillageChiefNpc extends PathfinderMob implements PeacefulNpc {
         return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.5);
     }
 
+    /** Paths go through wooden doors (he opens them, see {@link #registerGoals}). */
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        GroundPathNavigation navigation = new GroundPathNavigation(this, level);
+        navigation.setCanOpenDoors(true);
+        navigation.setCanPassDoors(true);
+        return navigation;
+    }
+
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        // His house has a door: he opens it on the way out and back, and closes it behind him.
+        goalSelector.addGoal(1, new OpenDoorGoal(this, true));
         goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(2, new RandomLookAroundGoal(this));
     }
