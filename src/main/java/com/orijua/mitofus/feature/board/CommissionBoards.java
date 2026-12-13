@@ -19,10 +19,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.Optional;
 
 /**
- * The world's commission board: where it stands, saved with the overworld. Board commissions (a quest's {@code board} field)
- * are dealt with at the board while it {@link #standing stands}; with no board, because none fitted on an old square or it
- * was broken, they go back to their giver, the village chief, active ones included. Placing a board where the world has
- * none makes it the world's board, so a missing one can be put back. Clients get the state on login and on every change.
+ * The world's commission board: where it stands, saved with the overworld, and its {@link BoardState}. Board commissions (a
+ * quest's {@code board} field) are dealt with at the board while it stands. A board that is destroyed keeps its place on
+ * record ({@link BoardState#GONE}): active commissions keep their progress and are turned in to the chief, but nobody offers
+ * new ones until a board stands again. A world that never had a board (no room on an old square) leaves them all with the
+ * chief ({@link BoardState#NONE}). Placing a board where none stands makes it the world's board, so a missing one can be put
+ * back. Clients get the state on login and on every change.
  * <p>
  * Also remembers whether Covadonga's board and signs were already put up (see world.CovadongaFixtures), so that runs once.
  */
@@ -37,7 +39,7 @@ public final class CommissionBoards extends SavedData {
     public static void register(IEventBus gameBus) {
         gameBus.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) {
-                PacketDistributor.sendToPlayer(player, new BoardStatePayload(standing(player.server)));
+                PacketDistributor.sendToPlayer(player, new BoardStatePayload(state(player.server)));
             }
         });
     }
@@ -65,16 +67,27 @@ public final class CommissionBoards extends SavedData {
         return tag;
     }
 
-    /** Whether the world's board stands: on the client, what the server last said. */
-    public static boolean standing(Level level) {
+    /** The world's board state: on the client, what the server last said. */
+    public static BoardState state(Level level) {
         if (level.isClientSide) {
-            return ClientBoardState.standing();
+            return ClientBoardState.state();
         }
         MinecraftServer server = level.getServer();
-        return server != null && standing(server);
+        return server == null ? BoardState.NONE : state(server);
     }
 
-    /** A recorded board whose block is still there (a board in an unloaded chunk is taken as standing). */
+    /**
+     * {@link BoardState#STANDING} for a recorded board whose block is still there (a board in an unloaded chunk is taken as
+     * standing), {@link BoardState#GONE} for a recorded board that was destroyed, {@link BoardState#NONE} with none recorded.
+     */
+    public static BoardState state(MinecraftServer server) {
+        if (get(server).board == null) {
+            return BoardState.NONE;
+        }
+        return board(server).isPresent() ? BoardState.STANDING : BoardState.GONE;
+    }
+
+    /** Whether the world's board stands. */
     public static boolean standing(MinecraftServer server) {
         return board(server).isPresent();
     }
@@ -101,7 +114,7 @@ public final class CommissionBoards extends SavedData {
         broadcast(level.getServer());
     }
 
-    /** Forgets the world's board (for tests, and when it is broken). */
+    /** Forgets the world's board, as if it never had one (for tests). */
     public static void forget(MinecraftServer server) {
         CommissionBoards data = get(server);
         if (data.board != null) {
@@ -118,11 +131,15 @@ public final class CommissionBoards extends SavedData {
         }
     }
 
-    /** A board block was removed: if it was the world's board, the commissions go back to the chief. */
+    /**
+     * A board block was removed: if it was the world's board, its place stays on record and the board is {@link BoardState#GONE}
+     * (the block is already gone or about to be, so players are told on the next tick).
+     */
     static void removed(ServerLevel level, BlockPos pos) {
         GlobalPos at = get(level.getServer()).board;
         if (at != null && at.dimension() == level.dimension() && at.pos().equals(pos)) {
-            forget(level.getServer());
+            MinecraftServer server = level.getServer();
+            server.execute(() -> broadcast(server));
         }
     }
 
@@ -144,6 +161,6 @@ public final class CommissionBoards extends SavedData {
     }
 
     private static void broadcast(MinecraftServer server) {
-        PacketDistributor.sendToAllPlayers(new BoardStatePayload(standing(server)));
+        PacketDistributor.sendToAllPlayers(new BoardStatePayload(state(server)));
     }
 }

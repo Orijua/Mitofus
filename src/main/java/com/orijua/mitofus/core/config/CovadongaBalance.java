@@ -13,9 +13,51 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
  * @param walkLeashBlocks     the walk ends if the player who asked for it is farther than this from the chief
  * @param walkSpeed           the chief's walking speed (a multiplier of his base speed)
  * @param fixtureRadiusBlocks the board and the signs are put up once a player in Mitofus comes this close to the landing spot
+ * @param stuck               when the chief, walking, has made no progress toward where he is going: he recalculates his path,
+ *                            then tries a spot near it, then skips that stop; stuck on his way home, he is put back home
  */
 public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double walkLeashBlocks, double walkSpeed,
-                               double fixtureRadiusBlocks) {
+                               double fixtureRadiusBlocks, Stuck stuck) {
+    /**
+     * The chief's stuck recovery, in seconds without progress, each later than the one before (#426).
+     *
+     * @param recalculateSeconds he recalculates his path
+     * @param alternativeSeconds he heads for a reachable spot near the stop instead
+     * @param skipSeconds        he gives the stop up and goes on to the next; on his way home, he is put back home
+     */
+    public record Stuck(int recalculateSeconds, int alternativeSeconds, int skipSeconds) {
+        public static final int MAX_SECONDS = 60;
+        public static final Stuck DEFAULT = new Stuck(3, 6, 10);
+
+        public Stuck {
+            if (recalculateSeconds < 1 || alternativeSeconds <= recalculateSeconds || skipSeconds <= alternativeSeconds
+                    || skipSeconds > MAX_SECONDS) {
+                throw new IllegalArgumentException("stuck seconds must grow from at least 1 to at most " + MAX_SECONDS
+                        + " (recalculate < alternative < skip): " + recalculateSeconds + ", " + alternativeSeconds + ", " + skipSeconds);
+            }
+        }
+
+        static final Codec<Stuck> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                BalanceData.WHOLE.fieldOf("recalculate_seconds").forGetter(Stuck::recalculateSeconds),
+                BalanceData.WHOLE.fieldOf("alternative_seconds").forGetter(Stuck::alternativeSeconds),
+                BalanceData.WHOLE.fieldOf("skip_seconds").forGetter(Stuck::skipSeconds)
+        ).apply(instance, Stuck::new));
+
+        /** What to do after {@code ticks} without progress: exactly at each threshold, one step; otherwise nothing. */
+        public Step step(int ticks) {
+            if (ticks == skipSeconds * 20) {
+                return Step.SKIP;
+            }
+            if (ticks == alternativeSeconds * 20) {
+                return Step.ALTERNATIVE;
+            }
+            return ticks == recalculateSeconds * 20 ? Step.RECALCULATE : Step.NONE;
+        }
+    }
+
+    /** A step of the stuck recovery. */
+    public enum Step { NONE, RECALCULATE, ALTERNATIVE, SKIP }
+
     public static final int MAX_PAUSE = 30;
     public static final int MIN_WALK = 10;
     public static final int MAX_WALK = 900;
@@ -25,7 +67,7 @@ public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double 
     public static final double MIN_FIXTURE_RADIUS = 16.0;
     public static final double MAX_FIXTURE_RADIUS = 128.0;
 
-    public static final CovadongaBalance DEFAULT = new CovadongaBalance(4, 240, 48.0, 0.7, 48.0);
+    public static final CovadongaBalance DEFAULT = new CovadongaBalance(4, 240, 48.0, 0.7, 48.0, Stuck.DEFAULT);
 
     public CovadongaBalance {
         if (walkPauseSeconds < 0 || walkPauseSeconds > MAX_PAUSE) {
@@ -60,7 +102,8 @@ public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double 
             BalanceData.WHOLE.fieldOf("walk_max_seconds").forGetter(CovadongaBalance::walkMaxSeconds),
             Codec.DOUBLE.fieldOf("walk_leash_blocks").forGetter(CovadongaBalance::walkLeashBlocks),
             Codec.DOUBLE.fieldOf("walk_speed").forGetter(CovadongaBalance::walkSpeed),
-            Codec.DOUBLE.fieldOf("fixture_radius_blocks").forGetter(CovadongaBalance::fixtureRadiusBlocks)
+            Codec.DOUBLE.fieldOf("fixture_radius_blocks").forGetter(CovadongaBalance::fixtureRadiusBlocks),
+            Stuck.CODEC.fieldOf("stuck").forGetter(CovadongaBalance::stuck)
     ).apply(instance, CovadongaBalance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */

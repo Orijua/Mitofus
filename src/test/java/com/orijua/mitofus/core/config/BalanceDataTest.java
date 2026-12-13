@@ -151,6 +151,19 @@ class BalanceDataTest {
         assertRefused("covadonga", c, "a fixture radius beyond the limit",
                 j -> j.addProperty("fixture_radius_blocks", CovadongaBalance.MAX_FIXTURE_RADIUS + 1));
         assertRefused("covadonga", c, "a missing pause", j -> j.remove("walk_pause_seconds"));
+        assertRefused("covadonga", c, "no stuck timings", j -> j.remove("stuck"));
+        assertRefused("covadonga", c, "a recalculation at 0 s", j -> j.getAsJsonObject("stuck").addProperty("recalculate_seconds", 0));
+        assertRefused("covadonga", c, "an alternative before the recalculation",
+                j -> j.getAsJsonObject("stuck").addProperty("alternative_seconds", 2));
+        assertRefused("covadonga", c, "a skip before the alternative", j -> j.getAsJsonObject("stuck").addProperty("skip_seconds", 6));
+        assertRefused("covadonga", c, "a skip beyond the limit",
+                j -> j.getAsJsonObject("stuck").addProperty("skip_seconds", CovadongaBalance.Stuck.MAX_SECONDS + 1));
+        CovadongaBalance.Stuck stuck = CovadongaBalance.DEFAULT.stuck();
+        assertEquals(CovadongaBalance.Step.NONE, stuck.step(59));
+        assertEquals(CovadongaBalance.Step.RECALCULATE, stuck.step(60));
+        assertEquals(CovadongaBalance.Step.ALTERNATIVE, stuck.step(120));
+        assertEquals(CovadongaBalance.Step.SKIP, stuck.step(200));
+        assertEquals(CovadongaBalance.Step.NONE, stuck.step(201));
         assertEquals(80, CovadongaBalance.DEFAULT.walkPauseTicks());
         assertEquals(4800, CovadongaBalance.DEFAULT.walkMaxTicks());
     }

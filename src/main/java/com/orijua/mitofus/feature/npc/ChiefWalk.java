@@ -24,12 +24,17 @@ import java.util.UUID;
  * One walk at a time: while he is showing someone around, anyone else who asks hears that he is busy and nothing starts.
  * Anyone can ask again later, as often as they like; nothing is recorded per player. A walk is not saved: a chief whose
  * chunk unloads mid-walk is back home when it loads again ({@link VillageChiefNpc}).
+ * <p>
+ * He opens doors on his way. If he makes no progress toward a stop, he recovers step by step ({@link CovadongaBalance.Stuck}):
+ * he recalculates his path, then heads for a reachable spot near the stop, then skips it. Stuck so badly that skipping a stop
+ * leaves him where he was at the last skip, he gives the walk up and is put back home.
  */
 public final class ChiefWalk {
     /** How close to a stop counts as there. */
     private static final double REACHED = 2.0;
-    /** Give up on a stop he cannot find a path to after this many tries, a second apart. */
-    private static final int MAX_PATH_TRIES = 5;
+    /** How far from a stop an alternative spot may be, and how many spots he tries. */
+    private static final int ALTERNATIVE_RADIUS = 3;
+    private static final int ALTERNATIVE_TRIES = 16;
 
     /** What became of a request: a walk started, the chief is busy with someone else, or there is no village to show. */
     public enum Answer { STARTED, BUSY, NOTHING }
@@ -40,8 +45,12 @@ public final class ChiefWalk {
     private final long startedAt;
     private int index;
     private int pauseLeft = -1;
-    private int pathTries;
     private int pathCooldown;
+    private final Progress progress = new Progress();
+    /** A reachable spot near the current stop, once he was stuck on the way to it. */
+    private BlockPos alternative;
+    /** Where he stood when he last skipped a stop. */
+    private BlockPos lastSkip;
 
     private ChiefWalk(ServerPlayer asker, List<Stop> stops, long startedAt) {
         this.asker = asker;
@@ -117,11 +126,37 @@ public final class ChiefWalk {
             }
             return;
         }
-        if (chief.blockPosition().closerToCenterThan(stop.pos().getCenter(), REACHED)) {
+        BlockPos target = alternative != null ? alternative : stop.pos();
+        if (chief.blockPosition().closerToCenterThan(target.getCenter(), REACHED)) {
             chief.getNavigation().stop();
             say(chief, player, stop.key());
             pauseLeft = balance.walkPauseTicks();
             return;
+        }
+        switch (balance.stuck().step(progress.tick(chief, stop.pos()))) {
+            case RECALCULATE -> {
+                chief.getNavigation().stop();
+                moveTo(chief, target, balance);
+            }
+            case ALTERNATIVE -> {
+                alternative = nearby(chief, stop.pos());
+                if (alternative != null) {
+                    moveTo(chief, alternative, balance);
+                }
+            }
+            case SKIP -> {
+                if (lastSkip != null && chief.blockPosition().closerThan(lastSkip, REACHED)) {
+                    // Nothing moves him: the last resort.
+                    end(chief, player);
+                    chief.putBackHome();
+                    return;
+                }
+                lastSkip = chief.blockPosition();
+                next(chief, player);
+                return;
+            }
+            case NONE -> {
+            }
         }
         if (pathCooldown > 0) {
             pathCooldown--;
@@ -129,17 +164,46 @@ public final class ChiefWalk {
         }
         if (chief.getNavigation().isDone()) {
             pathCooldown = 20;
-            if (!chief.getNavigation().moveTo(stop.pos().getX() + 0.5, stop.pos().getY(), stop.pos().getZ() + 0.5, balance.walkSpeed())
-                    && ++pathTries >= MAX_PATH_TRIES) {
-                next(chief, player);
+            moveTo(chief, target, balance);
+        }
+    }
+
+    private static void moveTo(VillageChiefNpc chief, BlockPos pos, CovadongaBalance balance) {
+        chief.getNavigation().moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, balance.walkSpeed());
+    }
+
+    /** The nearest spot around {@code stop} he can stand on and has a full path to, or null. */
+    private static BlockPos nearby(VillageChiefNpc chief, BlockPos stop) {
+        ServerLevel level = (ServerLevel) chief.level();
+        List<BlockPos> spots = new java.util.ArrayList<>();
+        for (BlockPos pos : BlockPos.betweenClosed(stop.offset(-ALTERNATIVE_RADIUS, -1, -ALTERNATIVE_RADIUS),
+                stop.offset(ALTERNATIVE_RADIUS, 1, ALTERNATIVE_RADIUS))) {
+            if (!pos.equals(stop) && standable(level, pos)) {
+                spots.add(pos.immutable());
             }
         }
+        spots.sort(java.util.Comparator.comparingDouble(pos -> pos.distSqr(stop)));
+        for (BlockPos pos : spots.subList(0, Math.min(ALTERNATIVE_TRIES, spots.size()))) {
+            net.minecraft.world.level.pathfinder.Path path = chief.getNavigation().createPath(pos, 0);
+            if (path != null && path.canReach()) {
+                return pos;
+            }
+        }
+        return null;
+    }
+
+    /** Room for him (two free blocks) with something solid to stand on. */
+    private static boolean standable(ServerLevel level, BlockPos pos) {
+        return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+                && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
+                && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), net.minecraft.core.Direction.UP);
     }
 
     private void next(VillageChiefNpc chief, ServerPlayer player) {
         index++;
         pauseLeft = -1;
-        pathTries = 0;
+        alternative = null;
+        progress.reset();
         if (index >= stops.size()) {
             end(chief, player);
         }
@@ -151,6 +215,37 @@ public final class ChiefWalk {
         chief.getNavigation().stop();
         if (player != null) {
             say(chief, player, "end");
+        }
+    }
+
+    /**
+     * How long a walker has gone without getting closer to a target: the count starts again with a new target and whenever
+     * he gets half a block closer than he has been.
+     */
+    static final class Progress {
+        private static final double STEP = 0.5;
+        private BlockPos target;
+        private double best;
+        private int ticks;
+
+        /** One tick toward {@code target}; the ticks without progress so far. */
+        int tick(net.minecraft.world.entity.Entity walker, BlockPos target) {
+            double distance = Math.sqrt(walker.position().distanceToSqr(target.getBottomCenter()));
+            if (!target.equals(this.target)) {
+                this.target = target;
+                best = distance;
+                ticks = 0;
+            } else if (distance < best - STEP) {
+                best = distance;
+                ticks = 0;
+            } else {
+                ticks++;
+            }
+            return ticks;
+        }
+
+        void reset() {
+            target = null;
         }
     }
 

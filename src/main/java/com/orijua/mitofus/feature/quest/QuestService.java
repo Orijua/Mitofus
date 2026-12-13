@@ -80,7 +80,7 @@ public final class QuestService {
      * a quest with a giver only at a living NPC of that type within reach, and one without a giver anywhere.
      */
     private static boolean atDesk(QuestDefinition quest, Player player, Desk desk) {
-        if (quest.atBoard(CommissionBoards.standing(player.level()))) {
+        if (quest.atBoard(CommissionBoards.state(player.level()))) {
             return desk.board() != null && atBoard(player, desk.board());
         }
         Entity at = desk.npc();
@@ -122,6 +122,7 @@ public final class QuestService {
                 && quest.allowsClass(Set.copyOf(player.getData(ModAttachments.PLAYER_CLASSES).classIds()))
                 && fitsFinalClass(player, quest)
                 && quest.isUnlockedBy(quests)
+                && !quest.closed(CommissionBoards.state(player.level()))
                 && gradeCheck(player, quest).map(check -> check == GradeQuestRules.Check.OK).orElse(true);
     }
 

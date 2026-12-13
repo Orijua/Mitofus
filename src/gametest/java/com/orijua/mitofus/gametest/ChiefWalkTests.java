@@ -37,7 +37,11 @@ import java.util.Optional;
 @PrefixGameTestTemplate(false)
 public final class ChiefWalkTests {
     /** Short pauses and a short time limit, so a walk ends within a test. */
-    private static final CovadongaBalance QUICK = new CovadongaBalance(1, CovadongaBalance.MIN_WALK, 24.0, 0.7, 48.0);
+    private static final CovadongaBalance QUICK = new CovadongaBalance(1, CovadongaBalance.MIN_WALK, 24.0, 0.7, 48.0,
+            CovadongaBalance.Stuck.DEFAULT);
+
+    /** Short pauses, a long time limit and the shipped stuck timings: the stuck recovery has time to run. */
+    private static final CovadongaBalance PATIENT = new CovadongaBalance(1, 120, 24.0, 0.7, 48.0, CovadongaBalance.Stuck.DEFAULT);
 
     private ChiefWalkTests() {
     }
@@ -122,7 +126,8 @@ public final class ChiefWalkTests {
     /** A walk that takes longer than its time limit ends; here the stops are out of reach, so it can only time out or give up. */
     @GameTest(template = Covadonga.PLAZA, timeoutTicks = CovadongaBalance.MIN_WALK * 20 + 200, batch = "chief_walk_3")
     public static void aWalkThatTakesTooLongEnds(GameTestHelper helper) {
-        CovadongaBalance.testOverride(new CovadongaBalance(CovadongaBalance.MAX_PAUSE, CovadongaBalance.MIN_WALK, 24.0, 0.7, 48.0));
+        CovadongaBalance.testOverride(new CovadongaBalance(CovadongaBalance.MAX_PAUSE, CovadongaBalance.MIN_WALK, 24.0, 0.7, 48.0,
+                new CovadongaBalance.Stuck(20, 40, 60)));
         VillageChiefNpc chief = chief(helper);
         ServerPlayer player = player(helper, 4.5, 4.5);
         long started = helper.getLevel().getGameTime();
@@ -131,6 +136,104 @@ public final class ChiefWalkTests {
                 .thenWaitUntil(() -> helper.assertTrue(chief.walk() == null, "over"))
                 .thenExecute(() -> helper.assertTrue(helper.getLevel().getGameTime() - started >= CovadongaBalance.MIN_WALK * 20L,
                         "only at the time limit (the pauses are longer than the walk)"))
+                .thenExecute(() -> CovadongaBalance.testOverride(null))
+                .thenSucceed();
+    }
+
+    /**
+     * In his own house (a closed door, carpet on the floor) the chief walks out of the door to a stop on the path in front
+     * (#426: in the client test he could not leave).
+     */
+    @GameTest(template = Covadonga.CHIEF_HOUSE, timeoutTicks = 400, batch = "chief_walk_4")
+    public static void theChiefWalksOutOfHisHouse(GameTestHelper helper) {
+        CovadongaBalance.testOverride(PATIENT);
+        ServerPlayer player = player(helper, 2.5, 8.5);
+        BlockPos outside = helper.absolutePos(new BlockPos(4, 2, 8));
+        // His spot on the carpet, in front of the closed door. (The test may be placed rotated, so positions are compared by size.)
+        VillageChiefNpc chief = helper.spawn(ModEntities.VILLAGE_CHIEF.get(), 4, 2, 5);
+        helper.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> helper.assertTrue(ChiefWalk.start(chief, player, List.of(new Stop("board", outside))), "the walk starts"))
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(Math.abs(helper.relativePos(chief.blockPosition()).getZ()) >= 7, "through the door");
+                    helper.assertTrue(chief.walk() == null || chief.walk().index() > 0, "at the stop");
+                })
+                .thenExecute(() -> CovadongaBalance.testOverride(null))
+                .thenSucceed();
+    }
+
+    /**
+     * A stop boxed in out of reach: the chief recalculates, then heads for a reachable spot near it and stops there, well before
+     * he would skip it.
+     */
+    @GameTest(template = Covadonga.PLAZA, timeoutTicks = 400, batch = "chief_walk_5")
+    public static void aStopOutOfReachIsSeenFromNearby(GameTestHelper helper) {
+        CovadongaBalance.testOverride(PATIENT);
+        // A glass box 5x5, two high, around the stop in the square's south-east corner.
+        BlockPos stop = new BlockPos(12, 2, 12);
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (Math.abs(dx) == 2 || Math.abs(dz) == 2) {
+                    helper.setBlock(stop.offset(dx, 0, dz), net.minecraft.world.level.block.Blocks.GLASS);
+                    helper.setBlock(stop.offset(dx, 1, dz), net.minecraft.world.level.block.Blocks.GLASS);
+                }
+            }
+        }
+        VillageChiefNpc chief = helper.spawn(ModEntities.VILLAGE_CHIEF.get(), 7, 2, 12);
+        ServerPlayer player = player(helper, 6.5, 13.5);
+        long[] started = new long[1];
+        helper.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    started[0] = helper.getLevel().getGameTime();
+                    ChiefWalk.start(chief, player, List.of(new Stop("board", helper.absolutePos(stop)),
+                            new Stop("blacksmith", helper.absolutePos(new BlockPos(3, 2, 12)))));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(chief.walk() != null && chief.walk().index() == 1, "the first stop seen"))
+                .thenExecute(() -> {
+                    long took = helper.getLevel().getGameTime() - started[0];
+                    helper.assertTrue(took < PATIENT.stuck().skipSeconds() * 20L + PATIENT.walkPauseTicks(),
+                            "from a spot nearby, not skipped (" + took + " ticks)");
+                    helper.assertTrue(chief.blockPosition().closerThan(helper.absolutePos(stop), 4.5), "next to the box");
+                })
+                .thenExecute(() -> CovadongaBalance.testOverride(null))
+                .thenSucceed();
+    }
+
+    /**
+     * Walled in where nothing can move him: he skips the first stop after the skip time; at the second skip he has not moved,
+     * so the walk ends and he is put back home.
+     */
+    @GameTest(template = Covadonga.PLAZA, timeoutTicks = 700, batch = "chief_walk_6")
+    public static void aChiefStuckForGoodIsPutBackHome(GameTestHelper helper) {
+        CovadongaBalance.testOverride(PATIENT);
+        VillageChiefNpc chief = helper.spawn(ModEntities.VILLAGE_CHIEF.get(), 7, 2, 2);
+        ServerPlayer player = player(helper, 7.5, 4.5);
+        BlockPos cell = new BlockPos(12, 2, 2);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dy = 0; dy <= 2; dy++) {
+                    if (dx != 0 || dz != 0 || dy == 2) {
+                        helper.setBlock(cell.offset(dx, dy, dz), net.minecraft.world.level.block.Blocks.GLASS);
+                    }
+                }
+            }
+        }
+        long[] started = new long[1];
+        helper.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    BlockPos at = helper.absolutePos(cell);
+                    chief.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                    started[0] = helper.getLevel().getGameTime();
+                    ChiefWalk.start(chief, player, stops(helper));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(chief.walk() != null && chief.walk().index() == 1, "the first stop skipped"))
+                .thenExecute(() -> helper.assertTrue(helper.getLevel().getGameTime() - started[0] >= PATIENT.stuck().skipSeconds() * 20L,
+                        "not before the skip time"))
+                .thenWaitUntil(() -> helper.assertTrue(chief.walk() == null, "the walk given up"))
+                .thenExecute(() -> helper.assertTrue(chief.blockPosition().closerToCenterThan(chief.home().getCenter(), 2.0),
+                        "put back home"))
                 .thenExecute(() -> CovadongaBalance.testOverride(null))
                 .thenSucceed();
     }

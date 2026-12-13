@@ -344,7 +344,7 @@ public class QuestsTab extends MitofusTab {
         int x = detailX();
         int y = top + height - 16;
         boolean active = shownState.isActive(id);
-        if (!quest.hasPlace(ClientBoardState.standing())) {
+        if (!quest.hasPlace(ClientBoardState.state())) {
             if (active) {
                 Button claim = Button.builder(Component.translatable("screen.mitofus.quest_claim"),
                                 b -> press(id, quest, QuestActionPayload.Action.CLAIM))
@@ -592,9 +592,9 @@ public class QuestsTab extends MitofusTab {
             y += 10;
         }
         List<Component> hoverText = new ArrayList<>();
-        if (quest.hasPlace(ClientBoardState.standing())) {
+        if (quest.hasPlace(ClientBoardState.state())) {
             // One line; the full hint is in the hover.
-            Component hint = quest.giverHint(ClientBoardState.standing()).orElseThrow();
+            Component hint = quest.giverHint(ClientBoardState.state()).orElseThrow();
             graphics.drawString(font(), UiStyle.ellipsize(font(), hint, detailWidth), x, y, UiStyle.GOLD);
             if (font().width(hint) > detailWidth && mouseX >= x && mouseX < x + detailWidth && mouseY >= y && mouseY < y + 10) {
                 hoverText.add(hint);
@@ -783,7 +783,7 @@ public class QuestsTab extends MitofusTab {
      * secret class quests, or general adventure. A translation key, drawn as the group's heading.
      */
     private static String groupKey(QuestDefinition quest) {
-        if (quest.atBoard(ClientBoardState.standing())) {
+        if (quest.atBoard(ClientBoardState.state())) {
             return "quest.mitofus.group.commission_board";
         }
         if (quest.giver().isPresent()) {

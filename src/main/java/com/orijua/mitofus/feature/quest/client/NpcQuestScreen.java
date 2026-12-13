@@ -7,6 +7,7 @@ import com.orijua.mitofus.core.client.UiStyle;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.board.BoardQuestPayload;
+import com.orijua.mitofus.feature.board.BoardState;
 import com.orijua.mitofus.feature.board.CommissionBoards;
 import com.orijua.mitofus.feature.npc.ChiefWalkPayload;
 import com.orijua.mitofus.feature.npc.NpcTradePayload;
@@ -94,8 +95,8 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
 
     /** Whether this window deals with {@code quest} now: the board takes its commissions while it stands. */
     private boolean deals(QuestDefinition quest) {
-        boolean standing = CommissionBoards.standing(player().level());
-        return board != null ? quest.atBoard(standing) : quest.isGivenBy(npc.getType(), standing);
+        BoardState state = CommissionBoards.state(player().level());
+        return board != null ? quest.atBoard(state) : quest.isGivenBy(npc.getType(), state);
     }
 
     /** Client only: called from the NPC's interaction on the client side. */

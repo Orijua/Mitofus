@@ -72,7 +72,7 @@ public final class ModNetwork {
                 ServerPayloadHandler::chiefWalk);
         // The handler only touches ClientBoardState (no client classes), so this is safe on a dedicated server.
         registrar.playToClient(com.orijua.mitofus.feature.board.BoardStatePayload.TYPE, com.orijua.mitofus.feature.board.BoardStatePayload.STREAM_CODEC,
-                (payload, context) -> com.orijua.mitofus.feature.board.ClientBoardState.update(payload.standing()));
+                (payload, context) -> com.orijua.mitofus.feature.board.ClientBoardState.update(payload.state()));
         registrar.playToServer(NpcTradePayload.TYPE, NpcTradePayload.STREAM_CODEC, ServerPayloadHandler::npcTrade);
         registrar.playToServer(ManualForgePayload.TYPE, ManualForgePayload.STREAM_CODEC, ServerPayloadHandler::manualForge);
         registrar.playToServer(ManualSmeltPayload.TYPE, ManualSmeltPayload.STREAM_CODEC, ServerPayloadHandler::manualSmelt);

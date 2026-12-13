@@ -3,5 +3,10 @@
   "walk_max_seconds": 240,
   "walk_leash_blocks": 48.0,
   "walk_speed": 0.7,
-  "fixture_radius_blocks": 48.0
+  "fixture_radius_blocks": 48.0,
+  "stuck": {
+    "recalculate_seconds": 3,
+    "alternative_seconds": 6,
+    "skip_seconds": 10
+  }
 }

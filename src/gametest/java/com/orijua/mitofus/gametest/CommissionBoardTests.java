@@ -3,6 +3,7 @@ package com.orijua.mitofus.gametest;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModItems;
+import com.orijua.mitofus.feature.board.BoardState;
 import com.orijua.mitofus.feature.board.CommissionBoards;
 import com.orijua.mitofus.feature.npc.VillageChiefNpc;
 import com.orijua.mitofus.feature.quest.QuestService;
@@ -160,7 +161,7 @@ public final class CommissionBoardTests {
 
     /**
      * On a free square the board goes up at its first spot looking west, with the square's sign and the fisher's rack and its
-     * frames; putting them up again changes nothing. A broken board sends the commissions back to the chief.
+     * frames; putting them up again changes nothing. A broken board is recorded as gone.
      */
     @GameTest(template = Covadonga.PLAZA, batch = "commission_board_4")
     public static void theBoardAndSignsGoUpOnceOnAFreeSquare(GameTestHelper helper) {
@@ -186,7 +187,47 @@ public final class CommissionBoardTests {
             helper.assertTrue(level.getEntitiesOfClass(ItemFrame.class, area).size() == 2, "still two frames");
 
             level.removeBlock(first, false);
-            helper.assertFalse(CommissionBoards.standing(level.getServer()), "a broken board is no board");
+            helper.assertTrue(CommissionBoards.state(level.getServer()) == BoardState.GONE, "a broken board is gone, not forgotten");
+        } finally {
+            CommissionBoards.forget(level.getServer());
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A board that stood and was destroyed (R5): a hunt at 3 of 5 keeps its progress, is finished and claimed at the chief; but
+     * nobody offers a board commission until a board stands again, and then the board takes them back.
+     */
+    @GameTest(template = TestSupport.EMPTY, batch = "commission_board_6")
+    public static void aDestroyedBoardKeepsActiveCommissions(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        CommissionBoards.forget(level.getServer());
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        VillageChiefNpc chief = TestSupport.chief(helper);
+        BlockPos board = placeBoard(helper, 2, 1, 0);
+        try {
+            helper.assertTrue(QuestService.acceptAtBoard(player, ZOMBIE_PLAGUE, board) == QuestService.Result.SUCCESS, "at the board");
+            for (int i = 0; i < 3; i++) {
+                TestSupport.killZombie(helper, player);
+            }
+            level.destroyBlock(board, false);
+            helper.assertTrue(CommissionBoards.state(level.getServer()) == BoardState.GONE, "the board is gone");
+            helper.assertTrue(QuestService.get(player).isActive(ZOMBIE_PLAGUE), "still active");
+            helper.assertTrue(QuestService.claim(player, ZOMBIE_PLAGUE, chief) == QuestService.Result.NOT_DONE, "3 of 5, not done");
+            helper.assertTrue(QuestService.accept(player, WOOD, chief) == QuestService.Result.NOT_AVAILABLE, "no new commission at the chief");
+            helper.assertFalse(QuestService.canAccept(player, WOOD, com.orijua.mitofus.core.registry.Definitions
+                    .get(level, com.orijua.mitofus.core.registry.ModDatapackRegistries.QUEST, WOOD).orElseThrow()), "not offered");
+            for (int i = 0; i < 2; i++) {
+                TestSupport.killZombie(helper, player);
+            }
+            helper.assertTrue(QuestService.claim(player, ZOMBIE_PLAGUE, chief) == QuestService.Result.SUCCESS,
+                    "3 kept: 2 more finish it, turned in to the chief");
+            helper.assertTrue(QuestService.get(player).timesCompleted().get(ZOMBIE_PLAGUE) == 1, "completed once");
+            helper.assertTrue(QuestService.accept(player, ZOMBIE_PLAGUE, chief) == QuestService.Result.NOT_AVAILABLE, "not offered again");
+
+            BlockPos rebuilt = placeBoard(helper, 3, 1, 0);
+            helper.assertTrue(CommissionBoards.state(level.getServer()) == BoardState.STANDING, "a new board stands");
+            helper.assertTrue(QuestService.acceptAtBoard(player, WOOD, rebuilt) == QuestService.Result.SUCCESS, "offered at the new board");
         } finally {
             CommissionBoards.forget(level.getServer());
         }

@@ -1,5 +1,7 @@
 package com.orijua.mitofus.feature.quest;
 
+import com.orijua.mitofus.feature.board.BoardState;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -162,26 +164,31 @@ public record QuestDefinition(
     }
 
     /** A board commission while the board stands: dealt with at the board, not at its giver. */
-    public boolean atBoard(boolean boardStanding) {
-        return board && boardStanding;
+    public boolean atBoard(BoardState boardState) {
+        return board && boardState == BoardState.STANDING;
+    }
+
+    /** A board commission while the board is destroyed: nobody offers it; the giver only takes active ones in. */
+    public boolean closed(BoardState boardState) {
+        return board && boardState == BoardState.GONE;
     }
 
     /** Whether an NPC of this type deals with it now: its giver, unless the board has taken it ({@link #atBoard}). */
-    public boolean isGivenBy(EntityType<?> type, boolean boardStanding) {
-        return !atBoard(boardStanding) && isGivenBy(type);
+    public boolean isGivenBy(EntityType<?> type, BoardState boardState) {
+        return !atBoard(boardState) && isGivenBy(type);
     }
 
     /** Somewhere it must be dealt with: the board while it stands, or its giver. */
-    public boolean hasPlace(boolean boardStanding) {
-        return atBoard(boardStanding) || giver.isPresent();
+    public boolean hasPlace(BoardState boardState) {
+        return atBoard(boardState) || giver.isPresent();
     }
 
     /**
      * Where to go for it, for the Quests tab: "quest.&lt;namespace&gt;.giver.&lt;npc&gt;" ("Talk to Smith in Covadonga"), or
      * the board's line while the board has it.
      */
-    public Optional<Component> giverHint(boolean boardStanding) {
-        if (atBoard(boardStanding)) {
+    public Optional<Component> giverHint(BoardState boardState) {
+        if (atBoard(boardState)) {
             return Optional.of(Component.translatable("quest.mitofus.giver.commission_board"));
         }
         return giver.map(BuiltInRegistries.ENTITY_TYPE::getKey)
