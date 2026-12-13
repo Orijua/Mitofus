@@ -1,3 +1,6 @@
 {
-  "parent": "mitofus:block/commission_board"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mitofus:item/commission_board"
+  }
 }

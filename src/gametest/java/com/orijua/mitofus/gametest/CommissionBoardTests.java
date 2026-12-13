@@ -4,6 +4,7 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.board.BoardState;
+import com.orijua.mitofus.feature.board.CommissionBoardBlock;
 import com.orijua.mitofus.feature.board.CommissionBoards;
 import com.orijua.mitofus.core.config.CovadongaBalance;
 import com.orijua.mitofus.feature.npc.ChiefPosting;
@@ -192,6 +193,7 @@ public final class CommissionBoardTests {
             BlockState board = level.getBlockState(first);
             helper.assertTrue(board.is(ModBlocks.COMMISSION_BOARD.get()) && board.getValue(HorizontalDirectionalBlock.FACING) == Direction.WEST,
                     "the board at its first spot, looking at the square");
+            helper.assertTrue(CommissionBoardBlock.whole(level, first), "all six blocks of the board");
             helper.assertTrue(CommissionBoards.standing(level.getServer()), "the world's board");
             helper.assertTrue(level.getBlockEntity(CovadongaFixtures.world(new BlockPos(9, 1, 13), origin, Rotation.NONE)) instanceof SignBlockEntity,
                     "the square's sign");
@@ -298,7 +300,8 @@ public final class CommissionBoardTests {
     }
 
     private static long boards(ServerLevel level, AABB area) {
-        return BlockPos.betweenClosedStream(area).filter(pos -> level.getBlockState(pos).is(ModBlocks.COMMISSION_BOARD.get())).count();
+        return BlockPos.betweenClosedStream(area).filter(pos -> level.getBlockState(pos).is(ModBlocks.COMMISSION_BOARD.get())
+                && CommissionBoardBlock.isAnchor(level.getBlockState(pos))).count();
     }
 
     /**

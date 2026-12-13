@@ -29,6 +29,14 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 
+import static com.orijua.mitofus.gametest.BoardTestSupport.anchor;
+import static com.orijua.mitofus.gametest.BoardTestSupport.boardAt;
+import static com.orijua.mitofus.gametest.BoardTestSupport.chief;
+import static com.orijua.mitofus.gametest.BoardTestSupport.leave;
+import static com.orijua.mitofus.gametest.BoardTestSupport.place;
+import static com.orijua.mitofus.gametest.BoardTestSupport.recorded;
+import static com.orijua.mitofus.gametest.BoardTestSupport.village;
+
 /**
  * Putting Covadonga's commission board back (#426): only inside the village and only while it has none standing, never
  * spending the item on a refused board; one board when two are placed in the same tick; a record that disagrees with an
@@ -38,49 +46,7 @@ import java.util.List;
 @GameTestHolder(Mitofus.MODID)
 @PrefixGameTestTemplate(false)
 public final class BoardPutBackTests {
-    /**
-     * The test village: x and z from 0 to 3 (the test area and its wall), with a margin of 2, so x 5 is still inside, past the
-     * wall, and x 7 is outside.
-     */
-    private static final int MARGIN = 2;
-
     private BoardPutBackTests() {
-    }
-
-    /** Makes the test area's corner Covadonga, with a small margin, and forgets any board. */
-    private static void village(GameTestHelper helper) {
-        BlockPos low = helper.absolutePos(new BlockPos(0, 0, 0));
-        BlockPos high = helper.absolutePos(new BlockPos(3, 4, 3));
-        BoardVillages.testArea(BoundingBox.fromCorners(low, high));
-        CovadongaBalance base = CovadongaBalance.DEFAULT;
-        CovadongaBalance.testOverride(new CovadongaBalance(base.walkPauseSeconds(), base.walkMaxSeconds(), base.walkLeashBlocks(),
-                base.walkSpeed(), base.fixtureRadiusBlocks(), base.stuck(), base.posting(), MARGIN));
-        CommissionBoards.forget(helper.getLevel().getServer());
-    }
-
-    private static void leave(GameTestHelper helper) {
-        BoardVillages.testArea(null);
-        CovadongaBalance.testOverride(null);
-        CommissionBoards.forget(helper.getLevel().getServer());
-    }
-
-    /** {@code player} places a board from their hand on top of the floor at {@code x, z}; whether the item was used. */
-    private static boolean place(GameTestHelper helper, ServerPlayer player, int x, int z) {
-        BlockPos floor = helper.absolutePos(new BlockPos(x, 0, z));
-        helper.getLevel().setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
-        ItemStack stack = new ItemStack(ModItems.COMMISSION_BOARD.get());
-        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false);
-        stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
-        return player.getMainHandItem().isEmpty();
-    }
-
-    private static boolean boardAt(GameTestHelper helper, int x, int z) {
-        return helper.getLevel().getBlockState(helper.absolutePos(new BlockPos(x, 1, z))).is(ModBlocks.COMMISSION_BOARD.get());
-    }
-
-    private static BlockPos recorded(GameTestHelper helper) {
-        return CommissionBoards.board(helper.getLevel().getServer()).map(GlobalPos::pos).orElse(null);
     }
 
     /**
@@ -92,12 +58,12 @@ public final class BoardPutBackTests {
         village(helper);
         try {
             ServerPlayer player = TestSupport.fakePlayer(helper);
-            helper.assertFalse(place(helper, player, 3 + MARGIN + 2, 0), "outside: the item is kept");
-            helper.assertFalse(boardAt(helper, 3 + MARGIN + 2, 0), "outside: nothing placed");
+            helper.assertFalse(place(helper, player, 17, 1), "outside: the item is kept");
+            helper.assertFalse(boardAt(helper, 17, 1), "outside: nothing placed");
             helper.assertTrue(CommissionBoards.state(helper.getLevel().getServer()) == BoardState.NONE, "no board on record");
 
-            helper.assertTrue(place(helper, player, 3 + MARGIN, 0), "in the margin, off any piece: placed");
-            helper.assertTrue(helper.absolutePos(new BlockPos(3 + MARGIN, 1, 0)).equals(recorded(helper)), "Covadonga's board");
+            helper.assertTrue(place(helper, player, 13, 1), "in the margin, off any piece: placed");
+            helper.assertTrue(anchor(helper, 13, 1).equals(recorded(helper)), "Covadonga's board");
             helper.assertTrue(CommissionBoards.state(helper.getLevel().getServer()) == BoardState.WAITING, "waiting for the chief");
         } finally {
             leave(helper);
@@ -112,16 +78,16 @@ public final class BoardPutBackTests {
         try {
             ServerLevel level = helper.getLevel();
             ServerPlayer player = TestSupport.fakePlayer(helper);
-            helper.assertTrue(place(helper, player, 1, 0), "the first board");
+            helper.assertTrue(place(helper, player, 6, 1), "the first board");
             BlockPos first = recorded(helper);
-            helper.assertFalse(place(helper, player, 2, 2), "a second one: refused, the item kept");
-            helper.assertFalse(boardAt(helper, 2, 2), "nothing placed");
+            helper.assertFalse(place(helper, player, 10, 1), "a second one: refused, the item kept");
+            helper.assertFalse(boardAt(helper, 10, 1), "nothing placed");
             helper.assertTrue(first.equals(recorded(helper)), "the first one is still Covadonga's");
 
             level.destroyBlock(first, false);
             helper.assertTrue(CommissionBoards.state(level.getServer()) == BoardState.GONE, "recorded as gone at once");
-            helper.assertTrue(place(helper, player, 2, 2), "now the new one goes up");
-            helper.assertTrue(helper.absolutePos(new BlockPos(2, 1, 2)).equals(recorded(helper)), "and is Covadonga's");
+            helper.assertTrue(place(helper, player, 10, 1), "now the new one goes up");
+            helper.assertTrue(anchor(helper, 10, 1).equals(recorded(helper)), "and is Covadonga's");
         } finally {
             leave(helper);
         }
@@ -135,11 +101,11 @@ public final class BoardPutBackTests {
         try {
             ServerPlayer first = TestSupport.fakePlayer(helper);
             ServerPlayer second = TestSupport.fakePlayer(helper);
-            boolean firstPlaced = place(helper, first, 1, 1);
-            boolean secondPlaced = place(helper, second, 2, 2);
+            boolean firstPlaced = place(helper, first, 6, 1);
+            boolean secondPlaced = place(helper, second, 10, 1);
             helper.assertTrue(firstPlaced ^ secondPlaced, "exactly one board goes up");
-            helper.assertTrue(boardAt(helper, 1, 1) ^ boardAt(helper, 2, 2), "one board block");
-            helper.assertTrue(helper.absolutePos(firstPlaced ? new BlockPos(1, 1, 1) : new BlockPos(2, 1, 2)).equals(recorded(helper)),
+            helper.assertTrue(boardAt(helper, 6, 1) ^ boardAt(helper, 10, 1), "one board");
+            helper.assertTrue(anchor(helper, firstPlaced ? 6 : 10, 1).equals(recorded(helper)),
                     "the one placed is Covadonga's");
         } finally {
             leave(helper);
@@ -162,8 +128,8 @@ public final class BoardPutBackTests {
             helper.assertTrue(CommissionBoards.state(level.getServer()) == BoardState.STANDING, "unloaded: taken as standing");
             int generation = CommissionBoards.generation(level.getServer());
 
-            helper.assertTrue(place(helper, TestSupport.fakePlayer(helper), 2, 2), "the new board goes up");
-            helper.assertTrue(helper.absolutePos(new BlockPos(2, 1, 2)).equals(recorded(helper)), "and is Covadonga's");
+            helper.assertTrue(place(helper, TestSupport.fakePlayer(helper), 8, 1), "the new board goes up");
+            helper.assertTrue(anchor(helper, 8, 1).equals(recorded(helper)), "and is Covadonga's");
             helper.assertTrue(CommissionBoards.generation(level.getServer()) == generation + 1, "a new generation");
             helper.assertFalse(level.getForcedChunks().contains(net.minecraft.world.level.ChunkPos.asLong(far)),
                     "not forced to stay loaded");
@@ -182,8 +148,8 @@ public final class BoardPutBackTests {
         village(helper);
         ServerLevel level = helper.getLevel();
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        VillageChiefNpc chief = TestSupport.chief(helper);
-        helper.assertTrue(place(helper, player, 2, 0), "a board put back");
+        VillageChiefNpc chief = chief(helper, 9, 2);
+        helper.assertTrue(place(helper, player, 6, 0), "a board put back");
         int given = CommissionBoards.generation(level.getServer());
         chief.gaveUpOn(given);
         helper.startSequence()
@@ -191,12 +157,12 @@ public final class BoardPutBackTests {
                 .thenExecute(() -> {
                     helper.assertFalse(chief.isPosting(), "he does not go again for the board he gave up on");
                     helper.assertTrue(CommissionBoards.state(level.getServer()) == BoardState.WAITING, "it still waits");
-                    level.destroyBlock(helper.absolutePos(new BlockPos(2, 1, 0)), false);
-                    helper.assertTrue(place(helper, player, 2, 0), "put back at the same spot");
+                    level.destroyBlock(anchor(helper, 6, 0), false);
+                    helper.assertTrue(place(helper, player, 6, 0), "put back at the same spot");
                     helper.assertTrue(CommissionBoards.generation(level.getServer()) == given + 1, "a new generation");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(chief.isPosting()
-                        || CommissionBoards.state(level.getServer()) == BoardState.STANDING, "he goes to post on it"))
+                        || CommissionBoards.state(level.getServer()) == BoardState.STANDING, "he goes to post on it: " + debug(helper, chief)))
                 .thenExecute(() -> leave(helper))
                 .thenSucceed();
     }
@@ -207,20 +173,20 @@ public final class BoardPutBackTests {
         village(helper);
         ServerLevel level = helper.getLevel();
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        VillageChiefNpc chief = TestSupport.chief(helper);
-        helper.assertTrue(place(helper, player, 2, 2), "a board put back");
+        VillageChiefNpc chief = chief(helper, 8, 2);
+        helper.assertTrue(place(helper, player, 6, 0), "a board put back");
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(chief.isPosting(), "he sets off"))
                 .thenExecute(() -> {
                     int before = CommissionBoards.generation(level.getServer());
-                    level.destroyBlock(helper.absolutePos(new BlockPos(2, 1, 2)), false);
-                    helper.assertTrue(place(helper, player, 2, 0), "replaced elsewhere");
+                    level.destroyBlock(anchor(helper, 6, 0), false);
+                    helper.assertTrue(place(helper, player, 10, 0), "replaced elsewhere");
                     helper.assertTrue(CommissionBoards.generation(level.getServer()) == before + 1, "a new generation");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(CommissionBoards.state(level.getServer()) == BoardState.STANDING,
-                        "the new board gets its commissions"))
+                        "the new board gets its commissions: " + debug(helper, chief)))
                 .thenExecute(() -> {
-                    helper.assertTrue(helper.absolutePos(new BlockPos(2, 1, 0)).equals(recorded(helper)), "on the new board");
+                    helper.assertTrue(anchor(helper, 10, 0).equals(recorded(helper)), "on the new board");
                     leave(helper);
                 })
                 .thenSucceed();
@@ -232,8 +198,8 @@ public final class BoardPutBackTests {
         village(helper);
         ServerLevel level = helper.getLevel();
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        VillageChiefNpc chief = TestSupport.chief(helper);
-        helper.assertTrue(place(helper, player, 2, 0), "a board");
+        VillageChiefNpc chief = chief(helper, 9, 2);
+        helper.assertTrue(place(helper, player, 6, 0), "a board");
         BlockPos board = recorded(helper);
         helper.assertTrue(ChiefWalk.start(chief, player, List.of(new CovadongaFixtures.Stop(CovadongaFixtures.BOARD, board),
                 new CovadongaFixtures.Stop("blacksmith", chief.blockPosition()))), "a walk to the board");
@@ -246,5 +212,11 @@ public final class BoardPutBackTests {
                     leave(helper);
                 })
                 .thenSucceed();
+    }
+
+    private static String debug(GameTestHelper helper, VillageChiefNpc chief) {
+        return CommissionBoards.state(helper.getLevel().getServer()) + " gen " + CommissionBoards.generation(helper.getLevel().getServer())
+                + " at " + recorded(helper) + " posting " + chief.isPosting() + " chief " + chief.blockPosition() + " home " + chief.home()
+                + " nav " + chief.getNavigation().isDone();
     }
 }

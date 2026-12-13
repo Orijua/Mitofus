@@ -11,6 +11,16 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "conditions": [
+            {
+              "block": "mitofus:commission_board",
+              "condition": "minecraft:block_state_property",
+              "properties": {
+                "column": "center",
+                "half": "lower"
+              }
+            }
+          ],
           "name": "mitofus:commission_board"
         }
       ],
