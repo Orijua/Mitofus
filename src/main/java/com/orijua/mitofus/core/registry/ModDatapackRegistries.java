@@ -55,6 +55,8 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<TitleDefinition>> TITLE = key("title");
     public static final ResourceKey<Registry<QuestDefinition>> QUEST = key("quest");
     public static final ResourceKey<Registry<RumorDefinition>> RUMOR = key("rumor");
+    /** What an NPC says when its window opens ({@code dialogue/<npc>.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.feature.dialogue.DialogueDefinition>> DIALOGUE = key("dialogue");
     public static final ResourceKey<Registry<TalentDefinition>> TALENT = key("talent");
     public static final ResourceKey<Registry<SynergyDefinition>> SYNERGY = key("synergy");
     public static final ResourceKey<Registry<ElementTypeDefinition>> ELEMENT_TYPE = key("element_type");
@@ -111,6 +113,8 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(TITLE, TitleDefinition.CODEC, TitleDefinition.CODEC);
         event.dataPackRegistry(QUEST, QuestDefinition.CODEC, QuestDefinition.CODEC);
         event.dataPackRegistry(RUMOR, RumorDefinition.CODEC, RumorDefinition.CODEC);
+        event.dataPackRegistry(DIALOGUE, com.orijua.mitofus.feature.dialogue.DialogueDefinition.CODEC,
+                com.orijua.mitofus.feature.dialogue.DialogueDefinition.CODEC);
         event.dataPackRegistry(TALENT, TalentDefinition.CODEC, TalentDefinition.CODEC);
         event.dataPackRegistry(SYNERGY, SynergyDefinition.CODEC, SynergyDefinition.CODEC);
         event.dataPackRegistry(ELEMENT_TYPE, ElementTypeDefinition.CODEC, ElementTypeDefinition.CODEC);

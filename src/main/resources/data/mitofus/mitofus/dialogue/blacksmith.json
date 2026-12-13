@@ -1,0 +1,7 @@
+{
+  "npc": "mitofus:blacksmith",
+  "greeting": "dialogue.mitofus.blacksmith.greeting",
+  "variants": [
+    { "when": "quest_ready", "text": "dialogue.mitofus.blacksmith.quest_ready" }
+  ]
+}
