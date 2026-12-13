@@ -12,7 +12,7 @@
     player_forms: {xp: {"mitofus:ember_blade": 420}, granted: ["mitofus:tidebreaker"], equipped: "mitofus:ember_blade"},
     player_counters: {"kills/minecraft:zombie": 17},
     player_quests: {
-        active: {"mitofus:smith_iron": 12},
+        active: {"mitofus:smith_iron": 12, "mitofus:zombie_plague": 14},
         completed: ["mitofus:smith_wood"],
         discovered: ["mitofus:nuno_secret"],
         seen: ["mitofus:smith_wood"],

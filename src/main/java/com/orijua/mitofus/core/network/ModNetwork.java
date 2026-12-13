@@ -42,7 +42,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * attachments in ModAttachments. The exception is one-off events with no state, like system windows.
  */
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "10"; // 10: batch stat allocation
+    private static final String PROTOCOL_VERSION = "11"; // 11: commission board and the chief's walk
 
     private ModNetwork() {
     }
@@ -66,6 +66,13 @@ public final class ModNetwork {
         registrar.playToServer(StoragePayload.TYPE, StoragePayload.STREAM_CODEC, ServerPayloadHandler::storage);
         registrar.playToServer(QuestsSeenPayload.TYPE, QuestsSeenPayload.STREAM_CODEC, ServerPayloadHandler::questsSeen);
         registrar.playToServer(NpcQuestPayload.TYPE, NpcQuestPayload.STREAM_CODEC, ServerPayloadHandler::npcQuest);
+        registrar.playToServer(com.orijua.mitofus.feature.board.BoardQuestPayload.TYPE, com.orijua.mitofus.feature.board.BoardQuestPayload.STREAM_CODEC,
+                ServerPayloadHandler::boardQuest);
+        registrar.playToServer(com.orijua.mitofus.feature.npc.ChiefWalkPayload.TYPE, com.orijua.mitofus.feature.npc.ChiefWalkPayload.STREAM_CODEC,
+                ServerPayloadHandler::chiefWalk);
+        // The handler only touches ClientBoardState (no client classes), so this is safe on a dedicated server.
+        registrar.playToClient(com.orijua.mitofus.feature.board.BoardStatePayload.TYPE, com.orijua.mitofus.feature.board.BoardStatePayload.STREAM_CODEC,
+                (payload, context) -> com.orijua.mitofus.feature.board.ClientBoardState.update(payload.standing()));
         registrar.playToServer(NpcTradePayload.TYPE, NpcTradePayload.STREAM_CODEC, ServerPayloadHandler::npcTrade);
         registrar.playToServer(ManualForgePayload.TYPE, ManualForgePayload.STREAM_CODEC, ServerPayloadHandler::manualForge);
         registrar.playToServer(ManualSmeltPayload.TYPE, ManualSmeltPayload.STREAM_CODEC, ServerPayloadHandler::manualSmelt);

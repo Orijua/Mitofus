@@ -1,0 +1,9 @@
+{
+  "name": { "translate": "quest.mitofus.covadonga_wood" },
+  "description": { "translate": "quest.mitofus.covadonga_wood.desc" },
+  "giver": "mitofus:village_chief",
+  "board": true,
+  "goal": { "type": "deliver", "items": "#minecraft:logs", "count": 16 },
+  "item_rewards": [{ "id": "mitofus:copper_coin", "count": 4 }],
+  "repeatable": true
+}

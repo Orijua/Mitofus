@@ -6,6 +6,9 @@ import com.orijua.mitofus.core.client.MitofusStyledScreen;
 import com.orijua.mitofus.core.client.UiStyle;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import com.orijua.mitofus.feature.board.BoardQuestPayload;
+import com.orijua.mitofus.feature.board.CommissionBoards;
+import com.orijua.mitofus.feature.npc.ChiefWalkPayload;
 import com.orijua.mitofus.feature.npc.NpcTradePayload;
 import com.orijua.mitofus.feature.quest.NpcQuestPayload;
 import com.orijua.mitofus.feature.quest.PlayerQuests;
@@ -19,6 +22,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.Entity;
@@ -28,12 +32,16 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 
 /**
  * An NPC's quest window (right-click on Smith or the village chief): the quests it gives that the player can accept or
  * has active, each with Accept, Deliver or Claim, and under them today's rumor (see {@link Rumors}). A merchant also
- * gets a Trade button. Quests with a giver can only be
+ * gets a Trade button; the chief, the branch change and his welcome walk. Quests with a giver can only be
  * dealt with here; the server checks it again (QuestService.atGiver).
+ * <p>
+ * The commission board's window is the same list for the board's commissions, all alike and in data order: no rumor and
+ * no other button.
  */
 public final class NpcQuestScreen extends Screen implements MitofusStyledScreen {
     private static final int WIDTH = 270;
@@ -48,7 +56,11 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
     private record Row(Definitions.Entry<QuestDefinition> quest, Button button, NpcQuestPayload.Action action) {
     }
 
+    @Nullable
     private final Entity npc;
+    /** The commission board this window belongs to, instead of an NPC. */
+    @Nullable
+    private final BlockPos board;
     private final boolean merchant;
     /** The village chief also offers to make the player a resident of his village. */
     private final boolean resident;
@@ -62,8 +74,28 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
     private NpcQuestScreen(Entity npc, boolean merchant, boolean resident) {
         super(npc.getDisplayName());
         this.npc = npc;
+        this.board = null;
         this.merchant = merchant;
         this.resident = resident;
+    }
+
+    private NpcQuestScreen(BlockPos board) {
+        super(Component.translatable("block.mitofus.commission_board"));
+        this.npc = null;
+        this.board = board.immutable();
+        this.merchant = false;
+        this.resident = false;
+    }
+
+    /** Client only: the commission board's window, called from the block's use on the client side. */
+    public static void openBoard(BlockPos board) {
+        Minecraft.getInstance().setScreen(new NpcQuestScreen(board));
+    }
+
+    /** Whether this window deals with {@code quest} now: the board takes its commissions while it stands. */
+    private boolean deals(QuestDefinition quest) {
+        boolean standing = CommissionBoards.standing(player().level());
+        return board != null ? quest.atBoard(standing) : quest.isGivenBy(npc.getType(), standing);
     }
 
     /** Client only: called from the NPC's interaction on the client side. */
@@ -107,11 +139,11 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
         rows.clear();
         shownState = QuestService.get(player());
         List<Definitions.Entry<QuestDefinition>> quests = Definitions.all(player().level(), ModDatapackRegistries.QUEST).stream()
-                .filter(entry -> entry.value().isGivenBy(npc.getType()))
+                .filter(entry -> deals(entry.value()))
                 .filter(entry -> shownState.isActive(entry.id()) || QuestService.canAccept(player(), entry.id(), entry.value()))
                 .limit(MAX_ROWS)
                 .toList();
-        rumor = Rumors.today(player(), npc.getType())
+        rumor = npc == null ? List.of() : Rumors.today(player(), npc.getType())
                 .map(entry -> font.split(entry.value().text().copy().withStyle(ChatFormatting.ITALIC), WIDTH - 2 * PADDING))
                 .map(lines -> lines.subList(0, Math.min(lines.size(), MAX_RUMOR_LINES)))
                 .orElse(List.of());
@@ -129,9 +161,16 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
             rows.add(new Row(entry, button, action));
         }
         if (resident) {
+            int half = (WIDTH - 2 * PADDING - 4) / 2;
             addRenderableWidget(Button.builder(Component.translatable("screen.mitofus.branch_change"),
                             b -> Minecraft.getInstance().setScreen(new com.orijua.mitofus.feature.progression.client.BranchChangeScreen(this, npc.getId())))
-                    .bounds(left + PADDING, top + panelHeight - PADDING - 18, WIDTH - 2 * PADDING, 18)
+                    .bounds(left + PADDING, top + panelHeight - PADDING - 18, half, 18)
+                    .build(MitofusButton::new));
+            addRenderableWidget(Button.builder(Component.translatable("screen.mitofus.chief_walk"), b -> {
+                        PacketDistributor.sendToServer(new ChiefWalkPayload(npc.getId()));
+                        onClose();
+                    })
+                    .bounds(left + WIDTH - PADDING - half, top + panelHeight - PADDING - 18, half, 18)
                     .build(MitofusButton::new));
         }
         if (merchant) {
@@ -184,13 +223,19 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
     }
 
     private void send(Definitions.Entry<QuestDefinition> entry, NpcQuestPayload.Action action) {
-        PacketDistributor.sendToServer(new NpcQuestPayload(npc.getId(), entry.id(), action));
+        if (board != null) {
+            PacketDistributor.sendToServer(new BoardQuestPayload(board, entry.id(), action));
+        } else {
+            PacketDistributor.sendToServer(new NpcQuestPayload(npc.getId(), entry.id(), action));
+        }
     }
 
-    /** Closes when the NPC is gone or left behind; rebuilds when quests, progress or the inventory change the buttons. */
+    /** Closes when the NPC or board is gone or left behind; rebuilds when quests, progress or the inventory change the buttons. */
     @Override
     public void tick() {
-        if (!npc.isAlive() || npc.distanceToSqr(player()) > QuestService.GIVER_REACH * QuestService.GIVER_REACH) {
+        boolean gone = board != null ? !QuestService.atBoard(player(), board)
+                : !npc.isAlive() || npc.distanceToSqr(player()) > QuestService.GIVER_REACH * QuestService.GIVER_REACH;
+        if (gone) {
             onClose();
             return;
         }

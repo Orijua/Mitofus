@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.quest.client;
 
+import com.orijua.mitofus.feature.board.ClientBoardState;
 import com.orijua.mitofus.core.client.ListNav;
 import com.orijua.mitofus.core.client.MitofusButton;
 import com.orijua.mitofus.core.client.MitofusConfirmScreen;
@@ -343,7 +344,7 @@ public class QuestsTab extends MitofusTab {
         int x = detailX();
         int y = top + height - 16;
         boolean active = shownState.isActive(id);
-        if (quest.giver().isEmpty()) {
+        if (!quest.hasPlace(ClientBoardState.standing())) {
             if (active) {
                 Button claim = Button.builder(Component.translatable("screen.mitofus.quest_claim"),
                                 b -> press(id, quest, QuestActionPayload.Action.CLAIM))
@@ -591,9 +592,9 @@ public class QuestsTab extends MitofusTab {
             y += 10;
         }
         List<Component> hoverText = new ArrayList<>();
-        if (quest.giver().isPresent()) {
+        if (quest.hasPlace(ClientBoardState.standing())) {
             // One line; the full hint is in the hover.
-            Component hint = quest.giverHint().orElseThrow();
+            Component hint = quest.giverHint(ClientBoardState.standing()).orElseThrow();
             graphics.drawString(font(), UiStyle.ellipsize(font(), hint, detailWidth), x, y, UiStyle.GOLD);
             if (font().width(hint) > detailWidth && mouseX >= x && mouseX < x + detailWidth && mouseY >= y && mouseY < y + 10) {
                 hoverText.add(hint);
@@ -782,6 +783,9 @@ public class QuestsTab extends MitofusTab {
      * secret class quests, or general adventure. A translation key, drawn as the group's heading.
      */
     private static String groupKey(QuestDefinition quest) {
+        if (quest.atBoard(ClientBoardState.standing())) {
+            return "quest.mitofus.group.commission_board";
+        }
         if (quest.giver().isPresent()) {
             ResourceLocation npc = BuiltInRegistries.ENTITY_TYPE.getKey(quest.giver().get());
             return "quest." + npc.getNamespace() + ".group." + npc.getPath();

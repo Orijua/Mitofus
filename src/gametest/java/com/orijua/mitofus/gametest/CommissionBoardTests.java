@@ -1,0 +1,227 @@
+package com.orijua.mitofus.gametest;
+
+import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.registry.ModBlocks;
+import com.orijua.mitofus.core.registry.ModItems;
+import com.orijua.mitofus.feature.board.CommissionBoards;
+import com.orijua.mitofus.feature.npc.VillageChiefNpc;
+import com.orijua.mitofus.feature.quest.QuestService;
+import com.orijua.mitofus.feature.world.Covadonga;
+import com.orijua.mitofus.feature.world.CovadongaFixtures;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Covadonga's commission board (#426): its commissions, the chief standing in for it, and putting it up on a square.
+ * Whether the world's board stands is one state for the whole server, so every test that touches it runs in a batch of its
+ * own and forgets the board when it ends.
+ */
+@GameTestHolder(Mitofus.MODID)
+@PrefixGameTestTemplate(false)
+public final class CommissionBoardTests {
+    private static final ResourceLocation ZOMBIE_PLAGUE = Mitofus.id("zombie_plague");
+    private static final ResourceLocation WOOD = Mitofus.id("covadonga_wood");
+
+    private CommissionBoardTests() {
+    }
+
+    /** The template's origin in a test built from a Covadonga piece (loaded one block above its structure block). */
+    private static BlockPos origin(GameTestHelper helper) {
+        return helper.absolutePos(new BlockPos(0, 1, 0));
+    }
+
+    private static BlockPos placeBoard(GameTestHelper helper, int x, int y, int z) {
+        BlockPos pos = helper.absolutePos(new BlockPos(x, y, z));
+        helper.getLevel().setBlockAndUpdate(pos, ModBlocks.COMMISSION_BOARD.get().defaultBlockState());
+        return pos;
+    }
+
+    /** While the board stands, both commissions are taken, delivered and claimed there, and not at the chief. */
+    @GameTest(template = TestSupport.EMPTY, batch = "commission_board_1")
+    public static void theBoardDealsWithItsCommissions(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        CommissionBoards.forget(level.getServer());
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        VillageChiefNpc chief = TestSupport.chief(helper);
+        BlockPos board = placeBoard(helper, 2, 1, 0);
+        try {
+            helper.assertTrue(CommissionBoards.standing(level.getServer()), "the first board placed is the world's board");
+            helper.assertTrue(QuestService.accept(player, ZOMBIE_PLAGUE, chief) == QuestService.Result.TALK_TO_GIVER, "not at the chief");
+            helper.assertTrue(QuestService.acceptAtBoard(player, ZOMBIE_PLAGUE, chief.blockPosition()) == QuestService.Result.TALK_TO_GIVER,
+                    "not where there is no board");
+            helper.assertTrue(QuestService.acceptAtBoard(player, ZOMBIE_PLAGUE, board) == QuestService.Result.SUCCESS, "at the board");
+
+            // Logs of any kind, carried before accepting, count.
+            player.getInventory().add(new ItemStack(Items.OAK_LOG, 10));
+            player.getInventory().add(new ItemStack(Items.BIRCH_LOG, 6));
+            helper.assertTrue(QuestService.acceptAtBoard(player, WOOD, board) == QuestService.Result.SUCCESS, "wood accepted");
+            helper.assertTrue(QuestService.deliverAtBoard(player, WOOD, board) == QuestService.Result.SUCCESS, "16 logs delivered");
+            helper.assertTrue(player.getInventory().countItem(Items.OAK_LOG) + player.getInventory().countItem(Items.BIRCH_LOG) == 0,
+                    "all 16 taken");
+            helper.assertTrue(QuestService.claim(player, WOOD, chief) == QuestService.Result.TALK_TO_GIVER, "not claimed at the chief");
+            helper.assertTrue(QuestService.claimAtBoard(player, WOOD, board) == QuestService.Result.SUCCESS, "claimed at the board");
+            helper.assertTrue(player.getInventory().countItem(ModItems.COPPER_COIN.get()) == 4, "4 copper coins");
+            helper.assertTrue(QuestService.acceptAtBoard(player, WOOD, board) == QuestService.Result.SUCCESS, "repeatable");
+        } finally {
+            CommissionBoards.forget(level.getServer());
+        }
+        helper.succeed();
+    }
+
+    /** A hunt accepted at the chief before the board went up keeps its 3 of 5 zombies, and is finished and claimed at the board. */
+    @GameTest(template = TestSupport.EMPTY, batch = "commission_board_2")
+    public static void aHuntFromBeforeTheBoardKeepsItsProgress(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        CommissionBoards.forget(level.getServer());
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        VillageChiefNpc chief = TestSupport.chief(helper);
+        try {
+            helper.assertTrue(QuestService.accept(player, ZOMBIE_PLAGUE, chief) == QuestService.Result.SUCCESS, "no board: at the chief");
+            for (int i = 0; i < 3; i++) {
+                TestSupport.killZombie(helper, player);
+            }
+            BlockPos board = placeBoard(helper, 2, 1, 0);
+            helper.assertTrue(QuestService.claimAtBoard(player, ZOMBIE_PLAGUE, board) == QuestService.Result.NOT_DONE, "3 of 5 kept");
+            for (int i = 0; i < 2; i++) {
+                TestSupport.killZombie(helper, player);
+            }
+            helper.assertTrue(QuestService.claim(player, ZOMBIE_PLAGUE, chief) == QuestService.Result.TALK_TO_GIVER, "the board has it now");
+            helper.assertTrue(QuestService.claimAtBoard(player, ZOMBIE_PLAGUE, board) == QuestService.Result.SUCCESS, "5 of 5 at the board");
+            helper.assertTrue(QuestService.get(player).timesCompleted().get(ZOMBIE_PLAGUE) == 1, "completed once");
+            helper.assertTrue(player.getInventory().countItem(Items.BREAD) == 3, "its bread");
+        } finally {
+            CommissionBoards.forget(level.getServer());
+        }
+        helper.succeed();
+    }
+
+    /**
+     * An old square with every spot of the board taken: nothing is overwritten, no board goes up, and a hunt at 3 of 5 stays
+     * with the chief, who takes its delivery.
+     */
+    @GameTest(template = Covadonga.PLAZA, batch = "commission_board_3")
+    public static void withNoRoomTheChiefKeepsTheHunt(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        CommissionBoards.forget(level.getServer());
+        BlockPos origin = origin(helper);
+        CovadongaFixtures.Fixture board = CovadongaFixtures.all().getFirst();
+        List<BlockPos> spots = new ArrayList<>();
+        for (List<CovadongaFixtures.Part> parts : board.candidates()) {
+            for (CovadongaFixtures.Part part : parts) {
+                BlockPos pos = CovadongaFixtures.world(part.local(), origin, Rotation.NONE);
+                level.setBlockAndUpdate(pos, Blocks.HAY_BLOCK.defaultBlockState());
+                spots.add(pos);
+            }
+        }
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        player.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 2, 4.5)));
+        VillageChiefNpc chief = helper.spawn(com.orijua.mitofus.core.registry.ModEntities.VILLAGE_CHIEF.get(), 3, 2, 6);
+        try {
+            helper.assertTrue(QuestService.accept(player, ZOMBIE_PLAGUE, chief) == QuestService.Result.SUCCESS, "accepted at the chief");
+            for (int i = 0; i < 3; i++) {
+                TestSupport.killZombie(helper, player);
+            }
+            CovadongaFixtures.putUp(level, Covadonga.PLAZA, origin, Rotation.NONE);
+            for (BlockPos spot : spots) {
+                helper.assertTrue(level.getBlockState(spot).is(Blocks.HAY_BLOCK), "nothing overwritten at " + spot);
+            }
+            helper.assertFalse(CommissionBoards.standing(level.getServer()), "no board");
+            helper.assertTrue(QuestService.claim(player, ZOMBIE_PLAGUE, chief) == QuestService.Result.NOT_DONE, "3 of 5 kept");
+            for (int i = 0; i < 2; i++) {
+                TestSupport.killZombie(helper, player);
+            }
+            helper.assertTrue(QuestService.claim(player, ZOMBIE_PLAGUE, chief) == QuestService.Result.SUCCESS, "finished and claimed at the chief");
+            // The wood commission stays with the chief too.
+            helper.assertTrue(QuestService.accept(player, WOOD, chief) == QuestService.Result.SUCCESS, "wood at the chief");
+        } finally {
+            CommissionBoards.forget(level.getServer());
+        }
+        helper.succeed();
+    }
+
+    /**
+     * On a free square the board goes up at its first spot looking west, with the square's sign and the fisher's rack and its
+     * frames; putting them up again changes nothing. A broken board sends the commissions back to the chief.
+     */
+    @GameTest(template = Covadonga.PLAZA, batch = "commission_board_4")
+    public static void theBoardAndSignsGoUpOnceOnAFreeSquare(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        CommissionBoards.forget(level.getServer());
+        BlockPos origin = origin(helper);
+        try {
+            CovadongaFixtures.putUp(level, Covadonga.PLAZA, origin, Rotation.NONE);
+            BlockPos first = CovadongaFixtures.world(new BlockPos(13, 1, 4), origin, Rotation.NONE);
+            BlockState board = level.getBlockState(first);
+            helper.assertTrue(board.is(ModBlocks.COMMISSION_BOARD.get()) && board.getValue(HorizontalDirectionalBlock.FACING) == Direction.WEST,
+                    "the board at its first spot, looking at the square");
+            helper.assertTrue(CommissionBoards.standing(level.getServer()), "the world's board");
+            helper.assertTrue(level.getBlockEntity(CovadongaFixtures.world(new BlockPos(9, 1, 13), origin, Rotation.NONE)) instanceof SignBlockEntity,
+                    "the square's sign");
+            helper.assertTrue(level.getBlockState(CovadongaFixtures.world(new BlockPos(1, 1, 4), origin, Rotation.NONE)).is(Blocks.BARREL),
+                    "the fisher's barrel");
+            AABB area = helper.getBounds();
+            helper.assertTrue(level.getEntitiesOfClass(ItemFrame.class, area).size() == 2, "the rod and the catch");
+
+            CovadongaFixtures.putUp(level, Covadonga.PLAZA, origin, Rotation.NONE);
+            helper.assertTrue(boards(level, area) == 1, "still one board");
+            helper.assertTrue(level.getEntitiesOfClass(ItemFrame.class, area).size() == 2, "still two frames");
+
+            level.removeBlock(first, false);
+            helper.assertFalse(CommissionBoards.standing(level.getServer()), "a broken board is no board");
+        } finally {
+            CommissionBoards.forget(level.getServer());
+        }
+        helper.succeed();
+    }
+
+    /** With its first spot taken, the board goes to the next one; the tailor's corner goes up under the stall's awning. */
+    @GameTest(template = Covadonga.PLAZA, batch = "commission_board_5")
+    public static void aTakenSpotMovesTheBoardOn(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        CommissionBoards.forget(level.getServer());
+        BlockPos origin = origin(helper);
+        try {
+            BlockPos first = CovadongaFixtures.world(new BlockPos(13, 1, 4), origin, Rotation.NONE);
+            level.setBlockAndUpdate(first, Blocks.HAY_BLOCK.defaultBlockState());
+            CovadongaFixtures.putUp(level, Covadonga.PLAZA, origin, Rotation.NONE);
+            helper.assertTrue(level.getBlockState(first).is(Blocks.HAY_BLOCK), "the hay stays");
+            helper.assertTrue(level.getBlockState(CovadongaFixtures.world(new BlockPos(13, 1, 10), origin, Rotation.NONE))
+                    .is(ModBlocks.COMMISSION_BOARD.get()), "the board at the second spot");
+        } finally {
+            CommissionBoards.forget(level.getServer());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = Covadonga.STALL)
+    public static void theTailorsCornerGoesUpAtTheStall(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        CovadongaFixtures.putUp(level, Covadonga.STALL, origin(helper), Rotation.NONE);
+        helper.assertTrue(level.getBlockState(CovadongaFixtures.world(new BlockPos(3, 1, 1), origin(helper), Rotation.NONE)).is(Blocks.LOOM),
+                "the loom");
+        helper.succeed();
+    }
+
+    private static long boards(ServerLevel level, AABB area) {
+        return BlockPos.betweenClosedStream(area).filter(pos -> level.getBlockState(pos).is(ModBlocks.COMMISSION_BOARD.get())).count();
+    }
+}

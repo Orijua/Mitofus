@@ -22,6 +22,7 @@ final class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlocks.MITHRIL_ORE.get(), ModBlocks.DEEPSLATE_MITHRIL_ORE.get(),
                 ModBlocks.WOLFRAM_ORE.get(), ModBlocks.DEEPSLATE_WOLFRAM_ORE.get(), ModBlocks.AZURITE_ORE.get(),
                 ModBlocks.DEEPSLATE_AZURITE_ORE.get());
+        tag(BlockTags.MINEABLE_WITH_AXE).add(ModBlocks.COMMISSION_BOARD.get());
         tag(BlockTags.NEEDS_DIAMOND_TOOL).add(ModBlocks.AZURITE_ORE.get(), ModBlocks.DEEPSLATE_AZURITE_ORE.get());
         tag(BlockTags.NEEDS_STONE_TOOL).add(ModBlocks.WOLFRAM_ORE.get(), ModBlocks.DEEPSLATE_WOLFRAM_ORE.get());
         tag(BlockTags.NEEDS_IRON_TOOL).add(ModBlocks.MITHRIL_ORE.get(), ModBlocks.DEEPSLATE_MITHRIL_ORE.get());

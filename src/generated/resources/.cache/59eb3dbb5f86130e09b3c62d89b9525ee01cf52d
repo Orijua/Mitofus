@@ -1,5 +1,6 @@
-// 1.21.1	2026-12-12T02:24:01.055233053	Loot Tables
+// 1.21.1	2026-12-13T01:03:05.394961229	Loot Tables
 2f20f4ed62c0df3a1908cc0ebfaf3c0a6ec660a1 data/mitofus/loot_table/blocks/azurite_ore.json
+07fa4e99ab863aa40fd1b3668b32974d8d81cf55 data/mitofus/loot_table/blocks/commission_board.json
 da71e6df40a3ac5511a515e595698ab62d7de12a data/mitofus/loot_table/blocks/deepslate_azurite_ore.json
 68093d8d77f428db54919a07551217f35fafdaab data/mitofus/loot_table/blocks/deepslate_mithril_ore.json
 dd96673b30c1ac48976e783aa5b9d6017a7a07cd data/mitofus/loot_table/blocks/deepslate_wolfram_ore.json
