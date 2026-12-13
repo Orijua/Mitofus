@@ -42,6 +42,14 @@ class CovadongaFixturesTest {
             if (!"minecraft:air".equals(piece.blockAt(at.getX(), at.getY(), at.getZ()))) {
                 return false;
             }
+            if (part.onWall()) {
+                // Hangs on the south face of the block behind it: a solid block of the building.
+                String wall = piece.blockAt(at.getX(), at.getY(), at.getZ() - 1);
+                if (wall == null || !SOLID_WALL.matcher(wall).find()) {
+                    return false;
+                }
+                continue;
+            }
             boolean onPart = parts.stream().anyMatch(other -> other.local().equals(at.below()));
             String below = piece.blockAt(at.getX(), at.getY() - 1, at.getZ());
             if (!onPart && (below == null || below.equals("minecraft:air"))) {
@@ -49,6 +57,22 @@ class CovadongaFixturesTest {
             }
         }
         return true;
+    }
+
+    /** Blocks a building's front is made of that a sign can hang on (not glass, doors, fences or air). */
+    private static final java.util.regex.Pattern SOLID_WALL = java.util.regex.Pattern.compile("(planks|_log|stone|bricks|cobblestone|terracotta)");
+
+    /** No workshop sign stands on the ground: each hangs on its building, beside the door (#426, after the client test). */
+    @Test
+    void workshopSignsHangOnTheirBuilding() {
+        for (CovadongaFixtures.Fixture fixture : CovadongaFixtures.all()) {
+            if (fixture.name().endsWith("_sign") && !fixture.name().equals("square_sign")) {
+                assertTrue(fixture.candidates().stream().flatMap(List::stream).allMatch(CovadongaFixtures.Part::onWall),
+                        fixture.name() + " hangs on a wall");
+                assertTrue(fits(PIECES.get(fixture.template()), fixture.candidates().getFirst()),
+                        fixture.name() + " fits its first spot beside the door");
+            }
+        }
     }
 
     /** The board, a sign at each workshop and on the square, the tailor's corner and the fisher's rack. */

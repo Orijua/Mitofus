@@ -40,7 +40,8 @@ import java.util.Optional;
  * comes near the landing spot ({@link CovadongaBalance#fixtureRadiusBlocks}). That is recorded with the board
  * ({@link CommissionBoards#settled}).
  * <p>
- * Nothing is ever overwritten: a thing goes up only where every block it needs is air with ground under it. The board tries
+ * Nothing is ever overwritten: a thing goes up only where every block it needs is air with ground under it (a sign on a
+ * wall: air with the wall behind it). The board tries
  * its spots on the square in order; a sign or a corner that has no room is skipped and logged. With no board at all, the
  * board's commissions stay with the chief.
  */
@@ -53,6 +54,16 @@ public final class CovadongaFixtures {
 
         static Part sign(int x, int z, int rotation, String key) {
             return new Part(new BlockPos(x, 1, z), "minecraft:spruce_sign[rotation=" + rotation + "]", Optional.of(key));
+        }
+
+        /** A sign hung on the south face of the block at (x, y, z - 1): the front wall of a building that looks south. */
+        static Part wallSign(int x, int y, int z, String key) {
+            return new Part(new BlockPos(x, y, z), WALL_SIGN, Optional.of(key));
+        }
+
+        /** Hangs on a wall instead of standing on the ground. */
+        boolean onWall() {
+            return block.equals(WALL_SIGN);
         }
     }
 
@@ -71,10 +82,15 @@ public final class CovadongaFixtures {
     /** The board stands on the square's east side near the landing spot, looking west; then the other free corners. */
     private static final String BOARD_BLOCK = Mitofus.MODID + ":commission_board";
 
+    private static final String WALL_SIGN = "minecraft:spruce_wall_sign[facing=south]";
+
     /** Sign text keys, one line each. */
     private static final String SIGN = "sign.mitofus.covadonga.";
 
-    /** Every fixture. A sign faces out of its building's front (south in the template: rotation 8). */
+    /**
+     * Every fixture. The square's sign stands on the ground, facing out (south in the template: rotation 8); a workshop's sign
+     * hangs on the building's own front wall beside its door (the mine's on a prop of its mouth, the stall's on a front post).
+     */
     public static List<Fixture> all() {
         return List.of(
                 new Fixture(BOARD, Covadonga.PLAZA, List.of(
@@ -85,11 +101,11 @@ public final class CovadongaFixtures {
                 // The square's sign, by the street's mouth, pointing the way to every workshop.
                 new Fixture("square_sign", Covadonga.PLAZA, List.of(List.of(Part.sign(9, 13, 8, SIGN + "square")),
                         List.of(Part.sign(5, 13, 8, SIGN + "square"))), List.of()),
-                signs("smithy_sign", Covadonga.SMITHY, 3, 8, "smithy"),
-                signs("tavern_sign", Covadonga.TAVERN, 4, 10, "tavern"),
-                signs("mine_sign", Covadonga.MINE, 5, 11, "mine"),
-                signs("stall_sign", Covadonga.STALL, 2, 5, "stall"),
-                signs("hermitage_sign", Covadonga.HERMITAGE, 4, 12, "hermitage"),
+                wallSigns("smithy_sign", Covadonga.SMITHY, 3, 7, 1, "smithy"),
+                wallSigns("tavern_sign", Covadonga.TAVERN, 4, 9, 1, "tavern"),
+                wallSigns("mine_sign", Covadonga.MINE, 5, 9, 2, "mine"),
+                wallSigns("stall_sign", Covadonga.STALL, 2, 3, 2, "stall"),
+                wallSigns("hermitage_sign", Covadonga.HERMITAGE, 4, 10, 1, "hermitage"),
                 // The tailor's corner under the stall's awning: a loom, a dye barrel and a bolt of wool.
                 Fixture.of("tailor_corner", Covadonga.STALL, List.of(
                         Part.of(3, 1, 1, "minecraft:loom[facing=south]"),
@@ -105,11 +121,16 @@ public final class CovadongaFixtures {
                                 new Frame(new BlockPos(1, 1, 4), Direction.WEST, "minecraft:cod"))));
     }
 
-    /** A sign two blocks from the front path's middle, else on the other side, else one block from it. */
-    private static Fixture signs(String name, String template, int frontX, int frontZ, String key) {
+    /**
+     * A sign on the front wall (at {@code wallZ}) {@code side} blocks left of the door at {@code doorX}, else right of it; at eye
+     * height, else one lower.
+     */
+    private static Fixture wallSigns(String name, String template, int doorX, int wallZ, int side, String key) {
         List<List<Part>> candidates = new ArrayList<>();
-        for (int dx : new int[]{-2, 2, -1, 1}) {
-            candidates.add(List.of(Part.sign(frontX + dx, frontZ, 8, SIGN + key)));
+        for (int y : new int[]{2, 1}) {
+            for (int dx : new int[]{-side, side}) {
+                candidates.add(List.of(Part.wallSign(doorX + dx, y, wallZ + 1, SIGN + key)));
+            }
         }
         return new Fixture(name, template, candidates, List.of());
     }
@@ -216,12 +237,21 @@ public final class CovadongaFixtures {
         return Optional.empty();
     }
 
-    /** Every block is air; every block with no other part under it stands on {@link #ground}. */
+    /**
+     * Every block is air; a wall sign has a wall to hang on; every other block with no other part under it stands on
+     * {@link #ground}.
+     */
     static boolean fits(ServerLevel level, List<Part> parts, BlockPos origin, Rotation rotation) {
         for (Part part : parts) {
             BlockPos pos = world(part.local(), origin, rotation);
             if (!level.getBlockState(pos).isAir()) {
                 return false;
+            }
+            if (part.onWall()) {
+                if (!state(level, part.block()).rotate(rotation).canSurvive(level, pos)) {
+                    return false;
+                }
+                continue;
             }
             boolean onPart = parts.stream().anyMatch(other -> other.local().equals(part.local().below()));
             if (!onPart && !ground(level, pos.below())) {
