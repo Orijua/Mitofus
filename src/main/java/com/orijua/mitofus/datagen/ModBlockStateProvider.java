@@ -50,6 +50,32 @@ final class ModBlockStateProvider extends BlockStateProvider {
         getVariantBuilder(ModBlocks.GOLDEN_TABLE.get()).forAllStates(state -> ConfiguredModel.builder()
                 .modelFile(state.getValue(GoldenTableBlock.BOOK) ? tableWithBook : table).build());
         simpleBlockItem(ModBlocks.GOLDEN_TABLE.get(), tableWithBook);
+
+        // The commission board: spruce posts, the board with its notices (its own texture) facing north, a slate roof.
+        ModelFile board = commissionBoard();
+        horizontalBlock(ModBlocks.COMMISSION_BOARD.get(), board);
+        simpleBlockItem(ModBlocks.COMMISSION_BOARD.get(), board);
+    }
+
+    private ModelFile commissionBoard() {
+        BlockModelBuilder model = models().getBuilder("commission_board").renderType("cutout")
+                .texture("board", modLoc("block/commission_board")).texture("post", mcLoc("block/spruce_log"))
+                .texture("back", mcLoc("block/spruce_planks")).texture("roof", mcLoc("block/deepslate_tiles"))
+                .texture("particle", mcLoc("block/spruce_planks"));
+        for (int x : new int[]{0, 13}) {
+            model.element().from(x, 0, 6).to(x + 3, 24, 10).allFaces((side, face) -> face.texture("#post")).end();
+        }
+        // The board: its front shows the 14x12 notice area of the texture, the rest is plain planks.
+        model.element().from(1, 8, 7).to(15, 20, 9)
+                .face(Direction.NORTH).uvs(1, 2, 15, 14).texture("#board").end()
+                .face(Direction.SOUTH).texture("#back").end()
+                .face(Direction.UP).texture("#back").end()
+                .face(Direction.DOWN).texture("#back").end()
+                .face(Direction.EAST).texture("#back").end()
+                .face(Direction.WEST).texture("#back").end()
+                .end();
+        model.element().from(-1, 24, 5).to(17, 26, 11).allFaces((side, face) -> face.texture("#roof")).end();
+        return model;
     }
 
     private ModelFile goldenTable(String name, boolean book) {

@@ -183,6 +183,24 @@ class SavedDataCompatibilityTest {
         assertTrue(PlayerStats.CODEC.parse(NbtOps.INSTANCE, stats).error().isPresent());
     }
 
+    /**
+     * A Zombie Plague hunt that was active before it moved to the commission board (#426) loads with its run untouched: the
+     * baseline it stored when accepted and the zombie kills since, 3 of the quest's 5, are what the board will count on.
+     */
+    @Test
+    void aHuntActiveBeforeTheBoardKeepsItsProgress() throws Exception {
+        CompoundTag fixture = fixture(SaveMigrations.CURRENT);
+        PlayerQuests quests = PlayerQuests.CODEC.parse(NbtOps.INSTANCE, fixture.get("player_quests")).getOrThrow();
+        PlayerCounters counters = PlayerCounters.CODEC.parse(NbtOps.INSTANCE, fixture.get("player_counters")).getOrThrow();
+        ResourceLocation hunt = ResourceLocation.fromNamespaceAndPath("mitofus", "zombie_plague");
+
+        assertTrue(quests.isActive(hunt));
+        assertEquals(3, counters.get("kills/minecraft:zombie") - quests.active().get(hunt), "3 zombies since it was accepted");
+        assertEquals(2, quests.timesCompleted().get(hunt), "earlier completions stay");
+        String json = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/data/mitofus/mitofus/quest/zombie_plague.json"));
+        assertTrue(json.contains("\"count\": 5") && json.contains("\"board\": true"), "still a 5-zombie hunt, now on the board");
+    }
+
     @Test
     void aVrHelmetStateFromAnOlderSaveLoadsAndKeepsItsSpots() throws Exception {
         // Older saves also hold the body (vrhelmet) and its yaw: they are ignored, the exit and the last save stay.

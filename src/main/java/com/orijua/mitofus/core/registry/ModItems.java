@@ -83,6 +83,7 @@ public final class ModItems {
     public static final DeferredItem<SanchoRareBookItem> ORBE_AURIFERO = ITEMS.registerItem("orbe_aurifero",
             SanchoRareBookItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     public static final DeferredItem<BlockItem> GOLDEN_TABLE = ITEMS.registerSimpleBlockItem(ModBlocks.GOLDEN_TABLE);
+    public static final DeferredItem<BlockItem> COMMISSION_BOARD = ITEMS.registerSimpleBlockItem(ModBlocks.COMMISSION_BOARD);
     // The Golden Orb: the reward of a final class's legendary quest; its component says which final class.
     public static final DeferredItem<com.orijua.mitofus.feature.combination.GoldenOrbItem> GOLDEN_ORB = ITEMS.registerItem("golden_orb",
             com.orijua.mitofus.feature.combination.GoldenOrbItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());

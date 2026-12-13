@@ -141,8 +141,8 @@ public final class QuestTests {
         TestSupport.kill(helper, player, EntityType.SKELETON);
         helper.assertTrue(QuestService.get(player).isDiscovered(call), "the 30th skeleton reveals it");
 
-        // A hidden class quest has no giver: it is accepted and claimed from the Quests tab.
-        helper.assertTrue(QuestService.accept(player, call) == QuestService.Result.SUCCESS, "discovered quests can be accepted");
+        // A hidden quest has no giver: it starts on its own when discovered, and is claimed from the Quests tab.
+        helper.assertTrue(QuestService.get(player).isActive(call), "a discovered quest starts on its own");
         for (int i = 0; i < 15; i++) {
             TestSupport.kill(helper, player, EntityType.SKELETON);
         }
@@ -176,13 +176,16 @@ public final class QuestTests {
         helper.succeed();
     }
 
-    /** A quest outside any chain starts over when abandoned; the Quests tab asks first, since there is progress to lose. */
+    /**
+     * A quest outside any chain starts over when abandoned; the Quests tab asks first, since there is progress to lose. One
+     * nobody gives is set aside, and taken up again from the tab.
+     */
     @GameTest(template = TestSupport.EMPTY)
     public static void abandoningALoneQuestStartsItOver(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         ResourceLocation steady = Mitofus.id("steady_hand");
         GoalTracker.milestone(player, Mitofus.id("great_success"));
-        helper.assertTrue(QuestService.accept(player, steady) == QuestService.Result.SUCCESS, "accepted");
+        helper.assertTrue(QuestService.get(player).isActive(steady), "discovered: it starts on its own");
         var all = Definitions.all(helper.getLevel(), ModDatapackRegistries.QUEST);
         QuestDefinition quest = Definitions.get(helper.getLevel(), ModDatapackRegistries.QUEST, steady).orElseThrow();
         helper.assertFalse(QuestService.keepsProgress(all, steady, quest), "not in a chain");
@@ -192,7 +195,8 @@ public final class QuestTests {
 
         QuestService.abandon(player, steady);
         helper.assertTrue(QuestService.get(player).keptProgress(steady).isEmpty(), "nothing is kept");
-        helper.assertTrue(QuestService.accept(player, steady) == QuestService.Result.SUCCESS, "taken again at once");
+        helper.assertTrue(QuestService.get(player).isSetAside(steady), "set aside, not restarted on its own");
+        helper.assertTrue(QuestService.accept(player, steady) == QuestService.Result.SUCCESS, "taken up again at once");
         int progress = QuestService.progress(player, steady, quest, QuestService.get(player).active().get(steady));
         helper.assertValueEqual(progress, 0, "from zero");
         helper.succeed();

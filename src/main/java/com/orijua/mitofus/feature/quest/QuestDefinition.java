@@ -1,5 +1,7 @@
 package com.orijua.mitofus.feature.quest;
 
+import com.orijua.mitofus.feature.board.BoardState;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -41,6 +43,9 @@ import java.util.Set;
  * {@code talent_reward} is a final class talent given when claimed (see combination.LegendService). {@code requires_quests} chains
  * the quest to several others, all of them completed, in any order. {@code duel} and {@code braziers} are the trials a quest can
  * run (see the trial package): a champion called on accepting it, or braziers to light in the Altamira sanctum.
+ * {@code board} makes it a commission of Covadonga's public board: while the board stands it is accepted, delivered to and
+ * claimed there, and its {@code giver} only stands in for the board while there is none (see board.CommissionBoards). A board
+ * quest therefore always names a giver.
  */
 public record QuestDefinition(
         Component name,
@@ -66,7 +71,8 @@ public record QuestDefinition(
         Optional<TalentReward> talentReward,
         List<ResourceLocation> requiresQuests,
         Optional<DuelTrial> duel,
-        Optional<BrazierTrial> braziers) {
+        Optional<BrazierTrial> braziers,
+        boolean board) {
 
     public static final Codec<QuestDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ComponentSerialization.CODEC.fieldOf("name").forGetter(QuestDefinition::name),
@@ -85,13 +91,13 @@ public record QuestDefinition(
             Codec.BOOL.optionalFieldOf("restart_on_abandon", false).forGetter(QuestDefinition::restartOnAbandon),
             Extras.CODEC.forGetter(quest -> new Extras(quest.acceptSkill(), quest.gradeQuest(), quest.formReward(),
                     quest.requiredClasses(), quest.requiredLevel(), quest.legacyGoal(), quest.talentReward(), quest.requiresQuests(),
-                    quest.duel(), quest.braziers()))
+                    quest.duel(), quest.braziers(), quest.board()))
     ).apply(instance, (name, description, goal, requiredClass, requiresQuest, discoverWhen, xpReward, itemRewards, classReward,
                        jobReward, repeatable, giver, loanedItems, restartOnAbandon, extras) -> new QuestDefinition(name, description, goal,
             requiredClass, requiresQuest, discoverWhen, xpReward, itemRewards, classReward, jobReward, repeatable, giver, loanedItems,
             restartOnAbandon, extras.acceptSkill(), extras.gradeQuest(), extras.formReward(),
             extras.requiredClasses(), extras.requiredLevel(), extras.legacyGoal(), extras.talentReward(), extras.requiresQuests(),
-            extras.duel(), extras.braziers())));
+            extras.duel(), extras.braziers(), extras.board())));
 
     /** The last fields of the JSON, grouped only because a codec takes at most 16 fields; they stay flat in the file. */
     private record Extras(Optional<ResourceLocation> acceptSkill, Optional<GradeQuest> gradeQuest,
@@ -102,7 +108,8 @@ public record QuestDefinition(
         Optional<TalentReward> talentReward,
         List<ResourceLocation> requiresQuests,
         Optional<DuelTrial> duel,
-        Optional<BrazierTrial> braziers) {
+        Optional<BrazierTrial> braziers,
+        boolean board) {
         static final MapCodec<Extras> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.optionalFieldOf("accept_skill").forGetter(Extras::acceptSkill),
                 GradeQuest.CODEC.optionalFieldOf("grade_quest").forGetter(Extras::gradeQuest),
@@ -113,7 +120,8 @@ public record QuestDefinition(
                 TalentReward.CODEC.optionalFieldOf("talent_reward").forGetter(Extras::talentReward),
                 ResourceLocation.CODEC.listOf().optionalFieldOf("requires_quests", List.of()).forGetter(Extras::requiresQuests),
                 DuelTrial.CODEC.optionalFieldOf("duel").forGetter(Extras::duel),
-                BrazierTrial.CODEC.optionalFieldOf("braziers").forGetter(Extras::braziers)
+                BrazierTrial.CODEC.optionalFieldOf("braziers").forGetter(Extras::braziers),
+                Codec.BOOL.optionalFieldOf("board", false).forGetter(Extras::board)
         ).apply(instance, Extras::new));
     }
 
@@ -155,8 +163,37 @@ public record QuestDefinition(
         return giver.isPresent() && giver.get() == type;
     }
 
-    /** Where to go for it, for the Quests tab: "quest.&lt;namespace&gt;.giver.&lt;npc&gt;" ("Talk to Smith in Covadonga"). */
-    public Optional<Component> giverHint() {
+    /** A board commission while the board stands: dealt with at the board, not at its giver. */
+    public boolean atBoard(BoardState boardState) {
+        return board && boardState == BoardState.STANDING;
+    }
+
+    /**
+     * A board commission while the board is destroyed, or put back but still waiting for the chief to post it: nobody offers
+     * it; the giver only takes active ones in.
+     */
+    public boolean closed(BoardState boardState) {
+        return board && (boardState == BoardState.GONE || boardState == BoardState.WAITING);
+    }
+
+    /** Whether an NPC of this type deals with it now: its giver, unless the board has taken it ({@link #atBoard}). */
+    public boolean isGivenBy(EntityType<?> type, BoardState boardState) {
+        return !atBoard(boardState) && isGivenBy(type);
+    }
+
+    /** Somewhere it must be dealt with: the board while it stands, or its giver. */
+    public boolean hasPlace(BoardState boardState) {
+        return atBoard(boardState) || giver.isPresent();
+    }
+
+    /**
+     * Where to go for it, for the Quests tab: "quest.&lt;namespace&gt;.giver.&lt;npc&gt;" ("Talk to Smith in Covadonga"), or
+     * the board's line while the board has it.
+     */
+    public Optional<Component> giverHint(BoardState boardState) {
+        if (atBoard(boardState)) {
+            return Optional.of(Component.translatable("quest.mitofus.giver.commission_board"));
+        }
         return giver.map(BuiltInRegistries.ENTITY_TYPE::getKey)
                 .map(id -> Component.translatable("quest." + id.getNamespace() + ".giver." + id.getPath()));
     }

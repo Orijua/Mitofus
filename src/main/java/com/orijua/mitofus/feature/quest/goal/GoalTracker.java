@@ -18,6 +18,9 @@ import java.util.Optional;
 
 /** Listens to the domain events of "something countable happened": updates counters, then checks titles and hidden quests. */
 public final class GoalTracker {
+    /** How often, in ticks, quests without a giver are checked for a player who now qualifies. */
+    private static final int OWN_QUESTS_EVERY = 100;
+
     private GoalTracker() {
     }
 
@@ -25,6 +28,17 @@ public final class GoalTracker {
         gameBus.addListener(GoalTracker::onKill);
         gameBus.addListener(GoalTracker::onForged);
         gameBus.addListener(GoalTracker::onLevelUp);
+        gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                QuestService.startOwnQuests(player);
+            }
+        });
+        // Qualifying can also come from a class or level change made anywhere: look every few seconds.
+        gameBus.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) -> {
+            if (event.getEntity() instanceof ServerPlayer player && player.tickCount % OWN_QUESTS_EVERY == 0) {
+                QuestService.startOwnQuests(player);
+            }
+        });
         JobActivity.register(gameBus);
     }
 

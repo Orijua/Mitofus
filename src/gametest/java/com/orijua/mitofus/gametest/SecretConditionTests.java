@@ -95,7 +95,7 @@ public final class SecretConditionTests {
         killAtNight(helper, player, EntityType.SKELETON, 1);
         helper.assertTrue(QuestService.get(player).isDiscovered(hunt), "the 20th reveals it");
 
-        helper.assertTrue(QuestService.accept(player, hunt) == QuestService.Result.SUCCESS, "it is accepted from the Quests tab");
+        helper.assertTrue(QuestService.get(player).isActive(hunt), "it starts on its own");
         ServerLevel level = helper.getLevel();
         long time = level.getDayTime();
         level.setDayTime(6_000); // noon, so these kills are certainly by day

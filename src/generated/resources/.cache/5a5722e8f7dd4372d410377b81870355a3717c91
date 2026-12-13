@@ -1,5 +1,6 @@
-// 1.21.1	2026-12-03T09:23:07.613214931	Block States: mitofus
+// 1.21.1	2026-12-13T01:03:05.397713474	Block States: mitofus
 7cffadfff1460d364cf0cfca609ff09bc9e5346e assets/mitofus/blockstates/azurite_ore.json
+3d78a63fbcb5045788565997102777311b5b3d80 assets/mitofus/blockstates/commission_board.json
 47117db031ce727ada2b900b9824189f45ee72ff assets/mitofus/blockstates/deepslate_azurite_ore.json
 697d7f45a6e6171dc1cf0561d89ebdb9c8f8ba60 assets/mitofus/blockstates/deepslate_mithril_ore.json
 0164dda1b4d2eec370c0cd6e77c3fbc650fb73d7 assets/mitofus/blockstates/deepslate_wolfram_ore.json
@@ -9,6 +10,7 @@ a340a9b5b1aed71571d2b270e6881f0e12329dbe assets/mitofus/blockstates/golden_table
 568045299885fd42a6deb2dac6b52f9ac6599ec8 assets/mitofus/blockstates/smithing_anvil.json
 f21070d74bad011e34dbe3b1439f0b761451e3b2 assets/mitofus/blockstates/wolfram_ore.json
 d49c14dfcc141bc305c4e3e50b55aba20c6a2d33 assets/mitofus/models/block/azurite_ore.json
+aefd91e937edac2f793cff66a1db4cab0a819477 assets/mitofus/models/block/commission_board.json
 1ae01a6868a5fd25fd6507e9be8db31cbbf4622f assets/mitofus/models/block/deepslate_azurite_ore.json
 f9dac292f9a4e7e212bf93dce0ffe10c65272b82 assets/mitofus/models/block/deepslate_mithril_ore.json
 e6cba43d006aa4e5b3c9a694cd31e11d3e61d8aa assets/mitofus/models/block/deepslate_wolfram_ore.json
@@ -20,6 +22,7 @@ d457113150a8ea062551ceb10d1d38e5118a8518 assets/mitofus/models/block/golden_tabl
 0278004ee97e41769ed711adafeb25439be6537e assets/mitofus/models/block/smithing_anvil.json
 ff2851f2ca4a31fe942dcb790fb63bbae8c471cf assets/mitofus/models/block/wolfram_ore.json
 a0a155cf100793aaf7ac2acfb74f31541096b3a9 assets/mitofus/models/item/azurite_ore.json
+0e4bae383bf1603f9548f7c13f6857f24bcc09cf assets/mitofus/models/item/commission_board.json
 7f921be6e8d6b244353007cefd320f5cc419f44f assets/mitofus/models/item/deepslate_azurite_ore.json
 f8671c5517a10cdf67f39f4315e83e36bae274f0 assets/mitofus/models/item/deepslate_mithril_ore.json
 c241f72657c9db1bc81f33a791aa14c8912bed5e assets/mitofus/models/item/deepslate_wolfram_ore.json

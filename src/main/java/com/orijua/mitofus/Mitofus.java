@@ -147,6 +147,8 @@ public class Mitofus {
         NotificationEvents.register(NeoForge.EVENT_BUS);
         DebugCommands.register(NeoForge.EVENT_BUS);
         StartingVillage.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.board.CommissionBoards.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.world.CovadongaFixtures.register(NeoForge.EVENT_BUS);
         AltamiraProtection.register(NeoForge.EVENT_BUS);
         ApprenticeAssignments.register(NeoForge.EVENT_BUS);
         ApprenticeRoster.register(NeoForge.EVENT_BUS);

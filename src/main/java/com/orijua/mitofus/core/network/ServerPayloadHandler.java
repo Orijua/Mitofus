@@ -193,6 +193,26 @@ final class ServerPayloadHandler {
         }
     }
 
+    /** From the commission board's window; QuestService checks the board stands within reach and has that commission. */
+    static void boardQuest(com.orijua.mitofus.feature.board.BoardQuestPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            switch (payload.action()) {
+                case ACCEPT -> QuestService.acceptAtBoard(player, payload.quest(), payload.board());
+                case DELIVER -> QuestService.deliverAtBoard(player, payload.quest(), payload.board());
+                case CLAIM -> QuestService.claimAtBoard(player, payload.quest(), payload.board());
+            }
+        }
+    }
+
+    /** From the chief's window: "Show me around". ChiefWalk checks the chief is near and free. */
+    static void chiefWalk(com.orijua.mitofus.feature.npc.ChiefWalkPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player
+                && player.level().getEntity(payload.npc()) instanceof com.orijua.mitofus.feature.npc.VillageChiefNpc chief
+                && chief.distanceToSqr(player) <= QuestService.GIVER_REACH * QuestService.GIVER_REACH) {
+            com.orijua.mitofus.feature.npc.ChiefWalk.request(chief, player);
+        }
+    }
+
     static void npcTrade(NpcTradePayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player
                 && player.level().getEntity(payload.npc()) instanceof BlacksmithNpc smith

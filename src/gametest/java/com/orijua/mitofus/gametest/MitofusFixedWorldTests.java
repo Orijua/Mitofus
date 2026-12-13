@@ -292,4 +292,49 @@ public final class MitofusFixedWorldTests {
         }
         helper.succeed();
     }
+
+    /**
+     * Every building and walk stop of a new Covadonga can be walked to from the square (#426): in every seed, every piece
+     * stands level with the square (all pieces are rigid, so nothing rises onto a platform of its own), every stop of the
+     * chief's walk is on that floor, and the terrain adaptation levels and clears the ground around the pieces (beard_box).
+     */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 2400)
+    public static void covadongaIsWalkableFromItsSquareInEverySeed(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        ChunkGenerator generator = MitofusDimensionTests.generator(helper);
+        var templates = helper.getLevel().getStructureManager();
+        var height = MitofusDimensionTests.HEIGHT;
+        var village = registries.registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).get(com.orijua.mitofus.feature.world.Covadonga.STRUCTURE);
+        helper.assertTrue(village != null && village.terrainAdaptation() == net.minecraft.world.level.levelgen.structure.TerrainAdjustment.BEARD_BOX,
+                "the village levels the ground around its pieces");
+        ChunkPos chunk = MitofusSites.west().all().get(WorldSites.COVADONGA);
+        List<String> failures = new ArrayList<>();
+        for (long seed : SEEDS) {
+            RandomState random = MitofusDimensionTests.random(registries, seed);
+            var start = StartingVillage.startAt(registries, generator, random, templates, seed, height, chunk);
+            if (start.isEmpty()) {
+                failures.add("no village, seed " + seed);
+                continue;
+            }
+            int floor = start.get().getPieces().getFirst().getBoundingBox().minY();
+            for (var piece : start.get().getPieces()) {
+                if (piece.getBoundingBox().minY() != floor) {
+                    String name = com.orijua.mitofus.feature.world.PoolPieces.templateOf(piece).map(Object::toString).orElse("?");
+                    failures.add(name + " stands " + (piece.getBoundingBox().minY() - floor) + " blocks off the square, seed " + seed);
+                }
+            }
+            var stops = com.orijua.mitofus.feature.world.CovadongaFixtures.route(start.get(), java.util.Optional.empty());
+            if (stops.size() != com.orijua.mitofus.feature.world.CovadongaFixtures.JOB_STOPS.size()) {
+                failures.add("a job stop is missing, seed " + seed + ": " + stops);
+            }
+            for (var stop : stops) {
+                if (stop.pos().getY() != floor + 1) {
+                    failures.add(stop.key() + " is not on the square's floor, seed " + seed + ": " + stop.pos());
+                }
+            }
+        }
+        helper.assertTrue(failures.isEmpty(), failures.size() + " checks of Covadonga's layout failed: " + failures);
+        helper.succeed();
+    }
+
 }

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "mitofus:block/commission_board",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "mitofus:block/commission_board"
+    },
+    "facing=south": {
+      "model": "mitofus:block/commission_board",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mitofus:block/commission_board",
+      "y": 270
+    }
+  }
+}

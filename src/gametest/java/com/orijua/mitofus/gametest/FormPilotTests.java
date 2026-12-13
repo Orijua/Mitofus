@@ -155,7 +155,7 @@ public final class FormPilotTests {
         QuestDefinition fixture = new QuestDefinition(real.name(), real.description(), real.goal(), Optional.empty(), Optional.empty(),
                 Optional.empty(), 0, List.of(), Optional.empty(), Optional.empty(), false, Optional.empty(), List.of(), false,
                 Optional.empty(), Optional.empty(), Optional.of(EMBER_BLADE), List.of(SWORD, CLERIC, MAGE), 50, Optional.empty(),
-                Optional.empty(), List.of(), Optional.empty(), Optional.empty());
+                Optional.empty(), List.of(), Optional.empty(), Optional.empty(), false);
         var quests = List.of(new Definitions.Entry<>(QUEST, real), new Definitions.Entry<>(fixtureId, fixture));
         var duelistOnly = com.orijua.mitofus.feature.quest.PlayerQuests.EMPTY.complete(QUEST);
         helper.assertTrue(FinalClassAccess.forms(quests, duelistOnly, Set.of(SWORD, ARCHER, MAGE), 50).equals(Set.of(EMBER_BLADE)), "duelist access");

@@ -72,6 +72,18 @@ public final class ModBlocks {
                     .noOcclusion()
                     .lightLevel(state -> state.getValue(GoldenTableBlock.BOOK) ? 10 : 4));
 
+    // Covadonga's public commission board, on the square; breakable like the village's other wood (a broken board sends its
+    // commissions back to the chief, and placing one again restores them: feature.board.CommissionBoards).
+    public static final DeferredBlock<com.orijua.mitofus.feature.board.CommissionBoardBlock> COMMISSION_BOARD = BLOCKS.registerBlock(
+            "commission_board", com.orijua.mitofus.feature.board.CommissionBoardBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD)
+                    .strength(2.0f, 3.0f)
+                    .sound(SoundType.WOOD)
+                    // A piston would move the village's board off its record.
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                    .noOcclusion());
+
     private ModBlocks() {
     }
 }

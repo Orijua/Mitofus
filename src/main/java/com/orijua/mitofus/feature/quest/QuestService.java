@@ -1,6 +1,9 @@
 package com.orijua.mitofus.feature.quest;
 
 import com.orijua.mitofus.core.registry.Definitions;
+import com.orijua.mitofus.core.registry.ModBlocks;
+import com.orijua.mitofus.feature.board.CommissionBoards;
+import net.minecraft.core.BlockPos;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
@@ -65,8 +68,30 @@ public final class QuestService {
      * window the player used, or null from the Quests tab. Quests without a giver are fine anywhere.
      */
     public static boolean atGiver(QuestDefinition quest, Player player, @Nullable Entity at) {
+        return atDesk(quest, player, new Desk(at, null));
+    }
+
+    /** Where the player deals with a quest: an NPC's window, the commission board's, or neither (the Quests tab). */
+    private record Desk(@Nullable Entity npc, @Nullable BlockPos board) {
+    }
+
+    /**
+     * A board commission while the world's board stands is dealt with only at a commission board within reach; otherwise
+     * a quest with a giver only at a living NPC of that type within reach, and one without a giver anywhere.
+     */
+    private static boolean atDesk(QuestDefinition quest, Player player, Desk desk) {
+        if (quest.atBoard(CommissionBoards.state(player.level()))) {
+            return desk.board() != null && atBoard(player, desk.board());
+        }
+        Entity at = desk.npc();
         return quest.giver().isEmpty() || at != null && at.isAlive() && quest.isGivenBy(at.getType())
                 && at.distanceToSqr(player) <= GIVER_REACH * GIVER_REACH;
+    }
+
+    /** A commission board stands at {@code pos} within the player's reach. */
+    public static boolean atBoard(Player player, BlockPos pos) {
+        return player.level().getBlockState(pos).is(ModBlocks.COMMISSION_BOARD.get())
+                && pos.distToCenterSqr(player.position()) <= GIVER_REACH * GIVER_REACH;
     }
 
     /** The goal the player's run of quest {@code id} follows: its legacy goal for a run accepted before the goal changed. */
@@ -97,6 +122,7 @@ public final class QuestService {
                 && quest.allowsClass(Set.copyOf(player.getData(ModAttachments.PLAYER_CLASSES).classIds()))
                 && fitsFinalClass(player, quest)
                 && quest.isUnlockedBy(quests)
+                && !quest.closed(CommissionBoards.state(player.level()))
                 && gradeCheck(player, quest).map(check -> check == GradeQuestRules.Check.OK).orElse(true);
     }
 
@@ -166,16 +192,49 @@ public final class QuestService {
         if (!found.isEmpty()) {
             player.setData(ModAttachments.PLAYER_QUESTS, quests);
             found.forEach(id -> NeoForge.EVENT_BUS.post(new QuestDiscoveredEvent(player, id)));
+            startOwnQuests(player);
         }
     }
 
-    /** From the Quests tab: only quests without a giver. */
+    /**
+     * A quest nobody gives (no giver and not on the board): the final-class form unlocks and the hidden quests. It starts on
+     * its own once the player qualifies or discovers it ({@link #startOwnQuests}).
+     */
+    public static boolean startsOnItsOwn(QuestDefinition quest) {
+        return quest.giver().isEmpty() && !quest.board();
+    }
+
+    /**
+     * Starts every quest without a giver the player can take now and has not set aside (dropped), with a "New quest" line. It is
+     * not followed on the HUD, so the followed quests stay as they are. Called on login, on discoveries and every few seconds.
+     */
+    public static void startOwnQuests(ServerPlayer player) {
+        for (Definitions.Entry<QuestDefinition> entry : Definitions.all(player.level(), ModDatapackRegistries.QUEST)) {
+            QuestDefinition quest = entry.value();
+            if (startsOnItsOwn(quest) && !get(player).isSetAside(entry.id()) && !get(player).isCompleted(entry.id())
+                    && canAccept(player, entry.id(), quest)) {
+                start(player, entry.id(), quest, false, null);
+                player.displayClientMessage(Component.translatable("message.mitofus.quest_started", quest.name()), false);
+            }
+        }
+    }
+
+    /** From the Quests tab: only quests without a giver (taking up one the player set aside). */
     public static Result accept(ServerPlayer player, ResourceLocation id) {
-        return accept(player, id, null);
+        return accept(player, id, (Entity) null);
     }
 
     /** {@code at}: the NPC whose quest window the player used, or null (see {@link #atGiver}). */
     public static Result accept(ServerPlayer player, ResourceLocation id, @Nullable Entity at) {
+        return accept(player, id, new Desk(at, null));
+    }
+
+    /** From the commission board's window at {@code board}. */
+    public static Result acceptAtBoard(ServerPlayer player, ResourceLocation id, BlockPos board) {
+        return accept(player, id, new Desk(null, board));
+    }
+
+    private static Result accept(ServerPlayer player, ResourceLocation id, Desk at) {
         Optional<QuestDefinition> quest = Definitions.get(player.level(), ModDatapackRegistries.QUEST, id);
         if (quest.isEmpty()) {
             return Result.UNKNOWN_QUEST;
@@ -183,25 +242,30 @@ public final class QuestService {
         if (!canAccept(player, id, quest.get())) {
             return Result.NOT_AVAILABLE;
         }
-        if (!atGiver(quest.get(), player, at)) {
+        if (!atDesk(quest.get(), player, at)) {
             return Result.TALK_TO_GIVER;
         }
+        start(player, id, quest.get(), true, at.npc());
+        player.displayClientMessage(Component.translatable("message.mitofus.quest_accepted", quest.get().name()), true);
+        return Result.SUCCESS;
+    }
+
+    /** Makes the quest active: its starting value, the HUD (if {@code track}), its loans and its skill. */
+    private static void start(ServerPlayer player, ResourceLocation id, QuestDefinition quest, boolean track, @Nullable Entity npc) {
         PlayerQuests quests = get(player);
         PlayerCounters counters = player.getData(ModAttachments.PLAYER_COUNTERS);
         PlayerStats stats = ProgressionService.get(player);
-        Goal goal = quest.get().goal();
+        Goal goal = quest.goal();
         OptionalInt kept = quests.keptProgress(id);
         int stored = kept.isPresent() ? goal.resumeValue(kept.getAsInt(), counters, stats) : goal.startingValue(counters, stats);
-        PlayerQuests accepted = quests.accept(id, stored);
-        if (quest.get().legacyGoal().isPresent()) {
+        PlayerQuests accepted = quests.accept(id, stored, track);
+        if (quest.legacyGoal().isPresent()) {
             accepted = accepted.onCurrentGoal(id);
         }
         player.setData(ModAttachments.PLAYER_QUESTS, accepted);
-        player.displayClientMessage(Component.translatable("message.mitofus.quest_accepted", quest.get().name()), true);
-        lend(player, id, quest.get());
-        quest.get().acceptSkill().ifPresent(skill -> learnOnAccept(player, skill));
-        NeoForge.EVENT_BUS.post(new QuestAcceptedEvent(player, id, at));
-        return Result.SUCCESS;
+        lend(player, id, quest);
+        quest.acceptSkill().ifPresent(skill -> learnOnAccept(player, skill));
+        NeoForge.EVENT_BUS.post(new QuestAcceptedEvent(player, id, npc));
     }
 
     /** The quest's acceptance reward: a skill is created (a system window). */
@@ -323,6 +387,15 @@ public final class QuestService {
      * taken from the inventory. Partial deliveries add up.
      */
     public static Result deliver(ServerPlayer player, ResourceLocation id, @Nullable Entity at) {
+        return deliver(player, id, new Desk(at, null));
+    }
+
+    /** Delivers at the commission board at {@code board}. */
+    public static Result deliverAtBoard(ServerPlayer player, ResourceLocation id, BlockPos board) {
+        return deliver(player, id, new Desk(null, board));
+    }
+
+    private static Result deliver(ServerPlayer player, ResourceLocation id, Desk at) {
         Optional<QuestDefinition> found = Definitions.get(player.level(), ModDatapackRegistries.QUEST, id);
         if (found.isEmpty()) {
             return Result.UNKNOWN_QUEST;
@@ -332,7 +405,7 @@ public final class QuestService {
         if (!quests.isActive(id) || !(quest.goalFor(id, quests) instanceof DeliverGoal goal)) {
             return Result.NOT_ACTIVE;
         }
-        if (!atGiver(quest, player, at)) {
+        if (!atDesk(quest, player, at)) {
             return Result.TALK_TO_GIVER;
         }
         int missing = goal.target() - quests.active().get(id);
@@ -369,7 +442,9 @@ public final class QuestService {
         }
         Optional<QuestDefinition> quest = Definitions.get(player.level(), ModDatapackRegistries.QUEST, id);
         quest.ifPresent(found -> player.displayClientMessage(Component.translatable("message.mitofus.quest_abandoned", found.name()), false));
-        player.setData(ModAttachments.PLAYER_QUESTS, quests.abandon(id, keptOnDrop(player, id)));
+        PlayerQuests dropped = quests.abandon(id, keptOnDrop(player, id));
+        // A quest without a giver does not start again on its own once dropped; the Quests tab can take it up again.
+        player.setData(ModAttachments.PLAYER_QUESTS, quest.filter(QuestService::startsOnItsOwn).isPresent() ? dropped.setAside(id) : dropped);
         reclaimLoans(player, id);
         return Result.SUCCESS;
     }
@@ -429,9 +504,9 @@ public final class QuestService {
         return Result.SUCCESS;
     }
 
-    /** From the Quests tab: only quests without a giver. */
+    /** From the Quests tab: only quests without a giver (taking up one the player set aside). */
     public static Result claim(ServerPlayer player, ResourceLocation id) {
-        return claim(player, id, null);
+        return claim(player, id, (Entity) null);
     }
 
     /** Gives the item rewards (to the inventory, or dropped if full) and the XP of the quest; nothing else (no class, no loans). */
@@ -462,6 +537,12 @@ public final class QuestService {
         return Definitions.get(player.level(), ModDatapackRegistries.QUEST, id).map(quest -> claim(player, id, quest, at)).orElse(Result.UNKNOWN_QUEST);
     }
 
+    /** Claims at the commission board at {@code board}. */
+    public static Result claimAtBoard(ServerPlayer player, ResourceLocation id, BlockPos board) {
+        return Definitions.get(player.level(), ModDatapackRegistries.QUEST, id)
+                .map(quest -> claim(player, id, quest, new Desk(null, board))).orElse(Result.UNKNOWN_QUEST);
+    }
+
     /**
      * Claims {@code id} with the given definition (the loaded one in play; tests pass their own). The quest is marked completed before
      * any reward is given, so a second claim is always refused and nothing is granted twice. A reward that names no loaded class,
@@ -469,6 +550,10 @@ public final class QuestService {
      * gives nothing (see {@link ClassService#grantClass}).
      */
     public static Result claim(ServerPlayer player, ResourceLocation id, QuestDefinition quest, @Nullable Entity at) {
+        return claim(player, id, quest, new Desk(at, null));
+    }
+
+    private static Result claim(ServerPlayer player, ResourceLocation id, QuestDefinition quest, Desk at) {
         PlayerQuests quests = get(player);
         if (!quests.isActive(id)) {
             return Result.NOT_ACTIVE;
@@ -479,7 +564,7 @@ public final class QuestService {
         if (!fitsFinalClass(player, quest)) {
             return Result.NOT_AVAILABLE;
         }
-        if (!atGiver(quest, player, at)) {
+        if (!atDesk(quest, player, at)) {
             return Result.TALK_TO_GIVER;
         }
 

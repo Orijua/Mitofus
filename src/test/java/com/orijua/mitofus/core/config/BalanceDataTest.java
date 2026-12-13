@@ -64,6 +64,7 @@ class BalanceDataTest {
         assertShippedIsDefault("region_mob", RegionMobBalance.CODEC, RegionMobBalance.DEFAULT);
         assertShippedIsDefault("tarasca", TarascaBalance.CODEC, TarascaBalance.DEFAULT);
         assertShippedIsDefault("altamira", AltamiraBalance.CODEC, AltamiraBalance.DEFAULT);
+        assertShippedIsDefault("covadonga", CovadongaBalance.CODEC, CovadongaBalance.DEFAULT);
         assertShippedIsDefault("apprentice", ApprenticeBalance.CODEC, ApprenticeBalance.DEFAULT);
         assertShippedIsDefault("story", ContestBalance.CODEC, ContestBalance.DEFAULT);
         assertShippedIsDefault("progression", Balance.CODEC, Balance.DEFAULT);
@@ -138,6 +139,42 @@ class BalanceDataTest {
         assertRefused("outside", c, "bands out of order", j -> j.getAsJsonArray("overworld").get(2).getAsJsonObject().addProperty("from_blocks", 500));
         assertRefused("outside", c, "a band upside down", j -> j.getAsJsonArray("overworld").get(1).getAsJsonObject().addProperty("max_level", 4));
         assertRefused("outside", c, "a missing Nether", j -> j.remove("nether"));
+    }
+
+    @Test
+    void covadongaRefusesBadNumbers() throws IOException {
+        Codec<CovadongaBalance> c = CovadongaBalance.CODEC;
+        assertRefused("covadonga", c, "a negative pause", j -> j.addProperty("walk_pause_seconds", -1));
+        assertRefused("covadonga", c, "a walk too short", j -> j.addProperty("walk_max_seconds", CovadongaBalance.MIN_WALK - 1));
+        assertRefused("covadonga", c, "a leash too short", j -> j.addProperty("walk_leash_blocks", CovadongaBalance.MIN_LEASH - 1));
+        assertRefused("covadonga", c, "no speed", j -> j.addProperty("walk_speed", 0));
+        assertRefused("covadonga", c, "a fixture radius beyond the limit",
+                j -> j.addProperty("fixture_radius_blocks", CovadongaBalance.MAX_FIXTURE_RADIUS + 1));
+        assertRefused("covadonga", c, "a missing pause", j -> j.remove("walk_pause_seconds"));
+        assertRefused("covadonga", c, "a negative board margin", j -> j.addProperty("board_margin_blocks", -1));
+        assertRefused("covadonga", c, "a board margin beyond the limit", j -> j.addProperty("board_margin_blocks", CovadongaBalance.MAX_BOARD_MARGIN + 1));
+        assertRefused("covadonga", c, "no stuck timings", j -> j.remove("stuck"));
+        assertRefused("covadonga", c, "a recalculation at 0 s", j -> j.getAsJsonObject("stuck").addProperty("recalculate_seconds", 0));
+        assertRefused("covadonga", c, "an alternative before the recalculation",
+                j -> j.getAsJsonObject("stuck").addProperty("alternative_seconds", 2));
+        assertRefused("covadonga", c, "a skip before the alternative", j -> j.getAsJsonObject("stuck").addProperty("skip_seconds", 6));
+        assertRefused("covadonga", c, "a skip beyond the limit",
+                j -> j.getAsJsonObject("stuck").addProperty("skip_seconds", CovadongaBalance.Stuck.MAX_SECONDS + 1));
+        assertRefused("covadonga", c, "no posting timings", j -> j.remove("posting"));
+        assertRefused("covadonga", c, "a posting animation too long",
+                j -> j.getAsJsonObject("posting").addProperty("animation_seconds", CovadongaBalance.Posting.MAX_ANIMATION + 1));
+        assertRefused("covadonga", c, "a posting fallback too short",
+                j -> j.getAsJsonObject("posting").addProperty("fallback_seconds", CovadongaBalance.Posting.MIN_FALLBACK - 1));
+        assertRefused("covadonga", c, "a posting fallback too long",
+                j -> j.getAsJsonObject("posting").addProperty("fallback_seconds", CovadongaBalance.Posting.MAX_FALLBACK + 1));
+        CovadongaBalance.Stuck stuck = CovadongaBalance.DEFAULT.stuck();
+        assertEquals(CovadongaBalance.Step.NONE, stuck.step(59));
+        assertEquals(CovadongaBalance.Step.RECALCULATE, stuck.step(60));
+        assertEquals(CovadongaBalance.Step.ALTERNATIVE, stuck.step(120));
+        assertEquals(CovadongaBalance.Step.SKIP, stuck.step(200));
+        assertEquals(CovadongaBalance.Step.NONE, stuck.step(201));
+        assertEquals(80, CovadongaBalance.DEFAULT.walkPauseTicks());
+        assertEquals(4800, CovadongaBalance.DEFAULT.walkMaxTicks());
     }
 
     @Test
