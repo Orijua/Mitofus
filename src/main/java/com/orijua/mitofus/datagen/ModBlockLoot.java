@@ -2,11 +2,19 @@ package com.orijua.mitofus.datagen;
 
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModItems;
+import com.orijua.mitofus.feature.board.CommissionBoardBlock;
+import net.minecraft.advancements.critereon.StatePropertiesPredicate;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
+import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 
 import java.util.Set;
 
@@ -20,7 +28,13 @@ final class ModBlockLoot extends BlockLootSubProvider {
     protected void generate() {
         dropSelf(ModBlocks.SMITHING_ANVIL.get());
         dropSelf(ModBlocks.SMELTER.get());
-        dropSelf(ModBlocks.COMMISSION_BOARD.get());
+        // The 3x2 board gives back one board, from its lower centre block: the others go with it.
+        add(ModBlocks.COMMISSION_BOARD.get(), block -> LootTable.lootTable().withPool(applyExplosionCondition(block, LootPool.lootPool()
+                .setRolls(ConstantValue.exactly(1))
+                .add(LootItem.lootTableItem(block).when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+                        .setProperties(StatePropertiesPredicate.Builder.properties()
+                                .hasProperty(CommissionBoardBlock.COLUMN, CommissionBoardBlock.Column.CENTER)
+                                .hasProperty(CommissionBoardBlock.HALF, DoubleBlockHalf.LOWER)))))));
         // Like iron ore: the raw material (more with Fortune), the ore itself with Silk Touch.
         add(ModBlocks.WOLFRAM_ORE.get(), block -> createOreDrop(block, ModItems.RAW_WOLFRAM.get()));
         add(ModBlocks.DEEPSLATE_WOLFRAM_ORE.get(), block -> createOreDrop(block, ModItems.RAW_WOLFRAM.get()));

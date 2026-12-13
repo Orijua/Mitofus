@@ -1,18 +1,363 @@
 {
   "variants": {
-    "facing=east": {
-      "model": "mitofus:block/commission_board",
+    "column=center,facing=east,half=lower,notices=0": {
+      "model": "mitofus:block/commission_board_center_lower_0",
       "y": 90
     },
-    "facing=north": {
-      "model": "mitofus:block/commission_board"
+    "column=center,facing=east,half=lower,notices=1": {
+      "model": "mitofus:block/commission_board_center_lower_1",
+      "y": 90
     },
-    "facing=south": {
-      "model": "mitofus:block/commission_board",
+    "column=center,facing=east,half=lower,notices=2": {
+      "model": "mitofus:block/commission_board_center_lower_2",
+      "y": 90
+    },
+    "column=center,facing=east,half=lower,notices=3": {
+      "model": "mitofus:block/commission_board_center_lower_3",
+      "y": 90
+    },
+    "column=center,facing=east,half=upper,notices=0": {
+      "model": "mitofus:block/commission_board_center_upper_0",
+      "y": 90
+    },
+    "column=center,facing=east,half=upper,notices=1": {
+      "model": "mitofus:block/commission_board_center_upper_1",
+      "y": 90
+    },
+    "column=center,facing=east,half=upper,notices=2": {
+      "model": "mitofus:block/commission_board_center_upper_2",
+      "y": 90
+    },
+    "column=center,facing=east,half=upper,notices=3": {
+      "model": "mitofus:block/commission_board_center_upper_3",
+      "y": 90
+    },
+    "column=center,facing=north,half=lower,notices=0": {
+      "model": "mitofus:block/commission_board_center_lower_0"
+    },
+    "column=center,facing=north,half=lower,notices=1": {
+      "model": "mitofus:block/commission_board_center_lower_1"
+    },
+    "column=center,facing=north,half=lower,notices=2": {
+      "model": "mitofus:block/commission_board_center_lower_2"
+    },
+    "column=center,facing=north,half=lower,notices=3": {
+      "model": "mitofus:block/commission_board_center_lower_3"
+    },
+    "column=center,facing=north,half=upper,notices=0": {
+      "model": "mitofus:block/commission_board_center_upper_0"
+    },
+    "column=center,facing=north,half=upper,notices=1": {
+      "model": "mitofus:block/commission_board_center_upper_1"
+    },
+    "column=center,facing=north,half=upper,notices=2": {
+      "model": "mitofus:block/commission_board_center_upper_2"
+    },
+    "column=center,facing=north,half=upper,notices=3": {
+      "model": "mitofus:block/commission_board_center_upper_3"
+    },
+    "column=center,facing=south,half=lower,notices=0": {
+      "model": "mitofus:block/commission_board_center_lower_0",
       "y": 180
     },
-    "facing=west": {
-      "model": "mitofus:block/commission_board",
+    "column=center,facing=south,half=lower,notices=1": {
+      "model": "mitofus:block/commission_board_center_lower_1",
+      "y": 180
+    },
+    "column=center,facing=south,half=lower,notices=2": {
+      "model": "mitofus:block/commission_board_center_lower_2",
+      "y": 180
+    },
+    "column=center,facing=south,half=lower,notices=3": {
+      "model": "mitofus:block/commission_board_center_lower_3",
+      "y": 180
+    },
+    "column=center,facing=south,half=upper,notices=0": {
+      "model": "mitofus:block/commission_board_center_upper_0",
+      "y": 180
+    },
+    "column=center,facing=south,half=upper,notices=1": {
+      "model": "mitofus:block/commission_board_center_upper_1",
+      "y": 180
+    },
+    "column=center,facing=south,half=upper,notices=2": {
+      "model": "mitofus:block/commission_board_center_upper_2",
+      "y": 180
+    },
+    "column=center,facing=south,half=upper,notices=3": {
+      "model": "mitofus:block/commission_board_center_upper_3",
+      "y": 180
+    },
+    "column=center,facing=west,half=lower,notices=0": {
+      "model": "mitofus:block/commission_board_center_lower_0",
+      "y": 270
+    },
+    "column=center,facing=west,half=lower,notices=1": {
+      "model": "mitofus:block/commission_board_center_lower_1",
+      "y": 270
+    },
+    "column=center,facing=west,half=lower,notices=2": {
+      "model": "mitofus:block/commission_board_center_lower_2",
+      "y": 270
+    },
+    "column=center,facing=west,half=lower,notices=3": {
+      "model": "mitofus:block/commission_board_center_lower_3",
+      "y": 270
+    },
+    "column=center,facing=west,half=upper,notices=0": {
+      "model": "mitofus:block/commission_board_center_upper_0",
+      "y": 270
+    },
+    "column=center,facing=west,half=upper,notices=1": {
+      "model": "mitofus:block/commission_board_center_upper_1",
+      "y": 270
+    },
+    "column=center,facing=west,half=upper,notices=2": {
+      "model": "mitofus:block/commission_board_center_upper_2",
+      "y": 270
+    },
+    "column=center,facing=west,half=upper,notices=3": {
+      "model": "mitofus:block/commission_board_center_upper_3",
+      "y": 270
+    },
+    "column=left,facing=east,half=lower,notices=0": {
+      "model": "mitofus:block/commission_board_left_lower_0",
+      "y": 90
+    },
+    "column=left,facing=east,half=lower,notices=1": {
+      "model": "mitofus:block/commission_board_left_lower_1",
+      "y": 90
+    },
+    "column=left,facing=east,half=lower,notices=2": {
+      "model": "mitofus:block/commission_board_left_lower_2",
+      "y": 90
+    },
+    "column=left,facing=east,half=lower,notices=3": {
+      "model": "mitofus:block/commission_board_left_lower_3",
+      "y": 90
+    },
+    "column=left,facing=east,half=upper,notices=0": {
+      "model": "mitofus:block/commission_board_left_upper_0",
+      "y": 90
+    },
+    "column=left,facing=east,half=upper,notices=1": {
+      "model": "mitofus:block/commission_board_left_upper_1",
+      "y": 90
+    },
+    "column=left,facing=east,half=upper,notices=2": {
+      "model": "mitofus:block/commission_board_left_upper_2",
+      "y": 90
+    },
+    "column=left,facing=east,half=upper,notices=3": {
+      "model": "mitofus:block/commission_board_left_upper_3",
+      "y": 90
+    },
+    "column=left,facing=north,half=lower,notices=0": {
+      "model": "mitofus:block/commission_board_left_lower_0"
+    },
+    "column=left,facing=north,half=lower,notices=1": {
+      "model": "mitofus:block/commission_board_left_lower_1"
+    },
+    "column=left,facing=north,half=lower,notices=2": {
+      "model": "mitofus:block/commission_board_left_lower_2"
+    },
+    "column=left,facing=north,half=lower,notices=3": {
+      "model": "mitofus:block/commission_board_left_lower_3"
+    },
+    "column=left,facing=north,half=upper,notices=0": {
+      "model": "mitofus:block/commission_board_left_upper_0"
+    },
+    "column=left,facing=north,half=upper,notices=1": {
+      "model": "mitofus:block/commission_board_left_upper_1"
+    },
+    "column=left,facing=north,half=upper,notices=2": {
+      "model": "mitofus:block/commission_board_left_upper_2"
+    },
+    "column=left,facing=north,half=upper,notices=3": {
+      "model": "mitofus:block/commission_board_left_upper_3"
+    },
+    "column=left,facing=south,half=lower,notices=0": {
+      "model": "mitofus:block/commission_board_left_lower_0",
+      "y": 180
+    },
+    "column=left,facing=south,half=lower,notices=1": {
+      "model": "mitofus:block/commission_board_left_lower_1",
+      "y": 180
+    },
+    "column=left,facing=south,half=lower,notices=2": {
+      "model": "mitofus:block/commission_board_left_lower_2",
+      "y": 180
+    },
+    "column=left,facing=south,half=lower,notices=3": {
+      "model": "mitofus:block/commission_board_left_lower_3",
+      "y": 180
+    },
+    "column=left,facing=south,half=upper,notices=0": {
+      "model": "mitofus:block/commission_board_left_upper_0",
+      "y": 180
+    },
+    "column=left,facing=south,half=upper,notices=1": {
+      "model": "mitofus:block/commission_board_left_upper_1",
+      "y": 180
+    },
+    "column=left,facing=south,half=upper,notices=2": {
+      "model": "mitofus:block/commission_board_left_upper_2",
+      "y": 180
+    },
+    "column=left,facing=south,half=upper,notices=3": {
+      "model": "mitofus:block/commission_board_left_upper_3",
+      "y": 180
+    },
+    "column=left,facing=west,half=lower,notices=0": {
+      "model": "mitofus:block/commission_board_left_lower_0",
+      "y": 270
+    },
+    "column=left,facing=west,half=lower,notices=1": {
+      "model": "mitofus:block/commission_board_left_lower_1",
+      "y": 270
+    },
+    "column=left,facing=west,half=lower,notices=2": {
+      "model": "mitofus:block/commission_board_left_lower_2",
+      "y": 270
+    },
+    "column=left,facing=west,half=lower,notices=3": {
+      "model": "mitofus:block/commission_board_left_lower_3",
+      "y": 270
+    },
+    "column=left,facing=west,half=upper,notices=0": {
+      "model": "mitofus:block/commission_board_left_upper_0",
+      "y": 270
+    },
+    "column=left,facing=west,half=upper,notices=1": {
+      "model": "mitofus:block/commission_board_left_upper_1",
+      "y": 270
+    },
+    "column=left,facing=west,half=upper,notices=2": {
+      "model": "mitofus:block/commission_board_left_upper_2",
+      "y": 270
+    },
+    "column=left,facing=west,half=upper,notices=3": {
+      "model": "mitofus:block/commission_board_left_upper_3",
+      "y": 270
+    },
+    "column=right,facing=east,half=lower,notices=0": {
+      "model": "mitofus:block/commission_board_right_lower_0",
+      "y": 90
+    },
+    "column=right,facing=east,half=lower,notices=1": {
+      "model": "mitofus:block/commission_board_right_lower_1",
+      "y": 90
+    },
+    "column=right,facing=east,half=lower,notices=2": {
+      "model": "mitofus:block/commission_board_right_lower_2",
+      "y": 90
+    },
+    "column=right,facing=east,half=lower,notices=3": {
+      "model": "mitofus:block/commission_board_right_lower_3",
+      "y": 90
+    },
+    "column=right,facing=east,half=upper,notices=0": {
+      "model": "mitofus:block/commission_board_right_upper_0",
+      "y": 90
+    },
+    "column=right,facing=east,half=upper,notices=1": {
+      "model": "mitofus:block/commission_board_right_upper_1",
+      "y": 90
+    },
+    "column=right,facing=east,half=upper,notices=2": {
+      "model": "mitofus:block/commission_board_right_upper_2",
+      "y": 90
+    },
+    "column=right,facing=east,half=upper,notices=3": {
+      "model": "mitofus:block/commission_board_right_upper_3",
+      "y": 90
+    },
+    "column=right,facing=north,half=lower,notices=0": {
+      "model": "mitofus:block/commission_board_right_lower_0"
+    },
+    "column=right,facing=north,half=lower,notices=1": {
+      "model": "mitofus:block/commission_board_right_lower_1"
+    },
+    "column=right,facing=north,half=lower,notices=2": {
+      "model": "mitofus:block/commission_board_right_lower_2"
+    },
+    "column=right,facing=north,half=lower,notices=3": {
+      "model": "mitofus:block/commission_board_right_lower_3"
+    },
+    "column=right,facing=north,half=upper,notices=0": {
+      "model": "mitofus:block/commission_board_right_upper_0"
+    },
+    "column=right,facing=north,half=upper,notices=1": {
+      "model": "mitofus:block/commission_board_right_upper_1"
+    },
+    "column=right,facing=north,half=upper,notices=2": {
+      "model": "mitofus:block/commission_board_right_upper_2"
+    },
+    "column=right,facing=north,half=upper,notices=3": {
+      "model": "mitofus:block/commission_board_right_upper_3"
+    },
+    "column=right,facing=south,half=lower,notices=0": {
+      "model": "mitofus:block/commission_board_right_lower_0",
+      "y": 180
+    },
+    "column=right,facing=south,half=lower,notices=1": {
+      "model": "mitofus:block/commission_board_right_lower_1",
+      "y": 180
+    },
+    "column=right,facing=south,half=lower,notices=2": {
+      "model": "mitofus:block/commission_board_right_lower_2",
+      "y": 180
+    },
+    "column=right,facing=south,half=lower,notices=3": {
+      "model": "mitofus:block/commission_board_right_lower_3",
+      "y": 180
+    },
+    "column=right,facing=south,half=upper,notices=0": {
+      "model": "mitofus:block/commission_board_right_upper_0",
+      "y": 180
+    },
+    "column=right,facing=south,half=upper,notices=1": {
+      "model": "mitofus:block/commission_board_right_upper_1",
+      "y": 180
+    },
+    "column=right,facing=south,half=upper,notices=2": {
+      "model": "mitofus:block/commission_board_right_upper_2",
+      "y": 180
+    },
+    "column=right,facing=south,half=upper,notices=3": {
+      "model": "mitofus:block/commission_board_right_upper_3",
+      "y": 180
+    },
+    "column=right,facing=west,half=lower,notices=0": {
+      "model": "mitofus:block/commission_board_right_lower_0",
+      "y": 270
+    },
+    "column=right,facing=west,half=lower,notices=1": {
+      "model": "mitofus:block/commission_board_right_lower_1",
+      "y": 270
+    },
+    "column=right,facing=west,half=lower,notices=2": {
+      "model": "mitofus:block/commission_board_right_lower_2",
+      "y": 270
+    },
+    "column=right,facing=west,half=lower,notices=3": {
+      "model": "mitofus:block/commission_board_right_lower_3",
+      "y": 270
+    },
+    "column=right,facing=west,half=upper,notices=0": {
+      "model": "mitofus:block/commission_board_right_upper_0",
+      "y": 270
+    },
+    "column=right,facing=west,half=upper,notices=1": {
+      "model": "mitofus:block/commission_board_right_upper_1",
+      "y": 270
+    },
+    "column=right,facing=west,half=upper,notices=2": {
+      "model": "mitofus:block/commission_board_right_upper_2",
+      "y": 270
+    },
+    "column=right,facing=west,half=upper,notices=3": {
+      "model": "mitofus:block/commission_board_right_upper_3",
       "y": 270
     }
   }

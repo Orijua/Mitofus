@@ -2,10 +2,12 @@ package com.orijua.mitofus.feature.world;
 
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.CovadongaBalance;
+import com.orijua.mitofus.feature.board.CommissionBoardBlock;
 import com.orijua.mitofus.feature.board.CommissionBoards;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -20,6 +22,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -49,7 +52,11 @@ public final class CovadongaFixtures {
     /** One block of a fixture, in its piece's template coordinates; {@code sign} is a translation key for a sign's text. */
     public record Part(BlockPos local, String block, Optional<String> sign) {
         static Part of(int x, int y, int z, String block) {
-            return new Part(new BlockPos(x, y, z), block, Optional.empty());
+            return of(new BlockPos(x, y, z), block);
+        }
+
+        static Part of(BlockPos local, String block) {
+            return new Part(local, block, Optional.empty());
         }
 
         static Part sign(int x, int z, int rotation, String key) {
@@ -94,10 +101,10 @@ public final class CovadongaFixtures {
     public static List<Fixture> all() {
         return List.of(
                 new Fixture(BOARD, Covadonga.PLAZA, List.of(
-                        List.of(Part.of(13, 1, 4, BOARD_BLOCK + "[facing=west]")),
-                        List.of(Part.of(13, 1, 10, BOARD_BLOCK + "[facing=west]")),
-                        List.of(Part.of(9, 1, 12, BOARD_BLOCK + "[facing=north]")),
-                        List.of(Part.of(5, 1, 2, BOARD_BLOCK + "[facing=south]"))), List.of()),
+                        board(13, 4, Direction.WEST),
+                        board(13, 10, Direction.WEST),
+                        board(9, 12, Direction.NORTH),
+                        board(5, 2, Direction.SOUTH)), List.of()),
                 // The square's sign, by the street's mouth, pointing the way to every workshop.
                 new Fixture("square_sign", Covadonga.PLAZA, List.of(List.of(Part.sign(9, 13, 8, SIGN + "square")),
                         List.of(Part.sign(5, 13, 8, SIGN + "square"))), List.of()),
@@ -119,6 +126,23 @@ public final class CovadongaFixtures {
                         Part.of(2, 1, 3, "minecraft:dried_kelp_block"))),
                         List.of(new Frame(new BlockPos(1, 1, 4), Direction.NORTH, "minecraft:fishing_rod"),
                                 new Frame(new BlockPos(1, 1, 4), Direction.WEST, "minecraft:cod"))));
+    }
+
+    /**
+     * The six blocks of the 3x2 board standing on the square with its lower centre block at ({@code x}, 1, {@code z}),
+     * facing {@code facing}; the lower centre block first (the board's own place).
+     */
+    private static List<Part> board(int x, int z, Direction facing) {
+        BlockPos anchor = new BlockPos(x, 1, z);
+        List<Part> parts = new ArrayList<>();
+        for (DoubleBlockHalf half : new DoubleBlockHalf[]{DoubleBlockHalf.LOWER, DoubleBlockHalf.UPPER}) {
+            for (CommissionBoardBlock.Column column : new CommissionBoardBlock.Column[]{CommissionBoardBlock.Column.CENTER,
+                    CommissionBoardBlock.Column.LEFT, CommissionBoardBlock.Column.RIGHT}) {
+                parts.add(Part.of(column.at(anchor, facing, half), BOARD_BLOCK + "[facing="
+                        + facing.getSerializedName() + ",column=" + column.getSerializedName() + ",half=" + half.getSerializedName() + "]"));
+            }
+        }
+        return parts;
     }
 
     /**
@@ -148,16 +172,16 @@ public final class CovadongaFixtures {
             return;
         }
         ServerLevel level = player.serverLevel();
-        if (CommissionBoards.settled(level.getServer())) {
-            return;
-        }
         Optional<BlockPos> landing = WorldSites.landingFor(level.getSeed());
         double radius = CovadongaBalance.current().fixtureRadiusBlocks();
         if (landing.isEmpty() || player.blockPosition().distSqr(landing.get()) > radius * radius) {
             return;
         }
+        boolean settled = CommissionBoards.settled(level.getServer());
         village(level, landing.get()).ifPresent(start -> {
-            if (putUp(level, start)) {
+            if (settled) {
+                upgradeOldBoard(level, start);
+            } else if (putUp(level, start)) {
                 CommissionBoards.markSettled(level.getServer());
             }
         });
@@ -221,20 +245,63 @@ public final class CovadongaFixtures {
                 return Optional.of(first);
             }
         }
-        for (List<Part> parts : fixture.candidates()) {
-            if (fits(level, parts, origin, rotation)) {
-                for (Part part : parts) {
-                    BlockPos pos = world(part.local(), origin, rotation);
-                    level.setBlock(pos, state(level, part.block()).rotate(rotation), Block.UPDATE_ALL);
-                    part.sign().ifPresent(key -> writeSign(level, pos, key));
+        return firstFit(level, fixture, origin, rotation, null).map(parts -> place(level, fixture, parts, origin, rotation));
+    }
+
+    /** The first way of {@code fixture} that fits, taking {@code freed} as air. */
+    private static Optional<List<Part>> firstFit(ServerLevel level, Fixture fixture, BlockPos origin, Rotation rotation, BlockPos freed) {
+        return fixture.candidates().stream().filter(parts -> fits(level, parts, origin, rotation, freed)).findFirst();
+    }
+
+    /** Puts {@code parts} of {@code fixture} up, with its frames; where its first block went. */
+    private static BlockPos place(ServerLevel level, Fixture fixture, List<Part> parts, BlockPos origin, Rotation rotation) {
+        for (Part part : parts) {
+            BlockPos pos = world(part.local(), origin, rotation);
+            level.setBlock(pos, state(level, part.block()).rotate(rotation), Block.UPDATE_ALL);
+            part.sign().ifPresent(key -> writeSign(level, pos, key));
+        }
+        for (Frame frame : fixture.frames()) {
+            hang(level, frame, origin, rotation);
+        }
+        return world(parts.getFirst().local(), origin, rotation);
+    }
+
+    /**
+     * A board of the first batches (one block) is replaced by the 3x2 board the next time a player comes near: the new board
+     * goes on the first free spot of the square, taking the old block's place as free, and the old block is removed only then.
+     * With no room, the old block is removed and the board is recorded as gone, so the chief keeps the commissions until a
+     * board is placed by hand. Nothing else is ever overwritten.
+     */
+    static void upgradeOldBoard(ServerLevel level, StructureStart start) {
+        Fixture board = all().getFirst();
+        for (StructurePiece piece : start.getPieces()) {
+            if (piece instanceof PoolElementStructurePiece pool
+                    && PoolPieces.templateOf(piece).map(ResourceLocation::getPath).filter(board.template()::equals).isPresent()) {
+                if (level.isLoaded(piece.getBoundingBox().getCenter())) {
+                    upgradeOldBoard(level, pool.getPosition(), pool.getRotation());
                 }
-                for (Frame frame : fixture.frames()) {
-                    hang(level, frame, origin, rotation);
-                }
-                return Optional.of(world(parts.getFirst().local(), origin, rotation));
+                return;
             }
         }
-        return Optional.empty();
+    }
+
+    /** The same, on a square placed at {@code origin} with {@code rotation}. */
+    public static void upgradeOldBoard(ServerLevel level, BlockPos origin, Rotation rotation) {
+        Optional<BlockPos> recorded = CommissionBoards.board(level.getServer())
+                .filter(at -> at.dimension() == level.dimension()).map(GlobalPos::pos);
+        if (recorded.isEmpty() || !level.isLoaded(recorded.get()) || CommissionBoardBlock.whole(level, recorded.get())) {
+            return;
+        }
+        BlockPos old = recorded.get();
+        Fixture board = all().getFirst();
+        Optional<List<Part>> parts = firstFit(level, board, origin, rotation, old);
+        level.setBlock(old, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+        if (parts.isPresent()) {
+            CommissionBoards.record(level, place(level, board, parts.get(), origin, rotation));
+            Mitofus.LOGGER.info("Covadonga: the commission board was replaced by the 3x2 board");
+        } else {
+            Mitofus.LOGGER.info("Covadonga: no free room for the 3x2 commission board; the old board was taken down");
+        }
     }
 
     /**
@@ -242,9 +309,14 @@ public final class CovadongaFixtures {
      * {@link #ground}.
      */
     static boolean fits(ServerLevel level, List<Part> parts, BlockPos origin, Rotation rotation) {
+        return fits(level, parts, origin, rotation, null);
+    }
+
+    /** As {@link #fits(ServerLevel, List, BlockPos, Rotation)}, taking {@code freed} (a block about to go) as air. */
+    static boolean fits(ServerLevel level, List<Part> parts, BlockPos origin, Rotation rotation, BlockPos freed) {
         for (Part part : parts) {
             BlockPos pos = world(part.local(), origin, rotation);
-            if (!level.getBlockState(pos).isAir()) {
+            if (!pos.equals(freed) && !level.getBlockState(pos).isAir()) {
                 return false;
             }
             if (part.onWall()) {

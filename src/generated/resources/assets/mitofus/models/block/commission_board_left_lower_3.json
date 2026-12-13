@@ -9,138 +9,118 @@
           "texture": "#post"
         },
         "north": {
-          "texture": "#post"
-        },
-        "south": {
-          "texture": "#post"
-        },
-        "up": {
-          "texture": "#post"
-        },
-        "west": {
-          "texture": "#post"
-        }
-      },
-      "from": [
-        0,
-        0,
-        6
-      ],
-      "to": [
-        3,
-        24,
-        10
-      ]
-    },
-    {
-      "faces": {
-        "down": {
-          "texture": "#post"
-        },
-        "east": {
-          "texture": "#post"
-        },
-        "north": {
-          "texture": "#post"
-        },
-        "south": {
-          "texture": "#post"
-        },
-        "up": {
-          "texture": "#post"
-        },
-        "west": {
-          "texture": "#post"
-        }
-      },
-      "from": [
-        13,
-        0,
-        6
-      ],
-      "to": [
-        16,
-        24,
-        10
-      ]
-    },
-    {
-      "faces": {
-        "down": {
-          "texture": "#back"
-        },
-        "east": {
-          "texture": "#back"
-        },
-        "north": {
-          "texture": "#board",
+          "texture": "#front",
           "uv": [
             1.0,
+            8.0,
             2.0,
-            15.0,
-            14.0
+            16.0
           ]
         },
         "south": {
-          "texture": "#back"
+          "texture": "#post"
         },
         "up": {
-          "texture": "#back"
+          "texture": "#post"
         },
         "west": {
-          "texture": "#back"
+          "texture": "#post"
         }
       },
       "from": [
-        1,
-        8,
+        10,
+        0,
+        6
+      ],
+      "to": [
+        13,
+        16,
+        10
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "north": {
+          "texture": "#front",
+          "uv": [
+            2.0,
+            8.0,
+            5.3333335,
+            13.0
+          ]
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        }
+      },
+      "from": [
+        0,
+        6,
         7
       ],
       "to": [
-        15,
-        20,
+        10,
+        16,
         9
       ]
     },
     {
       "faces": {
         "down": {
-          "texture": "#roof"
+          "texture": "#wood"
         },
         "east": {
-          "texture": "#roof"
+          "texture": "#wood"
         },
         "north": {
-          "texture": "#roof"
+          "texture": "#front",
+          "uv": [
+            2.0,
+            14.0,
+            5.3333335,
+            15.0
+          ]
         },
         "south": {
-          "texture": "#roof"
+          "texture": "#wood"
         },
         "up": {
-          "texture": "#roof"
+          "texture": "#wood"
         },
         "west": {
-          "texture": "#roof"
+          "texture": "#wood"
         }
       },
       "from": [
-        -1,
-        24,
-        5
+        0,
+        2,
+        7
       ],
       "to": [
-        17,
-        26,
-        11
+        10,
+        4,
+        9
       ]
     }
   ],
   "render_type": "minecraft:cutout",
   "textures": {
-    "back": "minecraft:block/spruce_planks",
-    "board": "mitofus:block/commission_board",
+    "front": "mitofus:block/commission_board_3",
     "particle": "minecraft:block/spruce_planks",
     "post": "minecraft:block/spruce_log",
-    "roof": "minecraft:block/deepslate_tiles"
+    "roof": "minecraft:block/deepslate_tiles",
+    "wood": "minecraft:block/spruce_planks"
   }
 }

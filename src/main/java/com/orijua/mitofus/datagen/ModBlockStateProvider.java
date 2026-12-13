@@ -2,17 +2,23 @@ package com.orijua.mitofus.datagen;
 
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModBlocks;
+import com.orijua.mitofus.feature.board.BoardGeometry;
+import com.orijua.mitofus.feature.board.CommissionBoardBlock;
 import com.orijua.mitofus.feature.sancho.GoldenTableBlock;
 import com.orijua.mitofus.feature.smelting.SmelterBlock;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.neoforged.neoforge.client.model.generators.BlockModelBuilder;
 import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
 import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /** Blockstates, block models and their item models. */
 final class ModBlockStateProvider extends BlockStateProvider {
@@ -51,30 +57,48 @@ final class ModBlockStateProvider extends BlockStateProvider {
                 .modelFile(state.getValue(GoldenTableBlock.BOOK) ? tableWithBook : table).build());
         simpleBlockItem(ModBlocks.GOLDEN_TABLE.get(), tableWithBook);
 
-        // The commission board: spruce posts, the board with its notices (its own texture) facing north, a slate roof.
-        ModelFile board = commissionBoard();
-        horizontalBlock(ModBlocks.COMMISSION_BOARD.get(), board);
-        simpleBlockItem(ModBlocks.COMMISSION_BOARD.get(), board);
+        // The 3x2 commission board: six blocks, each with its share of the board, for each number of notices shown.
+        Map<String, ModelFile> board = new HashMap<>();
+        for (CommissionBoardBlock.Column column : CommissionBoardBlock.Column.values()) {
+            for (DoubleBlockHalf half : DoubleBlockHalf.values()) {
+                for (int notices : CommissionBoardBlock.NOTICES.getPossibleValues()) {
+                    board.put(column.getSerializedName() + half.getSerializedName() + notices, commissionBoard(column, half, notices));
+                }
+            }
+        }
+        getVariantBuilder(ModBlocks.COMMISSION_BOARD.get()).forAllStates(state -> ConfiguredModel.builder()
+                .modelFile(board.get(state.getValue(CommissionBoardBlock.COLUMN).getSerializedName()
+                        + state.getValue(CommissionBoardBlock.HALF).getSerializedName() + state.getValue(CommissionBoardBlock.NOTICES)))
+                .rotationY(((int) state.getValue(CommissionBoardBlock.FACING).toYRot() + 180) % 360)
+                .build());
+        itemModels().withExistingParent("commission_board", mcLoc("item/generated")).texture("layer0", modLoc("item/commission_board"));
     }
 
-    private ModelFile commissionBoard() {
-        BlockModelBuilder model = models().getBuilder("commission_board").renderType("cutout")
-                .texture("board", modLoc("block/commission_board")).texture("post", mcLoc("block/spruce_log"))
-                .texture("back", mcLoc("block/spruce_planks")).texture("roof", mcLoc("block/deepslate_tiles"))
+    /**
+     * One block of the 3x2 board, facing north: its share of the roof, posts, panel and bar ({@link BoardGeometry}), their
+     * fronts cut from the 48x32 front texture for {@code notices}, the other faces in slate, spruce log and spruce planks.
+     */
+    private ModelFile commissionBoard(CommissionBoardBlock.Column column, DoubleBlockHalf half, int notices) {
+        BlockModelBuilder model = models().getBuilder("commission_board_" + column.getSerializedName() + "_" + half.getSerializedName()
+                        + "_" + notices).renderType("cutout")
+                .texture("front", modLoc("block/commission_board_" + notices)).texture("post", mcLoc("block/spruce_log"))
+                .texture("wood", mcLoc("block/spruce_planks")).texture("roof", mcLoc("block/deepslate_tiles"))
                 .texture("particle", mcLoc("block/spruce_planks"));
-        for (int x : new int[]{0, 13}) {
-            model.element().from(x, 0, 6).to(x + 3, 24, 10).allFaces((side, face) -> face.texture("#post")).end();
+        for (BoardGeometry.Element e : BoardGeometry.elements(column, half == DoubleBlockHalf.UPPER)) {
+            String side = switch (e.material()) {
+                case ROOF -> "#roof";
+                case POST -> "#post";
+                case WOOD -> "#wood";
+            };
+            model.element().from(e.x1(), e.y1(), e.z1()).to(e.x2(), e.y2(), e.z2())
+                    .allFaces((face, builder) -> {
+                        if (face == Direction.NORTH) {
+                            builder.uvs(e.u1(), e.v1(), e.u2(), e.v2()).texture("#front");
+                        } else {
+                            builder.texture(side);
+                        }
+                    }).end();
         }
-        // The board: its front shows the 14x12 notice area of the texture, the rest is plain planks.
-        model.element().from(1, 8, 7).to(15, 20, 9)
-                .face(Direction.NORTH).uvs(1, 2, 15, 14).texture("#board").end()
-                .face(Direction.SOUTH).texture("#back").end()
-                .face(Direction.UP).texture("#back").end()
-                .face(Direction.DOWN).texture("#back").end()
-                .face(Direction.EAST).texture("#back").end()
-                .face(Direction.WEST).texture("#back").end()
-                .end();
-        model.element().from(-1, 24, 5).to(17, 26, 11).allFaces((side, face) -> face.texture("#roof")).end();
         return model;
     }
 

@@ -81,6 +81,7 @@ public final class CommissionBoards extends SavedData {
         gameBus.addListener((ServerTickEvent.Post event) -> {
             if (event.getServer().getTickCount() % 20 == 0) {
                 postIfOverdue(event.getServer());
+                showNotices(event.getServer());
             }
         });
     }
@@ -237,6 +238,7 @@ public final class CommissionBoards extends SavedData {
             entry.waitingSince = POSTED;
             data.setDirty();
             broadcast(server);
+            showNotices(server);
         }
     }
 
@@ -251,7 +253,31 @@ public final class CommissionBoards extends SavedData {
 
     /** Whether there are board commissions for the chief to hold while no board stands. */
     private static boolean holdsCommissions(Level level) {
-        return Definitions.all(level, ModDatapackRegistries.QUEST).stream().anyMatch(entry -> entry.value().board());
+        return commissions(level) > 0;
+    }
+
+    /** How many board commissions there are in the data. */
+    private static long commissions(Level level) {
+        return Definitions.all(level, ModDatapackRegistries.QUEST).stream().filter(entry -> entry.value().board()).count();
+    }
+
+    /**
+     * Covadonga's board shows the commissions posted on it: none while it waits for the chief, else one notice per commission,
+     * three at most. Checked once a second while its chunk is loaded, so a data reload or a board put up block by block shows
+     * the right notices too; the same for every player.
+     */
+    static void showNotices(MinecraftServer server) {
+        Entry entry = get(server).villages.get(BoardVillages.COVADONGA);
+        if (entry == null || !entry.up()) {
+            return;
+        }
+        ServerLevel level = server.getLevel(entry.pos.dimension());
+        if (level == null || !level.isLoaded(entry.pos.pos())) {
+            return;
+        }
+        int notices = entry.state == BoardState.STANDING ? (int) Math.min(CommissionBoardBlock.NOTICES.getPossibleValues().size() - 1,
+                commissions(level)) : 0;
+        CommissionBoardBlock.showNotices(level, entry.pos.pos(), notices);
     }
 
     /** Forgets every board, as if the world never had one (for tests). */
