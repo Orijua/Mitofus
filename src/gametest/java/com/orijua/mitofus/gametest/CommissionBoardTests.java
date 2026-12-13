@@ -262,6 +262,20 @@ public final class CommissionBoardTests {
         helper.succeed();
     }
 
+    /** The smithy's sign hangs on its front wall left of the door, at eye height, not on the ground (#426 test, 2026-12-13). */
+    @GameTest(template = Covadonga.SMITHY)
+    public static void aWorkshopSignHangsBesideTheDoor(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        CovadongaFixtures.putUp(level, Covadonga.SMITHY, origin(helper), Rotation.NONE);
+        BlockPos sign = CovadongaFixtures.world(new BlockPos(2, 2, 8), origin(helper), Rotation.NONE);
+        BlockState state = level.getBlockState(sign);
+        helper.assertTrue(state.getBlock() instanceof net.minecraft.world.level.block.WallSignBlock
+                && state.getValue(net.minecraft.world.level.block.WallSignBlock.FACING) == Direction.SOUTH, "a wall sign looking out");
+        helper.assertTrue(level.getBlockEntity(sign) instanceof SignBlockEntity, "with its text");
+        helper.assertTrue(level.getBlockState(sign.below()).isAir(), "nothing on the ground under it");
+        helper.succeed();
+    }
+
     private static long boards(ServerLevel level, AABB area) {
         return BlockPos.betweenClosedStream(area).filter(pos -> level.getBlockState(pos).is(ModBlocks.COMMISSION_BOARD.get())).count();
     }
