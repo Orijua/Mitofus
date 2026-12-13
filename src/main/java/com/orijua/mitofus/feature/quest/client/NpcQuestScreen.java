@@ -9,6 +9,7 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.board.BoardQuestPayload;
 import com.orijua.mitofus.feature.board.BoardState;
 import com.orijua.mitofus.feature.board.CommissionBoards;
+import com.orijua.mitofus.feature.dialogue.NpcDialogue;
 import com.orijua.mitofus.feature.npc.ChiefWalkPayload;
 import com.orijua.mitofus.feature.npc.NpcTradePayload;
 import com.orijua.mitofus.feature.quest.NpcQuestPayload;
@@ -36,7 +37,8 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 /**
- * An NPC's quest window (right-click on Smith or the village chief): the quests it gives that the player can accept or
+ * An NPC's quest window (right-click on Smith or the village chief): what the NPC says to the player, when it has dialogue
+ * data ({@link NpcDialogue}), then the quests it gives that the player can accept or
  * has active, each with Accept, Deliver or Claim, and under them today's rumor (see {@link Rumors}). A merchant also
  * gets a Trade button; the chief, the branch change and his welcome walk. Quests with a giver can only be
  * dealt with here; the server checks it again (QuestService.atGiver).
@@ -53,6 +55,7 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
     private static final int MAX_ROWS = 5;
     private static final int BUTTON_WIDTH = 64;
     private static final int MAX_RUMOR_LINES = 4;
+    private static final int MAX_DIALOGUE_LINES = 3;
 
     private record Row(Definitions.Entry<QuestDefinition> quest, Button button, NpcQuestPayload.Action action) {
     }
@@ -67,6 +70,8 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
     private final boolean resident;
     private final List<Row> rows = new ArrayList<>();
     private List<FormattedCharSequence> rumor = List.of();
+    /** The NPC's line for this player, under its name; empty for the board and for an NPC with no dialogue data. */
+    private List<FormattedCharSequence> dialogue = List.of();
     private PlayerQuests shownState;
     /** The board state the rows were built for: the chief posting or a board destroyed changes what this window offers. */
     private BoardState shownBoard;
@@ -116,7 +121,12 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
     }
 
     private int listTop() {
-        return top + PADDING + HEADER_HEIGHT + 4;
+        return top + PADDING + HEADER_HEIGHT + 4 + dialogueHeight();
+    }
+
+    /** The NPC's line sits between its name and the quests: its lines and a gap, or nothing. */
+    private int dialogueHeight() {
+        return dialogue.isEmpty() ? 0 : dialogue.size() * 10 + 6;
     }
 
     /** Today's rumor sits under the quests: a heading and its lines, or nothing when the NPC has none left. */
@@ -151,7 +161,11 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
                 .map(entry -> font.split(entry.value().text().copy().withStyle(ChatFormatting.ITALIC), WIDTH - 2 * PADDING))
                 .map(lines -> lines.subList(0, Math.min(lines.size(), MAX_RUMOR_LINES)))
                 .orElse(List.of());
-        panelHeight = PADDING + HEADER_HEIGHT + 4 + Math.max(1, quests.size()) * ROW + rumorHeight() + (merchant || resident ? 24 : 0) + PADDING;
+        dialogue = npc == null ? List.of() : NpcDialogue.line(player(), npc.getType())
+                .map(line -> font.split(line, WIDTH - 2 * PADDING))
+                .map(lines -> lines.subList(0, Math.min(lines.size(), MAX_DIALOGUE_LINES)))
+                .orElse(List.of());
+        panelHeight = PADDING + HEADER_HEIGHT + 4 + dialogueHeight() + Math.max(1, quests.size()) * ROW + rumorHeight() + (merchant || resident ? 24 : 0) + PADDING;
         left = (width - WIDTH) / 2;
         top = (height - panelHeight) / 2;
         for (int i = 0; i < quests.size(); i++) {
@@ -276,6 +290,7 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
+        renderDialogue(graphics);
         renderRumor(graphics);
         if (rows.isEmpty()) {
             boolean waiting = board != null && CommissionBoards.state(player().level()) == BoardState.WAITING;
@@ -304,6 +319,14 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
             if (mouseX >= textX() && mouseX < textX() + textWidth && mouseY >= y && mouseY < y + cardHeight()) {
                 graphics.renderTooltip(font, tooltip(quest, goal), mouseX, mouseY);
             }
+        }
+    }
+
+    private void renderDialogue(GuiGraphics graphics) {
+        int y = top + PADDING + HEADER_HEIGHT + 4;
+        for (FormattedCharSequence line : dialogue) {
+            graphics.drawString(font, line, left + PADDING, y, UiStyle.TEXT);
+            y += 10;
         }
     }
 

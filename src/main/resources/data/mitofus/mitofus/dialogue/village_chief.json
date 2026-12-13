@@ -1,0 +1,7 @@
+{
+  "npc": "mitofus:village_chief",
+  "greeting": "dialogue.mitofus.village_chief.greeting",
+  "variants": [
+    { "when": "board_standing", "text": "dialogue.mitofus.village_chief.board_standing" }
+  ]
+}
