@@ -53,7 +53,8 @@ public class VillageChiefNpc extends PathfinderMob implements PeacefulNpc {
     /** Bringing the commissions to a board put back up, or null. */
     private ChiefPosting posting;
     /** The board he could not reach to post at: he does not try it again (the fallback posts there). */
-    private BlockPos gaveUpPosting;
+    /** The board generation he could not reach; a board put back later, even at the same spot, is a new generation. */
+    private int gaveUpGeneration = -1;
     private final ChiefWalk.Progress homeProgress = new ChiefWalk.Progress();
 
     public VillageChiefNpc(EntityType<? extends VillageChiefNpc> type, Level level) {
@@ -89,6 +90,11 @@ public class VillageChiefNpc extends PathfinderMob implements PeacefulNpc {
         return posting != null;
     }
 
+    /** For tests: as if he had given up on the board of {@code generation}. */
+    public void gaveUpOn(int generation) {
+        gaveUpGeneration = generation;
+    }
+
     void setPosting(ChiefPosting posting) {
         this.posting = posting;
     }
@@ -110,18 +116,14 @@ public class VillageChiefNpc extends PathfinderMob implements PeacefulNpc {
             return;
         }
         if (posting == null && tickCount % 20 == 0) {
-            if (CommissionBoards.state(level().getServer()) != BoardState.WAITING) {
-                // Nothing waits any more: a board put up later, even at the same spot, is worth a try.
-                gaveUpPosting = null;
-            }
-            posting = ChiefPosting.wanted(this, gaveUpPosting).orElse(null);
+            posting = ChiefPosting.wanted(this, gaveUpGeneration).orElse(null);
         }
         if (posting != null) {
             ChiefPosting current = posting;
             if (!current.tick(this)) {
                 posting = null;
                 if (!current.posting() && CommissionBoards.state(level().getServer()) == BoardState.WAITING) {
-                    gaveUpPosting = current.board();
+                    gaveUpGeneration = current.generation();
                 }
             }
             return;

@@ -68,6 +68,8 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
     private final List<Row> rows = new ArrayList<>();
     private List<FormattedCharSequence> rumor = List.of();
     private PlayerQuests shownState;
+    /** The board state the rows were built for: the chief posting or a board destroyed changes what this window offers. */
+    private BoardState shownBoard;
     private int left;
     private int top;
     private int panelHeight;
@@ -139,6 +141,7 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
     protected void init() {
         rows.clear();
         shownState = QuestService.get(player());
+        shownBoard = CommissionBoards.state(player().level());
         List<Definitions.Entry<QuestDefinition>> quests = Definitions.all(player().level(), ModDatapackRegistries.QUEST).stream()
                 .filter(entry -> deals(entry.value()))
                 .filter(entry -> shownState.isActive(entry.id()) || QuestService.canAccept(player(), entry.id(), entry.value()))
@@ -231,7 +234,10 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
         }
     }
 
-    /** Closes when the NPC or board is gone or left behind; rebuilds when quests, progress or the inventory change the buttons. */
+    /**
+     * Closes when the NPC or board is gone or left behind; rebuilds when quests, progress, the board or the inventory change
+     * the buttons.
+     */
     @Override
     public void tick() {
         boolean gone = board != null ? !QuestService.atBoard(player(), board)
@@ -240,7 +246,7 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
             onClose();
             return;
         }
-        if (!QuestService.get(player()).equals(shownState)
+        if (!QuestService.get(player()).equals(shownState) || CommissionBoards.state(player().level()) != shownBoard
                 || rows.stream().anyMatch(row -> row.button().active != enabled(row.quest(), row.action()))) {
             rebuildWidgets();
         }

@@ -57,7 +57,7 @@ public final class ChiefWalk {
 
     private ChiefWalk(ServerPlayer asker, List<Stop> stops, long startedAt) {
         this.asker = asker;
-        this.stops = List.copyOf(stops);
+        this.stops = new java.util.ArrayList<>(stops);
         this.startedAt = startedAt;
     }
 
@@ -71,7 +71,7 @@ public final class ChiefWalk {
     }
 
     public List<Stop> stops() {
-        return stops;
+        return List.copyOf(stops);
     }
 
     /** The stops whose job line he has said so far, in order (a skipped stop is named from where he got to). */
@@ -127,6 +127,22 @@ public final class ChiefWalk {
             return;
         }
         Stop stop = stops.get(index);
+        if (stop.key().equals(CovadongaFixtures.BOARD) && pauseLeft < 0
+                && CommissionBoards.state(level.getServer()) != com.orijua.mitofus.feature.board.BoardState.NONE) {
+            // The board may have been destroyed or put back elsewhere since the walk began: follow it, or skip its stop.
+            Optional<BlockPos> board = CommissionBoards.board(level.getServer())
+                    .filter(at -> at.dimension() == level.dimension()).map(GlobalPos::pos);
+            if (board.isEmpty()) {
+                next(chief, player);
+                return;
+            }
+            if (!board.get().equals(stop.pos())) {
+                stop = new Stop(CovadongaFixtures.BOARD, board.get());
+                stops.set(index, stop);
+                alternative = null;
+                progress.reset();
+            }
+        }
         if (pauseLeft >= 0) {
             chief.getLookControl().setLookAt(player);
             if (pauseLeft-- == 0) {

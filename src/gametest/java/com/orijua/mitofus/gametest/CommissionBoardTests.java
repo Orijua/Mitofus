@@ -366,7 +366,7 @@ public final class CommissionBoardTests {
         CovadongaBalance quick = CovadongaBalance.DEFAULT;
         CovadongaBalance.testOverride(new CovadongaBalance(quick.walkPauseSeconds(), quick.walkMaxSeconds(), quick.walkLeashBlocks(),
                 quick.walkSpeed(), quick.fixtureRadiusBlocks(), quick.stuck(),
-                new CovadongaBalance.Posting(2, CovadongaBalance.Posting.MIN_FALLBACK)));
+                new CovadongaBalance.Posting(2, CovadongaBalance.Posting.MIN_FALLBACK), quick.boardMarginBlocks()));
         putBack(helper, 3, 1, 0);
         long started = level.getServer().overworld().getGameTime();
         helper.runAfterDelay(CovadongaBalance.Posting.MIN_FALLBACK * 10, () -> helper.assertTrue(

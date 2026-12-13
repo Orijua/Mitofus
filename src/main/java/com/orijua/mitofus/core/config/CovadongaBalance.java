@@ -16,9 +16,10 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
  * @param stuck               when the chief, walking, has made no progress toward where he is going: he recalculates his path,
  *                            then tries a spot near it, then skips that stop; stuck on his way home, he is put back home
  * @param posting             the chief bringing the commissions to a board put up again
+ * @param boardMarginBlocks   a commission board can be put back anywhere within the village's bounds plus this many blocks
  */
 public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double walkLeashBlocks, double walkSpeed,
-                               double fixtureRadiusBlocks, Stuck stuck, Posting posting) {
+                               double fixtureRadiusBlocks, Stuck stuck, Posting posting, int boardMarginBlocks) {
     /**
      * A board put up again stays empty until the chief walks over and posts the commissions he holds (#426).
      *
@@ -103,8 +104,9 @@ public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double 
     public static final double MAX_SPEED = 2.0;
     public static final double MIN_FIXTURE_RADIUS = 16.0;
     public static final double MAX_FIXTURE_RADIUS = 128.0;
+    public static final int MAX_BOARD_MARGIN = 32;
 
-    public static final CovadongaBalance DEFAULT = new CovadongaBalance(4, 240, 48.0, 0.7, 48.0, Stuck.DEFAULT, Posting.DEFAULT);
+    public static final CovadongaBalance DEFAULT = new CovadongaBalance(4, 240, 48.0, 0.7, 48.0, Stuck.DEFAULT, Posting.DEFAULT, 8);
 
     public CovadongaBalance {
         if (walkPauseSeconds < 0 || walkPauseSeconds > MAX_PAUSE) {
@@ -122,6 +124,9 @@ public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double 
         if (!(fixtureRadiusBlocks >= MIN_FIXTURE_RADIUS && fixtureRadiusBlocks <= MAX_FIXTURE_RADIUS)) {
             throw new IllegalArgumentException("fixture_radius_blocks must be between " + MIN_FIXTURE_RADIUS + " and " + MAX_FIXTURE_RADIUS
                     + ": " + fixtureRadiusBlocks);
+        }
+        if (boardMarginBlocks < 0 || boardMarginBlocks > MAX_BOARD_MARGIN) {
+            throw new IllegalArgumentException("board_margin_blocks must be between 0 and " + MAX_BOARD_MARGIN + ": " + boardMarginBlocks);
         }
     }
 
@@ -141,7 +146,8 @@ public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double 
             Codec.DOUBLE.fieldOf("walk_speed").forGetter(CovadongaBalance::walkSpeed),
             Codec.DOUBLE.fieldOf("fixture_radius_blocks").forGetter(CovadongaBalance::fixtureRadiusBlocks),
             Stuck.CODEC.fieldOf("stuck").forGetter(CovadongaBalance::stuck),
-            Posting.CODEC.fieldOf("posting").forGetter(CovadongaBalance::posting)
+            Posting.CODEC.fieldOf("posting").forGetter(CovadongaBalance::posting),
+            BalanceData.WHOLE.fieldOf("board_margin_blocks").forGetter(CovadongaBalance::boardMarginBlocks)
     ).apply(instance, CovadongaBalance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */

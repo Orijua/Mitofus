@@ -4,7 +4,10 @@ import com.mojang.serialization.MapCodec;
 import com.orijua.mitofus.feature.quest.client.NpcQuestScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -20,11 +23,15 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Optional;
 
 /**
  * Covadonga's public commission board (own design): two posts, a board with notices and a little slate roof, taller than a
  * block so it stands out on the square. Using it opens the board's window with its commissions (see {@link CommissionBoards}).
- * The board of a world is the one {@link CommissionBoards} records; placing one where the world has none makes it that board.
+ * A player can place one only inside a village with no board up ({@link CommissionBoards#refusal}); it then becomes the
+ * village's board, and the player is told so on the action bar.
  */
 public class CommissionBoardBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<CommissionBoardBlock> CODEC = simpleCodec(CommissionBoardBlock::new);
@@ -51,7 +58,25 @@ public class CommissionBoardBlock extends HorizontalDirectionalBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
+        // Only inside a village with no board up: otherwise nothing is placed and the item stays in the hand.
+        if (context.getLevel() instanceof ServerLevel level) {
+            Optional<Component> refusal = CommissionBoards.refusal(level, context.getClickedPos());
+            if (refusal.isPresent()) {
+                if (context.getPlayer() != null) {
+                    context.getPlayer().displayClientMessage(refusal.get(), true);
+                }
+                return null;
+            }
+        }
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (level instanceof ServerLevel server && placer instanceof Player player) {
+            CommissionBoards.placedMessage(server, pos).ifPresent(message -> player.displayClientMessage(message, true));
+        }
     }
 
     @Override

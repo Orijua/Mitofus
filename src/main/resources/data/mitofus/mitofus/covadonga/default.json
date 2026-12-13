@@ -12,5 +12,6 @@
   "posting": {
     "animation_seconds": 2,
     "fallback_seconds": 60
-  }
+  },
+  "board_margin_blocks": 8
 }

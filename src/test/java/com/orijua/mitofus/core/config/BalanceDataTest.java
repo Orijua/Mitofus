@@ -151,6 +151,8 @@ class BalanceDataTest {
         assertRefused("covadonga", c, "a fixture radius beyond the limit",
                 j -> j.addProperty("fixture_radius_blocks", CovadongaBalance.MAX_FIXTURE_RADIUS + 1));
         assertRefused("covadonga", c, "a missing pause", j -> j.remove("walk_pause_seconds"));
+        assertRefused("covadonga", c, "a negative board margin", j -> j.addProperty("board_margin_blocks", -1));
+        assertRefused("covadonga", c, "a board margin beyond the limit", j -> j.addProperty("board_margin_blocks", CovadongaBalance.MAX_BOARD_MARGIN + 1));
         assertRefused("covadonga", c, "no stuck timings", j -> j.remove("stuck"));
         assertRefused("covadonga", c, "a recalculation at 0 s", j -> j.getAsJsonObject("stuck").addProperty("recalculate_seconds", 0));
         assertRefused("covadonga", c, "an alternative before the recalculation",

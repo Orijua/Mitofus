@@ -2,8 +2,8 @@ package com.orijua.mitofus.feature.npc;
 
 import com.orijua.mitofus.core.config.CovadongaBalance;
 import com.orijua.mitofus.feature.board.BoardState;
+import com.orijua.mitofus.feature.board.BoardVillages;
 import com.orijua.mitofus.feature.board.CommissionBoards;
-import com.orijua.mitofus.feature.world.CovadongaFixtures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
@@ -17,8 +17,9 @@ import java.util.Optional;
  * The chief brings the commissions to a board put back up (#426): while no board stood he held them; now he walks to the
  * new board, stands at it with his arm raised for {@link CovadongaBalance.Posting#animationSeconds}, the players near it
  * hear one line, and the board offers the commissions. It uses the walk's stuck recovery; if he would skip the board he gives
- * up and goes home, and the board's fallback ({@link CommissionBoards#postIfOverdue}) posts them in time anyway. It never
- * starts during a welcome walk, and stops if the board is destroyed again or the fallback has already posted them.
+ * up on that board generation and goes home, and the board's fallback ({@link CommissionBoards#postIfOverdue}) posts them in
+ * time anyway. It never starts during a welcome walk, and stops if the board is destroyed or replaced (a new generation) or
+ * the fallback has already posted them.
  */
 public final class ChiefPosting {
     private static final double REACHED = 2.0;
@@ -27,28 +28,34 @@ public final class ChiefPosting {
     private static final int SWING_EVERY = 8;
 
     private final BlockPos board;
+    /** The board generation he posts for: a board destroyed or replaced since then ends this posting. */
+    private final int generation;
     private final ChiefWalk.Progress progress = new ChiefWalk.Progress();
     private BlockPos alternative;
     private int pathCooldown;
     private int postingLeft = -1;
 
-    private ChiefPosting(BlockPos board) {
+    private ChiefPosting(BlockPos board, int generation) {
         this.board = board;
+        this.generation = generation;
     }
 
-    /** The board in the chief's own village waiting for its commissions, if there is one he has not given up on. */
-    static Optional<ChiefPosting> wanted(VillageChiefNpc chief, BlockPos gaveUpOn) {
+    /**
+     * The board of the chief's own village waiting for its commissions, unless it is the generation he gave up on. His village
+     * is found with the same rule as the board's ({@link BoardVillages}).
+     */
+    static Optional<ChiefPosting> wanted(VillageChiefNpc chief, int gaveUpGeneration) {
         ServerLevel level = (ServerLevel) chief.level();
         if (CommissionBoards.state(level.getServer()) != BoardState.WAITING) {
             return Optional.empty();
         }
+        int generation = CommissionBoards.generation(level.getServer());
+        if (generation == gaveUpGeneration || !BoardVillages.inside(level, BoardVillages.COVADONGA, chief.home())) {
+            return Optional.empty();
+        }
         return CommissionBoards.board(level.getServer())
                 .filter(at -> at.dimension() == level.dimension())
-                .map(GlobalPos::pos)
-                .filter(pos -> !pos.equals(gaveUpOn))
-                .filter(pos -> CovadongaFixtures.village(level, chief.home())
-                        .filter(start -> start.getBoundingBox().isInside(pos)).isPresent())
-                .map(ChiefPosting::new);
+                .map(at -> new ChiefPosting(at.pos(), generation));
     }
 
     /**
@@ -59,7 +66,7 @@ public final class ChiefPosting {
         if (chief.walk() != null || chief.isPosting()) {
             return false;
         }
-        chief.setPosting(new ChiefPosting(board.immutable()));
+        chief.setPosting(new ChiefPosting(board.immutable(), CommissionBoards.generation(chief.level().getServer())));
         return true;
     }
 
@@ -67,10 +74,14 @@ public final class ChiefPosting {
         return board;
     }
 
+    int generation() {
+        return generation;
+    }
+
     /** One tick; false when it is over (posted, given up, or the board no longer waits). */
     boolean tick(VillageChiefNpc chief) {
         ServerLevel level = (ServerLevel) chief.level();
-        if (CommissionBoards.state(level.getServer()) != BoardState.WAITING
+        if (CommissionBoards.state(level.getServer()) != BoardState.WAITING || CommissionBoards.generation(level.getServer()) != generation
                 || !CommissionBoards.board(level.getServer()).map(GlobalPos::pos).filter(board::equals).isPresent()) {
             chief.getNavigation().stop();
             return false;
