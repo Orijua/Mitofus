@@ -39,6 +39,8 @@ import net.minecraft.world.level.Level;
  * first stands). He leaves it only for his welcome walk ({@link ChiefWalk}), walks back when it is over, and a chief found
  * away from home when his chunk loads (a walk cut short) is put back there. He opens and closes doors. On his way home, if he
  * makes no progress he recalculates his path, and when the stuck recovery would skip a stop he is put back home instead.
+ * When a board is put back up in his village while he holds its commissions, he takes them there ({@link ChiefPosting}),
+ * after any welcome walk he is on.
  */
 public class VillageChiefNpc extends PathfinderMob implements PeacefulNpc {
     private static final String HOME = "home";
@@ -48,6 +50,10 @@ public class VillageChiefNpc extends PathfinderMob implements PeacefulNpc {
     private BlockPos home;
     private boolean homeChecked;
     private ChiefWalk walk;
+    /** Bringing the commissions to a board put back up, or null. */
+    private ChiefPosting posting;
+    /** The board he could not reach to post at: he does not try it again (the fallback posts there). */
+    private BlockPos gaveUpPosting;
     private final ChiefWalk.Progress homeProgress = new ChiefWalk.Progress();
 
     public VillageChiefNpc(EntityType<? extends VillageChiefNpc> type, Level level) {
@@ -78,6 +84,15 @@ public class VillageChiefNpc extends PathfinderMob implements PeacefulNpc {
         this.walk = walk;
     }
 
+    /** Whether he is on his way to post the commissions on a board, or posting them. */
+    public boolean isPosting() {
+        return posting != null;
+    }
+
+    void setPosting(ChiefPosting posting) {
+        this.posting = posting;
+    }
+
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
@@ -92,7 +107,26 @@ public class VillageChiefNpc extends PathfinderMob implements PeacefulNpc {
         }
         if (walk != null) {
             walk.tick(this);
-        } else if (!blockPosition().closerToCenterThan(home.getCenter(), AWAY)) {
+            return;
+        }
+        if (posting == null && tickCount % 20 == 0) {
+            if (CommissionBoards.state(level().getServer()) != BoardState.WAITING) {
+                // Nothing waits any more: a board put up later, even at the same spot, is worth a try.
+                gaveUpPosting = null;
+            }
+            posting = ChiefPosting.wanted(this, gaveUpPosting).orElse(null);
+        }
+        if (posting != null) {
+            ChiefPosting current = posting;
+            if (!current.tick(this)) {
+                posting = null;
+                if (!current.posting() && CommissionBoards.state(level().getServer()) == BoardState.WAITING) {
+                    gaveUpPosting = current.board();
+                }
+            }
+            return;
+        }
+        if (!blockPosition().closerToCenterThan(home.getCenter(), AWAY)) {
             walkHome();
         } else {
             homeProgress.reset();
@@ -161,7 +195,7 @@ public class VillageChiefNpc extends PathfinderMob implements PeacefulNpc {
 
     /** The player has a commission of his that the board has taken while they had it active. */
     private boolean hasMovedCommission(ServerPlayer player) {
-        if (!CommissionBoards.standing(player.server)) {
+        if (CommissionBoards.state(player.server) != BoardState.STANDING) {
             return false;
         }
         var quests = QuestService.get(player);

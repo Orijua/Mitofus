@@ -203,7 +203,8 @@ public final class Covadonga {
     /**
      * The main street: 5 wide and 41 long, worn dirt with cobbles, and lamp posts. Five spots on each side, 8 blocks
      * apart, take 7-wide buildings ({@link #STREET_WEST}, {@link #STREET_EAST}); the hermitage closes its far end. Its
-     * pool follows the terrain, so each building stands on the ground where its spot is.
+     * pool is rigid, like every piece, so the street and every building stand level with the square and can be walked to from
+     * it; the structure's terrain adaptation (beard_box) levels and clears the ground around them (#426).
      */
     static TemplateBuilder street() {
         TemplateBuilder piece = new TemplateBuilder(5, 5, 41)
@@ -467,7 +468,7 @@ public final class Covadonga {
     /**
      * The mountain mine. A rocky mound with a propped tunnel, rails and a minecart,
      * and iron, coal and wolfram in the walls of the room at the back. It stays above ground: villages adapt the terrain
-     * around their pieces (beard_thin), which would dig a crater over a piece that went underground.
+     * around their pieces (beard_box), which would dig a crater over a piece that went underground.
      */
     static TemplateBuilder mine() {
         TemplateBuilder piece = new TemplateBuilder(11, 8, 12);

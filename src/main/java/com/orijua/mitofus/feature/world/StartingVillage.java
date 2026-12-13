@@ -128,10 +128,24 @@ public final class StartingVillage {
 
     private static Optional<Site> villageAt(Structure village, RegistryAccess registries, ChunkGenerator generator, RandomState random,
                                             StructureTemplateManager templates, long seed, LevelHeightAccessor height, ChunkPos chunk) {
+        return startAt(village, registries, generator, random, templates, seed, height, chunk)
+                .map(start -> new Site(chunk, spawnOnSquare(start.getPieces().getFirst().getBoundingBox())));
+    }
+
+    /** The village that would generate at {@code chunk} with its pieces all on dry land, if it fits there (tests read its layout). */
+    public static Optional<StructureStart> startAt(RegistryAccess registries, ChunkGenerator generator, RandomState random,
+                                                   StructureTemplateManager templates, long seed, LevelHeightAccessor height, ChunkPos chunk) {
+        Structure village = registries.registryOrThrow(Registries.STRUCTURE).get(VILLAGE);
+        return village == null ? Optional.empty() : startAt(village, registries, generator, random, templates, seed, height, chunk);
+    }
+
+    private static Optional<StructureStart> startAt(Structure village, RegistryAccess registries, ChunkGenerator generator,
+                                                    RandomState random, StructureTemplateManager templates, long seed,
+                                                    LevelHeightAccessor height, ChunkPos chunk) {
         StructureStart start = village.generate(registries, generator, generator.getBiomeSource(), random, templates, seed, chunk, 0,
                 height, village.biomes()::contains);
         if (start.isValid() && start.getPieces().stream().allMatch(piece -> SiteTerrain.onDryLand(piece, generator, random, height))) {
-            return Optional.of(new Site(chunk, spawnOnSquare(start.getPieces().getFirst().getBoundingBox())));
+            return Optional.of(start);
         }
         return Optional.empty();
     }

@@ -38,10 +38,11 @@ import java.util.Optional;
 public final class ChiefWalkTests {
     /** Short pauses and a short time limit, so a walk ends within a test. */
     private static final CovadongaBalance QUICK = new CovadongaBalance(1, CovadongaBalance.MIN_WALK, 24.0, 0.7, 48.0,
-            CovadongaBalance.Stuck.DEFAULT);
+            CovadongaBalance.Stuck.DEFAULT, CovadongaBalance.Posting.DEFAULT);
 
     /** Short pauses, a long time limit and the shipped stuck timings: the stuck recovery has time to run. */
-    private static final CovadongaBalance PATIENT = new CovadongaBalance(1, 120, 24.0, 0.7, 48.0, CovadongaBalance.Stuck.DEFAULT);
+    private static final CovadongaBalance PATIENT = new CovadongaBalance(1, 120, 24.0, 0.7, 48.0, CovadongaBalance.Stuck.DEFAULT,
+            CovadongaBalance.Posting.DEFAULT);
 
     private ChiefWalkTests() {
     }
@@ -127,7 +128,7 @@ public final class ChiefWalkTests {
     @GameTest(template = Covadonga.PLAZA, timeoutTicks = CovadongaBalance.MIN_WALK * 20 + 200, batch = "chief_walk_3")
     public static void aWalkThatTakesTooLongEnds(GameTestHelper helper) {
         CovadongaBalance.testOverride(new CovadongaBalance(CovadongaBalance.MAX_PAUSE, CovadongaBalance.MIN_WALK, 24.0, 0.7, 48.0,
-                new CovadongaBalance.Stuck(20, 40, 60)));
+                new CovadongaBalance.Stuck(20, 40, 60), CovadongaBalance.Posting.DEFAULT));
         VillageChiefNpc chief = chief(helper);
         ServerPlayer player = player(helper, 4.5, 4.5);
         long started = helper.getLevel().getGameTime();
@@ -201,8 +202,8 @@ public final class ChiefWalkTests {
     }
 
     /**
-     * Walled in where nothing can move him: he skips the first stop after the skip time; at the second skip he has not moved,
-     * so the walk ends and he is put back home.
+     * Walled in where nothing can move him: he skips the first stop after the skip time, still naming it, and breaks nothing;
+     * at the second skip he has not moved, so the walk ends and he is put back home.
      */
     @GameTest(template = Covadonga.PLAZA, timeoutTicks = 700, batch = "chief_walk_6")
     public static void aChiefStuckForGoodIsPutBackHome(GameTestHelper helper) {
@@ -231,6 +232,11 @@ public final class ChiefWalkTests {
                 .thenWaitUntil(() -> helper.assertTrue(chief.walk() != null && chief.walk().index() == 1, "the first stop skipped"))
                 .thenExecute(() -> helper.assertTrue(helper.getLevel().getGameTime() - started[0] >= PATIENT.stuck().skipSeconds() * 20L,
                         "not before the skip time"))
+                .thenExecute(() -> helper.assertTrue(chief.walk().named().equals(List.of("board")),
+                        "the skipped stop is still named, from where he got to: " + chief.walk().named()))
+                .thenExecute(() -> helper.assertTrue(java.util.stream.IntStream.rangeClosed(-1, 1).allMatch(dx -> java.util.stream.IntStream
+                        .rangeClosed(-1, 1).allMatch(dz -> dx == 0 && dz == 0 || helper.getBlockState(cell.offset(dx, 0, dz))
+                                .is(net.minecraft.world.level.block.Blocks.GLASS))), "no block of the cell was broken"))
                 .thenWaitUntil(() -> helper.assertTrue(chief.walk() == null, "the walk given up"))
                 .thenExecute(() -> helper.assertTrue(chief.blockPosition().closerToCenterThan(chief.home().getCenter(), 2.0),
                         "put back home"))

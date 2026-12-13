@@ -5,6 +5,9 @@ import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.board.BoardState;
 import com.orijua.mitofus.feature.board.CommissionBoards;
+import com.orijua.mitofus.core.config.CovadongaBalance;
+import com.orijua.mitofus.feature.npc.ChiefPosting;
+import com.orijua.mitofus.feature.npc.ChiefWalk;
 import com.orijua.mitofus.feature.npc.VillageChiefNpc;
 import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.world.Covadonga;
@@ -50,9 +53,24 @@ public final class CommissionBoardTests {
         return helper.absolutePos(new BlockPos(0, 1, 0));
     }
 
+    /** A board block, made the world's board with its commissions posted (a test is not inside Covadonga). */
     private static BlockPos placeBoard(GameTestHelper helper, int x, int y, int z) {
+        BlockPos pos = putBlock(helper, x, y, z);
+        CommissionBoards.record(helper.getLevel(), pos);
+        return pos;
+    }
+
+    /** A board block and nothing else: outside Covadonga it does not become the world's board. */
+    private static BlockPos putBlock(GameTestHelper helper, int x, int y, int z) {
         BlockPos pos = helper.absolutePos(new BlockPos(x, y, z));
         helper.getLevel().setBlockAndUpdate(pos, ModBlocks.COMMISSION_BOARD.get().defaultBlockState());
+        return pos;
+    }
+
+    /** A board put back up by a player in Covadonga: the world's board, waiting for the chief's commissions. */
+    private static BlockPos putBack(GameTestHelper helper, int x, int y, int z) {
+        BlockPos pos = putBlock(helper, x, y, z);
+        CommissionBoards.adopt(helper.getLevel(), pos);
         return pos;
     }
 
@@ -225,8 +243,11 @@ public final class CommissionBoardTests {
             helper.assertTrue(QuestService.get(player).timesCompleted().get(ZOMBIE_PLAGUE) == 1, "completed once");
             helper.assertTrue(QuestService.accept(player, ZOMBIE_PLAGUE, chief) == QuestService.Result.NOT_AVAILABLE, "not offered again");
 
-            BlockPos rebuilt = placeBoard(helper, 3, 1, 0);
-            helper.assertTrue(CommissionBoards.state(level.getServer()) == BoardState.STANDING, "a new board stands");
+            BlockPos rebuilt = putBack(helper, 3, 1, 0);
+            helper.assertTrue(CommissionBoards.state(level.getServer()) == BoardState.WAITING, "a new board waits for the chief");
+            helper.assertFalse(QuestService.acceptAtBoard(player, WOOD, rebuilt) == QuestService.Result.SUCCESS, "empty until posted");
+            CommissionBoards.post(level.getServer());
+            helper.assertTrue(CommissionBoards.state(level.getServer()) == BoardState.STANDING, "posted");
             helper.assertTrue(QuestService.acceptAtBoard(player, WOOD, rebuilt) == QuestService.Result.SUCCESS, "offered at the new board");
         } finally {
             CommissionBoards.forget(level.getServer());
@@ -279,4 +300,84 @@ public final class CommissionBoardTests {
     private static long boards(ServerLevel level, AABB area) {
         return BlockPos.betweenClosedStream(area).filter(pos -> level.getBlockState(pos).is(ModBlocks.COMMISSION_BOARD.get())).count();
     }
+
+    /**
+     * A board put back up stays empty; the chief walks over, posts with his arm raised for the configured time, and only then
+     * does the board offer the commissions. A board placed outside Covadonga is only a block.
+     */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 400, batch = "commission_board_7")
+    public static void theChiefPostsTheCommissionsOnABoardPutBack(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        CommissionBoards.forget(level.getServer());
+        putBlock(helper, 4, 1, 4);
+        helper.assertTrue(CommissionBoards.state(level.getServer()) == BoardState.NONE, "outside Covadonga: not the world's board");
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        VillageChiefNpc chief = TestSupport.chief(helper);
+        BlockPos board = putBack(helper, 3, 1, 0);
+        helper.assertTrue(CommissionBoards.state(level.getServer()) == BoardState.WAITING, "waiting for the chief");
+        helper.assertFalse(QuestService.acceptAtBoard(player, WOOD, board) == QuestService.Result.SUCCESS, "nothing offered yet");
+        helper.assertFalse(QuestService.accept(player, WOOD, chief) == QuestService.Result.SUCCESS, "nor at the chief");
+        helper.assertTrue(ChiefPosting.start(chief, board), "he sets off");
+        helper.assertFalse(ChiefPosting.start(chief, board), "once");
+        long started = level.getGameTime();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(CommissionBoards.state(level.getServer()) == BoardState.STANDING, "posted");
+            helper.assertTrue(level.getGameTime() - started >= CovadongaBalance.current().posting().animationTicks(), "after his animation");
+            helper.assertFalse(chief.isPosting(), "done");
+            helper.assertTrue(QuestService.acceptAtBoard(player, WOOD, board) == QuestService.Result.SUCCESS, "offered at the board");
+            CommissionBoards.forget(level.getServer());
+        });
+    }
+
+    /**
+     * He does not start during a welcome walk, and "Show me around" while he is posting gets the busy line. Destroyed again
+     * while he is on his way: he stops, and the board is gone.
+     */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 400, batch = "commission_board_8")
+    public static void postingWaitsForAWalkAndStopsWhenTheBoardIsDestroyed(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        CommissionBoards.forget(level.getServer());
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        VillageChiefNpc chief = TestSupport.chief(helper);
+        BlockPos board = putBack(helper, 3, 1, 0);
+        helper.assertTrue(ChiefWalk.start(chief, player, List.of(new CovadongaFixtures.Stop("blacksmith", chief.blockPosition()))),
+                "a short walk");
+        helper.assertFalse(ChiefPosting.start(chief, board), "not during a welcome walk");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(chief.walk() == null, "the walk is over"))
+                .thenExecute(() -> {
+                    helper.assertTrue(ChiefPosting.start(chief, board), "after the walk");
+                    helper.assertTrue(ChiefWalk.request(chief, player) == ChiefWalk.Answer.BUSY, "busy while posting");
+                    level.destroyBlock(board, false);
+                })
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(CommissionBoards.state(level.getServer()) == BoardState.GONE, "gone again");
+                    helper.assertFalse(chief.isPosting(), "the posting is called off");
+                })
+                .thenExecute(() -> CommissionBoards.forget(level.getServer()))
+                .thenSucceed();
+    }
+
+    /** With no chief to bring them, the commissions appear on their own after the fallback time. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = CovadongaBalance.Posting.MIN_FALLBACK * 20 + 100, batch = "commission_board_9")
+    public static void theCommissionsAppearAfterTheFallback(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        CommissionBoards.forget(level.getServer());
+        CovadongaBalance quick = CovadongaBalance.DEFAULT;
+        CovadongaBalance.testOverride(new CovadongaBalance(quick.walkPauseSeconds(), quick.walkMaxSeconds(), quick.walkLeashBlocks(),
+                quick.walkSpeed(), quick.fixtureRadiusBlocks(), quick.stuck(),
+                new CovadongaBalance.Posting(2, CovadongaBalance.Posting.MIN_FALLBACK)));
+        putBack(helper, 3, 1, 0);
+        long started = level.getServer().overworld().getGameTime();
+        helper.runAfterDelay(CovadongaBalance.Posting.MIN_FALLBACK * 10, () -> helper.assertTrue(
+                CommissionBoards.state(level.getServer()) == BoardState.WAITING, "still waiting halfway to the fallback"));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(CommissionBoards.state(level.getServer()) == BoardState.STANDING, "posted by the fallback");
+            helper.assertTrue(level.getServer().overworld().getGameTime() - started >= CovadongaBalance.Posting.MIN_FALLBACK * 20 - 20,
+                    "not before the fallback time");
+            CovadongaBalance.testOverride(null);
+            CommissionBoards.forget(level.getServer());
+        });
+    }
+
 }

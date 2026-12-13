@@ -272,8 +272,9 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
         super.render(graphics, mouseX, mouseY, partialTick);
         renderRumor(graphics);
         if (rows.isEmpty()) {
-            UiStyle.text(graphics, font, Component.translatable("screen.mitofus.npc_no_quests"), left + PADDING, listTop() + 4,
-                    UiStyle.MUTED);
+            boolean waiting = board != null && CommissionBoards.state(player().level()) == BoardState.WAITING;
+            UiStyle.text(graphics, font, Component.translatable(waiting ? "screen.mitofus.board_waiting" : "screen.mitofus.npc_no_quests"),
+                    left + PADDING, listTop() + 4, UiStyle.MUTED);
             return;
         }
         int textWidth = textWidth();

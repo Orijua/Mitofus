@@ -26,8 +26,9 @@ import java.util.UUID;
  * chunk unloads mid-walk is back home when it loads again ({@link VillageChiefNpc}).
  * <p>
  * He opens doors on his way. If he makes no progress toward a stop, he recovers step by step ({@link CovadongaBalance.Stuck}):
- * he recalculates his path, then heads for a reachable spot near the stop, then skips it. Stuck so badly that skipping a stop
- * leaves him where he was at the last skip, he gives the walk up and is put back home.
+ * he recalculates his path, then heads for a reachable spot near the stop, then skips it, still saying that stop's line from
+ * where he got to. Stuck so badly that skipping a stop leaves him where he was at the last skip, he gives the walk up and is
+ * put back home. He never breaks or places a block to get through.
  */
 public final class ChiefWalk {
     /** How close to a stop counts as there. */
@@ -51,6 +52,8 @@ public final class ChiefWalk {
     private BlockPos alternative;
     /** Where he stood when he last skipped a stop. */
     private BlockPos lastSkip;
+    /** The stops whose line he has said so far, reached or not. */
+    private final List<String> named = new java.util.ArrayList<>();
 
     private ChiefWalk(ServerPlayer asker, List<Stop> stops, long startedAt) {
         this.asker = asker;
@@ -71,9 +74,14 @@ public final class ChiefWalk {
         return stops;
     }
 
+    /** The stops whose job line he has said so far, in order (a skipped stop is named from where he got to). */
+    public List<String> named() {
+        return List.copyOf(named);
+    }
+
     /** "Show me around" from {@code player}: starts the walk if the chief is free and has a village to show. */
     public static Answer request(VillageChiefNpc chief, ServerPlayer player) {
-        if (chief.walk() != null) {
+        if (chief.walk() != null || chief.isPosting()) {
             say(chief, player, "busy");
             return Answer.BUSY;
         }
@@ -130,6 +138,7 @@ public final class ChiefWalk {
         if (chief.blockPosition().closerToCenterThan(target.getCenter(), REACHED)) {
             chief.getNavigation().stop();
             say(chief, player, stop.key());
+            named.add(stop.key());
             pauseLeft = balance.walkPauseTicks();
             return;
         }
@@ -152,6 +161,10 @@ public final class ChiefWalk {
                     return;
                 }
                 lastSkip = chief.blockPosition();
+                // Out of reach: he still names the job, from as near as he got.
+                chief.getLookControl().setLookAt(stop.pos().getX() + 0.5, stop.pos().getY() + 1.0, stop.pos().getZ() + 0.5);
+                say(chief, player, stop.key());
+                named.add(stop.key());
                 next(chief, player);
                 return;
             }
@@ -168,12 +181,12 @@ public final class ChiefWalk {
         }
     }
 
-    private static void moveTo(VillageChiefNpc chief, BlockPos pos, CovadongaBalance balance) {
+    static void moveTo(VillageChiefNpc chief, BlockPos pos, CovadongaBalance balance) {
         chief.getNavigation().moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, balance.walkSpeed());
     }
 
     /** The nearest spot around {@code stop} he can stand on and has a full path to, or null. */
-    private static BlockPos nearby(VillageChiefNpc chief, BlockPos stop) {
+    static BlockPos nearby(VillageChiefNpc chief, BlockPos stop) {
         ServerLevel level = (ServerLevel) chief.level();
         List<BlockPos> spots = new java.util.ArrayList<>();
         for (BlockPos pos : BlockPos.betweenClosed(stop.offset(-ALTERNATIVE_RADIUS, -1, -ALTERNATIVE_RADIUS),

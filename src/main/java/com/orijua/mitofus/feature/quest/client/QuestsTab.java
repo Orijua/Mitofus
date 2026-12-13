@@ -18,7 +18,7 @@ import com.orijua.mitofus.feature.quest.QuestActionPayload;
 import com.orijua.mitofus.feature.quest.QuestDefinition;
 import com.orijua.mitofus.feature.quest.GradeQuestRules;
 import com.orijua.mitofus.feature.quest.QuestService;
-import com.orijua.mitofus.feature.quest.QuestTree;
+import com.orijua.mitofus.feature.quest.QuestJournal;
 import com.orijua.mitofus.feature.quest.QuestsSeenPayload;
 import com.orijua.mitofus.feature.rumor.RumorDefinition;
 import com.orijua.mitofus.feature.rumor.Rumors;
@@ -54,9 +54,10 @@ import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 
 /**
- * Every quest as a tree ({@link QuestTree}): on the left the chains grouped by who gives them, in three sections
- * (story, repeatable, completed); on the right the chosen quest with its goal, progress, rewards and buttons. A fourth
- * section is the Journal of rumors heard from NPCs.
+ * The quests the player has taken ({@link QuestJournal}): on the left, grouped by who gives them, the active ones (and the
+ * quests without a giver they set aside, to take up again) or the completed history; on the right the chosen quest with its
+ * goal, progress, rewards and buttons. A third section is the Journal of rumors heard from NPCs. Quests not taken yet are not
+ * listed: they are found in the world.
  */
 public class QuestsTab extends MitofusTab {
     private static final int PANEL_WIDTH = 340;
@@ -79,12 +80,12 @@ public class QuestsTab extends MitofusTab {
     private static final int HOVERED = 0x25FFFFFF;
     private static final int DIVIDER = 0x60C9B070;
 
-    private enum Section { STORY, REPEATABLE, COMPLETED, RUMORS }
+    private enum Section { ACTIVE, COMPLETED, RUMORS }
 
-    private enum Kind { GROUP, QUEST, LOCKED, CHAIN, RUMOR }
+    private enum Kind { GROUP, QUEST, RUMOR }
 
     /**
-     * A line of the list. A group or a finished chain folds what is under it ({@code foldKey}); a quest or a rumor (its
+     * A line of the list. A group folds what is under it ({@code foldKey}); a quest or a rumor (its
      * id in {@code quest}) can be chosen.
      * {@code depth} is the indent inside its group; {@code mark} goes before the text ("✔", "»", "○"); {@code right} is
      * drawn at the end of the line (an accepted quest shows its live progress there instead).
@@ -94,7 +95,7 @@ public class QuestsTab extends MitofusTab {
     }
 
     // What the player was looking at, kept while the game runs.
-    private static Section section = Section.STORY;
+    private static Section section = Section.ACTIVE;
     @Nullable
     private static ResourceLocation selected;
     @Nullable
@@ -113,7 +114,6 @@ public class QuestsTab extends MitofusTab {
     private Set<ResourceLocation> shownSolved = Set.of();
     @Nullable
     private Button claimButton;
-    private int repeatableCount;
     /**
      * Discoveries that were unseen when this tab was first shown. They keep their "New!" mark while the
      * window stays open, even though the server already counts them as seen.
@@ -153,9 +153,6 @@ public class QuestsTab extends MitofusTab {
 
         for (Section each : Section.values()) {
             Component label = Component.translatable("screen.mitofus.quest_section_" + each.name().toLowerCase());
-            if (each == Section.REPEATABLE) {
-                label = label.copy().append(" (" + repeatableCount + ")");
-            }
             Component shown = UiStyle.ellipsize(font(), label, sectionWidth() - 6);
             MitofusButton button = (MitofusButton) Button.builder(shown, b -> {
                         section = each;
@@ -186,29 +183,21 @@ public class QuestsTab extends MitofusTab {
         lines.clear();
         List<Definitions.Entry<QuestDefinition>> all = Definitions.all(player().level(), ModDatapackRegistries.QUEST);
         Map<ResourceLocation, QuestDefinition> byId = new HashMap<>();
-        List<QuestTree.Quest> quests = new ArrayList<>();
+        List<QuestJournal.Entry> quests = new ArrayList<>();
         for (Definitions.Entry<QuestDefinition> entry : all) {
             byId.put(entry.id(), entry.value());
-            QuestDefinition quest = entry.value();
-            if (!QuestService.listedFor(player(), entry.id(), quest)) {
-                continue;
-            }
-            quests.add(new QuestTree.Quest(entry.id(), quest.requiresQuest(), groupKey(quest), quest.repeatable(), quest.isHidden()));
+            quests.add(new QuestJournal.Entry(entry.id(), groupKey(entry.value())));
         }
-        QuestTree.View view = QuestTree.build(quests, shownState);
-        repeatableCount = view.repeatable().size();
+        QuestJournal.View view = QuestJournal.build(quests, shownState);
 
         switch (section) {
-            case STORY -> view.story().forEach(group -> addGroup(group, byId, false));
-            case COMPLETED -> view.completed().forEach(group -> addGroup(group, byId, true));
-            case REPEATABLE -> view.repeatable().forEach(id -> {
-                int times = shownState.timesCompleted(id);
-                if (isNew(id)) {
-                    addQuest(id, byId.get(id), 0, newMark(), UiStyle.GOLD);
-                } else {
-                    addQuest(id, byId.get(id), 0, times > 0 ? Component.literal("×" + times) : Component.empty(), UiStyle.MUTED);
+            case ACTIVE -> {
+                view.active().forEach(group -> addGroup("active/", group.key(), group.quests(), byId));
+                if (!view.setAside().isEmpty()) {
+                    addGroup("aside/", "screen.mitofus.quest_set_aside", view.setAside(), byId);
                 }
-            });
+            }
+            case COMPLETED -> view.completed().forEach(group -> addGroup("done/", group.key(), group.quests(), byId));
             case RUMORS -> {
                 addRumors();
                 return;
@@ -282,40 +271,26 @@ public class QuestsTab extends MitofusTab {
                 x, y, found ? UiStyle.GOOD : UiStyle.MUTED);
     }
 
-    private void addGroup(QuestTree.Group group, Map<ResourceLocation, QuestDefinition> byId, boolean finished) {
-        String groupFold = (finished ? "done/" : "story/") + group.key();
-        boolean groupFolded = TOGGLED.contains(groupFold);
-        lines.add(new Line(Kind.GROUP, Component.translatable(group.key()), UiStyle.HEADING, null, 0, groupFolded ? "▸" : "▾",
-                Component.empty(), 0, groupFold));
-        if (groupFolded) {
+    /** A group heading, foldable, and its quests; a quest done more than once shows how often. */
+    private void addGroup(String foldPrefix, String key, List<ResourceLocation> ids, Map<ResourceLocation, QuestDefinition> byId) {
+        String fold = foldPrefix + key;
+        boolean folded = TOGGLED.contains(fold);
+        lines.add(new Line(Kind.GROUP, Component.translatable(key), UiStyle.HEADING, null, 0, folded ? "▸" : "▾",
+                Component.empty(), 0, fold));
+        if (folded) {
             return;
         }
-        for (QuestTree.Chain chain : group.chains()) {
-            if (finished && chain.nodes().size() > 1) {
-                // A finished chain is one line, "✔ Smith · Covadonga 6/6", unfolded on demand.
-                String chainFold = "chain/" + chain.root();
-                boolean chainFolded = !TOGGLED.contains(chainFold);
-                Component label = group.chains().size() == 1 ? Component.translatable(group.key()) : byId.get(chain.root()).name();
-                lines.add(new Line(Kind.CHAIN, label, UiStyle.GOOD, null, 0, chainFolded ? "▸" : "▾",
-                        Component.literal(chain.done() + "/" + chain.nodes().size()), UiStyle.GOOD, chainFold));
-                if (chainFolded) {
-                    continue;
-                }
-                chain.nodes().forEach(node -> addQuest(node.id(), byId.get(node.id()), node.depth() + 1, Component.empty(), 0));
-                continue;
-            }
-            for (QuestTree.Node node : chain.nodes()) {
-                if (node.state() == QuestTree.State.LOCKED) {
-                    lines.add(new Line(Kind.LOCKED, Component.literal("???"), UiStyle.MUTED, null, node.depth(), "·",
-                            Component.empty(), 0, ""));
-                } else {
-                    addQuest(node.id(), byId.get(node.id()), node.depth(), isNew(node.id()) ? newMark() : Component.empty(), UiStyle.GOLD);
-                }
+        for (ResourceLocation id : ids) {
+            int times = shownState.timesCompleted(id);
+            if (isNew(id)) {
+                addQuest(id, byId.get(id), 0, newMark(), UiStyle.GOLD);
+            } else {
+                addQuest(id, byId.get(id), 0, times > 1 ? Component.literal("×" + times) : Component.empty(), UiStyle.MUTED);
             }
         }
     }
 
-    /** A quest line: ✔ done, » accepted, ○ to accept (grey when its class can't). */
+    /** A quest line: ✔ done, » accepted, ○ set aside, to take up again (grey when its class can't). */
     private void addQuest(ResourceLocation id, QuestDefinition quest, int depth, Component right, int rightColor) {
         String mark;
         int color;
@@ -414,7 +389,7 @@ public class QuestsTab extends MitofusTab {
             return false;
         }
         switch (line.kind()) {
-            case GROUP, CHAIN -> {
+            case GROUP -> {
                 if (line.foldKey().isEmpty()) {
                     return false;
                 }
@@ -424,9 +399,6 @@ public class QuestsTab extends MitofusTab {
             }
             case QUEST -> selected = line.quest();
             case RUMOR -> selectedRumor = line.quest();
-            case LOCKED -> {
-                return false;
-            }
         }
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
         return true;
@@ -539,11 +511,11 @@ public class QuestsTab extends MitofusTab {
     private void renderLine(GuiGraphics graphics, Line line, int y, boolean hovered, int mouseX, int mouseY) {
         if (line.kind() == Kind.QUEST && line.quest().equals(selected) || line.kind() == Kind.RUMOR && line.quest().equals(selectedRumor)) {
             graphics.fill(left, y - 1, left + listWidth(), y + ROW - 1, SELECTED);
-        } else if (hovered && line.kind() != Kind.LOCKED && line.kind() != Kind.GROUP || hovered && !line.foldKey().isEmpty()) {
+        } else if (hovered && line.kind() != Kind.GROUP || hovered && !line.foldKey().isEmpty()) {
             graphics.fill(left, y - 1, left + listWidth(), y + ROW - 1, HOVERED);
         }
         int x = left + 1;
-        if (line.kind() == Kind.QUEST || line.kind() == Kind.LOCKED || line.kind() == Kind.RUMOR) {
+        if (line.kind() == Kind.QUEST || line.kind() == Kind.RUMOR) {
             // The chain's guide line, then the step's mark.
             int guide = left + 4 + line.depth() * INDENT;
             graphics.fill(guide, y - 1, guide + 1, y + ROW - 1, GUIDE);

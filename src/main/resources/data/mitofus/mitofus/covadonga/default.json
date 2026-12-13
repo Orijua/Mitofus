@@ -8,5 +8,9 @@
     "recalculate_seconds": 3,
     "alternative_seconds": 6,
     "skip_seconds": 10
+  },
+  "posting": {
+    "animation_seconds": 2,
+    "fallback_seconds": 60
   }
 }

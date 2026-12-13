@@ -192,10 +192,34 @@ public final class QuestService {
         if (!found.isEmpty()) {
             player.setData(ModAttachments.PLAYER_QUESTS, quests);
             found.forEach(id -> NeoForge.EVENT_BUS.post(new QuestDiscoveredEvent(player, id)));
+            startOwnQuests(player);
         }
     }
 
-    /** From the Quests tab: only quests without a giver. */
+    /**
+     * A quest nobody gives (no giver and not on the board): the final-class form unlocks and the hidden quests. It starts on
+     * its own once the player qualifies or discovers it ({@link #startOwnQuests}).
+     */
+    public static boolean startsOnItsOwn(QuestDefinition quest) {
+        return quest.giver().isEmpty() && !quest.board();
+    }
+
+    /**
+     * Starts every quest without a giver the player can take now and has not set aside (dropped), with a "New quest" line. It is
+     * not followed on the HUD, so the followed quests stay as they are. Called on login, on discoveries and every few seconds.
+     */
+    public static void startOwnQuests(ServerPlayer player) {
+        for (Definitions.Entry<QuestDefinition> entry : Definitions.all(player.level(), ModDatapackRegistries.QUEST)) {
+            QuestDefinition quest = entry.value();
+            if (startsOnItsOwn(quest) && !get(player).isSetAside(entry.id()) && !get(player).isCompleted(entry.id())
+                    && canAccept(player, entry.id(), quest)) {
+                start(player, entry.id(), quest, false, null);
+                player.displayClientMessage(Component.translatable("message.mitofus.quest_started", quest.name()), false);
+            }
+        }
+    }
+
+    /** From the Quests tab: only quests without a giver (taking up one the player set aside). */
     public static Result accept(ServerPlayer player, ResourceLocation id) {
         return accept(player, id, (Entity) null);
     }
@@ -221,22 +245,27 @@ public final class QuestService {
         if (!atDesk(quest.get(), player, at)) {
             return Result.TALK_TO_GIVER;
         }
+        start(player, id, quest.get(), true, at.npc());
+        player.displayClientMessage(Component.translatable("message.mitofus.quest_accepted", quest.get().name()), true);
+        return Result.SUCCESS;
+    }
+
+    /** Makes the quest active: its starting value, the HUD (if {@code track}), its loans and its skill. */
+    private static void start(ServerPlayer player, ResourceLocation id, QuestDefinition quest, boolean track, @Nullable Entity npc) {
         PlayerQuests quests = get(player);
         PlayerCounters counters = player.getData(ModAttachments.PLAYER_COUNTERS);
         PlayerStats stats = ProgressionService.get(player);
-        Goal goal = quest.get().goal();
+        Goal goal = quest.goal();
         OptionalInt kept = quests.keptProgress(id);
         int stored = kept.isPresent() ? goal.resumeValue(kept.getAsInt(), counters, stats) : goal.startingValue(counters, stats);
-        PlayerQuests accepted = quests.accept(id, stored);
-        if (quest.get().legacyGoal().isPresent()) {
+        PlayerQuests accepted = quests.accept(id, stored, track);
+        if (quest.legacyGoal().isPresent()) {
             accepted = accepted.onCurrentGoal(id);
         }
         player.setData(ModAttachments.PLAYER_QUESTS, accepted);
-        player.displayClientMessage(Component.translatable("message.mitofus.quest_accepted", quest.get().name()), true);
-        lend(player, id, quest.get());
-        quest.get().acceptSkill().ifPresent(skill -> learnOnAccept(player, skill));
-        NeoForge.EVENT_BUS.post(new QuestAcceptedEvent(player, id, at.npc()));
-        return Result.SUCCESS;
+        lend(player, id, quest);
+        quest.acceptSkill().ifPresent(skill -> learnOnAccept(player, skill));
+        NeoForge.EVENT_BUS.post(new QuestAcceptedEvent(player, id, npc));
     }
 
     /** The quest's acceptance reward: a skill is created (a system window). */
@@ -413,7 +442,9 @@ public final class QuestService {
         }
         Optional<QuestDefinition> quest = Definitions.get(player.level(), ModDatapackRegistries.QUEST, id);
         quest.ifPresent(found -> player.displayClientMessage(Component.translatable("message.mitofus.quest_abandoned", found.name()), false));
-        player.setData(ModAttachments.PLAYER_QUESTS, quests.abandon(id, keptOnDrop(player, id)));
+        PlayerQuests dropped = quests.abandon(id, keptOnDrop(player, id));
+        // A quest without a giver does not start again on its own once dropped; the Quests tab can take it up again.
+        player.setData(ModAttachments.PLAYER_QUESTS, quest.filter(QuestService::startsOnItsOwn).isPresent() ? dropped.setAside(id) : dropped);
         reclaimLoans(player, id);
         return Result.SUCCESS;
     }
@@ -473,7 +504,7 @@ public final class QuestService {
         return Result.SUCCESS;
     }
 
-    /** From the Quests tab: only quests without a giver. */
+    /** From the Quests tab: only quests without a giver (taking up one the player set aside). */
     public static Result claim(ServerPlayer player, ResourceLocation id) {
         return claim(player, id, (Entity) null);
     }

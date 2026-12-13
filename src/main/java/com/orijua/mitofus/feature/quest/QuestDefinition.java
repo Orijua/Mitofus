@@ -168,9 +168,12 @@ public record QuestDefinition(
         return board && boardState == BoardState.STANDING;
     }
 
-    /** A board commission while the board is destroyed: nobody offers it; the giver only takes active ones in. */
+    /**
+     * A board commission while the board is destroyed, or put back but still waiting for the chief to post it: nobody offers
+     * it; the giver only takes active ones in.
+     */
     public boolean closed(BoardState boardState) {
-        return board && boardState == BoardState.GONE;
+        return board && (boardState == BoardState.GONE || boardState == BoardState.WAITING);
     }
 
     /** Whether an NPC of this type deals with it now: its giver, unless the board has taken it ({@link #atBoard}). */

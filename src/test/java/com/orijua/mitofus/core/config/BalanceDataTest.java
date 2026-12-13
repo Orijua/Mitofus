@@ -158,6 +158,13 @@ class BalanceDataTest {
         assertRefused("covadonga", c, "a skip before the alternative", j -> j.getAsJsonObject("stuck").addProperty("skip_seconds", 6));
         assertRefused("covadonga", c, "a skip beyond the limit",
                 j -> j.getAsJsonObject("stuck").addProperty("skip_seconds", CovadongaBalance.Stuck.MAX_SECONDS + 1));
+        assertRefused("covadonga", c, "no posting timings", j -> j.remove("posting"));
+        assertRefused("covadonga", c, "a posting animation too long",
+                j -> j.getAsJsonObject("posting").addProperty("animation_seconds", CovadongaBalance.Posting.MAX_ANIMATION + 1));
+        assertRefused("covadonga", c, "a posting fallback too short",
+                j -> j.getAsJsonObject("posting").addProperty("fallback_seconds", CovadongaBalance.Posting.MIN_FALLBACK - 1));
+        assertRefused("covadonga", c, "a posting fallback too long",
+                j -> j.getAsJsonObject("posting").addProperty("fallback_seconds", CovadongaBalance.Posting.MAX_FALLBACK + 1));
         CovadongaBalance.Stuck stuck = CovadongaBalance.DEFAULT.stuck();
         assertEquals(CovadongaBalance.Step.NONE, stuck.step(59));
         assertEquals(CovadongaBalance.Step.RECALCULATE, stuck.step(60));

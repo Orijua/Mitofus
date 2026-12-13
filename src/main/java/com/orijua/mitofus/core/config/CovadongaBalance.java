@@ -15,9 +15,46 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
  * @param fixtureRadiusBlocks the board and the signs are put up once a player in Mitofus comes this close to the landing spot
  * @param stuck               when the chief, walking, has made no progress toward where he is going: he recalculates his path,
  *                            then tries a spot near it, then skips that stop; stuck on his way home, he is put back home
+ * @param posting             the chief bringing the commissions to a board put up again
  */
 public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double walkLeashBlocks, double walkSpeed,
-                               double fixtureRadiusBlocks, Stuck stuck) {
+                               double fixtureRadiusBlocks, Stuck stuck, Posting posting) {
+    /**
+     * A board put up again stays empty until the chief walks over and posts the commissions he holds (#426).
+     *
+     * @param animationSeconds how long he stands at the board with his arm raised, posting
+     * @param fallbackSeconds  if he has not posted them by then (he could not get there), they appear on the board anyway
+     */
+    public record Posting(int animationSeconds, int fallbackSeconds) {
+        public static final int MAX_ANIMATION = 10;
+        public static final int MIN_FALLBACK = 10;
+        public static final int MAX_FALLBACK = 600;
+        public static final Posting DEFAULT = new Posting(2, 60);
+
+        public Posting {
+            if (animationSeconds < 0 || animationSeconds > MAX_ANIMATION) {
+                throw new IllegalArgumentException("animation_seconds must be between 0 and " + MAX_ANIMATION + ": " + animationSeconds);
+            }
+            if (fallbackSeconds < MIN_FALLBACK || fallbackSeconds > MAX_FALLBACK) {
+                throw new IllegalArgumentException("fallback_seconds must be between " + MIN_FALLBACK + " and " + MAX_FALLBACK + ": "
+                        + fallbackSeconds);
+            }
+        }
+
+        public int animationTicks() {
+            return animationSeconds * 20;
+        }
+
+        public int fallbackTicks() {
+            return fallbackSeconds * 20;
+        }
+
+        static final Codec<Posting> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                BalanceData.WHOLE.fieldOf("animation_seconds").forGetter(Posting::animationSeconds),
+                BalanceData.WHOLE.fieldOf("fallback_seconds").forGetter(Posting::fallbackSeconds)
+        ).apply(instance, Posting::new));
+    }
+
     /**
      * The chief's stuck recovery, in seconds without progress, each later than the one before (#426).
      *
@@ -67,7 +104,7 @@ public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double 
     public static final double MIN_FIXTURE_RADIUS = 16.0;
     public static final double MAX_FIXTURE_RADIUS = 128.0;
 
-    public static final CovadongaBalance DEFAULT = new CovadongaBalance(4, 240, 48.0, 0.7, 48.0, Stuck.DEFAULT);
+    public static final CovadongaBalance DEFAULT = new CovadongaBalance(4, 240, 48.0, 0.7, 48.0, Stuck.DEFAULT, Posting.DEFAULT);
 
     public CovadongaBalance {
         if (walkPauseSeconds < 0 || walkPauseSeconds > MAX_PAUSE) {
@@ -103,7 +140,8 @@ public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double 
             Codec.DOUBLE.fieldOf("walk_leash_blocks").forGetter(CovadongaBalance::walkLeashBlocks),
             Codec.DOUBLE.fieldOf("walk_speed").forGetter(CovadongaBalance::walkSpeed),
             Codec.DOUBLE.fieldOf("fixture_radius_blocks").forGetter(CovadongaBalance::fixtureRadiusBlocks),
-            Stuck.CODEC.fieldOf("stuck").forGetter(CovadongaBalance::stuck)
+            Stuck.CODEC.fieldOf("stuck").forGetter(CovadongaBalance::stuck),
+            Posting.CODEC.fieldOf("posting").forGetter(CovadongaBalance::posting)
     ).apply(instance, CovadongaBalance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */

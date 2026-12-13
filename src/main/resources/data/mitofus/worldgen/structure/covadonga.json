@@ -2,7 +2,7 @@
   "type": "minecraft:jigsaw",
   "biomes": "#mitofus:has_structure/covadonga",
   "step": "surface_structures",
-  "terrain_adaptation": "beard_thin",
+  "terrain_adaptation": "beard_box",
   "spawn_overrides": {},
   "start_pool": "mitofus:covadonga/plaza",
   "size": 2,
