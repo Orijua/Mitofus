@@ -49,7 +49,7 @@ public final class ModItems {
     public static final DeferredItem<Item> RAW_AZURITE = ITEMS.registerSimpleItem("raw_azurite");
     public static final DeferredItem<Item> AZURITE_INGOT = ITEMS.registerSimpleItem("azurite_ingot");
 
-    // Mithril: ore -> raw mithril -> (smelter only) ingot -> higher-tier material (enhancement stones, respec scrolls, Cid's sword).
+    // Mithril: ore -> raw mithril -> (smelter only) ingot -> higher-tier material (enhancement stones, respec scrolls, Durandarte).
     public static final DeferredItem<BlockItem> MITHRIL_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.MITHRIL_ORE);
     public static final DeferredItem<BlockItem> DEEPSLATE_MITHRIL_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.DEEPSLATE_MITHRIL_ORE);
     public static final DeferredItem<Item> RAW_MITHRIL = ITEMS.registerSimpleItem("raw_mithril");
@@ -66,7 +66,7 @@ public final class ModItems {
             () -> new SwordItem(Tiers.DIAMOND, new Item.Properties()
                     .attributes(SwordItem.createAttributes(Tiers.DIAMOND, 5, -2.4f))));
 
-    // Guadalete: Cid's first legendary work, a blue azurite greatsword whose requirements nobody meets.
+    // Guadalete: the first legendary work, a blue azurite greatsword whose requirements nobody meets.
     // Forged only from its blueprint, which the Sancho's Successor quest gives and the forge uses up.
     public static final DeferredItem<SwordItem> GUADALETE_SWORD = ITEMS.register("guadalete_sword",
             () -> new SwordItem(Tiers.NETHERITE, new Item.Properties()
@@ -142,6 +142,9 @@ public final class ModItems {
     // A light leather shield that starts blocking sooner after it is raised (signature quick_raise).
     public static final DeferredItem<ShieldItem> LEATHER_ADARGA = ITEMS.register("leather_adarga",
             () -> new ShieldItem(new Item.Properties().durability(336).rarity(Rarity.UNCOMMON)));
+    // La Tarasca's reward (#403): a piece of her shell; held up, its holder is not knocked back (signature steady_guard).
+    public static final DeferredItem<ShieldItem> TARASCA_SHELL = ITEMS.register("tarasca_shell",
+            () -> new ShieldItem(new Item.Properties().durability(500).rarity(Rarity.RARE)));
     // Block 3: the pavise roots its holder while raised.
     public static final DeferredItem<PaviseItem> WALL_PAVISE = ITEMS.register("wall_pavise",
             () -> new PaviseItem(new Item.Properties().durability(500).rarity(Rarity.UNCOMMON)));
@@ -215,6 +218,12 @@ public final class ModItems {
             () -> new DeferredSpawnEggItem(ModEntities.COACHMAN, UNTINTED, UNTINTED, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> STOREKEEPER_SPAWN_EGG = ITEMS.register("storekeeper_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.STOREKEEPER, UNTINTED, UNTINTED, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> GUESTIA_WANDERER_SPAWN_EGG = ITEMS.register("guestia_wanderer_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.GUESTIA_WANDERER, UNTINTED, UNTINTED, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> LOBISHOME_SPAWN_EGG = ITEMS.register("lobishome_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.LOBISHOME, UNTINTED, UNTINTED, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> TARASCA_SPAWN_EGG = ITEMS.register("tarasca_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.TARASCA, UNTINTED, UNTINTED, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> BONE_LORD_SPAWN_EGG = ITEMS.register("bone_lord_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.BONE_LORD, UNTINTED, UNTINTED, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> VELASCO_SPAWN_EGG = ITEMS.register("velasco_spawn_egg",

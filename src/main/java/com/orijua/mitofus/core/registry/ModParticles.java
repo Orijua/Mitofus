@@ -60,6 +60,9 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STATUS_STAR = simple("status_star");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STATUS_SLOW = simple("status_slow");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STATUS_DULL = simple("status_dull");
+    /** The elemental matchup marks: a strong hit rises over its target, a weak one sinks. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> MATCHUP_STRONG = simple("matchup_strong");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> MATCHUP_WEAK = simple("matchup_weak");
     /** Slash trail strips: never spawned as particles; a cue's trail layer draws with their sprite. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRAIL_STEEL = simple("trail_steel");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRAIL_FIRE = simple("trail_fire");

@@ -36,13 +36,14 @@ import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 import javax.annotation.Nullable;
 
 public final class QuestService {
-    public enum Result { SUCCESS, UNKNOWN_QUEST, NOT_AVAILABLE, NOT_ACTIVE, NOT_DONE, TALK_TO_GIVER, NOTHING_TO_DELIVER, TRACKING_FULL, CANNOT_ABANDON }
+    public enum Result { SUCCESS, UNKNOWN_QUEST, NOT_AVAILABLE, NOT_ACTIVE, NOT_DONE, TALK_TO_GIVER, NOTHING_TO_DELIVER, TRACKING_FULL }
 
     /** How close (in blocks) the player must stand to an NPC to deal with its quests. */
     public static final double GIVER_REACH = 8.0;
@@ -85,14 +86,13 @@ public final class QuestService {
     }
 
     /**
-     * Visible (a hidden quest must be discovered), not already active, not done (unless repeatable), not failed,
+     * Visible (a hidden quest must be discovered), not already active, not done (unless repeatable),
      * the player has the required class if there is one, and the previous quest of its chain is completed.
      */
     public static boolean canAccept(Player player, ResourceLocation id, QuestDefinition quest) {
         PlayerQuests quests = get(player);
         return quest.isVisibleTo(id, quests)
                 && !quests.isActive(id)
-                && !quests.isFailed(id)
                 && (quest.repeatable() || !quests.isCompleted(id))
                 && quest.allowsClass(Set.copyOf(player.getData(ModAttachments.PLAYER_CLASSES).classIds()))
                 && fitsFinalClass(player, quest)
@@ -187,13 +187,14 @@ public final class QuestService {
             return Result.TALK_TO_GIVER;
         }
         PlayerQuests quests = get(player);
-        int stored = quest.get().goal().startingValue(player.getData(ModAttachments.PLAYER_COUNTERS), ProgressionService.get(player));
+        PlayerCounters counters = player.getData(ModAttachments.PLAYER_COUNTERS);
+        PlayerStats stats = ProgressionService.get(player);
+        Goal goal = quest.get().goal();
+        OptionalInt kept = quests.keptProgress(id);
+        int stored = kept.isPresent() ? goal.resumeValue(kept.getAsInt(), counters, stats) : goal.startingValue(counters, stats);
         PlayerQuests accepted = quests.accept(id, stored);
         if (quest.get().legacyGoal().isPresent()) {
             accepted = accepted.onCurrentGoal(id);
-        }
-        if (quest.get().timeLimitDays().isPresent()) {
-            accepted = accepted.withDeadline(id, QuestDeadlines.now(player) + quest.get().timeLimitDays().get() * QuestDefinition.DAY_TICKS);
         }
         player.setData(ModAttachments.PLAYER_QUESTS, accepted);
         player.displayClientMessage(Component.translatable("message.mitofus.quest_accepted", quest.get().name()), true);
@@ -230,74 +231,91 @@ public final class QuestService {
      * grid and what is inside shulker boxes and bundles being carried. Returns how many stacks.
      */
     public static int reclaimLoans(ServerPlayer player, ResourceLocation id) {
-        return sweep(player, stack -> id.equals(stack.get(ModDataComponents.LOANED_FOR)));
+        return sweep(player, stack -> id.equals(stack.get(ModDataComponents.LOANED_FOR)) ? stack.getCount() : 0);
     }
 
-    /** Removes from everywhere a player keeps things on them the stacks that match {@code remove}. Returns how many. */
-    static int sweep(ServerPlayer player, Predicate<ItemStack> remove) {
-        int taken = clear(player.getInventory(), remove) + clear(player.getEnderChestInventory(), remove)
-                + clear(player.inventoryMenu.getCraftSlots(), remove);
+    /**
+     * Takes from everywhere a player keeps things on them as many items of each stack as {@code take} says: all of them
+     * removes the stack, fewer trim it. Returns how many stacks were removed or trimmed.
+     */
+    static int sweep(ServerPlayer player, ToIntFunction<ItemStack> take) {
+        int taken = clear(player.getInventory(), take) + clear(player.getEnderChestInventory(), take)
+                + clear(player.inventoryMenu.getCraftSlots(), take);
         ItemStack carried = player.containerMenu.getCarried();
-        if (remove.test(carried)) {
-            player.containerMenu.setCarried(ItemStack.EMPTY);
-            taken++;
-        } else {
-            taken += strip(carried, remove);
+        if (!carried.isEmpty()) {
+            int amount = amount(take, carried);
+            if (amount > 0) {
+                player.containerMenu.setCarried(carried.copyWithCount(carried.getCount() - amount));
+                taken++;
+            } else {
+                taken += strip(carried, take);
+            }
         }
         return taken;
     }
 
-    private static int clear(Container container, Predicate<ItemStack> remove) {
+    private static int clear(Container container, ToIntFunction<ItemStack> take) {
         int taken = 0;
         for (int slot = 0; slot < container.getContainerSize(); slot++) {
             ItemStack stack = container.getItem(slot);
             if (stack.isEmpty()) {
                 continue;
             }
-            if (remove.test(stack)) {
-                container.setItem(slot, ItemStack.EMPTY);
+            int amount = amount(take, stack);
+            if (amount > 0) {
+                container.setItem(slot, stack.copyWithCount(stack.getCount() - amount));
                 taken++;
             } else {
-                taken += strip(stack, remove);
+                taken += strip(stack, take);
             }
         }
         return taken;
     }
 
-    /** Removes the matching stacks from inside a shulker box or a bundle. Returns how many. */
-    private static int strip(ItemStack holder, Predicate<ItemStack> remove) {
+    /** How many items to take from a nonempty stack, between 0 and its count. */
+    private static int amount(ToIntFunction<ItemStack> take, ItemStack stack) {
+        return Math.clamp(take.applyAsInt(stack), 0, stack.getCount());
+    }
+
+    /** Removes or trims the matching stacks inside a shulker box or a bundle. Returns how many. */
+    private static int strip(ItemStack holder, ToIntFunction<ItemStack> take) {
         int taken = 0;
         ItemContainerContents box = holder.get(DataComponents.CONTAINER);
         if (box != null) {
             List<ItemStack> kept = new ArrayList<>();
-            int before = 0;
-            for (ItemStack inside : box.nonEmptyItems()) {
-                before++;
-                if (!remove.test(inside)) {
-                    kept.add(inside.copy());
-                }
-            }
-            if (kept.size() != before) {
-                taken += before - kept.size();
+            int touched = keep(box.stream().toList(), take, kept);
+            if (touched > 0) {
+                taken += touched;
                 holder.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(kept));
             }
         }
         BundleContents bundle = holder.get(DataComponents.BUNDLE_CONTENTS);
         if (bundle != null) {
             List<ItemStack> kept = new ArrayList<>();
-            int before = 0;
-            for (ItemStack inside : bundle.items()) {
-                before++;
-                if (!remove.test(inside)) {
-                    kept.add(inside.copy());
-                }
-            }
-            if (kept.size() != before) {
-                taken += before - kept.size();
+            int touched = keep(bundle.itemCopyStream().toList(), take, kept);
+            if (touched > 0) {
+                taken += touched;
+                kept.removeIf(ItemStack::isEmpty);
                 holder.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(kept));
             }
         }
         return taken;
+    }
+
+    /**
+     * Copies into {@code kept} what is left of each of {@code stacks} after {@code take}, keeping the positions (an
+     * emptied stack stays as an empty one, so a shulker box keeps its slots). Returns how many stacks were touched.
+     */
+    private static int keep(List<ItemStack> stacks, ToIntFunction<ItemStack> take, List<ItemStack> kept) {
+        int touched = 0;
+        for (ItemStack inside : stacks) {
+            int amount = inside.isEmpty() ? 0 : amount(take, inside);
+            if (amount > 0) {
+                touched++;
+            }
+            kept.add(inside.copyWithCount(inside.getCount() - amount));
+        }
+        return touched;
     }
 
     /**
@@ -340,21 +358,60 @@ public final class QuestService {
         return Result.SUCCESS;
     }
 
-    /** Drops an accepted quest without rewards; it can be accepted again later. Not a quest with a time limit. */
+    /**
+     * Drops an accepted quest without rewards, to be taken again at once. A chain quest keeps its progress for then (see
+     * {@link #keepsProgress}); any other starts over, which the Quests tab warns about first.
+     */
     public static Result abandon(ServerPlayer player, ResourceLocation id) {
         PlayerQuests quests = get(player);
         if (!quests.isActive(id)) {
             return Result.NOT_ACTIVE;
         }
-        if (quests.deadline(id).isPresent()) {
-            player.displayClientMessage(Component.translatable("message.mitofus.quest_cannot_abandon"), true);
-            return Result.CANNOT_ABANDON;
-        }
-        player.setData(ModAttachments.PLAYER_QUESTS, quests.abandon(id));
+        Optional<QuestDefinition> quest = Definitions.get(player.level(), ModDatapackRegistries.QUEST, id);
+        quest.ifPresent(found -> player.displayClientMessage(Component.translatable("message.mitofus.quest_abandoned", found.name()), false));
+        player.setData(ModAttachments.PLAYER_QUESTS, quests.abandon(id, keptOnDrop(player, id)));
         reclaimLoans(player, id);
-        Definitions.get(player.level(), ModDatapackRegistries.QUEST, id).ifPresent(quest ->
-                player.displayClientMessage(Component.translatable("message.mitofus.quest_abandoned", quest.name()), true));
         return Result.SUCCESS;
+    }
+
+    /**
+     * Whether quest {@code id} keeps its progress when failed or abandoned: it is linked in a chain (it needs another quest, or
+     * another quest needs it), unless its {@code restart_on_abandon} says to start over.
+     */
+    public static boolean keepsProgress(List<Definitions.Entry<QuestDefinition>> all, ResourceLocation id, QuestDefinition quest) {
+        if (quest.restartOnAbandon()) {
+            return false;
+        }
+        return quest.requiresQuest().isPresent() || !quest.requiresQuests().isEmpty()
+                || all.stream().map(Definitions.Entry::value)
+                        .anyMatch(other -> other.requiresQuest().filter(id::equals).isPresent() || other.requiresQuests().contains(id));
+    }
+
+    /**
+     * What the player's run of {@code id} would keep if dropped now, in its goal's own form (see {@link Goal#keptValue}): 0 for a
+     * quest that starts over, and for a run still on a goal the quest has since replaced (it is taken again on the new goal).
+     */
+    public static int keptOnDrop(Player player, ResourceLocation id) {
+        PlayerQuests quests = get(player);
+        Optional<QuestDefinition> quest = Definitions.get(player.level(), ModDatapackRegistries.QUEST, id);
+        if (!quests.isActive(id) || quest.isEmpty() || !keepsProgress(Definitions.all(player.level(), ModDatapackRegistries.QUEST), id, quest.get())
+                || quest.get().goalFor(id, quests) != quest.get().goal()) {
+            return 0;
+        }
+        return quest.get().goal().keptValue(quests.active().get(id), player.getData(ModAttachments.PLAYER_COUNTERS), ProgressionService.get(player));
+    }
+
+    /**
+     * Whether dropping the player's run of {@code id} now loses progress they made: it starts over (not a chain quest) and its goal
+     * counts something already done since accepting. Pure on the definitions given, so the client asks it too before abandoning.
+     */
+    public static boolean losesProgress(Player player, List<Definitions.Entry<QuestDefinition>> all, ResourceLocation id, QuestDefinition quest) {
+        PlayerQuests quests = get(player);
+        if (!quests.isActive(id) || keepsProgress(all, id, quest)) {
+            return false;
+        }
+        return quest.goalFor(id, quests).keptValue(quests.active().get(id), player.getData(ModAttachments.PLAYER_COUNTERS),
+                ProgressionService.get(player)) != 0;
     }
 
     /** Follows an accepted quest on the HUD panel, or stops following it; at most {@link PlayerQuests#MAX_TRACKED}. */
@@ -402,11 +459,16 @@ public final class QuestService {
 
     /** {@code at}: the NPC whose quest window the player used, or null (see {@link #atGiver}). */
     public static Result claim(ServerPlayer player, ResourceLocation id, @Nullable Entity at) {
-        Optional<QuestDefinition> found = Definitions.get(player.level(), ModDatapackRegistries.QUEST, id);
-        if (found.isEmpty()) {
-            return Result.UNKNOWN_QUEST;
-        }
-        QuestDefinition quest = found.get();
+        return Definitions.get(player.level(), ModDatapackRegistries.QUEST, id).map(quest -> claim(player, id, quest, at)).orElse(Result.UNKNOWN_QUEST);
+    }
+
+    /**
+     * Claims {@code id} with the given definition (the loaded one in play; tests pass their own). The quest is marked completed before
+     * any reward is given, so a second claim is always refused and nothing is granted twice. A reward that names no loaded class,
+     * job or legendary talent is skipped and the others are still given; a class reward with no free slot tells the player and
+     * gives nothing (see {@link ClassService#grantClass}).
+     */
+    public static Result claim(ServerPlayer player, ResourceLocation id, QuestDefinition quest, @Nullable Entity at) {
         PlayerQuests quests = get(player);
         if (!quests.isActive(id)) {
             return Result.NOT_ACTIVE;

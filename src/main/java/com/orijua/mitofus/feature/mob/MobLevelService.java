@@ -26,7 +26,11 @@ public final class MobLevelService {
         return mob.getData(ModAttachments.MOB_LEVEL);
     }
 
+    /** Stores {@code level}, with the element of where the mob stands unless {@code level} already names one (#403). */
     public static void assign(Mob mob, MobLevel level, MobBalance balance) {
+        if (level.element().isEmpty()) {
+            level = level.withElement(MobElements.forSpawn(mob));
+        }
         mob.setData(ModAttachments.MOB_LEVEL, level);
         setBonus(mob, Attributes.MAX_HEALTH, MobLevelRules.healthBonus(balance, level));
         setBonus(mob, Attributes.ATTACK_DAMAGE, MobLevelRules.damageBonus(balance, level));

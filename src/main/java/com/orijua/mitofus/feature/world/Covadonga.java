@@ -11,7 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Covadonga, the village where Cid starts as a blacksmith. The world's starting village: one per
+ * Covadonga, the village where the player starts as a blacksmith. The world's starting village: one per
  * new world, with the spawn on its square ({@link StartingVillage}). The place, Smith the blacksmith and the mountain
  * mine are; the layout, the chief and how the buildings look are our own design.
  * <p>
@@ -83,7 +83,7 @@ public final class Covadonga {
                 .fill(6, 2, 8, 6, 3, 8, "minecraft:oak_fence")
                 .fill(8, 2, 8, 8, 3, 8, "minecraft:oak_fence")
                 .fill(6, 4, 6, 8, 4, 8, "minecraft:oak_slab[type=bottom]")
-                // Firewood: in the original design, Smith's first job for Cid is chopping it.
+                // Firewood: in the original design, Smith's first job for the player is chopping it.
                 .fill(1, 1, 9, 2, 2, 11, "minecraft:oak_log[axis=z]")
                 .set(4, 1, 12, "minecraft:oak_log[axis=y]");
         lampPost(piece, 4, 4);
@@ -501,7 +501,7 @@ public final class Covadonga {
         for (int[] ore : coal) {
             piece.set(ore[0], ore[1], ore[2], "minecraft:coal_ore");
         }
-        // Wolfram: the ore Smith teaches Cid to smelt, always some here for his quest.
+        // Wolfram: the ore Smith teaches the player to smelt, always some here for its quest.
         int[][] wolfram = {{2, 1, 0}, {8, 1, 0}, {1, 2, 4}, {9, 1, 4}, {3, 4, 4}};
         for (int[] ore : wolfram) {
             piece.set(ore[0], ore[1], ore[2], WOLFRAM_ORE);

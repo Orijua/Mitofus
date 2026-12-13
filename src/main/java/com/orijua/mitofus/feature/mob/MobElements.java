@@ -1,0 +1,48 @@
+package com.orijua.mitofus.feature.mob;
+
+import com.orijua.mitofus.core.config.MobElementBalance;
+import com.orijua.mitofus.core.registry.ModAttachments;
+import com.orijua.mitofus.feature.form.FormService;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.biome.Biome;
+
+import java.util.Optional;
+
+/**
+ * The element of a creature when a skill hits it (#403): a player's worn form, a boss's fixed element, or the element a
+ * hostile mob took where it spawned ({@link MobLevel#element()}). Everything else is neutral.
+ */
+public final class MobElements {
+    private MobElements() {
+    }
+
+    /** The defending element of {@code target}, if any. */
+    public static Optional<ResourceLocation> of(LivingEntity target) {
+        if (target instanceof Player player) {
+            return FormService.defenseElement(player);
+        }
+        if (target instanceof BossMob boss) {
+            return boss.element();
+        }
+        return target instanceof Mob mob ? mob.getData(ModAttachments.MOB_LEVEL).element() : Optional.empty();
+    }
+
+    /** The element a mob takes now, where it stands: a boss's own, else the {@code mob_type} table's for its type and biome. */
+    public static Optional<ResourceLocation> forSpawn(Mob mob) {
+        if (mob instanceof BossMob boss) {
+            return boss.element();
+        }
+        Holder<Biome> biome = mob.level().getBiome(mob.blockPosition());
+        return MobElementBalance.current().element(BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()),
+                biome.unwrapKey().map(ResourceKey::location),
+                tag -> biome.is(TagKey.create(Registries.BIOME, tag)));
+    }
+}

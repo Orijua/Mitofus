@@ -43,4 +43,47 @@ public final class MobLevelTests {
         TestSupport.assertClose(helper, baseDamage, zombie.getAttributeValue(Attributes.ATTACK_DAMAGE), "back to the base damage");
         helper.succeed();
     }
+
+    /** A hostile mob takes the element of where it stands (#403); skills then use it; passive mobs stay neutral. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void hostileMobsTakeTheirBiomesElement(GameTestHelper helper) {
+        net.minecraft.server.level.ServerLevel level = helper.getLevel();
+        Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 1, 1, 1);
+        MobLevelService.assign(zombie, new MobLevel(5, false), com.orijua.mitofus.core.config.MobBalance.DEFAULT);
+        helper.assertTrue(MobLevelService.get(zombie).element().equals(com.orijua.mitofus.feature.mob.MobElements.forSpawn(zombie)),
+                "the level carries the element of the zombie's biome");
+
+        com.orijua.mitofus.feature.effect.AreaDamageEffect flame = (com.orijua.mitofus.feature.effect.AreaDamageEffect)
+                com.orijua.mitofus.core.registry.Definitions.get(level, com.orijua.mitofus.core.registry.ModDatapackRegistries.SKILL,
+                        Mitofus.id("flame_slash")).orElseThrow().effects().get(0);
+        MobLevelService.assign(zombie, new MobLevel(5, false, java.util.Optional.of(Mitofus.id("earth"))),
+                com.orijua.mitofus.core.config.MobBalance.DEFAULT);
+        helper.assertTrue(com.orijua.mitofus.feature.mob.MobElements.of(zombie).equals(java.util.Optional.of(Mitofus.id("earth"))),
+                "an element given with the level is kept");
+        helper.assertTrue(flame.elementMultiplier(level, zombie) > 1.0, "Fire is strong against an Earth zombie");
+        MobLevelService.assign(zombie, new MobLevel(5, false, java.util.Optional.of(Mitofus.id("water"))),
+                com.orijua.mitofus.core.config.MobBalance.DEFAULT);
+        helper.assertTrue(flame.elementMultiplier(level, zombie) < 1.0, "Fire is weak against a Water zombie");
+
+        net.minecraft.world.entity.animal.Cow cow = helper.spawnWithNoFreeWill(EntityType.COW, 2, 1, 2);
+        helper.assertTrue(com.orijua.mitofus.feature.mob.MobElements.of(cow).isEmpty(), "a cow has no element");
+        TestSupport.assertClose(helper, 1.0, flame.elementMultiplier(level, cow), "so every skill is neutral on it");
+        helper.succeed();
+    }
+
+    /** A leveled hostile mob that joins the world with no element (an old save) takes its biome's element then. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aLeveledMobWithNoElementTakesItOnJoining(GameTestHelper helper) {
+        Zombie zombie = EntityType.ZOMBIE.create(helper.getLevel());
+        net.minecraft.world.phys.Vec3 pos = helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5));
+        zombie.moveTo(pos.x, pos.y, pos.z);
+        zombie.setData(com.orijua.mitofus.core.registry.ModAttachments.MOB_LEVEL, new MobLevel(5, false));
+        java.util.Optional<net.minecraft.resources.ResourceLocation> expected = com.orijua.mitofus.feature.mob.MobElements.forSpawn(zombie);
+        helper.getLevel().addFreshEntity(zombie);
+        helper.assertTrue(MobLevelService.get(zombie).element().equals(expected),
+                "on joining it takes " + expected + ", got " + MobLevelService.get(zombie).element());
+        helper.assertTrue(MobLevelService.get(zombie).level() == 5, "and keeps its level");
+        zombie.discard();
+        helper.succeed();
+    }
 }

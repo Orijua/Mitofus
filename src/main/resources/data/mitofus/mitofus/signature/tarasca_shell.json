@@ -1,0 +1,5 @@
+{
+  "options": [
+    { "option": "mitofus:steady_guard", "value": 1 }
+  ]
+}

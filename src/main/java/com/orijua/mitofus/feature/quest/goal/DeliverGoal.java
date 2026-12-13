@@ -55,6 +55,17 @@ public record DeliverGoal(HolderSet<Item> items, int count) implements Goal {
         return stored;
     }
 
+    /** What was handed over stays handed over. */
+    @Override
+    public int keptValue(int stored, PlayerCounters counters, PlayerStats stats) {
+        return stored;
+    }
+
+    @Override
+    public int resumeValue(int kept, PlayerCounters counters, PlayerStats stats) {
+        return kept;
+    }
+
     @Override
     public Component describe() {
         return Component.translatable("goal.mitofus.deliver", count, itemsName());

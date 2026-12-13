@@ -33,7 +33,11 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
         /** A very short flash in place, smaller than an impact: arcs and glints of the form auras. */
         FLICKER,
         /** Rises slowly and twinkles: the stun stars. */
-        STAR
+        STAR,
+        /** A mark that rises straight up and lingers: the strong-hit chevrons. */
+        RISE,
+        /** A mark that sinks slowly and lingers: the weak-hit chevron. */
+        SINK
     }
 
     private final SpriteSet sprites;
@@ -89,6 +93,16 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
                 gravity = -0.015f;
                 friction = 0.9f;
                 quadSize = 0.1f;
+            }
+            case RISE, SINK -> {
+                lifetime = 14;
+                gravity = motion == Motion.RISE ? -0.04f : 0.02f;
+                friction = 0.9f;
+                quadSize = 0.25f;
+                this.xd = 0;
+                this.yd = 0;
+                this.zd = 0;
+                hasPhysics = false;
             }
             case IMPACT -> {
                 lifetime = 6;

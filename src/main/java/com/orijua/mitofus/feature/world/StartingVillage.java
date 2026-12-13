@@ -31,7 +31,7 @@ import java.util.Optional;
  * ({@link MitofusSites}): Covadonga at (0, 0), the Altamira Cave on the snowy north coast ({@link Altamira}), Earl
  * Nuno's manor near Covadonga ({@link TorreDelOro}) and Eibar at its place on the map, west-northwest of Covadonga
  * ({@link Eibar}), whatever the seed. They are saved with the landing spot on Covadonga's square, by the well, where a
- * player entering Mitofus starts, as Cid starts in Covadonga. They then generate there with the terrain, like any village
+ * player entering Mitofus starts. They then generate there with the terrain, like any village
  * ({@link WorldSitePlacement}).
  * <p>
  * The fixed sites were chosen once, by a search over the map that every world ran before 2026-11-07 (Covadonga nearest

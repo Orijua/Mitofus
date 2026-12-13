@@ -29,7 +29,6 @@ public record SystemNotification(Kind kind, List<Component> lines, Optional<Item
         VIEW("view", false),
         GREAT_SUCCESS("great_success", false),
         SKILL("skill", false),
-        QUEST_WARNING("quest_warning", false),
         QUEST_FAILED("quest_failed", false),
         CONTEST_RESULT("contest_result", false),
         HIDDEN_CLASS("hidden_class", true),

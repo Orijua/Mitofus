@@ -9,7 +9,6 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.npc.NpcTradePayload;
 import com.orijua.mitofus.feature.quest.NpcQuestPayload;
 import com.orijua.mitofus.feature.quest.PlayerQuests;
-import com.orijua.mitofus.feature.quest.QuestDeadlines;
 import com.orijua.mitofus.feature.quest.QuestDefinition;
 import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.quest.goal.DeliverGoal;
@@ -29,7 +28,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.OptionalLong;
 
 /**
  * An NPC's quest window (right-click on Smith or the village chief): the quests it gives that the player can accept or
@@ -245,10 +243,6 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
             if (stored != null) {
                 int progress = QuestService.progress(player(), entry.id(), quest, stored);
                 detail = detail.copy().append("  " + progress + "/" + goal.target());
-                OptionalLong deadline = shownState.deadline(entry.id());
-                if (deadline.isPresent()) {
-                    detail = detail.copy().append("  ⌛").append(QuestDeadlines.timeLeft(deadline.getAsLong(), QuestDeadlines.now(player())));
-                }
                 color = progress >= goal.target() ? UiStyle.GOOD : UiStyle.MUTED;
                 int target = Math.max(1, goal.target());
                 UiStyle.bar(graphics, textX(), y + 24, textWidth, 1, progress / (float) target, QuestUi.barColor(progress >= goal.target()));

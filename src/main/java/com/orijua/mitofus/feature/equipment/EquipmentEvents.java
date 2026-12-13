@@ -16,6 +16,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
@@ -38,6 +39,7 @@ public final class EquipmentEvents {
         gameBus.addListener(EquipmentEvents::onPlayerTick);
         gameBus.addListener(EquipmentEvents::onShieldBlock);
         gameBus.addListener(EquipmentEvents::onUseStart);
+        gameBus.addListener(EquipmentEvents::onKnockBack);
     }
 
     public static boolean meetsRequirements(Player player, ItemStack stack) {
@@ -126,6 +128,31 @@ public final class EquipmentEvents {
         if (headStart > 0) {
             event.setDuration(Math.max(1, event.getDuration() - headStart));
         }
+    }
+
+    /** A steady shield (the Tarasca Shell) held up keeps its holder in place: no knockback while it blocks. */
+    private static void onKnockBack(LivingKnockBackEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && steadied(player)) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** True if the player is blocking with a shield that has a steady option and its requirements are met. */
+    public static boolean steadied(ServerPlayer player) {
+        if (!player.isBlocking()) {
+            return false;
+        }
+        ItemStack shield = player.getUseItem();
+        if (!meetsRequirements(player, shield)) {
+            return false;
+        }
+        for (RolledOption rolled : AppraisalService.activeOptions(shield)) {
+            if (Definitions.get(player.level(), ModDatapackRegistries.ITEM_OPTION, rolled.option())
+                    .map(def -> def.effect().steadiesWhileRaised(rolled.value())).orElse(false)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Life steal and any other on-hit option, read from the attacker's main hand. */

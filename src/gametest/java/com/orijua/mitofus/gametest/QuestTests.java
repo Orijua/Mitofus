@@ -18,6 +18,8 @@ import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionRules;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.quest.LoanGuard;
+import com.orijua.mitofus.feature.economy.Purse;
+import com.orijua.mitofus.feature.economy.Wallet;
 import com.orijua.mitofus.feature.quest.PlayerQuests;
 import com.orijua.mitofus.feature.quest.QuestDefinition;
 import com.orijua.mitofus.feature.quest.QuestService;
@@ -149,14 +151,66 @@ public final class QuestTests {
         helper.succeed();
     }
 
+    /** A chain quest (the plague opens the chief's next quests) keeps its progress when abandoned and goes on from it, at no cost. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void abandonedQuestCanBeTakenAgain(GameTestHelper helper) {
+    public static void abandoningAChainQuestKeepsItsProgress(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         VillageChiefNpc chief = TestSupport.chief(helper);
+        player.setData(ModAttachments.PURSE.get(), new Purse(0, 15));
         QuestService.accept(player, ZOMBIE_PLAGUE, chief);
+        TestSupport.killZombie(helper, player);
+        TestSupport.killZombie(helper, player);
+        var all = Definitions.all(helper.getLevel(), ModDatapackRegistries.QUEST);
+        QuestDefinition plague = Definitions.get(helper.getLevel(), ModDatapackRegistries.QUEST, ZOMBIE_PLAGUE).orElseThrow();
+        helper.assertTrue(QuestService.keepsProgress(all, ZOMBIE_PLAGUE, plague), "a chain quest");
+        helper.assertFalse(QuestService.losesProgress(player, all, ZOMBIE_PLAGUE, plague), "so no warning");
+
         helper.assertTrue(QuestService.abandon(player, ZOMBIE_PLAGUE) == QuestService.Result.SUCCESS, "active quest can be abandoned anywhere");
         helper.assertFalse(QuestService.get(player).isActive(ZOMBIE_PLAGUE), "abandoned quest is no longer active");
-        helper.assertTrue(QuestService.accept(player, ZOMBIE_PLAGUE, chief) == QuestService.Result.SUCCESS, "and can be accepted again");
+        helper.assertTrue(QuestService.get(player).keptProgress(ZOMBIE_PLAGUE).isPresent(), "its progress is kept");
+        helper.assertTrue(Wallet.purse(player).equals(new Purse(0, 15)), "abandoning costs nothing: " + Wallet.purse(player));
+        TestSupport.killZombie(helper, player); // while dropped: doesn't count
+        helper.assertTrue(QuestService.accept(player, ZOMBIE_PLAGUE, chief) == QuestService.Result.SUCCESS, "taken again at once");
+        int progress = QuestService.progress(player, ZOMBIE_PLAGUE, plague, QuestService.get(player).active().get(ZOMBIE_PLAGUE));
+        helper.assertValueEqual(progress, 2, "it goes on from where it was left");
+        helper.succeed();
+    }
+
+    /** A quest outside any chain starts over when abandoned; the Quests tab asks first, since there is progress to lose. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void abandoningALoneQuestStartsItOver(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ResourceLocation steady = Mitofus.id("steady_hand");
+        GoalTracker.milestone(player, Mitofus.id("great_success"));
+        helper.assertTrue(QuestService.accept(player, steady) == QuestService.Result.SUCCESS, "accepted");
+        var all = Definitions.all(helper.getLevel(), ModDatapackRegistries.QUEST);
+        QuestDefinition quest = Definitions.get(helper.getLevel(), ModDatapackRegistries.QUEST, steady).orElseThrow();
+        helper.assertFalse(QuestService.keepsProgress(all, steady, quest), "not in a chain");
+        helper.assertFalse(QuestService.losesProgress(player, all, steady, quest), "nothing done yet: no warning");
+        TestSupport.forge(player, ItemRating.EPIC);
+        helper.assertTrue(QuestService.losesProgress(player, all, steady, quest), "one forge done: the tab warns");
+
+        QuestService.abandon(player, steady);
+        helper.assertTrue(QuestService.get(player).keptProgress(steady).isEmpty(), "nothing is kept");
+        helper.assertTrue(QuestService.accept(player, steady) == QuestService.Result.SUCCESS, "taken again at once");
+        int progress = QuestService.progress(player, steady, quest, QuestService.get(player).active().get(steady));
+        helper.assertValueEqual(progress, 0, "from zero");
+        helper.succeed();
+    }
+
+    /** restart_on_abandon makes a chain quest start over like any other. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aChainQuestCanAskToStartOver(GameTestHelper helper) {
+        var all = Definitions.all(helper.getLevel(), ModDatapackRegistries.QUEST);
+        String json = "{\"name\": \"test\", \"goal\": {\"type\": \"kill\", \"entity\": \"minecraft:zombie\", \"count\": 3},"
+                + " \"requires_quest\": \"mitofus:zombie_plague\"";
+        QuestDefinition keeps = QuestDefinition.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE,
+                com.google.gson.JsonParser.parseString(json + "}")).getOrThrow();
+        QuestDefinition restarts = QuestDefinition.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE,
+                com.google.gson.JsonParser.parseString(json + ", \"restart_on_abandon\": true}")).getOrThrow();
+        ResourceLocation id = Mitofus.id("test_chain_link");
+        helper.assertTrue(QuestService.keepsProgress(all, id, keeps), "it needs another quest: a chain quest");
+        helper.assertFalse(QuestService.keepsProgress(all, id, restarts), "unless it says to start over");
         helper.succeed();
     }
 
@@ -247,6 +301,69 @@ public final class QuestTests {
         helper.assertTrue(player.getInventory().countItem(ModItems.RULERS_SWORD.get()) == 2, "two swords before the purge");
         helper.assertTrue(LoanGuard.purge(player) == 1, "one purged");
         helper.assertTrue(player.getInventory().countItem(ModItems.RULERS_SWORD.get()) == 1, "only one is left");
+        helper.succeed();
+    }
+
+    /** What the talents quest lends in the split-loan tests: its sword and four arrows, a stackable loan no shipped quest has. */
+    private static List<ItemStack> swordAndFourArrows(ResourceLocation quest) {
+        return List.of(new ItemStack(ModItems.RULERS_SWORD.get()), new ItemStack(Items.ARROW, 4));
+    }
+
+    private static ItemStack loanedArrows(int count) {
+        ItemStack arrows = new ItemStack(Items.ARROW, count);
+        arrows.set(ModDataComponents.LOANED_FOR, TALENTS);
+        return arrows;
+    }
+
+    private static int loanedArrowsCarried(ServerPlayer player) {
+        return player.getInventory().countItem(Items.ARROW);
+    }
+
+    /** Audit Q2: a loan split into two stacks is still the lent amount, so neither half disappears. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aSplitLoanKeepsItsFullCount(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        QuestService.accept(player, TALENTS, talentsChief(helper, player));
+        player.getInventory().setItem(10, loanedArrows(2));
+        player.getInventory().setItem(11, loanedArrows(2));
+        helper.assertTrue(LoanGuard.purge(player, QuestTests::swordAndFourArrows) == 0, "nothing purged");
+        helper.assertTrue(loanedArrowsCarried(player) == 4, "both halves stay");
+        helper.assertTrue(player.getInventory().countItem(ModItems.RULERS_SWORD.get()) == 1, "the sword stays");
+        helper.succeed();
+    }
+
+    /** Only what goes over the lent amount goes: a split stack is trimmed, a stack too big is cut down to the loan. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void onlyWhatGoesOverTheLoanIsPurged(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        QuestService.accept(player, TALENTS, talentsChief(helper, player));
+        player.getInventory().setItem(10, loanedArrows(3));
+        player.getInventory().setItem(11, loanedArrows(3));
+        helper.assertTrue(LoanGuard.purge(player, QuestTests::swordAndFourArrows) == 1, "one stack trimmed");
+        helper.assertTrue(loanedArrowsCarried(player) == 4, "the lent four are left");
+        helper.assertTrue(player.getInventory().getItem(10).getCount() == 3 && player.getInventory().getItem(11).getCount() == 1,
+                "the first stack is kept whole, the second trimmed");
+        player.getInventory().setItem(10, ItemStack.EMPTY);
+        player.getInventory().setItem(11, loanedArrows(8)); // an old attempt's copy merged with the current loan
+        helper.assertTrue(LoanGuard.purge(player, QuestTests::swordAndFourArrows) == 1, "the big stack trimmed");
+        helper.assertTrue(player.getInventory().getItem(11).getCount() == 4, "cut down to the loan, not deleted");
+        helper.succeed();
+    }
+
+    /** The count runs across the inventory and what a carried shulker box holds; the rest of the box stays. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aSplitLoanIsCountedInsideAShulkerBoxToo(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        QuestService.accept(player, TALENTS, talentsChief(helper, player));
+        player.getInventory().setItem(10, loanedArrows(3));
+        ItemStack box = new ItemStack(Items.SHULKER_BOX);
+        box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.BREAD), loanedArrows(3))));
+        player.getInventory().setItem(11, box);
+        helper.assertTrue(LoanGuard.purge(player, QuestTests::swordAndFourArrows) == 1, "the stack in the box trimmed");
+        List<ItemStack> inside = player.getInventory().getItem(11).get(DataComponents.CONTAINER).stream().toList();
+        helper.assertTrue(inside.get(0).is(Items.BREAD) && inside.get(1).is(Items.ARROW) && inside.get(1).getCount() == 1,
+                "bread and one arrow stay in their slots: " + inside);
+        helper.assertTrue(loanedArrowsCarried(player) == 3, "the stack outside is kept whole");
         helper.succeed();
     }
 

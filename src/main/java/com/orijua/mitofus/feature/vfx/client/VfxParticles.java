@@ -48,6 +48,9 @@ public final class VfxParticles {
         sprite(event, ModParticles.AURA_ROCK.get(), VfxSpriteParticle.Motion.HOVER, false);
         sprite(event, ModParticles.AURA_GLINT.get(), VfxSpriteParticle.Motion.FLICKER, true);
         sprite(event, ModParticles.AURA_SMOKE.get(), VfxSpriteParticle.Motion.HOVER, false);
+        // The matchup marks glow so a strong or weak hit reads by night too.
+        sprite(event, ModParticles.MATCHUP_STRONG.get(), VfxSpriteParticle.Motion.RISE, true);
+        sprite(event, ModParticles.MATCHUP_WEAK.get(), VfxSpriteParticle.Motion.SINK, true);
         status(event, ModParticles.STATUS_BLOOD.get(), VfxSpriteParticle.Motion.DROP, false);
         status(event, ModParticles.STATUS_EMBER.get(), VfxSpriteParticle.Motion.EMBER, true);
         status(event, ModParticles.STATUS_WISP.get(), VfxSpriteParticle.Motion.EMBER, true);

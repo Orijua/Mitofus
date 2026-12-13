@@ -8,7 +8,6 @@ import com.orijua.mitofus.feature.sancho.NunoBetrayal;
 import com.orijua.mitofus.feature.sancho.SanchoStory;
 import com.orijua.mitofus.feature.quest.QuestAcceptedEvent;
 import com.orijua.mitofus.feature.quest.QuestCompletedEvent;
-import com.orijua.mitofus.feature.quest.QuestFailedEvent;
 import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.quest.goal.GoalTracker;
 import com.orijua.mitofus.feature.quest.goal.MilestoneGoal;
@@ -18,7 +17,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -28,11 +26,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.MapItem;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.StandingSignBlock;
-import net.minecraft.world.level.block.entity.SignBlockEntity;
-import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.phys.AABB;
@@ -44,16 +37,14 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Velasco's story in Eibar. Only Sancho's successor can help him: Cid gets Velasco's quest
- * because he inherited Sancho's humanitarian ideals. Smith points the successor to Eibar with a map; talking to Velasco
+ * Velasco's story in Eibar. Only Sancho's successor can help him: the player gets Velasco's quest
+ * because they inherited Sancho's ideals. Smith points the successor to Eibar with a map; talking to Velasco
  * then counts the {@link #MET_VELASCO} milestone, which reveals his quest. Before that, Velasco is just a drunk who sends
  * everyone away.
  * <p>
  * "The Blacksmith's Rage" [B] ({@link #VELASCOS_RAGE},: accepting it creates the skill of the same name and
  * brings {@link #THUGS} Levante thugs into the smithy; the last one drops the transfer contract, and tearing it up
- * completes the quest. It has 7 days. If the time runs out Velasco dies: in a single-player world for
- * good (a grave is left in his smithy), in a shared world only for the player who failed him (he no longer speaks to
- * them), so nobody else loses him. The production contest that follows is {@link VelascoContest}.
+ * completes the quest. It has no deadline: the thugs wait. The production contest that follows is {@link VelascoContest}.
  */
 public final class EibarStory {
     /** Smith told Sancho's successor about Velasco and gave them the map to Eibar. */
@@ -73,7 +64,6 @@ public final class EibarStory {
 
     public static void register(IEventBus gameBus) {
         gameBus.addListener(EibarStory::onAccepted);
-        gameBus.addListener(EibarStory::onFailed);
         gameBus.addListener(EibarStory::onCompleted);
     }
 
@@ -87,17 +77,9 @@ public final class EibarStory {
                 || QuestService.get(player).isCompleted(SanchoStory.LEGACY);
     }
 
-    /**
-     * The player let Velasco's time run out (he is dead for them), or lost his contest for good (the Levante keeps his smithy
-     * and he no longer teaches them). From the synced quests: both sides.
-     */
-    public static boolean hasLostVelasco(Player player) {
-        return QuestService.get(player).isFailed(VELASCOS_RAGE) || QuestService.get(player).isFailed(VelascoContest.VELASCOS_CONTEST);
-    }
-
     /** Whether Velasco opens his quest window to this player. */
     public static boolean heardByVelasco(Player player) {
-        return isSanchosSuccessor(player) && !hasLostVelasco(player);
+        return isSanchosSuccessor(player);
     }
 
     /** Talking to Smith: the first time as Sancho's successor, he tells of his old friend in Eibar and gives the map. */
@@ -118,15 +100,12 @@ public final class EibarStory {
 
     /**
      * Talking to Velasco: the successor is heard (the milestone, every time), and thanked once his smithy is saved; anyone
-     * else is sent away, and whoever failed him gets silence. If the thugs are gone while the quest still runs (and
+     * else is sent away. If the thugs are gone while the quest still runs (and
      * the contract is nowhere), they come back; so does Mencia while the contest quest runs. Once the contest is
      * claimed, his smithy is rebuilt if it wasn't yet (e.g. after a debug command completed the quest elsewhere).
      */
     public static void talkToVelasco(ServerPlayer player, Entity velasco) {
-        if (hasLostVelasco(player)) {
-            String line = QuestService.get(player).isFailed(VELASCOS_RAGE) ? "velasco_lost" : "velasco_contest_lost";
-            player.displayClientMessage(Component.translatable("message.mitofus." + line), true);
-        } else if (isSanchosSuccessor(player)) {
+        if (isSanchosSuccessor(player)) {
             GoalTracker.milestone(player, MET_VELASCO);
             if (QuestService.get(player).isCompleted(VelascoContest.VELASCOS_CONTEST)) {
                 VelascoContest.restoreSmithy(player.serverLevel(), velasco.blockPosition());
@@ -190,60 +169,6 @@ public final class EibarStory {
         if (event.quest().equals(VELASCOS_RAGE)) {
             event.player().displayClientMessage(Component.translatable("message.mitofus.velascos_rage_done"), false);
         }
-    }
-
-    /** Velasco's time ran out: he dies for the whole world when it is a single-player one, else only for this player. */
-    private static void onFailed(QuestFailedEvent event) {
-        if (!event.quest().equals(VELASCOS_RAGE)) {
-            return;
-        }
-        MinecraftServer server = event.player().server;
-        if (isWholeWorld(server)) {
-            killVelasco(server.overworld());
-            event.player().displayClientMessage(Component.translatable("message.mitofus.velasco_died"), false);
-        } else {
-            event.player().displayClientMessage(Component.translatable("message.mitofus.velasco_died_for_you"), false);
-        }
-    }
-
-    /** One player alone in a world nobody else can join: what happens to Velasco happens to the world. */
-    static boolean isWholeWorld(MinecraftServer server) {
-        return server.isSingleplayer() && !server.isPublished();
-    }
-
-    /** Velasco dies for the whole world: those loaded now are buried at once, the rest when their chunk loads. */
-    public static void killVelasco(ServerLevel overworld) {
-        EibarData.get(overworld).setVelascoDead();
-        for (ServerLevel level : overworld.getServer().getAllLevels()) {
-            for (VelascoNpc velasco : level.getEntities(ModEntities.VELASCO.get(), Entity::isAlive)) {
-                bury(velasco);
-            }
-        }
-    }
-
-    public static boolean isVelascoDead(ServerLevel level) {
-        return EibarData.get(level.getServer().overworld()).velascoDead();
-    }
-
-    /** Velasco is gone; where he stood, a grave sign. */
-    public static void bury(VelascoNpc velasco) {
-        ServerLevel level = (ServerLevel) velasco.level();
-        BlockPos at = velasco.blockPosition();
-        if (level.getBlockState(at).canBeReplaced()) {
-            int rotation = Math.floorMod(Math.round(velasco.getYRot() * 16 / 360f), 16);
-            level.setBlockAndUpdate(at, Blocks.OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION, rotation));
-            if (level.getBlockEntity(at) instanceof SignBlockEntity sign) {
-                SignText text = new SignText()
-                        .setMessage(1, Component.translatable("sign.mitofus.velasco_grave.1"))
-                        .setMessage(2, Component.translatable("sign.mitofus.velasco_grave.2"));
-                sign.setText(text, true);
-                sign.setWaxed(true);
-                sign.setChanged();
-                level.sendBlockUpdated(at, sign.getBlockState(), sign.getBlockState(), 3);
-            }
-        }
-        level.playSound(null, at, SoundEvents.BELL_RESONATE, SoundSource.NEUTRAL, 1.0f, 0.5f);
-        velasco.discard();
     }
 
     /** An explorer map centered on the world's Eibar, with the city marked; empty if the world has none. */

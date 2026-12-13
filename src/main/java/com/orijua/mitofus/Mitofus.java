@@ -53,7 +53,7 @@ import com.orijua.mitofus.feature.sancho.NunoBetrayal;
 import com.orijua.mitofus.feature.sancho.LegendTitle;
 import com.orijua.mitofus.feature.progression.ProgressionEvents;
 import com.orijua.mitofus.feature.progression.XpRateService;
-import com.orijua.mitofus.feature.quest.QuestDeadlines;
+import com.orijua.mitofus.feature.quest.LoanGuard;
 import com.orijua.mitofus.feature.coach.CoachService;
 import com.orijua.mitofus.feature.economy.WalletEvents;
 import com.orijua.mitofus.feature.quest.goal.GoalTracker;
@@ -109,6 +109,7 @@ public class Mitofus {
         modEventBus.addListener(ModNetwork::register);
         modEventBus.addListener(ModCreativeTabs::addToVanillaTabs);
         modEventBus.addListener(ModEntities::registerAttributes);
+        modEventBus.addListener(ModEntities::registerSpawnPlacements);
         modEventBus.addListener(ModDataGenerators::gatherData);
 
         // Game bus events (gameplay: kills, ticks, item attributes...).
@@ -125,9 +126,11 @@ public class Mitofus {
         com.orijua.mitofus.feature.effect.StoneSkinEffect.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.vfx.VfxCombatEvents.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.form.FormLooks.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.mob.BossLooks.register(NeoForge.EVENT_BUS);
         MobLevelEvents.register(NeoForge.EVENT_BUS);
         CampMobs.register(NeoForge.EVENT_BUS);
-        com.orijua.mitofus.feature.mob.FallenFieldRising.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.mob.BossRising.register(NeoForge.EVENT_BUS, com.orijua.mitofus.feature.mob.FallenFieldRising.SITE,
+                com.orijua.mitofus.feature.mob.TarascaRising.SITE);
         AltamiraKeeper.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.trial.DuelService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.trial.BrazierService.register(NeoForge.EVENT_BUS);
@@ -137,7 +140,7 @@ public class Mitofus {
         LootEvents.register(NeoForge.EVENT_BUS);
         // Our own domain events (event/) have their subscribers on the same game bus.
         GoalTracker.register(NeoForge.EVENT_BUS);
-        QuestDeadlines.register(NeoForge.EVENT_BUS);
+        LoanGuard.register(NeoForge.EVENT_BUS);
         WalletEvents.register(NeoForge.EVENT_BUS);
         CoachService.register(NeoForge.EVENT_BUS);
         ContentValidationEvents.register(NeoForge.EVENT_BUS);

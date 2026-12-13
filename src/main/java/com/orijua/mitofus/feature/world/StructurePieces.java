@@ -16,6 +16,7 @@ public final class StructurePieces {
         pieces.putAll(Eibar.pieces());
         pieces.putAll(CovadongaCamps.pieces());
         pieces.putAll(FallenField.pieces());
+        pieces.putAll(TarascaHollow.pieces());
         return pieces;
     }
 }

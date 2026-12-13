@@ -18,6 +18,11 @@ public interface BossMob {
         return Optional.empty();
     }
 
+    /** The fight phase it is in, from 1; its elemental aura grows with it. A boss with a single phase stays at 1. */
+    default int phase() {
+        return 1;
+    }
+
     /** Bosses of other sources: {@code data/mitofus/tags/entity_type/bosses.json}, built on the common {@code c:bosses} tag. */
     TagKey<EntityType<?>> TAG = TagKey.create(Registries.ENTITY_TYPE, Mitofus.id("bosses"));
 

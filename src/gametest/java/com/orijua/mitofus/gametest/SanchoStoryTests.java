@@ -34,7 +34,8 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import com.orijua.mitofus.feature.quest.QuestDeadlines;
+import com.orijua.mitofus.feature.economy.Purse;
+import com.orijua.mitofus.feature.economy.Wallet;
 import java.util.List;
 
 /** Sancho's story: Conde Nuno's request, appraising the book, his anger and reading the book. */
@@ -117,29 +118,22 @@ public final class SanchoStoryTests {
         helper.succeed();
     }
 
-    /** Failing "Conde Nuno's Anger" costs 2 levels, never below level 1: by dying while he hunts the player, or by time. */
+    /** Failing "Conde Nuno's Anger" by dying while he hunts the player costs nothing: no levels, no money, and it can be taken again at once. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void failingNunosAngerCostsTwoLevels(GameTestHelper helper) {
+    public static void failingNunosAngerCostsNothing(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         ProgressionService.set(player, ProgressionService.get(player).withProgress(10, 0, 0));
+        player.setData(ModAttachments.PURSE.get(), new Purse(0, 50));
         player.getInventory().add(new ItemStack(ModItems.UNAPPRAISED_BOOK.get()));
         AppraiserEyeItem.appraise(player);
         retinueAround(helper, player).forEach(Mesnada::discard);
         helper.assertTrue(QuestService.get(player).isActive(SanchoStory.ANGER), "the quest is active");
-        helper.assertTrue(QuestService.get(player).deadline(SanchoStory.ANGER).isPresent(), "and it has a deadline");
 
         NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(player, player.damageSources().generic()));
-        helper.assertTrue(QuestService.get(player).isFailed(SanchoStory.ANGER), "dying while he hunts the player fails the quest");
-        helper.assertTrue(ProgressionService.get(player).level() == 8, "two levels lost: " + ProgressionService.get(player).level());
-
-        // At level 1 the penalty is not negative: the floor holds.
-        ServerPlayer rookie = TestSupport.fakePlayer(helper);
-        ProgressionService.set(rookie, ProgressionService.get(rookie).withProgress(1, 0, 0));
-        rookie.getInventory().add(new ItemStack(ModItems.UNAPPRAISED_BOOK.get()));
-        AppraiserEyeItem.appraise(rookie);
-        retinueAround(helper, rookie).forEach(Mesnada::discard);
-        QuestDeadlines.fail(rookie, SanchoStory.ANGER);
-        helper.assertTrue(ProgressionService.get(rookie).level() == 1, "level 1 stays level 1");
+        helper.assertFalse(QuestService.get(player).isActive(SanchoStory.ANGER), "dying while he hunts the player fails the quest");
+        helper.assertTrue(ProgressionService.get(player).level() == 10, "no levels lost: " + ProgressionService.get(player).level());
+        helper.assertTrue(Wallet.purse(player).equals(new Purse(0, 50)), "nothing paid: " + Wallet.purse(player));
+        helper.assertTrue(QuestService.get(player).keptProgress(SanchoStory.ANGER).isEmpty(), "not a chain quest: nothing kept");
         helper.succeed();
     }
 

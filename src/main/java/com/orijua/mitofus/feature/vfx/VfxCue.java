@@ -268,6 +268,15 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura
                 Camera.CODEC.optionalFieldOf("camera").forGetter(Layer::camera)
         ).apply(instance, Layer::new)).validate(Layer::check);
 
+        /** This layer drawn around a body {@code factor} times a player's size: its spread and height scale with it. */
+        public Layer scaled(float factor) {
+            if (factor == 1f) {
+                return this;
+            }
+            return new Layer(type, particle, texture, shape, points, count, spread.stream().map(value -> value * factor).toList(), speed,
+                    offsetY * factor, secondary, essentialCount, style, duration, inner, tilt, camera);
+        }
+
         private static DataResult<Layer> check(Layer layer) {
             if (layer.spread.size() != 3) {
                 return DataResult.error(() -> "spread needs three values (x, y, z)");

@@ -205,7 +205,7 @@ public final class MitofusFixedWorldTests {
     }
 
     /**
-     * The five places are at the fixed chunks of {@code sites.json} in every seed, with no search: on dry land above the
+     * The six places are at the fixed chunks of {@code sites.json} in every seed, with no search: on dry land above the
      * sea (at the middle of the chunk, the terrain's own level), their structure fitting as the old search required (dry,
      * and the cave and manor on flat ground), and the landing on Covadonga's square.
      */
@@ -218,7 +218,7 @@ public final class MitofusFixedWorldTests {
         int sea = generator.getSeaLevel();
         Map<String, ChunkPos> fixed = MitofusSites.west().all();
         helper.assertTrue(fixed.keySet().equals(Set.of(WorldSites.COVADONGA, WorldSites.ALTAMIRA, WorldSites.TORRE_DEL_ORO, WorldSites.EIBAR,
-                        WorldSites.FIELD_OF_THE_FALLEN)), "sites.json has the five places: " + fixed.keySet());
+                        WorldSites.FIELD_OF_THE_FALLEN, WorldSites.TARASCA_HOLLOW)), "sites.json has the six places: " + fixed.keySet());
         List<String> failures = new ArrayList<>();
         for (long seed : SEEDS) {
             RandomState random = MitofusDimensionTests.random(registries, seed);
@@ -235,6 +235,8 @@ public final class MitofusFixedWorldTests {
                     case WorldSites.ALTAMIRA -> Altamira.fitsAt(registries, generator, random, templates, seed, height, chunk);
                     case WorldSites.TORRE_DEL_ORO -> TorreDelOro.fitsAt(registries, generator, random, templates, seed, height, chunk);
                     case WorldSites.FIELD_OF_THE_FALLEN -> com.orijua.mitofus.feature.world.FallenField.fitsAt(registries, generator, random,
+                            templates, seed, height, chunk);
+                    case WorldSites.TARASCA_HOLLOW -> com.orijua.mitofus.feature.world.TarascaHollow.fitsAt(registries, generator, random,
                             templates, seed, height, chunk);
                     default -> Eibar.fitsAt(registries, generator, random, templates, seed, height, chunk);
                 };

@@ -1,6 +1,5 @@
 {
   "contest_minutes": 5,
   "rival_min_score": 150,
-  "rival_max_score": 300,
-  "contest_loss": "auto"
+  "rival_max_score": 300
 }

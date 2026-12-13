@@ -95,6 +95,16 @@ public final class ModAttachments {
                     .sync((holder, to) -> true, com.orijua.mitofus.feature.form.FormLook.STREAM_CODEC)
                     .build());
 
+    /**
+     * A boss's element and phase, for every player who sees it (its elemental aura). {@link com.orijua.mitofus.feature.mob.BossLooks}
+     * keeps it in step from the boss itself, so what is saved is only rebuilt.
+     */
+    public static final Supplier<AttachmentType<com.orijua.mitofus.feature.mob.BossLook>> BOSS_LOOK = ATTACHMENT_TYPES.register("boss_look",
+            () -> AttachmentType.builder(() -> com.orijua.mitofus.feature.mob.BossLook.NONE)
+                    .serialize(com.orijua.mitofus.feature.mob.BossLook.CODEC)
+                    .sync((holder, to) -> true, com.orijua.mitofus.feature.mob.BossLook.STREAM_CODEC)
+                    .build());
+
     public static final Supplier<AttachmentType<PlayerCounters>> PLAYER_COUNTERS =
             playerData("player_counters", () -> PlayerCounters.EMPTY, PlayerCounters.CODEC, PlayerCounters.STREAM_CODEC, true);
 

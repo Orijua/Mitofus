@@ -1,7 +1,6 @@
 package com.orijua.mitofus.feature.eibar;
 
 import com.orijua.mitofus.core.config.ContestBalance;
-import com.orijua.mitofus.core.config.ContestBalance.ContestLoss;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import org.junit.jupiter.api.Test;
 
@@ -49,35 +48,10 @@ class ContestRulesTest {
     }
 
     @Test
-    void autoFailsInASinglePlayerWorldAndGivesARematchInASharedOne() {
-        assertTrue(ContestRules.failsForGood(ContestLoss.AUTO, true));
-        assertFalse(ContestRules.failsForGood(ContestLoss.AUTO, false));
-        assertTrue(ContestRules.failsForGood(ContestLoss.FAIL, false));
-        assertFalse(ContestRules.failsForGood(ContestLoss.REMATCH, true));
-    }
-
-    @Test
     void theClockRunsDownToZero() {
         assertEquals(ContestRules.timeLimitTicks(), ContestRules.ticksLeft(1000, 1000));
         assertEquals(ContestRules.timeLimitTicks() - 20, ContestRules.ticksLeft(1000, 1020));
         assertEquals(0, ContestRules.ticksLeft(0, ContestRules.timeLimitTicks() + 50));
-    }
-
-    @Test
-    void aRematchComesTheNextDay() {
-        assertTrue(ContestRules.canRematch(-1, 0));
-        assertFalse(ContestRules.canRematch(4, 4));
-        assertTrue(ContestRules.canRematch(4, 5));
-    }
-
-    @Test
-    void theStateRemembersTheLossAfterANewStart() {
-        ContestState lost = ContestState.NONE.lost(3);
-        assertFalse(lost.running());
-        ContestState again = lost.start(500, 222);
-        assertTrue(again.running());
-        assertEquals(222, again.rivalScore());
-        assertEquals(3, again.lostDay());
     }
 
     @Test

@@ -78,6 +78,29 @@ public record AllGoal(List<Goal> goals) implements Goal {
         return total;
     }
 
+    /** Each part's own progress, packed like {@link #startingValue}. */
+    @Override
+    public int keptValue(int stored, PlayerCounters counters, PlayerStats stats) {
+        int packed = 0;
+        for (int i = 0; i < goals.size(); i++) {
+            Goal part = goals.get(i);
+            int start = (stored >> (BITS * i)) & MASK;
+            int made = Math.min(part.target(), (part.progress(counters, stats) - start) & MASK);
+            packed |= made << (BITS * i);
+        }
+        return packed;
+    }
+
+    @Override
+    public int resumeValue(int kept, PlayerCounters counters, PlayerStats stats) {
+        int packed = 0;
+        for (int i = 0; i < goals.size(); i++) {
+            int made = (kept >> (BITS * i)) & MASK;
+            packed |= ((goals.get(i).progress(counters, stats) - made) & MASK) << (BITS * i);
+        }
+        return packed;
+    }
+
     @Override
     public Component describe() {
         MutableComponent text = Component.empty();

@@ -26,6 +26,12 @@
         "level": 100,
         "cue": "mitofus:aura/shadow_4"
       }
+    ],
+    "strong_hit": "mitofus:matchup/strong_shadow",
+    "boss_aura": [
+      "mitofus:aura/shadow_2",
+      "mitofus:aura/shadow_3",
+      "mitofus:aura/shadow_4"
     ]
   }
 }

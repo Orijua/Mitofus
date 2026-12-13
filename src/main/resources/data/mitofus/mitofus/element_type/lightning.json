@@ -26,6 +26,12 @@
         "level": 100,
         "cue": "mitofus:aura/lightning_4"
       }
+    ],
+    "strong_hit": "mitofus:matchup/strong_lightning",
+    "boss_aura": [
+      "mitofus:aura/lightning_2",
+      "mitofus:aura/lightning_3",
+      "mitofus:aura/lightning_4"
     ]
   }
 }

@@ -1,0 +1,32 @@
+{
+  "biomes": {
+    "minecraft:desert": "mitofus:fire",
+    "#minecraft:is_badlands": "mitofus:fire",
+    "#minecraft:is_savanna": "mitofus:fire",
+    "#minecraft:is_nether": "mitofus:fire",
+    "#minecraft:is_ocean": "mitofus:water",
+    "#minecraft:is_beach": "mitofus:water",
+    "#minecraft:is_river": "mitofus:water",
+    "minecraft:swamp": "mitofus:water",
+    "minecraft:mangrove_swamp": "mitofus:water",
+    "minecraft:plains": "mitofus:earth",
+    "minecraft:meadow": "mitofus:earth",
+    "minecraft:dripstone_caves": "mitofus:earth",
+    "minecraft:windswept_hills": "mitofus:lightning",
+    "minecraft:windswept_gravelly_hills": "mitofus:lightning",
+    "minecraft:windswept_forest": "mitofus:lightning",
+    "minecraft:windswept_savanna": "mitofus:lightning",
+    "minecraft:stony_peaks": "mitofus:lightning",
+    "minecraft:jagged_peaks": "mitofus:lightning",
+    "minecraft:frozen_peaks": "mitofus:lightning",
+    "minecraft:sunflower_plains": "mitofus:light",
+    "minecraft:cherry_grove": "mitofus:light",
+    "minecraft:dark_forest": "mitofus:shadow",
+    "minecraft:deep_dark": "mitofus:shadow",
+    "minecraft:old_growth_pine_taiga": "mitofus:shadow",
+    "minecraft:old_growth_spruce_taiga": "mitofus:shadow",
+    "minecraft:soul_sand_valley": "mitofus:shadow",
+    "#minecraft:is_end": "mitofus:shadow"
+  },
+  "entities": {}
+}

@@ -66,6 +66,13 @@ public record BossBalance(ResourceLocation element, double phaseTwoHealth, doubl
             check("rising.levels_above_player", levelsAbovePlayer, 0, MAX_LEVEL);
         }
 
+        /** Its own copy of the range check: calling the outer one would start BossBalance's class init in the middle of Rising's. */
+        private static void check(String name, double value, double min, double max) {
+            if (!(value >= min && value <= max)) {
+                throw new IllegalArgumentException(name + " must be between " + min + " and " + max + ": " + value);
+            }
+        }
+
         /** The level it rises at with {@code playerLevel} as the nearest player's (0 with no player near). */
         public int level(int playerLevel) {
             return Math.min(MAX_LEVEL, Math.max(minLevel, playerLevel + levelsAbovePlayer));

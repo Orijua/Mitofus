@@ -10,7 +10,10 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import com.orijua.mitofus.core.registry.ModAttachments;
+import java.util.Optional;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 
 /**
@@ -25,6 +28,7 @@ public final class MobLevelEvents {
 
     public static void register(IEventBus gameBus) {
         gameBus.addListener(MobLevelEvents::onMobSpawn);
+        gameBus.addListener(MobLevelEvents::onJoinLevel);
     }
 
     private static void onMobSpawn(FinalizeSpawnEvent event) {
@@ -44,6 +48,20 @@ public final class MobLevelEvents {
             rolled = MobLevelRules.rollOutside(balance, outside, zone(outside, level, event.getX(), event.getZ()), playerLevel, mob.getRandom());
         }
         MobLevelService.assign(mob, rolled, balance);
+    }
+
+    /**
+     * A leveled hostile mob that joins the world with no element (saved before #403, or spawned by a path that skipped the
+     * biome lookup) takes the element of where it stands now, so every hostile mob shows its type.
+     */
+    private static void onJoinLevel(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Mob mob) || !(mob instanceof Enemy) || BossMob.is(mob)) {
+            return;
+        }
+        MobLevel level = MobLevelService.get(mob);
+        if (level.isLeveled() && level.element().isEmpty()) {
+            MobElements.forSpawn(mob).ifPresent(element -> mob.setData(ModAttachments.MOB_LEVEL, level.withElement(Optional.of(element))));
+        }
     }
 
     /** The level range for a spot outside Mitofus: the Nether's, the End's, or the overworld band for its distance from spawn. */

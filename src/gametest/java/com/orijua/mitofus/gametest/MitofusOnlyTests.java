@@ -16,7 +16,6 @@ import com.orijua.mitofus.feature.npc.BlacksmithNpc;
 import com.orijua.mitofus.feature.sancho.SanchoStory;
 import com.orijua.mitofus.feature.sancho.ReadOrbePayload;
 import com.orijua.mitofus.feature.quest.NpcQuestPayload;
-import com.orijua.mitofus.feature.quest.QuestDeadlines;
 import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.progression.AllocateStatPayload;
 import com.orijua.mitofus.feature.progression.ClassService;
@@ -159,22 +158,6 @@ public final class MitofusOnlyTests {
             helper.assertTrue(ProgressionService.get(player).equals(earned), "the real world takes nothing");
         });
         helper.assertTrue(ProgressionService.get(player).equals(earned), "and it is all there when coming back");
-        helper.succeed();
-    }
-
-    /** A quest deadline doesn't run while the player is in the real world: the check pushes it back instead of failing the quest. */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void questDeadlinesWaitInTheRealWorld(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        ResourceLocation quest = SanchoStory.ANGER;
-        long now = QuestDeadlines.now(player);
-        player.setData(ModAttachments.PLAYER_QUESTS, QuestService.get(player).accept(quest, 0).withDeadline(quest, now - 1));
-        realWorld(helper, () -> {
-            QuestDeadlines.check(player);
-            helper.assertFalse(QuestService.get(player).isFailed(quest), "the quest doesn't fail outside Mitofus");
-            long deadline = QuestService.get(player).deadline(quest).orElseThrow();
-            helper.assertTrue(deadline > now - 1, "the time outside was given back: " + deadline + " vs " + (now - 1));
-        });
         helper.succeed();
     }
 

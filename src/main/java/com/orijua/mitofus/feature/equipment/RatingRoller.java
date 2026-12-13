@@ -4,7 +4,7 @@ import com.orijua.mitofus.core.config.RarityBalance;
 
 /**
  * Pure game rule (no Minecraft state): picks the rating of a freshly forged item.
- * Project design, inspired by Cid's forging getting better with dexterity and smithing skill.
+ * Project design, inspired by a smith's forging getting better with dexterity and smithing skill.
  */
 public final class RatingRoller {
     // The base weights and the skill scale are in the config: see RarityBalance.

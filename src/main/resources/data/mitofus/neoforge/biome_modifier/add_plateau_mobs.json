@@ -1,0 +1,18 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#mitofus:has_spawn/plateau_mobs",
+  "spawners": [
+    {
+      "type": "mitofus:guestia_wanderer",
+      "weight": 40,
+      "minCount": 2,
+      "maxCount": 4
+    },
+    {
+      "type": "mitofus:lobishome",
+      "weight": 20,
+      "minCount": 2,
+      "maxCount": 2
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "element": "mitofus:earth",
+  "phase_two_health": 0.66,
+  "phase_three_health": 0.33,
+  "charge": {
+    "windup_ticks": 20,
+    "range": 16.0,
+    "speed": 0.6,
+    "damage": 12.0,
+    "knockback": 1.5,
+    "daze_seconds": 3,
+    "every_seconds": [10, 8, 6]
+  },
+  "roll": {
+    "every_seconds": 12,
+    "duration_seconds": 3,
+    "speed": 0.45,
+    "damage": 10.0
+  },
+  "rubble": {
+    "radius": 3.0,
+    "damage": 6.0,
+    "slow_seconds": 2
+  },
+  "dazed_damage_taken": 1.5,
+  "phase_three_speed_bonus": 0.2,
+  "regen_percent": 2.0,
+  "out_of_combat_seconds": 10.0,
+  "rising": {
+    "radius": 10.0,
+    "warning_seconds": 3,
+    "rest_seconds": 1200,
+    "sink_seconds": 30,
+    "min_level": 25,
+    "levels_above_player": 2
+  }
+}

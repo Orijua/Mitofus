@@ -26,6 +26,12 @@
         "level": 100,
         "cue": "mitofus:aura/light_4"
       }
+    ],
+    "strong_hit": "mitofus:matchup/strong_light",
+    "boss_aura": [
+      "mitofus:aura/light_2",
+      "mitofus:aura/light_3",
+      "mitofus:aura/light_4"
     ]
   }
 }

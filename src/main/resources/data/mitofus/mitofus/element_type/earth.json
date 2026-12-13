@@ -26,6 +26,12 @@
         "level": 100,
         "cue": "mitofus:aura/earth_4"
       }
+    ],
+    "strong_hit": "mitofus:matchup/strong_earth",
+    "boss_aura": [
+      "mitofus:aura/earth_2",
+      "mitofus:aura/earth_3",
+      "mitofus:aura/earth_4"
     ]
   }
 }
