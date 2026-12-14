@@ -3,10 +3,13 @@ package com.orijua.mitofus.feature.mob;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.AltamiraBalance;
 import com.orijua.mitofus.core.config.MobBalance;
+import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -23,12 +26,15 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * The Keeper of Altamira, who guards the sanctum of the cave (feature.world.Altamira). It is a vanilla stray placed by the
  * structure: when it first joins the world it becomes an elite a few levels above the nearest player, with extra health.
- * While it fights, it lets out a frost burst every few seconds that slows, chills and hurts the players around it. Its
- * numbers are in {@link AltamiraBalance}; its reward is its own loot table.
+ * While it fights, it lets out a frost burst every few seconds that slows, chills and hurts the players around it, after a
+ * short frost-ring warning that shows its reach. Its element is fixed (Water), whatever the biome. Its numbers are in
+ * {@link AltamiraBalance}; its reward is its own loot table.
  */
 public final class AltamiraKeeper {
     /** Entity tag of the Keeper. */
@@ -55,7 +61,10 @@ public final class AltamiraKeeper {
         }
     }
 
-    /** Levels the Keeper once (a saved level is kept) and gives it its frost burst (goals are not saved, so every join). */
+    /**
+     * Levels the Keeper once (a saved level is kept), sets its fixed element and gives it its frost burst (goals are not
+     * saved, so every join).
+     */
     public static void prepare(Mob keeper) {
         if (!MobLevelService.get(keeper).isLeveled()) {
             AltamiraBalance balance = AltamiraBalance.current();
@@ -69,7 +78,13 @@ public final class AltamiraKeeper {
                 keeper.setHealth(keeper.getMaxHealth());
             }
         }
-        keeper.goalSelector.addGoal(1, new FrostBurstGoal(keeper));
+        // Its fixed element, also for a Keeper saved before it had one: only the element changes, not its level or health.
+        MobLevel level = MobLevelService.get(keeper);
+        Optional<ResourceLocation> element = Optional.of(AltamiraBalance.current().keeperElement());
+        if (!level.element().equals(element)) {
+            keeper.setData(ModAttachments.MOB_LEVEL, level.withElement(element));
+        }
+        keeper.goalSelector.addGoal(1, new FrostBurstGoal(keeper, () -> keeper.level().players()));
     }
 
     /** Lets out a frost burst now; returns the players it caught (survival players in the level within the radius). */
@@ -108,13 +123,30 @@ public final class AltamiraKeeper {
         return caught;
     }
 
-    /** While the Keeper has a target, a burst every {@link AltamiraBalance#burstIntervalSeconds()}; it doesn't stop it moving or shooting. */
-    static final class FrostBurstGoal extends Goal {
-        private final Mob keeper;
-        private int cooldown;
+    /** The Keeper's burst goal against {@code players}: the level's in the game, or the test's. */
+    public static FrostBurstGoal burstGoal(Mob keeper, Supplier<List<? extends Player>> players) {
+        return new FrostBurstGoal(keeper, players);
+    }
 
-        FrostBurstGoal(Mob keeper) {
+    /**
+     * While the Keeper has a living target, one burst every {@link AltamiraBalance#burstIntervalTicks()}, each announced by a
+     * frost ring that grows from the Keeper out to the burst radius for {@link AltamiraBalance#burstWindupTicks()}, with one
+     * quiet sound at its start. Nothing lands during the warning; the burst lands once, when the ring reaches the edge, on
+     * whoever is still inside it. Losing the target or dying cancels a warning in progress. It doesn't stop it moving or shooting.
+     */
+    public static final class FrostBurstGoal extends Goal {
+        /** A ring every this many ticks of the warning. */
+        private static final int RING_EVERY = 3;
+        private final Mob keeper;
+        private final Supplier<List<? extends Player>> players;
+        /** Ticks until the next warning starts. */
+        private int cooldown;
+        /** Ticks left in the warning in progress; 0 when there is none. */
+        private int windup;
+
+        FrostBurstGoal(Mob keeper, Supplier<List<? extends Player>> players) {
             this.keeper = keeper;
+            this.players = players;
             setFlags(EnumSet.noneOf(Flag.class));
         }
 
@@ -125,7 +157,15 @@ public final class AltamiraKeeper {
 
         @Override
         public void start() {
-            cooldown = interval();
+            AltamiraBalance balance = AltamiraBalance.current();
+            cooldown = balance.burstIntervalTicks() - balance.burstWindupTicks();
+            windup = 0;
+        }
+
+        /** A warning in progress is dropped: no late or second burst. */
+        @Override
+        public void stop() {
+            windup = 0;
         }
 
         @Override
@@ -133,16 +173,48 @@ public final class AltamiraKeeper {
             return true;
         }
 
+        /** Whether a warning is in progress (the ring is growing and the burst has not landed). */
+        public boolean windingUp() {
+            return windup > 0;
+        }
+
         @Override
         public void tick() {
-            if (--cooldown <= 0) {
-                burst(keeper);
-                cooldown = interval();
+            if (!canUse()) {
+                windup = 0;
+                return;
+            }
+            AltamiraBalance balance = AltamiraBalance.current();
+            if (windup > 0) {
+                windup--;
+                if (windup == 0) {
+                    burstAmong(keeper, players.get());
+                    cooldown = balance.burstIntervalTicks() - balance.burstWindupTicks();
+                } else if (windup % RING_EVERY == 0) {
+                    ring(balance, 1.0 - (double) windup / balance.burstWindupTicks());
+                }
+            } else if (--cooldown <= 0) {
+                windup = balance.burstWindupTicks();
+                ring(balance, 0.0);
+                SoundEvent sound = BuiltInRegistries.SOUND_EVENT.get(balance.burstWindupSound());
+                if (sound != null) {
+                    keeper.level().playSound(null, keeper.getX(), keeper.getY(), keeper.getZ(), sound, SoundSource.HOSTILE, 0.6F, 1.3F);
+                }
             }
         }
 
-        private static int interval() {
-            return AltamiraBalance.current().burstIntervalSeconds() * 20;
+        /** The warning ring on the floor around the Keeper, {@code progress} (0 to 1) of the way out to the burst radius. */
+        private void ring(AltamiraBalance balance, double progress) {
+            if (!(keeper.level() instanceof ServerLevel level)) {
+                return;
+            }
+            double radius = Math.max(0.75, balance.burstRadius() * progress);
+            int points = Math.max(8, (int) Math.round(radius * 4));
+            for (int i = 0; i < points; i++) {
+                double angle = Math.PI * 2 * i / points;
+                level.sendParticles(ParticleTypes.SNOWFLAKE, keeper.getX() + Math.cos(angle) * radius, keeper.getY() + 0.1,
+                        keeper.getZ() + Math.sin(angle) * radius, 1, 0.0, 0.0, 0.0, 0.0);
+            }
         }
     }
 }
