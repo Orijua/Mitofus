@@ -97,6 +97,7 @@ public final class GuadaleteTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void onlyTheSuccessorCanUseTheBlueprint(GameTestHelper helper) {
         ServerPlayer smith = TestSupport.fakePlayer(helper);
+        TestSupport.passBlacksmithTrial(smith);
         ClassService.chooseJob(smith, Mitofus.id("blacksmith"));
         helper.assertFalse(anvilWithGuadaleteInputs(helper, smith).canForge(), "a plain blacksmith can't forge Guadalete");
 

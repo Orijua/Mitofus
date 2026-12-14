@@ -106,6 +106,7 @@ public final class ContentScanner {
                 advancedJobs.add(entry.getKey());
             }
             entry.getValue().skills().forEach(skill -> references.add(new Reference(from, Kind.SKILL, skill)));
+            entry.getValue().learnQuest().ifPresent(quest -> references.add(new Reference(from, Kind.QUEST, quest)));
         }
         for (Map.Entry<ResourceLocation, QuestDefinition> entry : entries(access, ModDatapackRegistries.QUEST)) {
             String from = "quest " + entry.getKey();

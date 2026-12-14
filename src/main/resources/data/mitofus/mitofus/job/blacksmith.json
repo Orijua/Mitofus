@@ -11,6 +11,7 @@
   },
   "smithing_bonus": 5,
   "max_level": 100,
+  "learn_quest": "mitofus:blacksmith_trial",
   "skills": [
     "mitofus:iron_guard",
     "mitofus:blacksmith_rage"
