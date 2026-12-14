@@ -162,6 +162,7 @@ public class MitofusClient {
         event.registerEntityRenderer(ModEntities.GUESTIA_WANDERER.get(), com.orijua.mitofus.feature.region.client.GuestiaWandererRenderer::new);
         event.registerEntityRenderer(ModEntities.LOBISHOME.get(), com.orijua.mitofus.feature.region.client.LobishomeRenderer::new);
         event.registerEntityRenderer(ModEntities.TARASCA.get(), com.orijua.mitofus.feature.mob.client.TarascaRenderer::new);
+        event.registerEntityRenderer(ModEntities.COVADONGA_BANDIT.get(), com.orijua.mitofus.feature.mob.client.CovadongaBanditRenderer::new);
     }
 
     private static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {

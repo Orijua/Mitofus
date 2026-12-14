@@ -3,6 +3,7 @@ package com.orijua.mitofus.core.config;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Covadonga's welcome: the chief's optional walk through the village (feature.npc.ChiefWalk) and when the commission board
@@ -17,9 +18,80 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
  *                            then tries a spot near it, then skips that stop; stuck on his way home, he is put back home
  * @param posting             the chief bringing the commissions to a board put up again
  * @param boardMarginBlocks   a commission board can be put back anywhere within the village's bounds plus this many blocks
+ * @param camp                the smoke camp off the village's main exit and its axe bandit (feature.world.CovadongaCamp)
  */
 public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double walkLeashBlocks, double walkSpeed,
-                               double fixtureRadiusBlocks, Stuck stuck, Posting posting, int boardMarginBlocks) {
+                               double fixtureRadiusBlocks, Stuck stuck, Posting posting, int boardMarginBlocks, Camp camp) {
+    /**
+     * The smoke camp's bandit (#437): one readable axe strike, and when he comes back after a defeat.
+     *
+     * @param windupTicks          how long he holds the axe up before every strike; he deals no damage during it
+     * @param recoveryTicks        how long he stands after a strike that landed or missed
+     * @param blockedRecoveryTicks how long he stands after a strike blocked by a shield: the window to answer
+     * @param strikeReachBlocks    a strike hits a target this close when the axe comes down (from his centre to its body)
+     * @param strikeDamage         the strike's damage before his level bonus
+     * @param respawnQuietSeconds  after a defeat, a new bandit comes only when nobody has been in the clearing for this long
+     * @param clearingRadiusBlocks the clearing around the fire: being in it keeps the bandit from coming back, he does not
+     *                             chase beyond it, and a participant must be this close at his defeat to be rewarded
+     * @param windupSound          the brief sound at the start of each wind-up
+     */
+    public record Camp(int windupTicks, int recoveryTicks, int blockedRecoveryTicks, double strikeReachBlocks, double strikeDamage,
+                       int respawnQuietSeconds, double clearingRadiusBlocks, ResourceLocation windupSound) {
+        public static final int MIN_WINDUP = 4;
+        public static final int MAX_WINDUP = 60;
+        public static final int MAX_RECOVERY = 100;
+        public static final double MIN_REACH = 1.5;
+        public static final double MAX_REACH = 6.0;
+        public static final double MAX_DAMAGE = 40.0;
+        public static final int MIN_QUIET = 60;
+        public static final int MAX_QUIET = 7200;
+        public static final double MIN_CLEARING = 8.0;
+        public static final double MAX_CLEARING = 32.0;
+        public static final Camp DEFAULT = new Camp(16, 20, 30, 3.0, 5.0, 600, 16.0,
+                ResourceLocation.withDefaultNamespace("entity.vindicator.ambient"));
+
+        public Camp {
+            if (windupTicks < MIN_WINDUP || windupTicks > MAX_WINDUP) {
+                throw new IllegalArgumentException("windup_ticks must be between " + MIN_WINDUP + " and " + MAX_WINDUP + ": " + windupTicks);
+            }
+            if (recoveryTicks < 0 || recoveryTicks > MAX_RECOVERY || blockedRecoveryTicks < recoveryTicks
+                    || blockedRecoveryTicks > MAX_RECOVERY) {
+                throw new IllegalArgumentException("recovery_ticks and blocked_recovery_ticks must be between 0 and " + MAX_RECOVERY
+                        + ", a blocked strike's no shorter: " + recoveryTicks + ", " + blockedRecoveryTicks);
+            }
+            if (!(strikeReachBlocks >= MIN_REACH && strikeReachBlocks <= MAX_REACH)) {
+                throw new IllegalArgumentException("strike_reach_blocks must be between " + MIN_REACH + " and " + MAX_REACH + ": "
+                        + strikeReachBlocks);
+            }
+            if (!(strikeDamage > 0.0 && strikeDamage <= MAX_DAMAGE)) {
+                throw new IllegalArgumentException("strike_damage must be above 0 and at most " + MAX_DAMAGE + ": " + strikeDamage);
+            }
+            if (respawnQuietSeconds < MIN_QUIET || respawnQuietSeconds > MAX_QUIET) {
+                throw new IllegalArgumentException("respawn_quiet_seconds must be between " + MIN_QUIET + " and " + MAX_QUIET + ": "
+                        + respawnQuietSeconds);
+            }
+            if (!(clearingRadiusBlocks >= MIN_CLEARING && clearingRadiusBlocks <= MAX_CLEARING)) {
+                throw new IllegalArgumentException("clearing_radius_blocks must be between " + MIN_CLEARING + " and " + MAX_CLEARING + ": "
+                        + clearingRadiusBlocks);
+            }
+        }
+
+        public long respawnQuietTicks() {
+            return respawnQuietSeconds * 20L;
+        }
+
+        static final Codec<Camp> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                BalanceData.WHOLE.fieldOf("windup_ticks").forGetter(Camp::windupTicks),
+                BalanceData.WHOLE.fieldOf("recovery_ticks").forGetter(Camp::recoveryTicks),
+                BalanceData.WHOLE.fieldOf("blocked_recovery_ticks").forGetter(Camp::blockedRecoveryTicks),
+                Codec.DOUBLE.fieldOf("strike_reach_blocks").forGetter(Camp::strikeReachBlocks),
+                Codec.DOUBLE.fieldOf("strike_damage").forGetter(Camp::strikeDamage),
+                BalanceData.WHOLE.fieldOf("respawn_quiet_seconds").forGetter(Camp::respawnQuietSeconds),
+                Codec.DOUBLE.fieldOf("clearing_radius_blocks").forGetter(Camp::clearingRadiusBlocks),
+                ResourceLocation.CODEC.fieldOf("windup_sound").forGetter(Camp::windupSound)
+        ).apply(instance, Camp::new));
+    }
+
     /**
      * A board put up again stays empty until the chief walks over and posts the commissions he holds (#426).
      *
@@ -106,7 +178,8 @@ public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double 
     public static final double MAX_FIXTURE_RADIUS = 128.0;
     public static final int MAX_BOARD_MARGIN = 32;
 
-    public static final CovadongaBalance DEFAULT = new CovadongaBalance(4, 240, 48.0, 0.7, 48.0, Stuck.DEFAULT, Posting.DEFAULT, 8);
+    public static final CovadongaBalance DEFAULT = new CovadongaBalance(4, 240, 48.0, 0.7, 48.0, Stuck.DEFAULT, Posting.DEFAULT, 8,
+            Camp.DEFAULT);
 
     public CovadongaBalance {
         if (walkPauseSeconds < 0 || walkPauseSeconds > MAX_PAUSE) {
@@ -147,7 +220,8 @@ public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double 
             Codec.DOUBLE.fieldOf("fixture_radius_blocks").forGetter(CovadongaBalance::fixtureRadiusBlocks),
             Stuck.CODEC.fieldOf("stuck").forGetter(CovadongaBalance::stuck),
             Posting.CODEC.fieldOf("posting").forGetter(CovadongaBalance::posting),
-            BalanceData.WHOLE.fieldOf("board_margin_blocks").forGetter(CovadongaBalance::boardMarginBlocks)
+            BalanceData.WHOLE.fieldOf("board_margin_blocks").forGetter(CovadongaBalance::boardMarginBlocks),
+            Camp.CODEC.fieldOf("camp").forGetter(CovadongaBalance::camp)
     ).apply(instance, CovadongaBalance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */
