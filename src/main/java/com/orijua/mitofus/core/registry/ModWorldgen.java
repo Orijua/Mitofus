@@ -5,6 +5,7 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.feature.world.MitofusBiomeSource;
 import com.orijua.mitofus.feature.world.MitofusOnlyPlacement;
 import com.orijua.mitofus.feature.world.MitofusTerrainFunction;
+import com.orijua.mitofus.feature.world.ClearOfSitesPlacement;
 import com.orijua.mitofus.feature.world.NearSitePlacement;
 import com.orijua.mitofus.feature.world.WorldSitePlacement;
 import net.minecraft.core.registries.Registries;
@@ -27,6 +28,9 @@ public final class ModWorldgen {
     /** "type": "mitofus:near_site": structures in a ring around a site (the camps around Covadonga). */
     public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<NearSitePlacement>> NEAR_SITE =
             STRUCTURE_PLACEMENTS.register("near_site", () -> () -> NearSitePlacement.CODEC);
+
+    public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<ClearOfSitesPlacement>> CLEAR_OF_SITES =
+            STRUCTURE_PLACEMENTS.register("clear_of_sites", () -> () -> ClearOfSitesPlacement.CODEC);
 
     public static final DeferredRegister<MapCodec<? extends BiomeSource>> BIOME_SOURCES =
             DeferredRegister.create(Registries.BIOME_SOURCE, Mitofus.MODID);
