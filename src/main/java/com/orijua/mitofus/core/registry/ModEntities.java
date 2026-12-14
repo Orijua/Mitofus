@@ -119,6 +119,13 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("lobishome"));
 
+    // The bandit of Covadonga's smoke camp (#437): the vindicator's body and axe, one readable strike.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.orijua.mitofus.feature.mob.CovadongaBandit>> COVADONGA_BANDIT =
+            ENTITIES.register("covadonga_bandit", () -> EntityType.Builder.of(com.orijua.mitofus.feature.mob.CovadongaBandit::new, MobCategory.MONSTER)
+                    .sized(0.6f, 1.95f) // the vindicator's
+                    .clientTrackingRange(8)
+                    .build("covadonga_bandit"));
+
     // La Tarasca, the shelled earth boss of the plateau hollow: a wide, low beast.
     public static final DeferredHolder<EntityType<?>, EntityType<com.orijua.mitofus.feature.mob.Tarasca>> TARASCA =
             ENTITIES.register("tarasca", () -> EntityType.Builder.of(com.orijua.mitofus.feature.mob.Tarasca::new, MobCategory.MONSTER)
@@ -161,5 +168,6 @@ public final class ModEntities {
         event.put(GUESTIA_WANDERER.get(), com.orijua.mitofus.feature.region.GuestiaWanderer.createAttributes().build());
         event.put(LOBISHOME.get(), com.orijua.mitofus.feature.region.Lobishome.createAttributes().build());
         event.put(TARASCA.get(), com.orijua.mitofus.feature.mob.Tarasca.createAttributes().build());
+        event.put(COVADONGA_BANDIT.get(), net.minecraft.world.entity.monster.Vindicator.createAttributes().build());
     }
 }

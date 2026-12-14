@@ -13,5 +13,15 @@
     "animation_seconds": 2,
     "fallback_seconds": 60
   },
-  "board_margin_blocks": 8
+  "board_margin_blocks": 8,
+  "camp": {
+    "windup_ticks": 16,
+    "recovery_ticks": 20,
+    "blocked_recovery_ticks": 30,
+    "strike_reach_blocks": 3.0,
+    "strike_damage": 5.0,
+    "respawn_quiet_seconds": 600,
+    "clearing_radius_blocks": 16.0,
+    "windup_sound": "minecraft:entity.vindicator.ambient"
+  }
 }
