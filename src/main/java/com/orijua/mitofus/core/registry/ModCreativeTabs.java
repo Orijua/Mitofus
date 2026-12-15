@@ -37,6 +37,8 @@ public final class ModCreativeTabs {
             ModItems.FRONTIER_MAIL_LEGGINGS, ModItems.FRONTIER_MAIL_BOOTS,
             ModItems.TAIFA_SWORD, ModItems.PILGRIMS_BLADE, ModItems.BELL_MACE, ModItems.HERMITAGE_MORNING_STAR, ModItems.JET_WAND,
             ModItems.GREEN_WICKER_BOW, ModItems.FALCONERS_BOW, ModItems.TAIFA_RODELA, ModItems.LEATHER_ADARGA, ModItems.WALL_PAVISE, ModItems.TARASCA_SHELL,
+            ModItems.FRONTIER_CASTLE_BANNER_PATTERN, ModItems.FRONTIER_TOWER_BANNER_PATTERN, ModItems.FRONTIER_MOON_BANNER_PATTERN,
+            ModItems.FRONTIER_WHEAT_BANNER_PATTERN,
             ModItems.MESNADERO_GREATSWORD,
             ModItems.PILGRIMS_GAMBESON_HELMET, ModItems.PILGRIMS_GAMBESON_CHESTPLATE, ModItems.PILGRIMS_GAMBESON_LEGGINGS,
             ModItems.PILGRIMS_GAMBESON_BOOTS, ModItems.RIVERBANK_HARNESS_HELMET, ModItems.RIVERBANK_HARNESS_CHESTPLATE,
@@ -116,6 +118,10 @@ public final class ModCreativeTabs {
             event.accept(ModItems.AZURITE_INGOT);
             event.accept(ModItems.RAW_MITHRIL);
             event.accept(ModItems.MITHRIL_INGOT);
+            event.accept(ModItems.FRONTIER_CASTLE_BANNER_PATTERN);
+            event.accept(ModItems.FRONTIER_TOWER_BANNER_PATTERN);
+            event.accept(ModItems.FRONTIER_MOON_BANNER_PATTERN);
+            event.accept(ModItems.FRONTIER_WHEAT_BANNER_PATTERN);
         }
         if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(ModItems.WOLFRAM_ORE);

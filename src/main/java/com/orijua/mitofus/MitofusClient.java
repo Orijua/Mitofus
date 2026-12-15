@@ -84,6 +84,8 @@ public class MitofusClient {
                 net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
                 event.registerReloadListener(com.orijua.mitofus.feature.vfx.client.VfxCues.INSTANCE));
+        modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
+                event.registerReloadListener(com.orijua.mitofus.feature.weapon.client.ShieldPatternTextures.INSTANCE));
         modEventBus.addListener(com.orijua.mitofus.feature.vfx.client.VfxParticles::register);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> com.orijua.mitofus.feature.vfx.client.VfxImpact.tick());
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.vfx.client.VfxImpact::onCameraAngles);

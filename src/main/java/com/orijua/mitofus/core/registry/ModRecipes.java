@@ -3,9 +3,11 @@ package com.orijua.mitofus.core.registry;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.feature.smelting.MeltingRecipe;
 import com.orijua.mitofus.feature.smithing.ForgingRecipe;
+import com.orijua.mitofus.feature.weapon.NamedShieldDecorationRecipe;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -27,6 +29,10 @@ public final class ModRecipes {
 
     public static final DeferredHolder<RecipeSerializer<?>, MeltingRecipe.Serializer> MELTING_SERIALIZER =
             RECIPE_SERIALIZERS.register("melting", MeltingRecipe.Serializer::new);
+
+    /** Banner patterns on the named shields; a crafting recipe, so it needs only the serializer. */
+    public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<NamedShieldDecorationRecipe>> NAMED_SHIELD_DECORATION =
+            RECIPE_SERIALIZERS.register("named_shield_decoration", () -> new SimpleCraftingRecipeSerializer<>(NamedShieldDecorationRecipe::new));
 
     private ModRecipes() {
     }

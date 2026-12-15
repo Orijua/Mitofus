@@ -85,6 +85,10 @@ final class ModItemModelProvider extends ItemModelProvider {
         hammer3d(ModItems.JET_WAND.get());
         bow(ModItems.GREEN_WICKER_BOW.get());
         bow(ModItems.FALCONERS_BOW.get());
+        basicItem(ModItems.FRONTIER_CASTLE_BANNER_PATTERN.get());
+        basicItem(ModItems.FRONTIER_TOWER_BANNER_PATTERN.get());
+        basicItem(ModItems.FRONTIER_MOON_BANNER_PATTERN.get());
+        basicItem(ModItems.FRONTIER_WHEAT_BANNER_PATTERN.get());
         shield(ModItems.TAIFA_RODELA.get());
         shield(ModItems.LEATHER_ADARGA.get());
         shield(ModItems.TARASCA_SHELL.get());
