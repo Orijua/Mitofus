@@ -1,0 +1,29 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:shockwave",
+        "color": 9133302,
+        "from": 0.2,
+        "to": 1.1,
+        "life": 8,
+        "fit_reach": true
+      },
+      "essential_count": 1
+    },
+    {
+      "particle": {
+        "type": "mitofus:shadow_wisp"
+      },
+      "count": 6,
+      "spread": [
+        0.6,
+        0.1,
+        0.6
+      ],
+      "speed": 0.04,
+      "offset_y": 0.2,
+      "secondary": true
+    }
+  ]
+}

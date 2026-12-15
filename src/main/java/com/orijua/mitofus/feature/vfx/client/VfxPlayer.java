@@ -10,6 +10,7 @@
 
 package com.orijua.mitofus.feature.vfx.client;
 
+import com.orijua.mitofus.feature.vfx.GroundParticleOptions;
 import com.orijua.mitofus.feature.vfx.VfxCue;
 import com.orijua.mitofus.feature.vfx.VfxPayload;
 import com.orijua.mitofus.feature.vfx.VfxRules;
@@ -124,6 +125,9 @@ public final class VfxPlayer {
                 continue;
             }
             ParticleOptions particle = layer.particle().orElseThrow();
+            if (particle instanceof GroundParticleOptions ground) {
+                particle = ground.fitted(payload.reach());
+            }
             for (Vec3 point : points(layer, origin, direction, payload)) {
                 int count = VfxRules.scaledCount(layer.count(), layer.essentialCount(), layer.secondary(), intensity, visible, random.nextDouble());
                 for (int i = 0; i < count; i++) {

@@ -22,6 +22,7 @@ import com.orijua.mitofus.feature.effect.EffectSource;
 import com.orijua.mitofus.feature.effect.ProjectileEffect;
 import com.orijua.mitofus.feature.effect.SelfBuffEffect;
 import com.orijua.mitofus.feature.progression.PlayerStats;
+import com.orijua.mitofus.feature.vfx.GroundParticleOptions;
 import com.orijua.mitofus.feature.vfx.Vfx;
 import com.orijua.mitofus.feature.vfx.VfxCue;
 import com.orijua.mitofus.feature.vfx.VfxEvents;
@@ -249,6 +250,31 @@ public final class VfxTests {
         helper.assertTrue(sent.size() == 1 && sent.get(0).cue().equals(Mitofus.id("water_buff")) && sent.get(0).reach() == 1.5f,
                 "Mana Shield draws the water ring, 1.5 blocks round");
         helper.assertTrue(cue("water_buff").layers().get(0).style() == VfxCue.TrailStyle.RING_INWARD, "it closes in on the caster");
+        helper.succeed();
+    }
+
+    /**
+     * The Bone Lord's ground zone: its outline is the ground circle fitted to the zone's radius (the line on the sprite's edge
+     * lies at about 0.9 of its size, so 1.1 puts it on the boundary). The warning closes in, pale and with smoke; the active
+     * ring stands still, violet with wisps; older ground circles keep sizes in blocks.
+     */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theShadowZoneCuesFitTheZoneRadius(GameTestHelper helper) {
+        GroundParticleOptions warning = (GroundParticleOptions) cue("shadow_zone_warning").layers().get(0).particle().orElseThrow();
+        GroundParticleOptions active = (GroundParticleOptions) cue("shadow_zone_active").layers().get(0).particle().orElseThrow();
+        GroundParticleOptions pulse = (GroundParticleOptions) cue("shadow_zone_pulse").layers().get(0).particle().orElseThrow();
+        helper.assertTrue(warning.fitReach() && active.fitReach() && pulse.fitReach(), "all three follow the zone radius");
+        GroundParticleOptions fitted = active.fitted(2.5);
+        TestSupport.assertClose(helper, 2.75, fitted.from(), "a 2.5 block zone draws a 2.75 block sprite");
+        TestSupport.assertClose(helper, 2.75, fitted.to(), "that stands still");
+        helper.assertFalse(fitted.fitReach(), "resolved once");
+        TestSupport.assertClose(helper, 3.85, active.fitted(3.5).to(), "a tuned radius draws a larger ring");
+        helper.assertTrue(warning.from() > warning.to(), "the warning closes in on the edge");
+        helper.assertTrue(warning.color() != active.color(), "in another palette step");
+        helper.assertTrue(cue("shadow_zone_warning").layers().get(0).essentialCount() > 0
+                && cue("shadow_zone_active").layers().get(0).essentialCount() > 0, "both outlines are essential: shown at every intensity");
+        GroundParticleOptions old = (GroundParticleOptions) cue("transform/shadow_start").layers().get(0).particle().orElseThrow();
+        helper.assertTrue(!old.fitReach() && old.fitted(5.0) == old, "a ground circle without fit_reach keeps its size in blocks");
         helper.succeed();
     }
 

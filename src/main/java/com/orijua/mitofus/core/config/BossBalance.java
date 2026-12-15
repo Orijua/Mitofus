@@ -1,10 +1,13 @@
 package com.orijua.mitofus.core.config;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import net.minecraft.resources.ResourceLocation;
+
+import java.util.Optional;
 
 /**
  * The tunable numbers of a region boss, one file per boss: {@code data/mitofus/mitofus/boss/<id>.json}. Every boss follows the
@@ -27,11 +30,13 @@ import net.minecraft.resources.ResourceLocation;
  * @param regenPercent          percent of its max health it heals per second when left alone
  * @param outOfCombatSeconds    seconds without being hurt before it starts healing
  * @param rising                how it rises at its place in the world (optional in the file; the defaults otherwise)
+ * @param shadowZone            the ground zone its phase three wave leaves behind (optional in the file; no zone without it)
  */
 public record BossBalance(ResourceLocation element, double phaseTwoHealth, double phaseThreeHealth, int phaseTwoSummons,
                           double waveRadius, double phaseTwoWaveDamage, int phaseTwoWaveSeconds, double phaseThreeWaveDamage,
                           int phaseThreeWaveSeconds, double phaseThreeSpeedBonus, int guards, double guardedDamageTaken,
-                          int guardRaiseSeconds, double regenPercent, double outOfCombatSeconds, Rising rising) {
+                          int guardRaiseSeconds, double regenPercent, double outOfCombatSeconds, Rising rising,
+                          Optional<ShadowZone> shadowZone) {
     public static final ResourceLocation BONE_LORD = Mitofus.id("bone_lord");
     public static final int MAX_SUMMONS = 8;
     public static final double MAX_RADIUS = 16.0;
@@ -41,7 +46,96 @@ public record BossBalance(ResourceLocation element, double phaseTwoHealth, doubl
 
     /** The Bone Lord as designed: Shadow, phases at 66 % and 33 %, two guards that leave it 40 % of the damage. */
     public static final BossBalance DEFAULT = new BossBalance(Mitofus.id("shadow"), 0.66, 0.33, 2,
-            5.0, 6.0, 8, 8.0, 6, 0.3, 2, 0.4, 15, 2.0, 10.0, Rising.DEFAULT);
+            5.0, 6.0, 8, 8.0, 6, 0.3, 2, 0.4, 15, 2.0, 10.0, Rising.DEFAULT, Optional.of(ShadowZone.DEFAULT));
+
+    /** The numbers without a ground zone, as a boss file written before it had one. */
+    public BossBalance(ResourceLocation element, double phaseTwoHealth, double phaseThreeHealth, int phaseTwoSummons,
+                       double waveRadius, double phaseTwoWaveDamage, int phaseTwoWaveSeconds, double phaseThreeWaveDamage,
+                       int phaseThreeWaveSeconds, double phaseThreeSpeedBonus, int guards, double guardedDamageTaken,
+                       int guardRaiseSeconds, double regenPercent, double outOfCombatSeconds, Rising rising) {
+        this(element, phaseTwoHealth, phaseThreeHealth, phaseTwoSummons, waveRadius, phaseTwoWaveDamage, phaseTwoWaveSeconds,
+                phaseThreeWaveDamage, phaseThreeWaveSeconds, phaseThreeSpeedBonus, guards, guardedDamageTaken, guardRaiseSeconds,
+                regenPercent, outOfCombatSeconds, rising, Optional.empty());
+    }
+
+    /** These numbers with {@code zone} as the ground zone (empty: none). */
+    public BossBalance withShadowZone(Optional<ShadowZone> zone) {
+        return new BossBalance(element, phaseTwoHealth, phaseThreeHealth, phaseTwoSummons, waveRadius, phaseTwoWaveDamage,
+                phaseTwoWaveSeconds, phaseThreeWaveDamage, phaseThreeWaveSeconds, phaseThreeSpeedBonus, guards, guardedDamageTaken,
+                guardRaiseSeconds, regenPercent, outOfCombatSeconds, rising, zone);
+    }
+
+    /**
+     * The Shadow ground zone (#452): when the phase three wave fires, a fixed circle of {@code radius} blocks is marked at the
+     * boss's feet. For {@code warningSeconds} it only warns; then for {@code durationSeconds} it hurts the players standing in
+     * it with {@code damagePerPulse} (2 = one heart, before armor and elements) every {@code pulseIntervalSeconds}, the first
+     * pulse one interval into the active time and the last at its end. The times are turned into whole ticks once.
+     */
+    public record ShadowZone(double radius, double warningSeconds, double durationSeconds, double pulseIntervalSeconds,
+                             double damagePerPulse) {
+        public static final double MAX_SECONDS = 60.0;
+        /** Half the wave's radius, a one second warning, four pulses of one heart (Orijua, 2026-12-15). */
+        public static final ShadowZone DEFAULT = new ShadowZone(2.5, 1.0, 4.0, 1.0, 2.0);
+
+        public ShadowZone {
+            if (!(radius > 0.0 && radius <= MAX_RADIUS)) {
+                throw new IllegalArgumentException("shadow_zone.radius must be above 0 and at most " + MAX_RADIUS + ": " + radius);
+            }
+            positiveTime("shadow_zone.warning_seconds", warningSeconds);
+            positiveTime("shadow_zone.duration_seconds", durationSeconds);
+            positiveTime("shadow_zone.pulse_interval_seconds", pulseIntervalSeconds);
+            if (ticks(pulseIntervalSeconds) > ticks(durationSeconds)) {
+                throw new IllegalArgumentException("shadow_zone.pulse_interval_seconds must not be longer than duration_seconds: "
+                        + pulseIntervalSeconds);
+            }
+            if (!(damagePerPulse >= 0.0 && damagePerPulse <= MAX_DAMAGE)) {
+                throw new IllegalArgumentException("shadow_zone.damage_per_pulse must be between 0 and " + MAX_DAMAGE + ": " + damagePerPulse);
+            }
+        }
+
+        /** Its own check, like Rising's: calling the outer one would start BossBalance's class init in the middle of this one's. */
+        private static void positiveTime(String name, double seconds) {
+            // NaN fails the comparison, so it is refused too; a time must last at least one tick.
+            if (!(seconds > 0.0 && seconds <= MAX_SECONDS) || ticks(seconds) < 1) {
+                throw new IllegalArgumentException(name + " must last at least one tick and at most " + MAX_SECONDS + " s: " + seconds);
+            }
+        }
+
+        private static int ticks(double seconds) {
+            return (int) Math.round(seconds * 20.0);
+        }
+
+        public int warningTicks() {
+            return ticks(warningSeconds);
+        }
+
+        public int durationTicks() {
+            return ticks(durationSeconds);
+        }
+
+        public int pulseTicks() {
+            return ticks(pulseIntervalSeconds);
+        }
+
+        /** The zone's whole life: the warning, then the active time. */
+        public int lifeTicks() {
+            return warningTicks() + durationTicks();
+        }
+
+        /** Whether a zone that has existed {@code age} ticks hurts on this tick. */
+        public boolean pulsesAt(int age) {
+            int active = age - warningTicks();
+            return active > 0 && active <= durationTicks() && active % pulseTicks() == 0;
+        }
+
+        static final Codec<ShadowZone> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
+                Codec.DOUBLE.fieldOf("radius").forGetter(ShadowZone::radius),
+                Codec.DOUBLE.fieldOf("warning_seconds").forGetter(ShadowZone::warningSeconds),
+                Codec.DOUBLE.fieldOf("duration_seconds").forGetter(ShadowZone::durationSeconds),
+                Codec.DOUBLE.fieldOf("pulse_interval_seconds").forGetter(ShadowZone::pulseIntervalSeconds),
+                Codec.DOUBLE.fieldOf("damage_per_pulse").forGetter(ShadowZone::damagePerPulse)
+        ).apply(instance, ShadowZone::new)));
+    }
 
     /**
      * How a boss rises at its place in the world (the Lord of the Bones on the Field of the Fallen): at night, when a player
@@ -144,8 +238,8 @@ public record BossBalance(ResourceLocation element, double phaseTwoHealth, doubl
         return (int) Math.round(outOfCombatSeconds * 20.0);
     }
 
-    /** The shape of {@code data/mitofus/mitofus/boss/<id>.json}. */
-    public static final Codec<BossBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
+    /** Every field but the ground zone: a record codec takes at most sixteen fields, so the zone is added on top in {@link #CODEC}. */
+    private static final MapCodec<BossBalance> WITHOUT_ZONE = RecordCodecBuilder.mapCodec(instance -> instance.group(
             ResourceLocation.CODEC.fieldOf("element").forGetter(BossBalance::element),
             Codec.DOUBLE.fieldOf("phase_two_health").forGetter(BossBalance::phaseTwoHealth),
             Codec.DOUBLE.fieldOf("phase_three_health").forGetter(BossBalance::phaseThreeHealth),
@@ -162,7 +256,13 @@ public record BossBalance(ResourceLocation element, double phaseTwoHealth, doubl
             Codec.DOUBLE.fieldOf("regen_percent").forGetter(BossBalance::regenPercent),
             Codec.DOUBLE.fieldOf("out_of_combat_seconds").forGetter(BossBalance::outOfCombatSeconds),
             Rising.CODEC.optionalFieldOf("rising", Rising.DEFAULT).forGetter(BossBalance::rising)
-    ).apply(instance, BossBalance::new)));
+    ).apply(instance, BossBalance::new));
+
+    /** The shape of {@code data/mitofus/mitofus/boss/<id>.json}. A file without {@code shadow_zone} has no ground zone. */
+    public static final Codec<BossBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
+            WITHOUT_ZONE.forGetter(balance -> balance),
+            ShadowZone.CODEC.optionalFieldOf("shadow_zone").forGetter(BossBalance::shadowZone)
+    ).apply(instance, BossBalance::withShadowZone)));
 
     /** Set only inside {@link #withOverride}; read by {@link #boneLord()} before the data. */
     private static volatile BossBalance override;

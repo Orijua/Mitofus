@@ -201,6 +201,168 @@ public final class BossTests {
         helper.succeed();
     }
 
+    /** Runs {@code ticks} ticks of the boss's ground zone among {@code players}; returns the hits of each tick, by tick. */
+    private static Map<Integer, Map<Player, Float>> zoneTicks(BoneLord boss, List<? extends Player> players, int from, int ticks) {
+        Map<Integer, Map<Player, Float>> hits = new java.util.TreeMap<>();
+        for (int age = from; age < from + ticks; age++) {
+            players.forEach(player -> player.invulnerableTime = 0);
+            Map<Player, Float> hit = boss.tickShadowZone(players);
+            if (!hit.isEmpty()) {
+                hits.put(age + 1, hit);
+            }
+        }
+        return hits;
+    }
+
+    /** No zone from the phase two wave; the phase three wave leaves one fixed zone, a later wave none on top; wave and guards unchanged. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void onlyThePhaseThreeWaveLeavesOneFixedShadowZone(GameTestHelper helper) {
+        BoneLord boss = spawnBoss(helper);
+        ServerPlayer plain = TestSupport.fakePlayer(helper);
+        plain.moveTo(boss.getX() + 1, boss.getY(), boss.getZ());
+        boss.waveAmong(List.of(plain));
+        helper.assertTrue(boss.shadowZoneCentre().isEmpty(), "no zone in phase one");
+        hitTo(helper, boss, B.phaseTwoHealth());
+        boss.waveAmong(List.of(plain));
+        helper.assertTrue(boss.shadowZoneCentre().isEmpty(), "no zone from the phase two wave");
+
+        hitTo(helper, boss, B.phaseThreeHealth());
+        helper.assertTrue(boss.raisedGuards().size() == B.guards(), "the guards still rise in phase three");
+        net.minecraft.world.phys.Vec3 at = boss.position();
+        TestSupport.assertClose(helper, B.phaseThreeWaveDamage(), boss.waveAmong(List.of(plain)).get(plain), "the phase three wave is unchanged");
+        helper.assertTrue(boss.shadowZoneCentre().equals(Optional.of(at)), "the zone lies at the boss's feet");
+        boss.moveTo(at.x + 4, at.y, at.z);
+        zoneTicks(boss, List.of(), 0, 30);
+        boss.waveAmong(List.of(plain)); // a datapack with a shorter wave interval: the zone is still alive
+        helper.assertTrue(boss.shadowZoneCentre().equals(Optional.of(at)), "it stays where it was placed and is not replaced or stacked");
+        zoneTicks(boss, List.of(), 30, 70);
+        helper.assertTrue(boss.shadowZoneCentre().isEmpty(), "and it was not extended: gone after 5 s in all");
+        boss.waveAmong(List.of(plain));
+        helper.assertTrue(boss.shadowZoneCentre().equals(Optional.of(boss.position())), "the next wave after it ends leaves a new one");
+        cleanUp(boss);
+        helper.succeed();
+    }
+
+    /**
+     * The warning hurts no one; each pulse hurts the players standing in the ring at that moment (Shadow against their form),
+     * not those outside it or on another floor. Stepping in or out counts from the next pulse. The cues follow its radius.
+     */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theShadowZoneWarnsThenPulsesOnThoseInsideIt(GameTestHelper helper) {
+        BoneLord boss = spawnBoss(helper);
+        hitTo(helper, boss, B.phaseThreeHealth());
+        boss.raisedGuards().forEach(Skeleton::discard);
+        // A tuned radius, to check the damage and the marker both follow the data.
+        BossBalance.ShadowZone tuned = new BossBalance.ShadowZone(3.5, 1.0, 4.0, 1.0, 2.0);
+        BossBalance.withOverride(B.withShadowZone(Optional.of(tuned)), () -> {
+            ServerPlayer centre = TestSupport.fakePlayer(helper);
+            ServerPlayer edge = TestSupport.fakePlayer(helper);
+            ServerPlayer outside = TestSupport.fakePlayer(helper);
+            ServerPlayer above = TestSupport.fakePlayer(helper);
+            ServerPlayer light = TestSupport.fakePlayer(helper);
+            TestSupport.firstForm(light, "dawnblade");
+            List<ServerPlayer> players = List.of(centre, edge, outside, above, light);
+            List<VfxPayload> cues = new java.util.ArrayList<>();
+            VfxEvents.recording(cues::add, () -> boss.waveAmong(List.of()));
+            net.minecraft.world.phys.Vec3 at = boss.shadowZoneCentre().orElseThrow();
+            centre.moveTo(at.x, at.y, at.z);
+            edge.moveTo(at.x + tuned.radius() - 0.05, at.y, at.z);
+            outside.moveTo(at.x + tuned.radius() + 0.1, at.y, at.z);
+            above.moveTo(at.x, at.y + 3, at.z);
+            light.moveTo(at.x, at.y, at.z - 1);
+
+            java.util.concurrent.atomic.AtomicReference<Map<Integer, Map<Player, Float>>> hits = new java.util.concurrent.atomic.AtomicReference<>();
+            VfxEvents.recording(cues::add, () -> hits.set(zoneTicks(boss, players, 0, 50)));
+            helper.assertTrue(hits.get().keySet().equals(java.util.Set.of(40)), "no damage during the warning, first pulse 1 s into the active time: " + hits.get().keySet());
+            Map<Player, Float> first = hits.get().get(40);
+            TestSupport.assertClose(helper, tuned.damagePerPulse(), first.get(centre), "a player in the middle takes one pulse");
+            TestSupport.assertClose(helper, tuned.damagePerPulse(), first.get(edge), "a player just inside the edge too");
+            TestSupport.assertClose(helper, tuned.damagePerPulse() * 1.15, first.get(light), "Shadow beats a Light form");
+            helper.assertFalse(first.containsKey(outside), "a player just outside the ring is not hurt");
+            helper.assertFalse(first.containsKey(above), "nor one on a floor above");
+
+            // Out and in between pulses: it counts at the next pulse, not at once.
+            centre.moveTo(at.x + tuned.radius() + 1, at.y, at.z);
+            outside.moveTo(at.x + 1, at.y, at.z);
+            VfxEvents.recording(cues::add, () -> hits.set(zoneTicks(boss, players, 50, 60)));
+            helper.assertTrue(hits.get().keySet().equals(java.util.Set.of(60, 80, 100)), "pulses at 3, 4 and 5 s: " + hits.get().keySet());
+            helper.assertFalse(hits.get().get(60).containsKey(centre), "who stepped out is no longer hurt");
+            helper.assertTrue(hits.get().get(60).containsKey(outside), "who stepped in is hurt on the next pulse");
+            helper.assertTrue(boss.shadowZoneCentre().isEmpty(), "gone after its last pulse");
+            VfxEvents.recording(cues::add, () -> helper.assertTrue(zoneTicks(boss, players, 110, 40).isEmpty(), "no damage after it ends"));
+
+            int warnings = 0;
+            int actives = 0;
+            int pulses = 0;
+            for (VfxPayload cue : cues) {
+                if (!cue.cue().getPath().startsWith("shadow_zone")) {
+                    continue; // the wave's own cue and the matchup marks
+                }
+                TestSupport.assertClose(helper, tuned.radius(), cue.reach(), "every zone cue is sized by the zone radius");
+                TestSupport.assertClose(helper, at.y, cue.y(), "and drawn on its floor");
+                if (cue.cue().equals(BoneLord.ZONE_WARNING_CUE)) {
+                    warnings++;
+                } else if (cue.cue().equals(BoneLord.ZONE_ACTIVE_CUE)) {
+                    actives++;
+                } else if (cue.cue().equals(BoneLord.ZONE_PULSE_CUE)) {
+                    pulses++;
+                } else {
+                    helper.fail("unexpected cue " + cue.cue());
+                }
+            }
+            helper.assertTrue(warnings == 2, "the warning outline at 0 and 0.5 s, got " + warnings);
+            helper.assertTrue(actives == 8, "the active ring every half second from 1 s until its end, got " + actives);
+            helper.assertTrue(pulses == 4, "one pulse cue per pulse, got " + pulses);
+        });
+        cleanUp(boss);
+        helper.succeed();
+    }
+
+    /** A zone ends with the boss's death or removal, is never saved, and ends when the boss calms back to phase one. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 100)
+    public static void theShadowZoneEndsWithTheFightAndIsNeverSaved(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BoneLord saved = spawnBoss(helper);
+        hitTo(helper, saved, B.phaseThreeHealth());
+        saved.waveAmong(List.of());
+        helper.assertTrue(saved.shadowZoneCentre().isPresent(), "a zone");
+        BoneLord reloaded = ModEntities.BONE_LORD.get().create(level);
+        reloaded.load(saved.saveWithoutId(new CompoundTag()));
+        helper.assertTrue(reloaded.phase() == 3 && reloaded.shadowZoneCentre().isEmpty(), "a reloaded boss keeps its phase but no zone");
+        saved.discard();
+        helper.assertTrue(saved.shadowZoneCentre().isEmpty(), "a removed (sunk or unloaded) boss leaves none");
+        cleanUp(saved);
+
+        BoneLord killed = spawnBoss(helper);
+        hitTo(helper, killed, B.phaseThreeHealth());
+        killed.waveAmong(List.of());
+        killed.kill();
+        ServerPlayer centre = TestSupport.fakePlayer(helper);
+        List<VfxPayload> cues = new java.util.ArrayList<>();
+        VfxEvents.recording(cues::add, () -> helper.assertTrue(zoneTicks(killed, List.of(centre), 0, 120).isEmpty(), "no damage after its death"));
+        helper.assertTrue(killed.shadowZoneCentre().isEmpty() && cues.isEmpty(), "and no zone or marker after its death");
+        cleanUp(killed);
+
+        BoneLord calm = spawnBoss(helper);
+        hitTo(helper, calm, B.phaseThreeHealth());
+        calm.raisedGuards().forEach(Skeleton::discard);
+        calm.waveAmong(List.of());
+        calm.setHealth(calm.getMaxHealth() - 1);
+        try {
+            java.lang.reflect.Field quiet = BoneLord.class.getDeclaredField("ticksSinceHurt");
+            quiet.setAccessible(true);
+            quiet.setInt(calm, B.outOfCombatTicks()); // left alone long enough: the next heal makes it whole
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(calm.phase() == 1, "calmed back to phase one, got " + calm.phase());
+            helper.assertTrue(calm.shadowZoneCentre().isEmpty(), "and its zone ended with the reset (it would last 5 s)");
+            cleanUp(calm);
+            helper.succeed();
+        });
+    }
+
     /** Skills read the boss's fixed type: Light gets its advantage; another element in the data changes the matchup. */
     @GameTest(template = TestSupport.EMPTY)
     public static void skillsHitTheBossByItsFixedType(GameTestHelper helper) {
