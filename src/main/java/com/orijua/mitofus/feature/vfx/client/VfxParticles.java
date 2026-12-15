@@ -57,6 +57,10 @@ public final class VfxParticles {
         status(event, ModParticles.STATUS_STAR.get(), VfxSpriteParticle.Motion.STAR, true);
         status(event, ModParticles.STATUS_SLOW.get(), VfxSpriteParticle.Motion.DROP, false);
         status(event, ModParticles.STATUS_DULL.get(), VfxSpriteParticle.Motion.DROP, false);
+        sprite(event, ModParticles.SAND_GRAIN.get(), VfxSpriteParticle.Motion.GRAIN, false);
+        sprite(event, ModParticles.HEATHER_EMBER.get(), VfxSpriteParticle.Motion.EMBER, true);
+        sprite(event, ModParticles.BELL_RING.get(), VfxSpriteParticle.Motion.IMPACT, true);
+        sprite(event, ModParticles.LAPIS_SPARKLE.get(), VfxSpriteParticle.Motion.STAR, true);
         for (var ground : List.of(ModParticles.GROUND_CIRCLE, ModParticles.SHOCKWAVE)) {
             event.registerSpriteSet(ground.get(), sprites -> (options, level, x, y, z, xd, yd, zd) ->
                     new GroundParticle(level, x, y, z, options, sprites));

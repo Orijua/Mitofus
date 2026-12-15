@@ -63,6 +63,11 @@ public final class ModParticles {
     /** The elemental matchup marks: a strong hit rises over its target, a weak one sinks. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> MATCHUP_STRONG = simple("matchup_strong");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> MATCHUP_WEAK = simple("matchup_weak");
+    /** Signature weapon procs (art batch 9): Dry Amber Sword, Black Heather Steel, Bell Mace and Taifa Rodela. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SAND_GRAIN = simple("sand_grain");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> HEATHER_EMBER = simple("heather_ember");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BELL_RING = simple("bell_ring");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LAPIS_SPARKLE = simple("lapis_sparkle");
     /** Slash trail strips: never spawned as particles; a cue's trail layer draws with their sprite. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRAIL_STEEL = simple("trail_steel");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRAIL_FIRE = simple("trail_fire");

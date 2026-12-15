@@ -28,6 +28,8 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
         IMPACT,
         /** Falls like a drop or a chip of stone. */
         DROP,
+        /** Falls like {@link #DROP}, keeping one frame picked at random: grains of sand. */
+        GRAIN,
         /** Floats slowly upwards and lingers: rocks and smoke of the form auras. */
         HOVER,
         /** A very short flash in place, smaller than an impact: arcs and glints of the form auras. */
@@ -42,6 +44,8 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
 
     private final SpriteSet sprites;
     private final boolean bright;
+    /** Frames play in life order; otherwise one frame is picked at random and kept. */
+    private final boolean animated;
 
     /** @param bright glows in the dark (sparks, fire, lightning, light, magic); otherwise it takes world light (drops, earth) */
     VfxSpriteParticle(ClientLevel level, double x, double y, double z, double xd, double yd, double zd, SpriteSet sprites, Motion motion,
@@ -49,6 +53,7 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
         super(level, x, y, z);
         this.sprites = sprites;
         this.bright = bright;
+        this.animated = motion != Motion.GRAIN;
         this.xd = xd;
         this.yd = yd;
         this.zd = zd;
@@ -66,7 +71,7 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
                 quadSize = 0.1f;
                 this.yd += 0.02;
             }
-            case DROP -> {
+            case DROP, GRAIN -> {
                 lifetime = 10 + random.nextInt(5);
                 gravity = 1.0f;
                 friction = 0.95f;
@@ -115,7 +120,11 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
                 hasPhysics = false;
             }
         }
-        setSpriteFromAge(sprites);
+        if (animated) {
+            setSpriteFromAge(sprites);
+        } else {
+            pickSprite(sprites);
+        }
     }
 
     @Override
@@ -128,7 +137,7 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
             return;
         }
         super.tick();
-        if (!removed) {
+        if (!removed && animated) {
             setSpriteFromAge(sprites);
         }
     }
