@@ -136,6 +136,31 @@ public final class ProgressionService {
         return modifiers;
     }
 
+    /** What a free respec request did: only {@link #DONE} changed anything. */
+    public enum FreeRespec { DONE, ALREADY_USED, NOTHING_INVESTED }
+
+    /**
+     * The one free attribute respec of the character (K, Profile): every invested attribute point comes back and the free respec is
+     * spent in the same change. Level, XP, talents and everything else stay. Refused, with nothing spent, once it is used or when no
+     * point is invested, so a repeated or stale request does nothing. Later respecs use the paid respec scroll.
+     */
+    public static FreeRespec freeRespec(ServerPlayer player) {
+        PlayerStats before = get(player);
+        if (before.freeRespecUsed()) {
+            player.displayClientMessage(Component.translatable("message.mitofus.free_respec_used"), true);
+            return FreeRespec.ALREADY_USED;
+        }
+        if (before.investedPoints() <= 0) {
+            player.displayClientMessage(Component.translatable("message.mitofus.respec_nothing"), true);
+            return FreeRespec.NOTHING_INVESTED;
+        }
+        PlayerStats after = ProgressionRules.refundAll(before).withFreeRespecUsed();
+        set(player, after);
+        player.displayClientMessage(Component.translatable("message.mitofus.free_respec_done", after.freePoints()), true);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0f, 1.0f);
+        return FreeRespec.DONE;
+    }
+
     public static void set(ServerPlayer player, PlayerStats stats) {
         player.setData(ModAttachments.PLAYER_STATS, stats);
         refreshEffects(player);

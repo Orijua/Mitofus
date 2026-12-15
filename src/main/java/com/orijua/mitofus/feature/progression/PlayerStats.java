@@ -19,7 +19,14 @@ public record PlayerStats(
         int agility,
         int intelligence,
         int dexterity,
-        int smithingXp) {
+        int smithingXp,
+        boolean freeRespecUsed) {
+
+    /** Without the free respec flag: a character whose one free attribute respec is still available. */
+    public PlayerStats(int level, int xp, int freePoints, int strength, int stamina, int agility, int intelligence, int dexterity,
+                       int smithingXp) {
+        this(level, xp, freePoints, strength, stamina, agility, intelligence, dexterity, smithingXp, false);
+    }
 
     /** A new character with the default starting points; the game uses {@link #starting} with the data's balance. */
     public static final PlayerStats DEFAULT = starting(com.orijua.mitofus.core.config.Balance.DEFAULT);
@@ -38,7 +45,9 @@ public record PlayerStats(
             Codec.INT.fieldOf("agility").forGetter(PlayerStats::agility),
             Codec.INT.fieldOf("intelligence").forGetter(PlayerStats::intelligence),
             Codec.INT.fieldOf("dexterity").forGetter(PlayerStats::dexterity),
-            Codec.INT.optionalFieldOf("smithing_xp", 0).forGetter(PlayerStats::smithingXp)
+            Codec.INT.optionalFieldOf("smithing_xp", 0).forGetter(PlayerStats::smithingXp),
+            // Missing in older saves: they get their free respec.
+            Codec.BOOL.optionalFieldOf("free_respec_used", false).forGetter(PlayerStats::freeRespecUsed)
     ).apply(instance, PlayerStats::new));
 
     // Simple approach for a template: reuse the disk codec for the network.
@@ -61,15 +70,29 @@ public record PlayerStats(
                 stat == StatType.AGILITY ? value : agility,
                 stat == StatType.INTELLIGENCE ? value : intelligence,
                 stat == StatType.DEXTERITY ? value : dexterity,
-                smithingXp);
+                smithingXp, freeRespecUsed);
     }
 
     public PlayerStats withProgress(int level, int xp, int freePoints) {
-        return new PlayerStats(level, xp, freePoints, strength, stamina, agility, intelligence, dexterity, smithingXp);
+        return new PlayerStats(level, xp, freePoints, strength, stamina, agility, intelligence, dexterity, smithingXp, freeRespecUsed);
     }
 
     public PlayerStats withSmithingXp(int smithingXp) {
-        return new PlayerStats(level, xp, freePoints, strength, stamina, agility, intelligence, dexterity, smithingXp);
+        return new PlayerStats(level, xp, freePoints, strength, stamina, agility, intelligence, dexterity, smithingXp, freeRespecUsed);
+    }
+
+    /** The one free attribute respec of this character is spent. */
+    public PlayerStats withFreeRespecUsed() {
+        return new PlayerStats(level, xp, freePoints, strength, stamina, agility, intelligence, dexterity, smithingXp, true);
+    }
+
+    /** The attribute points spent on stats, which a respec gives back. */
+    public int investedPoints() {
+        int invested = 0;
+        for (StatType stat : StatType.values()) {
+            invested += get(stat);
+        }
+        return invested;
     }
 
     public int smithingLevel() {
