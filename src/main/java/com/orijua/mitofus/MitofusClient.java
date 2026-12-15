@@ -147,6 +147,8 @@ public class MitofusClient {
     }
 
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        // Arrows from named bows and crossbows show the weapon's look; every other arrow draws as vanilla.
+        event.registerEntityRenderer(net.minecraft.world.entity.EntityType.ARROW, com.orijua.mitofus.feature.weapon.client.SignatureArrowRenderer::new);
         event.registerEntityRenderer(ModEntities.BLACKSMITH.get(), context -> new NpcRenderer<>(context, NpcRenderer.BLACKSMITH));
         event.registerEntityRenderer(ModEntities.VILLAGE_CHIEF.get(), context -> new NpcRenderer<>(context, NpcRenderer.VILLAGE_CHIEF));
         event.registerEntityRenderer(ModEntities.COACHMAN.get(), context -> new NpcRenderer<>(context, NpcRenderer.COACHMAN));

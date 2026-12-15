@@ -10,6 +10,7 @@ import com.orijua.mitofus.feature.equipment.option.RolledOption;
 import com.orijua.mitofus.feature.weapon.AgingState;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -32,10 +33,13 @@ import java.util.Optional;
  * {@code widened_by_weapon} (the Heavy Strike sweep); see {@code AreaDamageEffect}.</li>
  * <li>{@code worn_at}: share of durability left (0.25 = 25 %) at or below which the item shows its worn look; 0 = never.
  * Only the look changes.</li>
+ * <li>{@code arrow_look}: bows and crossbows. The look of the plain arrows they shoot, e.g. {@code mitofus:watchtower_bolt}
+ * for {@code textures/entity/projectiles/watchtower_bolt.png}; see {@code ArrowLooks}. Only the look changes.</li>
  * </ul>
  */
 public record SignatureDefinition(List<RolledOption> options, int piercing, int extraChargeTicks, Optional<Aging> aging,
-                                  Optional<Bow> bow, int sweepExtraDegrees, float wornAt) {
+                                  Optional<Bow> bow, int sweepExtraDegrees, float wornAt,
+                                  Optional<ResourceLocation> arrowLook) {
     public static final Codec<SignatureDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             RolledOption.CODEC.listOf().optionalFieldOf("options", List.of()).forGetter(SignatureDefinition::options),
             Codec.intRange(0, 5).optionalFieldOf("piercing", 0).forGetter(SignatureDefinition::piercing),
@@ -43,7 +47,8 @@ public record SignatureDefinition(List<RolledOption> options, int piercing, int 
             Aging.CODEC.optionalFieldOf("aging").forGetter(SignatureDefinition::aging),
             Bow.CODEC.optionalFieldOf("bow").forGetter(SignatureDefinition::bow),
             Codec.intRange(0, 90).optionalFieldOf("sweep_extra_degrees", 0).forGetter(SignatureDefinition::sweepExtraDegrees),
-            Codec.floatRange(0, 1).optionalFieldOf("worn_at", 0f).forGetter(SignatureDefinition::wornAt)
+            Codec.floatRange(0, 1).optionalFieldOf("worn_at", 0f).forGetter(SignatureDefinition::wornAt),
+            ResourceLocation.CODEC.optionalFieldOf("arrow_look").forGetter(SignatureDefinition::arrowLook)
     ).apply(instance, SignatureDefinition::new));
 
     /**
