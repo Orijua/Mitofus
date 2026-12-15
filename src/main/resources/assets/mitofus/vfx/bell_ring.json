@@ -1,0 +1,10 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:bell_ring"
+      },
+      "count": 1
+    }
+  ]
+}

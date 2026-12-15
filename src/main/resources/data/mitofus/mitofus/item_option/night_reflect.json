@@ -3,5 +3,5 @@
   "weight": 0,
   "min": 0.05,
   "max": 0.5,
-  "effect": { "type": "reflect_on_block", "night_only": true }
+  "effect": { "type": "reflect_on_block", "night_only": true, "vfx": { "hit": "mitofus:lapis_sparkle" } }
 }

@@ -11,6 +11,9 @@ import com.orijua.mitofus.feature.equipment.EquipmentTooltip;
 import com.orijua.mitofus.feature.equipment.SignatureDefinition;
 import com.orijua.mitofus.feature.equipment.option.ItemOptionDefinition;
 import com.orijua.mitofus.feature.equipment.option.RolledOption;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
+import com.orijua.mitofus.feature.vfx.VfxPayload;
+import com.orijua.mitofus.feature.weapon.ArrowLooks;
 import com.orijua.mitofus.feature.weapon.SignatureCrossbowItem;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -18,6 +21,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
@@ -54,7 +58,9 @@ import com.orijua.mitofus.feature.equipment.AppraisalRules;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.equipment.EquipRequirements;
 import com.orijua.mitofus.feature.weapon.AgingState;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.Map;
 
@@ -347,6 +353,110 @@ public final class NamedWeaponTests {
         NeoForge.EVENT_BUS.post(event);
         player.stopUsingItem();
         return event.getBlocked();
+    }
+
+    /**
+     * Plain arrows shot by the three named bows and crossbows carry their weapon's look, chosen at launch and kept in the
+     * arrow's saved data; tipped and spectral ammunition and other bows keep the vanilla look. The bolt still pierces.
+     */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void namedWeaponArrowsCarryTheirLook(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ItemStack crossbow = new ItemStack(ModItems.WATCHTOWER_CROSSBOW.get());
+        crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStack(Items.ARROW)));
+        player.setItemInHand(InteractionHand.MAIN_HAND, crossbow);
+        ModItems.WATCHTOWER_CROSSBOW.get().performShooting(helper.getLevel(), player, InteractionHand.MAIN_HAND, crossbow, 3.15f, 1f, null);
+        List<AbstractArrow> bolts = helper.getLevel().getEntitiesOfClass(AbstractArrow.class, new AABB(player.blockPosition()).inflate(8));
+        helper.assertTrue(bolts.size() == 1, "one bolt fired: " + bolts);
+        AbstractArrow bolt = bolts.get(0);
+        helper.assertValueEqual(ArrowLooks.of(bolt), Optional.of(Mitofus.id("watchtower_bolt")), "bolt look");
+        helper.assertTrue(bolt.getPierceLevel() == 1 && bolt.getPickupItemStackOrigin().is(Items.ARROW), "still a piercing plain arrow");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOW));
+        helper.assertValueEqual(ArrowLooks.of(bolt), Optional.of(Mitofus.id("watchtower_bolt")), "a hand swap after launch changes nothing");
+        net.minecraft.nbt.CompoundTag saved = bolt.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        net.minecraft.world.entity.projectile.Arrow reloaded = new net.minecraft.world.entity.projectile.Arrow(EntityType.ARROW, helper.getLevel());
+        reloaded.load(saved);
+        helper.assertValueEqual(ArrowLooks.of(reloaded), Optional.of(Mitofus.id("watchtower_bolt")), "kept when saved");
+        bolts.forEach(AbstractArrow::discard);
+
+        ItemStack tipped = net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.TIPPED_ARROW,
+                net.minecraft.world.item.alchemy.Potions.POISON);
+        crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(tipped));
+        player.setItemInHand(InteractionHand.MAIN_HAND, crossbow);
+        ModItems.WATCHTOWER_CROSSBOW.get().performShooting(helper.getLevel(), player, InteractionHand.MAIN_HAND, crossbow, 3.15f, 1f, null);
+        List<AbstractArrow> tippedBolts = helper.getLevel().getEntitiesOfClass(AbstractArrow.class, new AABB(player.blockPosition()).inflate(8));
+        helper.assertTrue(tippedBolts.size() == 1 && ArrowLooks.of(tippedBolts.get(0)).isEmpty(), "a tipped bolt keeps its look: " + tippedBolts);
+        tippedBolts.forEach(AbstractArrow::discard);
+
+        Map<Item, Optional<ResourceLocation>> looks = Map.of(
+                ModItems.FALCONERS_BOW.get(), Optional.of(Mitofus.id("falconers_arrow")),
+                ModItems.GREEN_WICKER_BOW.get(), Optional.of(Mitofus.id("wicker_arrow")),
+                Items.BOW, Optional.empty());
+        looks.forEach((item, look) -> {
+            ItemStack bow = new ItemStack(item);
+            for (int shot = 1; shot <= 3; shot++) { // the Green Wicker Bow's third arrow carries its slowness and keeps the look
+                net.minecraft.world.entity.projectile.Arrow arrow = new net.minecraft.world.entity.projectile.Arrow(
+                        helper.getLevel(), player, new ItemStack(Items.ARROW), bow);
+                ((net.minecraft.world.item.BowItem) item).customArrow(arrow, new ItemStack(Items.ARROW), bow);
+                helper.assertValueEqual(ArrowLooks.of(arrow), look, item + " arrow " + shot);
+            }
+            net.minecraft.world.entity.projectile.SpectralArrow spectral = new net.minecraft.world.entity.projectile.SpectralArrow(
+                    helper.getLevel(), player, new ItemStack(Items.SPECTRAL_ARROW), bow);
+            ((net.minecraft.world.item.BowItem) item).customArrow(spectral, new ItemStack(Items.SPECTRAL_ARROW), bow);
+            helper.assertTrue(ArrowLooks.of(spectral).isEmpty(), item + ": a spectral arrow keeps its look");
+        });
+        helper.succeed();
+    }
+
+    /**
+     * Each signature proc plays its cue once when it really lands, and never on a failed roll, a rest, a blow by day or
+     * an option without a cue: sand on the Dry Amber slow, embers on the Black Heather burn, one bell ring per Bell Mace
+     * stun however many enemies it reaches, and lapis sparkles on the Taifa Rodela's night reflection.
+     */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void signatureProcCuesPlayOnlyWhenTheyLand(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Map<String, String> cues = Map.of("slow_on_hit", "sand_grain", "burn_on_hit", "heather_ember");
+        cues.forEach((option, cue) -> {
+            Zombie target = helper.spawn(EntityType.ZOMBIE, 2, 1, 2);
+            var effect = option(helper, option).effect();
+            helper.assertTrue(cuesOf(() -> effect.onHit(player, target, 1f, 0f)).isEmpty(), option + ": no cue on a failed roll");
+            helper.assertValueEqual(cuesOf(() -> effect.onHit(player, target, 1f, 1f)), List.of(Mitofus.id(cue)), option + " cue");
+            target.discard();
+        });
+        Zombie bleeding = helper.spawn(EntityType.ZOMBIE, 2, 1, 2);
+        helper.assertTrue(cuesOf(() -> option(helper, "bleeding").effect().onHit(player, bleeding, 1f, 1f)).isEmpty(),
+                "an option without a cue plays none");
+        bleeding.discard();
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.BELL_MACE.get()));
+        var ring = option(helper, "bell_stun").effect();
+        net.minecraft.world.entity.animal.Pig pig = helper.spawn(EntityType.PIG, 2, 1, 2);
+        helper.assertTrue(cuesOf(() -> ring.onHit(player, pig, 1, 3f)).isEmpty(), "no ring when no enemy is stunned");
+        pig.discard();
+        player.getCooldowns().removeCooldown(ModItems.BELL_MACE.get());
+        Zombie target = helper.spawn(EntityType.ZOMBIE, 2, 1, 2);
+        Zombie near = helper.spawn(EntityType.ZOMBIE, 3, 1, 2);
+        helper.assertValueEqual(cuesOf(() -> ring.onHit(player, target, 1, 3f)), List.of(Mitofus.id("bell_ring")), "one ring for two stuns");
+        helper.assertTrue(near.hasEffect(ModEffects.STUNNED), "the neighbour is stunned too");
+        helper.assertTrue(cuesOf(() -> ring.onHit(player, target, 1, 3f)).isEmpty(), "no ring while resting");
+
+        Zombie attacker = helper.spawn(EntityType.ZOMBIE, 1, 1, 1);
+        TestSupport.inWorld(helper, true, () -> {
+            helper.assertTrue(cuesOf(() -> at(helper, 6000, () -> blockWith(helper, player, ModItems.TAIFA_RODELA.get(), attacker, true, 10f)))
+                    .isEmpty(), "no sparkle by day");
+            List<VfxPayload> night = new ArrayList<>();
+            VfxEvents.recording(night::add, () -> at(helper, 18000, () -> blockWith(helper, player, ModItems.TAIFA_RODELA.get(), attacker, true, 10f)));
+            helper.assertValueEqual(night.stream().map(VfxPayload::cue).toList(), List.of(Mitofus.id("lapis_sparkle")), "night reflection cue");
+            helper.assertValueEqual(night.get(0).source(), player.getId(), "on the shield's holder");
+        });
+        helper.succeed();
+    }
+
+    private static List<ResourceLocation> cuesOf(Runnable body) {
+        List<VfxPayload> sent = new ArrayList<>();
+        VfxEvents.recording(sent::add, body);
+        return sent.stream().map(VfxPayload::cue).toList();
     }
 
     /** At night the Taifa Rodela sends 20% of a blocked blow back; by day it does not. */
