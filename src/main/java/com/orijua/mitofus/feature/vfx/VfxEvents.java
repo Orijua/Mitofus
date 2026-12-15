@@ -120,6 +120,14 @@ public final class VfxEvents {
         send(caster, payload(cue, caster, target.getBoundingBox().getCenter(), direction, 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT));
     }
 
+    /**
+     * A cue on the caster's held weapon, from their eyes and facing where they look: the Almond Staff blossoming on an
+     * Earth spell. A {@code held_look_ticks} cue also switches the main-hand item's look on the clients for that long.
+     */
+    public static void held(Entity caster, ResourceLocation cue) {
+        send(caster, payload(cue, caster, caster.getEyePosition(), caster.getLookAngle(), 1, 0, Optional.empty(), 0, (byte) 0));
+    }
+
     /** A form cue (put on or taken off) on the player, from their feet and facing their body. */
     public static void form(Entity player, ResourceLocation cue, Optional<ResourceLocation> element) {
         Vec3 facing = Vec3.directionFromRotation(0, player.getVisualRotationYInDegrees());

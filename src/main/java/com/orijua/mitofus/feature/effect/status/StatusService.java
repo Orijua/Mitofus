@@ -29,12 +29,29 @@ public final class StatusService {
      */
     public static boolean apply(@Nullable LivingEntity source, LivingEntity target, ResourceLocation statusId, double chance,
                                 Optional<Integer> intensity, Optional<Integer> duration) {
+        return give(source, target, statusId, Optional.of(chance), intensity, duration);
+    }
+
+    /**
+     * Gives {@code target} the status with no chance roll, for a source whose design guarantees it (the Almond Staff's
+     * roots). Everything else is as in {@link #apply}: the limits, the renewal and the immunity window.
+     *
+     * @return whether the target got it
+     */
+    public static boolean applyGuaranteed(@Nullable LivingEntity source, LivingEntity target, ResourceLocation statusId,
+                                          Optional<Integer> intensity, Optional<Integer> duration) {
+        return give(source, target, statusId, Optional.empty(), intensity, duration);
+    }
+
+    /** {@code chance} empty: no roll. */
+    private static boolean give(@Nullable LivingEntity source, LivingEntity target, ResourceLocation statusId, Optional<Double> chance,
+                                Optional<Integer> intensity, Optional<Integer> duration) {
         Optional<StatusDefinition> found = Definitions.get(target.level(), ModDatapackRegistries.STATUS, statusId);
         if (found.isEmpty() || !target.isAlive()) {
             return false;
         }
         StatusDefinition status = found.get();
-        if (target.getRandom().nextDouble() >= StatusRules.chance(chance, status.limits())) {
+        if (chance.isPresent() && target.getRandom().nextDouble() >= StatusRules.chance(chance.get(), status.limits())) {
             return false;
         }
         long now = target.level().getGameTime();

@@ -232,7 +232,7 @@ public final class EquipmentTooltip {
                 .append(effect.copy().withStyle(ChatFormatting.GREEN));
     }
 
-    /** The signature rules that are not item options: crossbow piercing and load time, a wider sweep, bow draw, marked and homing arrows. */
+    /** The signature rules that are not item options: crossbow piercing and load time, a wider sweep, bow draw, marked and homing arrows, spell statuses. */
     static List<Component> signatureRuleLines(SignatureDefinition signature) {
         List<Component> rules = new ArrayList<>();
         if (signature.piercing() > 0) {
@@ -260,6 +260,15 @@ public final class EquipmentTooltip {
             if (bow.homingTurn() > 0) {
                 rules.add(Component.translatable("tooltip.mitofus.signature_homing", EquipmentRules.formatBonus(bow.homingRange())));
             }
+        });
+        signature.spellStatus().ifPresent(spell -> {
+            Component element = Component.translatable("element." + spell.element().getNamespace() + "." + spell.element().getPath());
+            Component status = Component.translatable("status." + spell.status().getNamespace() + "." + spell.status().getPath());
+            String seconds = EquipmentRules.formatBonus(spell.durationTicks() / 20.0);
+            rules.add(spell.chance() >= 1.0
+                    ? Component.translatable("tooltip.mitofus.signature_spell_status", element, status, seconds)
+                    : Component.translatable("tooltip.mitofus.signature_spell_status.chance", element,
+                    EquipmentRules.formatPercent((float) spell.chance()), status, seconds));
         });
         return rules;
     }
