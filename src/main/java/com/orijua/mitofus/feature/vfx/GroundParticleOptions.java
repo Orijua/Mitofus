@@ -29,6 +29,11 @@ import net.minecraft.network.codec.StreamCodec;
  */
 public record GroundParticleOptions(ParticleType<GroundParticleOptions> type, int color, float from, float to, int life,
                                     boolean fitReach) implements ParticleOptions {
+    /** A circle sized in blocks. */
+    public GroundParticleOptions(ParticleType<GroundParticleOptions> type, int color, float from, float to, int life) {
+        this(type, color, from, to, life, false);
+    }
+
     /** The largest circle drawn, in blocks, however large the reach. */
     public static final float MAX_FITTED = 32f;
 
