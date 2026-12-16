@@ -151,6 +151,37 @@ public final class FrontierBannerTests {
         helper.succeed();
     }
 
+    @GameTest(template = TestSupport.EMPTY)
+    public static void combiningTwoShieldsKeepsThePatternedOnesLayers(GameTestHelper helper) {
+        CraftingRecipe repair = (CraftingRecipe) helper.getLevel().getRecipeManager()
+                .byKey(ResourceLocation.withDefaultNamespace("repair_item")).orElseThrow().value();
+        BannerPatternLayers layers = banner(helper).get(DataComponents.BANNER_PATTERNS);
+        for (Item item : List.of(ModItems.WALL_PAVISE.get(), ModItems.TAIFA_RODELA.get(), Items.SHIELD)) {
+            ItemStack patterned = new ItemStack(item);
+            patterned.setDamageValue(200);
+            patterned.set(DataComponents.BANNER_PATTERNS, layers);
+            if (item == Items.SHIELD) {
+                patterned.set(DataComponents.BASE_COLOR, DyeColor.BLUE);
+            }
+            ItemStack plain = new ItemStack(item);
+            plain.setDamageValue(200);
+            for (List<ItemStack> order : List.of(List.of(patterned, plain), List.of(plain, patterned))) {
+                CraftingInput grid = CraftingInput.of(2, 1, order);
+                helper.assertTrue(repair.matches(grid, helper.getLevel()), item + " pair combines");
+                ItemStack result = repair.assemble(grid, helper.getLevel().registryAccess());
+                helper.assertTrue(result.is(item) && result.getDamageValue() < 200, item + " is repaired");
+                helper.assertTrue(layers.equals(result.get(DataComponents.BANNER_PATTERNS)), item + " keeps the banner layers");
+                helper.assertTrue(result.get(DataComponents.BASE_COLOR) == patterned.get(DataComponents.BASE_COLOR),
+                        item + " keeps its base colour, or none");
+            }
+        }
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.setDamageValue(100);
+        ItemStack repaired = repair.assemble(CraftingInput.of(2, 1, List.of(sword, sword.copy())), helper.getLevel().registryAccess());
+        helper.assertTrue(repaired.is(Items.IRON_SWORD) && !repaired.has(DataComponents.BANNER_PATTERNS), "other repairs are vanilla's");
+        helper.succeed();
+    }
+
     private static CraftingRecipe recipe(GameTestHelper helper, String path) {
         RecipeHolder<?> holder = helper.getLevel().getRecipeManager().byKey(Mitofus.id(path)).orElseThrow();
         return (CraftingRecipe) holder.value();

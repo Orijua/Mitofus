@@ -11,6 +11,7 @@ import com.orijua.mitofus.feature.smelting.SmelterRules;
 import com.orijua.mitofus.feature.smithing.ForgingExtras;
 import com.orijua.mitofus.feature.smithing.ForgingRecipe;
 import com.orijua.mitofus.feature.weapon.NamedShieldDecorationRecipe;
+import com.orijua.mitofus.feature.weapon.PatternKeepingRepairRecipe;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
@@ -94,6 +95,8 @@ final class ModRecipeProvider extends RecipeProvider {
         bannerPattern(output, ModItems.FRONTIER_WHEAT_BANNER_PATTERN.get(), Items.WHEAT);
         // A banner's patterns on a named shield of #mitofus:decoratable_shields, like vanilla's shield decoration.
         SpecialRecipeBuilder.special(NamedShieldDecorationRecipe::new).save(output, Mitofus.id("named_shield_decoration"));
+        // Vanilla's repair recipe, replaced under its own id so combining two shields keeps the patterned one's layers.
+        SpecialRecipeBuilder.special(PatternKeepingRepairRecipe::new).save(output, ResourceLocation.withDefaultNamespace("repair_item"));
     }
 
     private static void bannerPattern(RecipeOutput output, Item pattern, Item motif) {
