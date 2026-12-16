@@ -20,7 +20,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Stream;
 
@@ -159,6 +161,51 @@ class VfxResourcesTest {
             }
         }
         assertTrue(missing.isEmpty(), "particle frames without a texture: " + missing);
+    }
+
+    /**
+     * Skill poses (#332, #342, #458): which skills cast a cue that carries a pose. Each pose has its own cue so that no other
+     * skill sharing a look gains the gesture; the three earlier poses keep the casts they were approved with.
+     */
+    private static final Map<String, Set<String>> POSED_CASTS = Map.ofEntries(
+            Map.entry("mitofus:heavy_strike", Set.of("heavy_strike")),
+            Map.entry("mitofus:sweeping_strike", Set.of("heavy_strike_sweep", "sancho_link")),
+            Map.entry("mitofus:flame_slash", Set.of("flame_slash", "blazing_cut")),
+            Map.entry("mitofus:shield_bash", Set.of("shield_bash")),
+            Map.entry("mitofus:holy_smite", Set.of("holy_smite")),
+            Map.entry("mitofus:healing_light", Set.of("healing_light")),
+            Map.entry("mitofus:sanctuary", Set.of("sanctuary")),
+            Map.entry("mitofus:aimed_shot", Set.of("aimed_shot")),
+            Map.entry("mitofus:leap_back", Set.of("leap_back")),
+            Map.entry("mitofus:flame_bolt", Set.of("flame_bolt")),
+            Map.entry("mitofus:stone_burst", Set.of("stone_burst")));
+
+    @Test
+    void onlyTheChosenSkillsCastACueWithAPose() throws IOException {
+        TreeMap<String, Set<String>> posed = new TreeMap<>();
+        try (Stream<Path> files = Files.list(RESOURCES.resolve("data/mitofus/mitofus/skill"))) {
+            for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
+                String skill = file.getFileName().toString().replace(".json", "");
+                for (JsonElement effect : JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonArray("effects")) {
+                    JsonObject vfx = effect.getAsJsonObject().getAsJsonObject("vfx");
+                    if (vfx == null || !vfx.has("cast")) {
+                        continue;
+                    }
+                    String cast = vfx.get("cast").getAsString();
+                    String[] id = cast.split(":", 2);
+                    Path cue = RESOURCES.resolve("assets/" + id[0] + "/vfx/" + id[1] + ".json");
+                    if (Files.isRegularFile(cue) && JsonParser.parseString(Files.readString(cue)).getAsJsonObject().has("pose")) {
+                        posed.computeIfAbsent(cast, key -> new TreeSet<>()).add(skill);
+                    }
+                }
+            }
+        }
+        assertEquals(new TreeMap<>(POSED_CASTS), posed, "skills whose cast plays a pose, by cue");
+        for (String cue : POSED_CASTS.keySet()) {
+            String[] id = cue.split(":", 2);
+            JsonObject json = JsonParser.parseString(Files.readString(CUES.resolve(id[1] + ".json"))).getAsJsonObject();
+            assertEquals(cue, json.get("pose").getAsString(), cue + " plays the pose of the same name");
+        }
     }
 
     @Test
