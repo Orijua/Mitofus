@@ -31,6 +31,8 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> WATER_DROP = simple("water_drop");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LIGHTNING_SPARK = simple("lightning_spark");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> EARTH_GRIT = simple("earth_grit");
+    /** Petals of the Almond Staff in blossom. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> ALMOND_PETAL = simple("almond_petal");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LIGHT_MOTE = simple("light_mote");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SHADOW_WISP = simple("shadow_wisp");
     /** Second sprite of the form auras (form level 60 and up), one per element. */

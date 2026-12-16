@@ -46,6 +46,9 @@ public final class VfxPlayer {
     private static void play(ClientLevel level, Minecraft minecraft, VfxCue cue, VfxPayload payload) {
         cue.sequence().ifPresent(sequence -> VfxTimelines.start(level, minecraft, sequence, payload.source()));
         cue.pose().ifPresent(pose -> SkillPoses.play(level.getEntity(payload.source()), pose));
+        if (cue.heldLookTicks() > 0) {
+            HeldLooks.start(level.getEntity(payload.source()), cue.heldLookTicks());
+        }
         playLayers(level, minecraft, cue.layers(), payload, true);
         playSounds(level, cue, payload);
     }

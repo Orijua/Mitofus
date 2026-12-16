@@ -10,6 +10,7 @@ import com.orijua.mitofus.feature.equipment.option.RolledOption;
 import com.orijua.mitofus.feature.weapon.AgingState;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -32,10 +33,12 @@ import java.util.Optional;
  * {@code widened_by_weapon} (the Heavy Strike sweep); see {@code AreaDamageEffect}.</li>
  * <li>{@code worn_at}: share of durability left (0.25 = 25 %) at or below which the item shows its worn look; 0 = never.
  * Only the look changes.</li>
+ * <li>{@code spell_status}: what the weapon adds, in the main hand, to the damaging spells of one element (the Almond
+ * Staff); see {@link SpellStatus}.</li>
  * </ul>
  */
 public record SignatureDefinition(List<RolledOption> options, int piercing, int extraChargeTicks, Optional<Aging> aging,
-                                  Optional<Bow> bow, int sweepExtraDegrees, float wornAt) {
+                                  Optional<Bow> bow, int sweepExtraDegrees, float wornAt, Optional<SpellStatus> spellStatus) {
     public static final Codec<SignatureDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             RolledOption.CODEC.listOf().optionalFieldOf("options", List.of()).forGetter(SignatureDefinition::options),
             Codec.intRange(0, 5).optionalFieldOf("piercing", 0).forGetter(SignatureDefinition::piercing),
@@ -43,7 +46,8 @@ public record SignatureDefinition(List<RolledOption> options, int piercing, int 
             Aging.CODEC.optionalFieldOf("aging").forGetter(SignatureDefinition::aging),
             Bow.CODEC.optionalFieldOf("bow").forGetter(SignatureDefinition::bow),
             Codec.intRange(0, 90).optionalFieldOf("sweep_extra_degrees", 0).forGetter(SignatureDefinition::sweepExtraDegrees),
-            Codec.floatRange(0, 1).optionalFieldOf("worn_at", 0f).forGetter(SignatureDefinition::wornAt)
+            Codec.floatRange(0, 1).optionalFieldOf("worn_at", 0f).forGetter(SignatureDefinition::wornAt),
+            SpellStatus.CODEC.optionalFieldOf("spell_status").forGetter(SignatureDefinition::spellStatus)
     ).apply(instance, SignatureDefinition::new));
 
     /**
@@ -91,6 +95,32 @@ public record SignatureDefinition(List<RolledOption> options, int piercing, int 
                 Codec.floatRange(0f, 1f).optionalFieldOf("homing_turn", 0f).forGetter(Bow::homingTurn),
                 Codec.doubleRange(0, 128).optionalFieldOf("homing_range", 0d).forGetter(Bow::homingRange)
         ).apply(instance, Bow::new));
+    }
+
+    /**
+     * A damaging spell of {@code element} cast with this weapon in the main hand plays {@code cast_cue} on the caster (hit
+     * or miss), and each target its hit reaches gets {@code status} for {@code duration_ticks} at {@code chance}, with the
+     * status's own limits and immunity; {@code hit_cue} plays on each target that got it. A {@code chance} of 1 always
+     * gives the status (the status's {@code max_chance} does not cut it); only immunity can stop it.
+     */
+    public record SpellStatus(ResourceLocation element, ResourceLocation status, double chance, int durationTicks,
+                              Optional<ResourceLocation> castCue, Optional<ResourceLocation> hitCue) {
+        public static final Codec<SpellStatus> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                ResourceLocation.CODEC.fieldOf("element").forGetter(SpellStatus::element),
+                ResourceLocation.CODEC.fieldOf("status").forGetter(SpellStatus::status),
+                Codec.doubleRange(0, 1).optionalFieldOf("chance", 1.0).forGetter(SpellStatus::chance),
+                Codec.intRange(1, 600).fieldOf("duration_ticks").forGetter(SpellStatus::durationTicks),
+                ResourceLocation.CODEC.optionalFieldOf("cast_cue").forGetter(SpellStatus::castCue),
+                ResourceLocation.CODEC.optionalFieldOf("hit_cue").forGetter(SpellStatus::hitCue)
+        ).apply(instance, SpellStatus::new));
+    }
+
+    /** The {@code spell_status} rule of {@code stack} for spells of {@code element}; empty for any other weapon or element. */
+    public static Optional<SpellStatus> spellStatus(ItemStack stack, Optional<ResourceLocation> element) {
+        if (stack.isEmpty() || element.isEmpty()) {
+            return Optional.empty();
+        }
+        return of(stack.getItem()).flatMap(SignatureDefinition::spellStatus).filter(rule -> rule.element().equals(element.get()));
     }
 
     public static Optional<SignatureDefinition> of(Item item) {

@@ -1,0 +1,48 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:ground_circle",
+        "color": 9136404,
+        "from": 0.3,
+        "to": 0.9,
+        "life": 16
+      },
+      "offset_y": -0.8,
+      "essential_count": 1
+    },
+    {
+      "particle": {
+        "type": "mitofus:earth_grit"
+      },
+      "count": 6,
+      "spread": [
+        0.3,
+        0.05,
+        0.3
+      ],
+      "speed": 0.04,
+      "offset_y": -0.8
+    },
+    {
+      "particle": {
+        "type": "mitofus:almond_petal"
+      },
+      "count": 2,
+      "spread": [
+        0.25,
+        0.2,
+        0.25
+      ],
+      "speed": 0.02,
+      "secondary": true
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:block.rooted_dirt.place",
+      "volume": 0.9,
+      "pitch": 0.9
+    }
+  ]
+}
