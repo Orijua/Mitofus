@@ -21,6 +21,7 @@ import com.orijua.mitofus.feature.progression.DefenseRules;
 import com.orijua.mitofus.feature.progression.ProgressionRules;
 import com.orijua.mitofus.feature.progression.ClassSlotRules;
 import com.orijua.mitofus.feature.progression.JobDefinition;
+import com.orijua.mitofus.feature.progression.JobInvitations;
 import com.orijua.mitofus.feature.progression.BlacksmithLevel;
 import com.orijua.mitofus.feature.progression.PlayerClassDefinition;
 import com.orijua.mitofus.feature.progression.PlayerClasses;
@@ -95,7 +96,7 @@ public class ProfileTab extends MitofusTab {
     }
 
     private static String signature() {
-        return classes() + "/" + ClassSlotRules.unlockedSlots(ProgressionService.get(player()).level());
+        return classes() + "/" + ClassSlotRules.unlockedSlots(ProgressionService.get(player()).level()) + "/" + jobChoices().size();
     }
 
     private static int freeSlot() {
@@ -123,9 +124,15 @@ public class ProfileTab extends MitofusTab {
         return Component.translatable("screen.mitofus.choose_class", freeSlot() + 1);
     }
 
+    /** The help over the job buttons, then where to learn each job an artisan still has to teach the player. */
     private static Component jobHelp() {
-        return Component.translatable(classes().job().isEmpty() ? "screen.mitofus.choose_job"
+        MutableComponent help = Component.translatable(classes().job().isEmpty() ? "screen.mitofus.choose_job"
                 : classes().jobFreeUsed() ? "screen.mitofus.job_change_paid" : "screen.mitofus.job_change_first_free");
+        Definitions.all(player().level(), ModDatapackRegistries.JOB).stream()
+                .filter(entry -> entry.value().selectable() && !JobInvitations.invited(player(), entry.value())
+                        && classes().job().map(current -> !current.equals(entry.id())).orElse(true))
+                .forEach(entry -> help.append("\n").append(JobInvitations.hint(entry.id())));
+        return help;
     }
 
     /** The sections for a view {@code width} wide: help wraps and the choice buttons wrap into rows when they do not fit in one. */
@@ -171,10 +178,11 @@ public class ProfileTab extends MitofusTab {
                 .toList();
     }
 
-    /** The jobs to choose, or to change to when one is chosen. */
+    /** The jobs to choose, or to change to when one is chosen; a job an artisan teaches only once they have invited the player. */
     private static List<Definitions.Entry<JobDefinition>> jobChoices() {
         return Definitions.all(player().level(), ModDatapackRegistries.JOB).stream()
                 .filter(entry -> entry.value().selectable() && classes().job().map(current -> !current.equals(entry.id())).orElse(true))
+                .filter(entry -> JobInvitations.invited(player(), entry.value()))
                 .toList();
     }
 

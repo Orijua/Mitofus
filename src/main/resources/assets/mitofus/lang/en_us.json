@@ -1738,5 +1738,14 @@
   "message.mitofus.debug_legendary_reset": "Final class talents and legendary status reset.",
   "screen.mitofus.final_class_talents": "Final class talents:",
   "screen.mitofus.final_class_talent_earned": "✔ %s",
-  "screen.mitofus.final_class_talent_missing": "✘ %s (not earned yet)"
+  "screen.mitofus.final_class_talent_missing": "✘ %s (not earned yet)",
+  "dialogue.mitofus.blacksmith.job_invitation": "You mended it with your own hands. If you want the trade, I'll teach you: say the word.",
+  "quest.mitofus.blacksmith_trial": "A Smith's Trial",
+  "quest.mitofus.blacksmith_trial.desc": "Ferrán wants to see your hands at work before he teaches you anything. Repair one of your worn tools, weapons or armor pieces on any anvil, or join two worn ones in the crafting grid, then come back to him. Finishing earns his invitation; you still decide whether to learn the trade.",
+  "goal.mitofus.milestone.item_repaired": "Repair a worn item on an anvil or in the crafting grid",
+  "job.mitofus.blacksmith.learn_hint": "The Blacksmith job is taught by Ferrán the blacksmith: take his trial, then accept his invitation.",
+  "screen.mitofus.job_learn": "Learn %s",
+  "screen.mitofus.job_learn_title": "Learn %s from %s?",
+  "screen.mitofus.job_learn_replaces": "It replaces your job, %s, and costs %s.",
+  "screen.mitofus.job_learn_later": "You can say no and come back later: the invitation stays."
 }
