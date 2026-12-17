@@ -9,7 +9,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -107,6 +110,64 @@ class BossBalanceTest {
         assertRefused("a zero rising radius", json -> json.getAsJsonObject("rising").addProperty("radius", 0.0));
         assertRefused("a zero minimum level", json -> json.getAsJsonObject("rising").addProperty("min_level", 0));
         assertRefused("a negative rest", json -> json.getAsJsonObject("rising").addProperty("rest_seconds", -1));
+    }
+
+    @Test
+    void theShadowZoneHasTheApprovedNumbersInWholeTicks() {
+        BossBalance.ShadowZone zone = D.shadowZone().orElseThrow();
+        assertAll(
+                () -> assertEquals(2.5, zone.radius(), "half the wave's radius"),
+                () -> assertEquals(5.0, D.waveRadius(), "the wave keeps its radius"),
+                () -> assertEquals(8.0, D.waveDamage(3), "and its phase three damage"),
+                () -> assertEquals(6, D.waveSeconds(3), "and its interval"),
+                () -> assertEquals(20, zone.warningTicks()),
+                () -> assertEquals(80, zone.durationTicks()),
+                () -> assertEquals(20, zone.pulseTicks()),
+                () -> assertEquals(100, zone.lifeTicks()),
+                () -> assertEquals(2.0, zone.damagePerPulse(), "one heart per pulse"));
+    }
+
+    @Test
+    void theZonePulsesOnceASecondAfterItsWarningAndLastlyAtItsEnd() {
+        BossBalance.ShadowZone zone = D.shadowZone().orElseThrow();
+        List<Integer> pulses = IntStream.rangeClosed(0, 120).filter(zone::pulsesAt).boxed().toList();
+        assertEquals(List.of(40, 60, 80, 100), pulses, "no pulse during the warning; four pulses, the last at expiry");
+        BossBalance.ShadowZone odd = new BossBalance.ShadowZone(2.0, 0.5, 1.0, 0.3, 1.0);
+        assertEquals(List.of(16, 22, 28), IntStream.rangeClosed(0, 60).filter(odd::pulsesAt).boxed().toList(),
+                "times round to whole ticks once (0.3 s = 6 ticks); no pulse after the 20-tick active time");
+    }
+
+    @Test
+    void oldFilesWithoutAZoneStillLoadWithNone() throws IOException {
+        JsonObject old = shipped();
+        old.remove("shadow_zone");
+        BossBalance parsed = BossBalance.CODEC.parse(JsonOps.INSTANCE, old).getOrThrow();
+        assertTrue(parsed.shadowZone().isEmpty(), "no block, no zone");
+        assertEquals(D.withShadowZone(Optional.empty()), parsed, "everything else as before");
+    }
+
+    @Test
+    void aTunedZoneIsReadAndBadZoneNumbersAreRefused() throws IOException {
+        JsonObject tuned = shipped();
+        tuned.getAsJsonObject("shadow_zone").addProperty("radius", 3.5);
+        assertEquals(3.5, BossBalance.CODEC.parse(JsonOps.INSTANCE, tuned).getOrThrow().shadowZone().orElseThrow().radius());
+        assertRefused("a zone of no radius", j -> zone(j).addProperty("radius", 0));
+        assertRefused("a zone wider than any boss reach", j -> zone(j).addProperty("radius", BossBalance.MAX_RADIUS + 1));
+        assertRefused("a zone without warning", j -> zone(j).addProperty("warning_seconds", 0));
+        assertRefused("a warning shorter than a tick", j -> zone(j).addProperty("warning_seconds", 0.01));
+        assertRefused("a negative duration", j -> zone(j).addProperty("duration_seconds", -1));
+        assertRefused("a zone lasting over a minute", j -> zone(j).addProperty("duration_seconds", 61));
+        assertRefused("a pulse interval of zero", j -> zone(j).addProperty("pulse_interval_seconds", 0));
+        assertRefused("a pulse interval longer than the zone", j -> zone(j).addProperty("pulse_interval_seconds", 5));
+        assertRefused("negative damage", j -> zone(j).addProperty("damage_per_pulse", -1));
+        assertRefused("damage above the cap", j -> zone(j).addProperty("damage_per_pulse", BossBalance.MAX_DAMAGE + 1));
+        assertRefused("a NaN radius", j -> zone(j).addProperty("radius", Double.NaN));
+        assertRefused("a missing zone number", j -> zone(j).remove("damage_per_pulse"));
+        assertRefused("a zone that is not an object", j -> j.addProperty("shadow_zone", 2));
+    }
+
+    private static JsonObject zone(JsonObject json) {
+        return json.getAsJsonObject("shadow_zone");
     }
 
     @Test
