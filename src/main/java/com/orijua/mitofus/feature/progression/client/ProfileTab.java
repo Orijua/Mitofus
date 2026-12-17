@@ -17,6 +17,7 @@ import com.orijua.mitofus.feature.progression.ChangeJobPayload;
 import com.orijua.mitofus.feature.progression.ChooseClassPayload;
 import com.orijua.mitofus.feature.progression.ChooseJobPayload;
 import com.orijua.mitofus.feature.progression.FreeRespecPayload;
+import com.orijua.mitofus.feature.progression.PaidRespecPayload;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ClassSlot;
 import com.orijua.mitofus.feature.progression.DefenseRules;
@@ -98,7 +99,7 @@ public class ProfileTab extends MitofusTab {
 
     private static String signature() {
         PlayerStats stats = ProgressionService.get(player());
-        return classes() + "/" + ClassSlotRules.unlockedSlots(stats.level()) + "/" + stats.freeRespecUsed() + "/" + (stats.investedPoints() > 0);
+        return classes() + "/" + ClassSlotRules.unlockedSlots(stats.level()) + "/" + stats.freeRespecUsed() + "/" + (stats.investedPoints() > 0) + "/" + respecScrolls();
     }
 
     private static int freeSlot() {
@@ -110,7 +111,7 @@ public class ProfileTab extends MitofusTab {
      * player has something to do, then its content. The buttons are built where the render draws the labels.
      */
     private record Layout(int classLines, int classHelp, int classButtons, int jobHeading, int jobRow, int blacksmithRow, int jobHelp,
-                          int jobButtons, int respecHeading, int respecHelp, int respecButton, int defenseHeading, int viewHeading, int titles) {
+                          int jobButtons, int respecHeading, int respecHelp, int respecButton, int paidRespecButton, int defenseHeading, int viewHeading, int titles) {
     }
 
     private Layout layout() {
@@ -134,6 +135,11 @@ public class ProfileTab extends MitofusTab {
     /** Whether the one free attribute respec is still there to use. */
     private static boolean freeRespecAvailable() {
         return !ProgressionService.get(player()).freeRespecUsed();
+    }
+
+    /** The Respec Scrolls in the inventory: the paid respec button needs one. */
+    private static int respecScrolls() {
+        return player().getInventory().countItem(com.orijua.mitofus.core.registry.ModItems.RESPEC_SCROLL.get());
     }
 
     private static Component respecHelp() {
@@ -173,17 +179,20 @@ public class ProfileTab extends MitofusTab {
         int respecHelp = y;
         y += lines(respecHelp(), width) * LINE + 2;
         int respecButton = -1;
+        int paidRespecButton;
         if (freeRespecAvailable()) {
             respecButton = y;
-            y += BUTTON_HEIGHT;
+            y += BUTTON_HEIGHT + 4;
         }
+        paidRespecButton = y;
+        y += BUTTON_HEIGHT;
         int defenseHeading = y + SECTION_GAP;
         // The defense: its heading, the armor line and the line of where it comes from.
         int viewHeading = defenseHeading + HEADING + 2 * LINE + SECTION_GAP;
         // The view: its value, then how it grows.
         int titlesHeading = viewHeading + HEADING + LINE + lines(Component.translatable("screen.mitofus.view.help"), width) * LINE + SECTION_GAP;
         return new Layout(classLines, classHelp, classButtons, jobHeading, jobRow, blacksmithRow, jobHelp, jobButtons, respecHeading, respecHelp,
-                respecButton, defenseHeading,
+                respecButton, paidRespecButton, defenseHeading,
                 viewHeading, titlesHeading + HEADING);
     }
 
@@ -269,6 +278,17 @@ public class ProfileTab extends MitofusTab {
             }
             addWidget.accept(respec);
         }
+        int scrolls = respecScrolls();
+        int invested = ProgressionService.get(player()).investedPoints();
+        Button paid = Button.builder(Component.translatable("screen.mitofus.paid_respec"), b -> confirm(
+                        Component.translatable("screen.mitofus.paid_respec_title"),
+                        Component.translatable("screen.mitofus.paid_respec_confirm", invested),
+                        () -> PacketDistributor.sendToServer(PaidRespecPayload.INSTANCE)))
+                .bounds(left, top + layout.paidRespecButton(), Math.min(width, 160), BUTTON_HEIGHT).build(MitofusButton::new);
+        paid.active = invested > 0 && scrolls > 0;
+        paid.setTooltip(Tooltip.create(Component.translatable(invested <= 0 ? "message.mitofus.respec_nothing"
+                : scrolls <= 0 ? "message.mitofus.respec_no_scroll" : "screen.mitofus.paid_respec_tooltip", scrolls)));
+        addWidget.accept(paid);
     }
 
     /**

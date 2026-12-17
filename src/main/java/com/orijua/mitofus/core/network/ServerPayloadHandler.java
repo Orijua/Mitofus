@@ -94,6 +94,13 @@ final class ServerPayloadHandler {
         }
     }
 
+    /** K, Profile: the paid attribute respec (ProgressionService checks the scroll and the invested points). */
+    static void paidRespec(com.orijua.mitofus.feature.progression.PaidRespecPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            ProgressionService.paidRespec(player);
+        }
+    }
+
     /** The branch confirmed in the Talent Scroll chooser (the scroll item checks the token, the scroll in hand and the branch). */
     static void talentScrollRefund(com.orijua.mitofus.feature.talent.TalentScrollRefundPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {

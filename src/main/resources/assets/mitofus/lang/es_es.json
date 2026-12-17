@@ -1751,5 +1751,11 @@
   "message.mitofus.debug_legendary_reset": "Talentos de clase final y estado legendario reiniciados.",
   "screen.mitofus.final_class_talents": "Talentos de la clase final:",
   "screen.mitofus.final_class_talent_earned": "✔ %s",
-  "screen.mitofus.final_class_talent_missing": "✘ %s (aún sin ganar)"
+  "screen.mitofus.final_class_talent_missing": "✘ %s (aún sin ganar)",
+  "message.mitofus.respec_no_scroll": "Necesitas un Pergamino de reasignación en el inventario",
+  "message.mitofus.respec_scroll_where": "Abre K → Perfil y usa Reasignar atributos para gastar este pergamino",
+  "screen.mitofus.paid_respec": "Reasignar con pergamino",
+  "screen.mitofus.paid_respec_title": "Reasignar con un Pergamino de reasignación",
+  "screen.mitofus.paid_respec_confirm": "¿Usar un Pergamino de reasignación para recuperar tus %s puntos de atributo invertidos?\n\nTu nivel, XP, talentos, ramas y formas no cambian.",
+  "screen.mitofus.paid_respec_tooltip": "Usa un Pergamino de reasignación del inventario (tienes %s)"
 }

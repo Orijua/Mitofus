@@ -161,6 +161,40 @@ public final class ProgressionService {
         return FreeRespec.DONE;
     }
 
+    /** What a paid respec request did: only {@link #DONE} changed anything. */
+    public enum PaidRespec { DONE, NO_SCROLL, NOTHING_INVESTED }
+
+    /**
+     * The paid attribute respec (K, Profile): every invested attribute point comes back and one Respec Scroll from the inventory is
+     * used (Creative keeps it). Refused, with nothing consumed, without a scroll or when no point is invested. It never touches the
+     * free respec.
+     */
+    public static PaidRespec paidRespec(ServerPlayer player) {
+        PlayerStats before = get(player);
+        if (before.investedPoints() <= 0) {
+            player.displayClientMessage(Component.translatable("message.mitofus.respec_nothing"), true);
+            return PaidRespec.NOTHING_INVESTED;
+        }
+        net.minecraft.world.item.Item scroll = com.orijua.mitofus.core.registry.ModItems.RESPEC_SCROLL.get();
+        int slot = -1;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            if (player.getInventory().getItem(i).is(scroll)) {
+                slot = i;
+                break;
+            }
+        }
+        if (slot < 0) {
+            player.displayClientMessage(Component.translatable("message.mitofus.respec_no_scroll"), true);
+            return PaidRespec.NO_SCROLL;
+        }
+        PlayerStats after = ProgressionRules.refundAll(before);
+        set(player, after);
+        player.getInventory().getItem(slot).consume(1, player);
+        player.displayClientMessage(Component.translatable("message.mitofus.respec_done", after.freePoints()), true);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0f, 1.0f);
+        return PaidRespec.DONE;
+    }
+
     public static void set(ServerPlayer player, PlayerStats stats) {
         player.setData(ModAttachments.PLAYER_STATS, stats);
         refreshEffects(player);

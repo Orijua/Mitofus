@@ -76,27 +76,31 @@ public final class RespecTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void afterTheFreeRespecThePaidScrollStillWorksAndAnEmptyUseKeepsIt(GameTestHelper helper) {
+    public static void afterTheFreeRespecThePaidRespecUsesOneInventoryScroll(GameTestHelper helper) {
         ServerPlayer player = invested(helper);
         ProgressionService.freeRespec(player);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RESPEC_SCROLL.get(), 2));
-        ModItems.RESPEC_SCROLL.get().use(player.level(), player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(player.getMainHandItem().getCount() == 2, "nothing invested: the scroll is kept");
+        helper.assertTrue(ProgressionService.paidRespec(player) == ProgressionService.PaidRespec.NOTHING_INVESTED, "nothing invested: refused");
         ProgressionService.allocatePoints(player, List.of(0, 4, 0, 0, 0));
-        ModItems.RESPEC_SCROLL.get().use(player.level(), player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(player.getMainHandItem().getCount() == 1, "a paid respec uses one scroll");
+        helper.assertTrue(ProgressionService.paidRespec(player) == ProgressionService.PaidRespec.NO_SCROLL, "no scroll: refused");
+        helper.assertTrue(ProgressionService.get(player).investedPoints() == 4, "and nothing is refunded");
+        player.getInventory().add(new ItemStack(ModItems.RESPEC_SCROLL.get(), 2));
+        helper.assertTrue(ProgressionService.paidRespec(player) == ProgressionService.PaidRespec.DONE, "a scroll in the inventory pays");
+        helper.assertTrue(player.getInventory().countItem(ModItems.RESPEC_SCROLL.get()) == 1, "one scroll is used");
         helper.assertTrue(ProgressionService.get(player).investedPoints() == 0 && ProgressionService.get(player).freePoints() == 10,
                 "and returns the points: " + ProgressionService.get(player));
         helper.assertTrue(ProgressionService.get(player).freeRespecUsed(), "the free respec stays spent");
+        helper.assertTrue(ProgressionService.paidRespec(player) == ProgressionService.PaidRespec.NOTHING_INVESTED && player.getInventory().countItem(ModItems.RESPEC_SCROLL.get()) == 1,
+                "an empty paid request keeps the scroll");
         helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void thePaidScrollDoesNotSpendTheFreeRespec(GameTestHelper helper) {
+    public static void thePaidRespecDoesNotSpendTheFreeRespecAndRightClickDoesNothing(GameTestHelper helper) {
         ServerPlayer player = invested(helper);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RESPEC_SCROLL.get()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RESPEC_SCROLL.get(), 2));
         ModItems.RESPEC_SCROLL.get().use(player.level(), player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(player.getMainHandItem().isEmpty(), "the scroll is used");
+        helper.assertTrue(player.getMainHandItem().getCount() == 2 && ProgressionService.get(player).investedPoints() > 0, "right-click changes nothing");
+        helper.assertTrue(ProgressionService.paidRespec(player) == ProgressionService.PaidRespec.DONE, "the paid respec works");
         helper.assertFalse(ProgressionService.get(player).freeRespecUsed(), "the free respec is a separate action and stays available");
         helper.succeed();
     }

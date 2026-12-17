@@ -42,7 +42,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * attachments in ModAttachments. The exception is one-off events with no state, like system windows.
  */
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "12"; // 12: free attribute respec and the Talent Scroll chooser
+    private static final String PROTOCOL_VERSION = "12"; // 12: free and paid attribute respec from Profile, and the Talent Scroll chooser
 
     private ModNetwork() {
     }
@@ -57,6 +57,8 @@ public final class ModNetwork {
         registrar.playToServer(AllocateStatPayload.TYPE, AllocateStatPayload.STREAM_CODEC, ServerPayloadHandler::allocateStat);
         registrar.playToServer(com.orijua.mitofus.feature.progression.FreeRespecPayload.TYPE, com.orijua.mitofus.feature.progression.FreeRespecPayload.STREAM_CODEC,
                 ServerPayloadHandler::freeRespec);
+        registrar.playToServer(com.orijua.mitofus.feature.progression.PaidRespecPayload.TYPE, com.orijua.mitofus.feature.progression.PaidRespecPayload.STREAM_CODEC,
+                ServerPayloadHandler::paidRespec);
         registrar.playToServer(com.orijua.mitofus.feature.talent.TalentScrollRefundPayload.TYPE, com.orijua.mitofus.feature.talent.TalentScrollRefundPayload.STREAM_CODEC,
                 ServerPayloadHandler::talentScrollRefund);
         // The Talent Scroll chooser. The handler runs only on a client, so its client classes never load on a dedicated server.

@@ -1751,5 +1751,11 @@
   "message.mitofus.debug_legendary_reset": "Final class talents and legendary status reset.",
   "screen.mitofus.final_class_talents": "Final class talents:",
   "screen.mitofus.final_class_talent_earned": "✔ %s",
-  "screen.mitofus.final_class_talent_missing": "✘ %s (not earned yet)"
+  "screen.mitofus.final_class_talent_missing": "✘ %s (not earned yet)",
+  "message.mitofus.respec_no_scroll": "You need a Respec Scroll in your inventory",
+  "message.mitofus.respec_scroll_where": "Open K → Profile and use Attribute respec to spend this scroll",
+  "screen.mitofus.paid_respec": "Respec with a scroll",
+  "screen.mitofus.paid_respec_title": "Respec with a Respec Scroll",
+  "screen.mitofus.paid_respec_confirm": "Use one Respec Scroll to get back your %s invested attribute points?\n\nYour level, XP, talents, branches and forms stay as they are.",
+  "screen.mitofus.paid_respec_tooltip": "Uses one Respec Scroll from your inventory (you have %s)"
 }
