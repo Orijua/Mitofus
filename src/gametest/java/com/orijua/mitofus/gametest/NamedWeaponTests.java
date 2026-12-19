@@ -4,6 +4,7 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModEffects;
+import com.orijua.mitofus.feature.mob.StunService;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.equipment.AppraisalService;
 import com.orijua.mitofus.feature.equipment.EquipmentBonuses;
@@ -457,6 +458,57 @@ public final class NamedWeaponTests {
         List<VfxPayload> sent = new ArrayList<>();
         VfxEvents.recording(sent::add, body);
         return sent.stream().map(VfxPayload::cue).toList();
+    }
+
+    /**
+     * A stun from the Bell Mace starts the same immunity as any other stun: while it lasts the ring stuns nobody who was
+     * just stunned, but still stuns a fresh enemy, and once it has passed the same enemy can be stunned again.
+     */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void bellMaceStunStartsTheStunImmunity(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.BELL_MACE.get()));
+        var ring = option(helper, "bell_stun").effect();
+        Zombie target = helper.spawn(EntityType.ZOMBIE, 2, 1, 2);
+        ring.onHit(player, target, 1, 3f);
+        helper.assertTrue(target.hasEffect(ModEffects.STUNNED), "stunned by the first ring");
+        target.removeEffect(ModEffects.STUNNED);
+        player.getCooldowns().removeCooldown(ModItems.BELL_MACE.get());
+        helper.assertTrue(cuesOf(() -> ring.onHit(player, target, 1, 3f)).isEmpty(), "no ring on an enemy that is immune");
+        helper.assertFalse(target.hasEffect(ModEffects.STUNNED), "not stunned again during the immunity");
+        player.getCooldowns().removeCooldown(ModItems.BELL_MACE.get());
+        Zombie fresh = helper.spawn(EntityType.ZOMBIE, 2, 1, 9);
+        ring.onHit(player, fresh, 1, 3f);
+        helper.assertTrue(fresh.hasEffect(ModEffects.STUNNED), "a fresh enemy is stunned");
+        target.getPersistentData().remove(StunService.IMMUNE_UNTIL_TAG);
+        player.getCooldowns().removeCooldown(ModItems.BELL_MACE.get());
+        ring.onHit(player, target, 1, 3f);
+        helper.assertTrue(target.hasEffect(ModEffects.STUNNED), "stunned again once the immunity has passed");
+        helper.succeed();
+    }
+
+    /** After a night reflection the Taifa Rodela blocks as usual but sends nothing back until its rest has passed. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void taifaRodelaReflectionRests(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Zombie attacker = helper.spawn(EntityType.ZOMBIE, 2, 1, 2);
+        attacker.setHealth(attacker.getMaxHealth());
+        float full = attacker.getHealth();
+        TestSupport.inWorld(helper, true, () -> {
+            at(helper, 18000, () -> blockWith(helper, player, ModItems.TAIFA_RODELA.get(), attacker, true, 10f));
+            float afterFirst = attacker.getHealth();
+            helper.assertTrue(afterFirst < full, "the first block reflects");
+            attacker.invulnerableTime = 0;
+            boolean[] blocked = new boolean[1];
+            at(helper, 18000, () -> blocked[0] = blockWith(helper, player, ModItems.TAIFA_RODELA.get(), attacker, true, 10f));
+            helper.assertTrue(blocked[0], "the shield still blocks while resting");
+            TestSupport.assertClose(helper, afterFirst, attacker.getHealth(), "nothing back while resting");
+            player.getPersistentData().remove("mitofus_reflect_rest_until");
+            attacker.invulnerableTime = 0;
+            at(helper, 18000, () -> blockWith(helper, player, ModItems.TAIFA_RODELA.get(), attacker, true, 10f));
+            helper.assertTrue(attacker.getHealth() < afterFirst, "reflects again after the rest");
+        });
+        helper.succeed();
     }
 
     /** At night the Taifa Rodela sends 20% of a blocked blow back; by day it does not. */

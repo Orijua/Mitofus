@@ -40,6 +40,8 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
         RISE,
         /** A mark that sinks slowly and lingers: the weak-hit chevron. */
         SINK,
+        /** A larger flash that stays a little longer than an impact, so a stun reads at a glance: the bell ring. */
+        RING,
         /** Falls slowly and drifts, keeping one sprite picked at random: the almond petals. */
         DRIFT
     }
@@ -115,6 +117,16 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
                 gravity = 0.05f;
                 friction = 0.92f;
                 quadSize = 0.1f;
+            }
+            case RING -> {
+                lifetime = 10;
+                gravity = 0f;
+                friction = 1f;
+                quadSize = 0.6f;
+                this.xd = 0;
+                this.yd = 0;
+                this.zd = 0;
+                hasPhysics = false;
             }
             case IMPACT -> {
                 lifetime = 6;
