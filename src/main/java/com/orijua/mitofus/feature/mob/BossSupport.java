@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * What the region bosses share (#403): who sees the boss bar and its title, healing when left alone, and an elemental blow
@@ -77,13 +78,18 @@ public final class BossSupport {
      */
     public static Map<Player, Float> hitAround(Mob boss, Vec3 center, List<? extends Player> players, double radius, double damage,
                                                ResourceLocation element) {
+        return hitWhere(boss, players, player -> player.distanceToSqr(center) <= radius * radius, damage, element);
+    }
+
+    /** The same blow, on the survival players among {@code players} for whom {@code inside} holds (such as a ground zone). */
+    public static Map<Player, Float> hitWhere(Mob boss, List<? extends Player> players, Predicate<Player> inside, double damage,
+                                              ResourceLocation element) {
         ServerLevel level = (ServerLevel) boss.level();
         Optional<ResourceLocation> attack = Optional.of(element);
         Optional<ElementTypeDefinition> attackType = Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, element);
         Map<Player, Float> caught = new LinkedHashMap<>();
         for (Player player : players) {
-            if (!player.isAlive() || player.isSpectator() || player.isCreative() || player.level() != level
-                    || player.distanceToSqr(center) > radius * radius) {
+            if (!player.isAlive() || player.isSpectator() || player.isCreative() || player.level() != level || !inside.test(player)) {
                 continue;
             }
             Optional<ResourceLocation> defense = FormService.defenseElement(player);

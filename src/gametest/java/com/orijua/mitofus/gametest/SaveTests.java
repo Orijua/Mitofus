@@ -4,7 +4,13 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.save.SaveMigrations;
 import com.orijua.mitofus.core.save.SaveMigrations.Step;
+import com.orijua.mitofus.feature.progression.ClassGrade;
+import com.orijua.mitofus.feature.progression.ClassService;
+import com.orijua.mitofus.feature.progression.ClassSlot;
+import com.orijua.mitofus.feature.progression.PlayerClasses;
 import com.orijua.mitofus.feature.progression.PlayerStats;
+import com.orijua.mitofus.feature.skill.PlayerSkills;
+import com.orijua.mitofus.feature.skill.SkillService;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -19,7 +25,10 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -154,6 +163,64 @@ public final class SaveTests {
         helper.assertValueEqual(ran, 1, "steps run on the retry");
         helper.assertValueEqual(stats(player).level(), 6, "level: the first step ran once");
         helper.assertValueEqual(player.getData(ModAttachments.SAVE_VERSION.get()), 3, "version after the retry");
+        helper.succeed();
+    }
+
+    /**
+     * The real step 6 (retired branches) writes the freed slot and then fails before it forgets the retired skills. The stamp
+     * stays at 5, the half-done player is saved and loaded again, and the next login retries with the real steps: the retry
+     * finds no retired slot left, so the skill is kept (the kind side), nothing is lost and nothing is applied twice.
+     */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aStepThatChangesDataAndThenFailsIsRetriedWithNothingLostOrDuplicated(GameTestHelper helper) {
+        ResourceLocation warCry = Mitofus.id("war_cry");
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        player.setData(ModAttachments.PLAYER_STATS.get(), PlayerStats.DEFAULT.withProgress(25, 0, 0));
+        ClassSlot sword = new ClassSlot(0, Mitofus.id("swordsman"), 30, 5, ClassGrade.ADEPT);
+        ClassSlot squire = new ClassSlot(1, Mitofus.id("squire"), 22, 0, ClassGrade.APPRENTICE);
+        player.setData(ModAttachments.PLAYER_CLASSES, new PlayerClasses(List.of(sword, squire), Optional.empty(),
+                List.of(), List.of(1), false));
+        SkillService.learn(player, warCry);
+        PlayerSkills skillsBefore = SkillService.get(player);
+        player.setData(ModAttachments.SAVE_VERSION.get(), 5);
+        // The skill lookup comes after the classes are written: failing there leaves step 6 half done.
+        Map<ResourceLocation, List<ResourceLocation>> failingLookup = new HashMap<>() {
+            @Override
+            public List<ResourceLocation> getOrDefault(Object key, List<ResourceLocation> fallback) {
+                throw new IllegalStateException("step 6 broke after writing the classes");
+            }
+        };
+        List<Step> broken = List.of(
+                new Step(6, "retired branches, failing half way", p -> ClassService.retireUnknownBranches(p, failingLookup)),
+                new Step(7, "nothing to move", p -> {
+                }));
+
+        try {
+            SaveMigrations.upgrade(player, broken, SaveMigrations.CURRENT);
+            helper.fail("the half-done step should have thrown");
+        } catch (IllegalStateException expected) {
+            helper.assertValueEqual(player.getData(ModAttachments.SAVE_VERSION.get()), 5, "version after the failed step");
+            helper.assertTrue(ClassService.classes(player).slot(1).isEmpty(), "the step wrote the freed slot before failing");
+            helper.assertTrue(SkillService.get(player).knows(warCry), "the step failed before forgetting War Cry");
+        }
+        ServerPlayer reloaded = TestSupport.fakePlayer(helper);
+        reloaded.load(player.saveWithoutId(new CompoundTag()));
+        PlayerClasses halfDone = ClassService.classes(reloaded);
+
+        int ran = SaveMigrations.upgrade(reloaded);
+        int again = SaveMigrations.upgrade(reloaded);
+
+        PlayerClasses after = ClassService.classes(reloaded);
+        helper.assertValueEqual(ran, 2, "steps run on the retry (6 and 7)");
+        helper.assertValueEqual(again, 0, "steps run once stamped");
+        helper.assertValueEqual(reloaded.getData(ModAttachments.SAVE_VERSION.get()), SaveMigrations.CURRENT, "version after the retry");
+        helper.assertValueEqual(after, halfDone, "the retry changes no class data again");
+        helper.assertTrue(after.slot(0).filter(sword::equals).isPresent(), "the swordsman is kept as it was");
+        helper.assertTrue(after.slot(1).isEmpty(), "the squire's slot stays free");
+        helper.assertFalse(after.freeChangeUsed(1), "the freed slot's change is free");
+        helper.assertValueEqual(after.slots().size(), 1, "no slot is lost or doubled");
+        helper.assertValueEqual(SkillService.get(reloaded), skillsBefore, "skills: none lost, none doubled (War Cry is kept)");
+        helper.assertValueEqual(stats(reloaded).level(), 25, "level untouched");
         helper.succeed();
     }
 

@@ -1,0 +1,29 @@
+{
+  "parent": "minecraft:item/generated",
+  "base": {
+    "parent": "mitofus:item/almond_staff_3d"
+  },
+  "loader": "neoforge:separate_transforms",
+  "overrides": [
+    {
+      "model": "mitofus:item/almond_staff_bloom",
+      "predicate": {
+        "mitofus:casting": 1.0
+      }
+    }
+  ],
+  "perspectives": {
+    "fixed": {
+      "parent": "minecraft:item/handheld",
+      "textures": {
+        "layer0": "mitofus:item/almond_staff"
+      }
+    },
+    "gui": {
+      "parent": "minecraft:item/handheld",
+      "textures": {
+        "layer0": "mitofus:item/almond_staff"
+      }
+    }
+  }
+}

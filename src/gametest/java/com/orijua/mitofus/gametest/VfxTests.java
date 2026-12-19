@@ -15,13 +15,16 @@ import com.mojang.serialization.JsonOps;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import com.orijua.mitofus.feature.effect.AreaBuffEffect;
 import com.orijua.mitofus.feature.effect.AreaDamageEffect;
+import com.orijua.mitofus.feature.effect.ArrowShotEffect;
 import com.orijua.mitofus.feature.effect.Effect;
 import com.orijua.mitofus.feature.effect.EffectContext;
 import com.orijua.mitofus.feature.effect.EffectSource;
 import com.orijua.mitofus.feature.effect.ProjectileEffect;
 import com.orijua.mitofus.feature.effect.SelfBuffEffect;
 import com.orijua.mitofus.feature.progression.PlayerStats;
+import com.orijua.mitofus.feature.vfx.GroundParticleOptions;
 import com.orijua.mitofus.feature.vfx.Vfx;
 import com.orijua.mitofus.feature.vfx.VfxCue;
 import com.orijua.mitofus.feature.vfx.VfxEvents;
@@ -155,7 +158,9 @@ public final class VfxTests {
             for (Effect effect : entry.value().effects()) {
                 Optional<Vfx> named = effect instanceof AreaDamageEffect area ? area.vfx()
                         : effect instanceof ProjectileEffect projectile ? projectile.vfx()
-                        : effect instanceof SelfBuffEffect buff ? buff.vfx() : Optional.empty();
+                        : effect instanceof SelfBuffEffect buff ? buff.vfx()
+                        : effect instanceof AreaBuffEffect areaBuff ? areaBuff.vfx()
+                        : effect instanceof ArrowShotEffect arrows ? arrows.vfx() : Optional.empty();
                 if (named.isEmpty()) {
                     continue;
                 }
@@ -240,6 +245,32 @@ public final class VfxTests {
         helper.succeed();
     }
 
+    /**
+     * The pose batch of #458: each of the eight casts sends exactly one cast event, on its own cue, and that cue names the
+     * pose of the same name. The look is the one the skill had before (the shared cue it copied), so only the pose is new.
+     */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void thePosedClassSkillsCastTheirOwnCue(GameTestHelper helper) {
+        java.util.Map<String, String> copied = java.util.Map.of("shield_bash", "counterblow", "holy_smite", "light_sweep",
+                "healing_light", "light_buff", "sanctuary", "light_buff", "aimed_shot", "default_projectile",
+                "leap_back", "steel_sweep", "flame_bolt", "default_projectile", "stone_burst", "earth_ring");
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        for (var entry : copied.entrySet()) {
+            ResourceLocation skill = Mitofus.id(entry.getKey());
+            List<Effect> effects = Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, skill).orElseThrow().effects();
+            List<VfxPayload> sent = record(() -> effects.forEach(effect -> effect.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT))));
+            List<VfxPayload> casts = sent.stream().filter(p -> (p.flags() & VfxPayload.FLAG_HIT) == 0 && p.source() == player.getId()).toList();
+            helper.assertTrue(casts.size() == 1 && casts.get(0).cue().equals(skill), skill + " sends one cast event on its own cue: " + casts);
+            VfxCue own = cue(entry.getKey());
+            VfxCue before = cue(entry.getValue());
+            helper.assertTrue(own.pose().equals(Optional.of(skill)), skill + " names its pose");
+            helper.assertTrue(own.layers().equals(before.layers()) && own.sounds().equals(before.sounds()),
+                    skill + " keeps the look of " + entry.getValue());
+            helper.assertTrue(before.pose().isEmpty(), entry.getValue() + " stays without a pose for the skills that share it");
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = TestSupport.EMPTY)
     public static void aBuffDrawsItsElementRingAroundTheCaster(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
@@ -249,6 +280,31 @@ public final class VfxTests {
         helper.assertTrue(sent.size() == 1 && sent.get(0).cue().equals(Mitofus.id("water_buff")) && sent.get(0).reach() == 1.5f,
                 "Mana Shield draws the water ring, 1.5 blocks round");
         helper.assertTrue(cue("water_buff").layers().get(0).style() == VfxCue.TrailStyle.RING_INWARD, "it closes in on the caster");
+        helper.succeed();
+    }
+
+    /**
+     * The Bone Lord's ground zone: its outline is the ground circle fitted to the zone's radius (the line on the sprite's edge
+     * lies at about 0.9 of its size, so 1.1 puts it on the boundary). The warning closes in, pale and with smoke; the active
+     * ring stands still, violet with wisps; older ground circles keep sizes in blocks.
+     */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theShadowZoneCuesFitTheZoneRadius(GameTestHelper helper) {
+        GroundParticleOptions warning = (GroundParticleOptions) cue("shadow_zone_warning").layers().get(0).particle().orElseThrow();
+        GroundParticleOptions active = (GroundParticleOptions) cue("shadow_zone_active").layers().get(0).particle().orElseThrow();
+        GroundParticleOptions pulse = (GroundParticleOptions) cue("shadow_zone_pulse").layers().get(0).particle().orElseThrow();
+        helper.assertTrue(warning.fitReach() && active.fitReach() && pulse.fitReach(), "all three follow the zone radius");
+        GroundParticleOptions fitted = active.fitted(2.5);
+        TestSupport.assertClose(helper, 2.75, fitted.from(), "a 2.5 block zone draws a 2.75 block sprite");
+        TestSupport.assertClose(helper, 2.75, fitted.to(), "that stands still");
+        helper.assertFalse(fitted.fitReach(), "resolved once");
+        TestSupport.assertClose(helper, 3.85, active.fitted(3.5).to(), "a tuned radius draws a larger ring");
+        helper.assertTrue(warning.from() > warning.to(), "the warning closes in on the edge");
+        helper.assertTrue(warning.color() != active.color(), "in another palette step");
+        helper.assertTrue(cue("shadow_zone_warning").layers().get(0).essentialCount() > 0
+                && cue("shadow_zone_active").layers().get(0).essentialCount() > 0, "both outlines are essential: shown at every intensity");
+        GroundParticleOptions old = (GroundParticleOptions) cue("transform/shadow_start").layers().get(0).particle().orElseThrow();
+        helper.assertTrue(!old.fitReach() && old.fitted(5.0) == old, "a ground circle without fit_reach keeps its size in blocks");
         helper.succeed();
     }
 

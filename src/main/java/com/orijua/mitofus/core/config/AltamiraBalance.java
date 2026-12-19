@@ -3,6 +3,7 @@ package com.orijua.mitofus.core.config;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * The Keeper of Altamira, the guardian of the cave's sanctum (feature.mob.AltamiraKeeper): how strong it is and its frost
@@ -15,9 +16,14 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
  * @param burstDamage           damage of a burst (2 = one heart)
  * @param burstSlowSeconds      how long a burst slows its targets
  * @param burstSlowAmplifier    the slowness amplifier (0 = Slowness I)
+ * @param burstWindupTicks      the warning before each burst: a frost ring grows out to the radius, and nothing lands until it
+ *                              ends (24 = 1.2 s); less than the interval between bursts
+ * @param burstWindupSound      the one quiet sound at the start of each warning
+ * @param keeperElement         the Keeper's fixed element (an element_type id), whatever the biome around it
  */
 public record AltamiraBalance(int levelsAbovePlayer, double healthMultiplier, int burstIntervalSeconds, double burstRadius,
-                              double burstDamage, int burstSlowSeconds, int burstSlowAmplifier) {
+                              double burstDamage, int burstSlowSeconds, int burstSlowAmplifier, int burstWindupTicks,
+                              ResourceLocation burstWindupSound, ResourceLocation keeperElement) {
     public static final int MAX_LEVELS_ABOVE = 100;
     public static final double MAX_HEALTH_MULTIPLIER = 20.0;
     public static final int MIN_INTERVAL = 2;
@@ -26,8 +32,11 @@ public record AltamiraBalance(int levelsAbovePlayer, double healthMultiplier, in
     public static final double MAX_DAMAGE = 40.0;
     public static final int MAX_SLOW_SECONDS = 30;
     public static final int MAX_SLOW_AMPLIFIER = 4;
+    public static final int MIN_WINDUP = 4;
+    public static final int MAX_WINDUP = 60;
 
-    public static final AltamiraBalance DEFAULT = new AltamiraBalance(2, 3.0, 8, 6.0, 2.0, 3, 1);
+    public static final AltamiraBalance DEFAULT = new AltamiraBalance(2, 3.0, 8, 6.0, 2.0, 3, 1, 24,
+            ResourceLocation.withDefaultNamespace("block.powder_snow.place"), ResourceLocation.fromNamespaceAndPath("mitofus", "water"));
 
     public AltamiraBalance {
         if (levelsAbovePlayer < 0 || levelsAbovePlayer > MAX_LEVELS_ABOVE) {
@@ -51,6 +60,18 @@ public record AltamiraBalance(int levelsAbovePlayer, double healthMultiplier, in
         if (burstSlowAmplifier < 0 || burstSlowAmplifier > MAX_SLOW_AMPLIFIER) {
             throw new IllegalArgumentException("burst_slow_amplifier must be between 0 and " + MAX_SLOW_AMPLIFIER + ": " + burstSlowAmplifier);
         }
+        if (burstWindupTicks < MIN_WINDUP || burstWindupTicks > MAX_WINDUP || burstWindupTicks >= burstIntervalSeconds * 20) {
+            throw new IllegalArgumentException("burst_windup_ticks must be between " + MIN_WINDUP + " and " + MAX_WINDUP
+                    + " and shorter than the interval: " + burstWindupTicks);
+        }
+        if (burstWindupSound == null || keeperElement == null) {
+            throw new IllegalArgumentException("burst_windup_sound and keeper_element are required");
+        }
+    }
+
+    /** Ticks from one burst's impact to the next one's: the whole interval, warning included. */
+    public int burstIntervalTicks() {
+        return burstIntervalSeconds * 20;
     }
 
     /** The Keeper's level when the nearest player is at {@code playerLevel} (0 if there is none). */
@@ -66,7 +87,10 @@ public record AltamiraBalance(int levelsAbovePlayer, double healthMultiplier, in
             Codec.DOUBLE.fieldOf("burst_radius").forGetter(AltamiraBalance::burstRadius),
             Codec.DOUBLE.fieldOf("burst_damage").forGetter(AltamiraBalance::burstDamage),
             BalanceData.WHOLE.fieldOf("burst_slow_seconds").forGetter(AltamiraBalance::burstSlowSeconds),
-            BalanceData.WHOLE.fieldOf("burst_slow_amplifier").forGetter(AltamiraBalance::burstSlowAmplifier)
+            BalanceData.WHOLE.fieldOf("burst_slow_amplifier").forGetter(AltamiraBalance::burstSlowAmplifier),
+            BalanceData.WHOLE.fieldOf("burst_windup_ticks").forGetter(AltamiraBalance::burstWindupTicks),
+            ResourceLocation.CODEC.fieldOf("burst_windup_sound").forGetter(AltamiraBalance::burstWindupSound),
+            ResourceLocation.CODEC.fieldOf("keeper_element").forGetter(AltamiraBalance::keeperElement)
     ).apply(instance, AltamiraBalance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */
