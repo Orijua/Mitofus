@@ -5,5 +5,8 @@
   "burst_radius": 6.0,
   "burst_damage": 2.0,
   "burst_slow_seconds": 3,
-  "burst_slow_amplifier": 1
+  "burst_slow_amplifier": 1,
+  "burst_windup_ticks": 24,
+  "burst_windup_sound": "minecraft:block.powder_snow.place",
+  "keeper_element": "mitofus:water"
 }

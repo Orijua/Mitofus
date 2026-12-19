@@ -28,25 +28,31 @@ import java.util.Optional;
  * intensity setting. Counts are written for Medium, the default intensity, so the default settings draw them as written.
  */
 public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura, Optional<Sequence> sequence,
-                     Optional<ResourceLocation> pose) {
+                     Optional<ResourceLocation> pose, int heldLookTicks) {
     public static final Codec<VfxCue> CODEC = RecordCodecBuilder.<VfxCue>create(instance -> instance.group(
             Layer.CODEC.listOf().optionalFieldOf("layers", List.of()).forGetter(VfxCue::layers),
             Sound.CODEC.listOf().optionalFieldOf("sound", List.of()).forGetter(VfxCue::sounds),
             Aura.CODEC.optionalFieldOf("aura").forGetter(VfxCue::aura),
             Sequence.CODEC.optionalFieldOf("sequence").forGetter(VfxCue::sequence),
             // A body pose of the acting player, played only by clients with the optional Player Animation Library.
-            ResourceLocation.CODEC.optionalFieldOf("pose").forGetter(VfxCue::pose)
+            ResourceLocation.CODEC.optionalFieldOf("pose").forGetter(VfxCue::pose),
+            // Ticks the acting entity's main-hand item shows its cast look (item property mitofus:casting); 0 = none.
+            Codec.intRange(0, 40).optionalFieldOf("held_look_ticks", 0).forGetter(VfxCue::heldLookTicks)
     ).apply(instance, VfxCue::new)).validate(VfxCue::validate);
 
     /** A cue played once per event. */
     public VfxCue(List<Layer> layers, List<Sound> sounds) {
-        this(layers, sounds, Optional.empty(), Optional.empty(), Optional.empty());
+        this(layers, sounds, Optional.empty(), Optional.empty(), Optional.empty(), 0);
+    }
+
+    public VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura, Optional<Sequence> sequence, Optional<ResourceLocation> pose) {
+        this(layers, sounds, aura, sequence, pose, 0);
     }
 
     private static DataResult<VfxCue> validate(VfxCue cue) {
         if (cue.layers.isEmpty() && cue.sounds.isEmpty() && cue.aura.isEmpty() && cue.sequence.isEmpty()
-                && cue.pose.isEmpty()) {
-            return DataResult.error(() -> "a cue needs at least one layer, one sound, an aura, a sequence or a pose");
+                && cue.pose.isEmpty() && cue.heldLookTicks == 0) {
+            return DataResult.error(() -> "a cue needs at least one layer, one sound, an aura, a sequence, a pose or a held look");
         }
         if (cue.aura.isPresent() && cue.aura.get().firstPerson().stream().anyMatch(index -> index >= cue.layers.size())) {
             return DataResult.error(() -> "aura first_person names a layer the cue does not have");

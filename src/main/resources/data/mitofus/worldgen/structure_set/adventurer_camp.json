@@ -6,9 +6,20 @@
     }
   ],
   "placement": {
-    "type": "minecraft:random_spread",
+    "type": "mitofus:clear_of_sites",
     "spacing": 36,
     "separation": 12,
-    "salt": 1739024561
+    "salt": 1739024561,
+    "footprint": 12,
+    "keep_clear": [
+      {
+        "site": "altamira",
+        "areas": [
+          [0, 0, 14, 14],
+          [3, 15, 11, 30],
+          [5, -23, 9, -1]
+        ]
+      }
+    ]
   }
 }

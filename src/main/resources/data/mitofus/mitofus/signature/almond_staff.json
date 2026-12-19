@@ -1,0 +1,10 @@
+{
+  "spell_status": {
+    "element": "mitofus:earth",
+    "status": "mitofus:slow",
+    "chance": 1.0,
+    "duration_ticks": 40,
+    "cast_cue": "mitofus:almond_staff/bloom",
+    "hit_cue": "mitofus:almond_staff/roots"
+  }
+}

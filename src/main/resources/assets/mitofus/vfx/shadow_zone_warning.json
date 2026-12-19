@@ -1,0 +1,31 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:ground_circle",
+        "color": 12891645,
+        "from": 1.5,
+        "to": 1.1,
+        "life": 11,
+        "fit_reach": true
+      },
+      "essential_count": 1
+    },
+    {
+      "particle": {
+        "type": "minecraft:smoke"
+      },
+      "shape": "ring",
+      "points": 20,
+      "count": 1,
+      "spread": [
+        0.05,
+        0.0,
+        0.05
+      ],
+      "speed": 0.0,
+      "offset_y": 0.1,
+      "essential_count": 1
+    }
+  ]
+}

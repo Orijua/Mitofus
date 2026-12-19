@@ -19,7 +19,7 @@
       "damage_multiplier_per_level": 0.02,
       "element": "mitofus:earth",
       "vfx": {
-        "cast": "mitofus:earth_ring",
+        "cast": "mitofus:stone_burst",
         "hit": "mitofus:earth_impact"
       }
     }

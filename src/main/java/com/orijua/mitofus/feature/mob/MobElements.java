@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.mob;
 
+import com.orijua.mitofus.core.config.AltamiraBalance;
 import com.orijua.mitofus.core.config.MobElementBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.form.FormService;
@@ -35,10 +36,16 @@ public final class MobElements {
         return target instanceof Mob mob ? mob.getData(ModAttachments.MOB_LEVEL).element() : Optional.empty();
     }
 
-    /** The element a mob takes now, where it stands: a boss's own, else the {@code mob_type} table's for its type and biome. */
+    /**
+     * The element a mob takes now, where it stands: a boss's own, the Keeper of Altamira's fixed one, else the
+     * {@code mob_type} table's for its type and biome.
+     */
     public static Optional<ResourceLocation> forSpawn(Mob mob) {
         if (mob instanceof BossMob boss) {
             return boss.element();
+        }
+        if (AltamiraKeeper.is(mob)) {
+            return Optional.of(AltamiraBalance.current().keeperElement());
         }
         Holder<Biome> biome = mob.level().getBiome(mob.blockPosition());
         return MobElementBalance.current().element(BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()),

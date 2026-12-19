@@ -142,6 +142,13 @@ final class ServerPayloadHandler {
         }
     }
 
+    /** From an artisan's window; JobInvitations checks the NPC is near and offers that job. */
+    static void learnJob(com.orijua.mitofus.feature.progression.LearnJobPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            com.orijua.mitofus.feature.progression.JobInvitations.learn(player, player.level().getEntity(payload.npc()), payload.job());
+        }
+    }
+
     static void chooseJob(ChooseJobPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
             ClassService.chooseJob(player, payload.job());

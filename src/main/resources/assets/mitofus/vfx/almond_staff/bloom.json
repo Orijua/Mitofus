@@ -1,0 +1,41 @@
+{
+  "held_look_ticks": 12,
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:almond_petal"
+      },
+      "shape": "ring",
+      "points": 8,
+      "count": 1,
+      "spread": [
+        0.15,
+        0.1,
+        0.15
+      ],
+      "speed": 0.02,
+      "offset_y": -0.4,
+      "essential_count": 1
+    },
+    {
+      "particle": {
+        "type": "mitofus:almond_petal"
+      },
+      "count": 4,
+      "spread": [
+        0.3,
+        0.2,
+        0.3
+      ],
+      "speed": 0.02,
+      "secondary": true
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:block.cherry_leaves.place",
+      "volume": 0.8,
+      "pitch": 1.2
+    }
+  ]
+}

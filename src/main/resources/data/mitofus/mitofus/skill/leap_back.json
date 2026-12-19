@@ -22,7 +22,7 @@
         }
       ],
       "vfx": {
-        "cast": "mitofus:steel_sweep",
+        "cast": "mitofus:leap_back",
         "hit": "mitofus:steel_impact"
       }
     },
