@@ -1,0 +1,6 @@
+{
+  "name": { "translate": "quest.mitofus.blacksmith_trial" },
+  "description": { "translate": "quest.mitofus.blacksmith_trial.desc" },
+  "giver": "mitofus:blacksmith",
+  "goal": { "type": "milestone", "milestone": "mitofus:item_repaired", "count": 1 }
+}

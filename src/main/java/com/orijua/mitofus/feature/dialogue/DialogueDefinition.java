@@ -20,7 +20,9 @@ public record DialogueDefinition(EntityType<?> npc, String greeting, List<Varian
         /** Covadonga's commission board stands: new commissions are taken there. */
         BOARD_STANDING("board_standing"),
         /** The player has an active quest from this NPC whose goal is met, ready to claim. */
-        QUEST_READY("quest_ready");
+        QUEST_READY("quest_ready"),
+        /** The player completed this NPC's trial for a job and may accept the invitation to learn it (see JobInvitations). */
+        JOB_INVITATION("job_invitation");
 
         public static final Codec<When> CODEC = StringRepresentable.fromEnum(When::values);
 
