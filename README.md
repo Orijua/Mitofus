@@ -16,6 +16,13 @@ Mitofus is one more dimension, like the Nether. You keep one character everywher
 - **Economy:** a coin purse with four steps (copper, iron, gold, diamond), a shop with a daily offer, trading and apprentice blacksmiths.
 - **Leveled mobs and elites** with rated loot.
 
+## Game encyclopedia
+
+A game encyclopedia is maintained separately as a reference for the game's
+systems, equipment, entities, professions, quests and places. It distinguishes
+implemented gameplay from designs that are not yet available. The mod's code
+and release notes remain the references for what a particular version contains.
+
 ## Requirements
 
 - Minecraft 1.21.1
