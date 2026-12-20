@@ -137,6 +137,7 @@ public class Mitofus {
         com.orijua.mitofus.feature.effect.MirrorArrow.register(NeoForge.EVENT_BUS);
         NpcLevels.register(NeoForge.EVENT_BUS);
         StunService.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.accessory.ExplorerWristband.register(NeoForge.EVENT_BUS);
         LootEvents.register(NeoForge.EVENT_BUS);
         // Our own domain events (event/) have their subscribers on the same game bus.
         GoalTracker.register(NeoForge.EVENT_BUS);

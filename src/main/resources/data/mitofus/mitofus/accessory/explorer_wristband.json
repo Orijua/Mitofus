@@ -1,0 +1,7 @@
+{
+  "speed_level": 2,
+  "speed_seconds": 3,
+  "cooldown_seconds": 10,
+  "ally_radius": 6.0,
+  "separation_window_seconds": 5
+}

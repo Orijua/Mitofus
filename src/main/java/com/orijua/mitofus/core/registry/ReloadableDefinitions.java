@@ -101,6 +101,7 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.ALTAMIRA, AltamiraBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.COVADONGA, com.orijua.mitofus.core.config.CovadongaBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.BOSS, BossBalance.CODEC),
+            new Kind<>(ModDatapackRegistries.ACCESSORY, com.orijua.mitofus.core.config.ExplorerWristbandBalance.CODEC),
             new Kind<>(ModDatapackRegistries.APPRENTICE, ApprenticeBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.STORY, ContestBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.PROGRESSION, Balance.CODEC, true),
