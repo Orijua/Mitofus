@@ -19,6 +19,7 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.equipment.SignatureDefinition;
 import com.orijua.mitofus.feature.form.ElementRules;
 import com.orijua.mitofus.feature.vfx.Vfx;
+import com.orijua.mitofus.feature.weapon.WeaponSpells;
 import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.resources.ResourceLocation;
 
@@ -40,6 +41,8 @@ import net.minecraft.resources.ResourceLocation;
  * {@code widened_by_weapon}: the cone grows by the {@code sweep_extra_degrees} of the caster's main-hand weapon signature
  * (the Mesnadero Greatsword), never past a frontal 180 degrees and never narrower than {@code cone_degrees}. Range, damage
  * and targets per hit stay the same. Off by default, so only the skills that opt in (the Heavy Strike sweep) widen.
+ * A spell ({@code base_damage} above 0) with an {@code element} also takes the {@code spell_status} of the caster's
+ * main-hand weapon signature for that element, read once at cast ({@link WeaponSpells}): its status on each accepted hit.
  */
 public record AreaDamageEffect(double range, double coneDegrees, double damageMultiplier,
                                double strengthScaling, double dexterityScaling,
@@ -118,6 +121,8 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
         List<LivingEntity> hit = level.getEntitiesOfClass(LivingEntity.class, new AABB(eye, eye).inflate(range),
                 target -> (!targetOnly || context.target().filter(target::equals).isPresent())
                         && EffectTargets.canAffect(caster, target) && inCone(eye, look, target, minDot) && EffectTargets.canSee(caster, target));
+        // A damaging spell reads the main-hand weapon's spell rule once, here, so a weapon swap later changes nothing.
+        Optional<SignatureDefinition.SpellStatus> weaponSpell = baseDamage > 0 ? WeaponSpells.atCast(caster, element) : Optional.empty();
         boolean anyAccepted = false;
         for (LivingEntity target : hit) {
             double undead = target.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD) ? undeadMultiplier : 1.0;
@@ -126,6 +131,7 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
             anyAccepted |= accepted;
             if (accepted) {
                 VfxEvents.hit(caster, vfx, target, look, element, context.skillLevel());
+                weaponSpell.ifPresent(rule -> WeaponSpells.hit(caster, target, rule));
                 com.orijua.mitofus.feature.form.MatchupCues.hit(level, caster, target, element, matchup);
                 if (target.isDeadOrDying()) {
                     VfxEvents.kill(caster, vfx, target, look, element, context.skillLevel());
@@ -140,6 +146,7 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
 
         // The cast cue shows the area the server used, whether or not anything was hit.
         VfxEvents.cast(caster, vfx, VfxEvents.DEFAULT_AREA_DAMAGE, eye, look, range, coneFor(caster), element, context.skillLevel());
+        weaponSpell.ifPresent(rule -> WeaponSpells.cast(caster, rule));
         legacyParticle().ifPresent(extra -> {
             for (int i = 1; i <= 3; i++) {
                 Vec3 p = eye.add(look.scale(i * range / 4));

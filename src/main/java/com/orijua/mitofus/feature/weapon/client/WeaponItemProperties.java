@@ -18,7 +18,7 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 
 import java.util.List;
 
-/** Model properties and renderers of the named weapons: draw states, raised shields and aging stages. */
+/** Model properties and renderers of the named weapons: draw states, raised shields, aging stages and cast looks. */
 public final class WeaponItemProperties {
     private WeaponItemProperties() {
     }
@@ -54,6 +54,10 @@ public final class WeaponItemProperties {
         for (Item worn : List.of(ModItems.SHEPHERDS_CUDGEL.get(), ModItems.WALL_PAVISE.get())) {
             ItemProperties.register(worn, Mitofus.id("worn"), (stack, level, entity, seed) -> SignatureDefinition.isWorn(stack) ? 1.0f : 0.0f);
         }
+
+        // The cast look (the Almond Staff in blossom) while a held-look cue plays on its holder.
+        ItemProperties.register(ModItems.ALMOND_STAFF.get(), Mitofus.id("casting"), (stack, level, entity, seed) ->
+                com.orijua.mitofus.feature.vfx.client.HeldLooks.casting(stack, entity));
 
         for (Item aging : List.of(ModItems.RIVERBANK_FALCATA.get(), ModItems.RIVERBANK_HARNESS_HELMET.get(),
                 ModItems.RIVERBANK_HARNESS_CHESTPLATE.get(), ModItems.RIVERBANK_HARNESS_LEGGINGS.get(),

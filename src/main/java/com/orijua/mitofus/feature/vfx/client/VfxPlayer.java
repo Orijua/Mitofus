@@ -10,6 +10,7 @@
 
 package com.orijua.mitofus.feature.vfx.client;
 
+import com.orijua.mitofus.feature.vfx.GroundParticleOptions;
 import com.orijua.mitofus.feature.vfx.VfxCue;
 import com.orijua.mitofus.feature.vfx.VfxPayload;
 import com.orijua.mitofus.feature.vfx.VfxRules;
@@ -46,6 +47,9 @@ public final class VfxPlayer {
     private static void play(ClientLevel level, Minecraft minecraft, VfxCue cue, VfxPayload payload) {
         cue.sequence().ifPresent(sequence -> VfxTimelines.start(level, minecraft, sequence, payload.source()));
         cue.pose().ifPresent(pose -> SkillPoses.play(level.getEntity(payload.source()), pose));
+        if (cue.heldLookTicks() > 0) {
+            HeldLooks.start(level.getEntity(payload.source()), cue.heldLookTicks());
+        }
         playLayers(level, minecraft, cue.layers(), payload, true);
         playSounds(level, cue, payload);
     }
@@ -124,6 +128,9 @@ public final class VfxPlayer {
                 continue;
             }
             ParticleOptions particle = layer.particle().orElseThrow();
+            if (particle instanceof GroundParticleOptions ground) {
+                particle = ground.fitted(payload.reach());
+            }
             for (Vec3 point : points(layer, origin, direction, payload)) {
                 int count = VfxRules.scaledCount(layer.count(), layer.essentialCount(), layer.secondary(), intensity, visible, random.nextDouble());
                 for (int i = 0; i < count; i++) {

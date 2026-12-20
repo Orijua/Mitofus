@@ -94,6 +94,7 @@
   "item.mitofus.bell_mace": "Maza de Campana",
   "item.mitofus.hermitage_morning_star": "Lucero de Ermita",
   "item.mitofus.jet_wand": "Varita de Azabache",
+  "item.mitofus.almond_staff": "Vara de Almendro",
   "item.mitofus.green_wicker_bow": "Arco de Mimbre Verde",
   "item.mitofus.falconers_bow": "Arco del Halconero",
   "item.mitofus.taifa_rodela": "Rodela de Taifa",
@@ -287,6 +288,8 @@
   "tooltip.mitofus.signature_draw.slower": "Tensa un %s más lento",
   "tooltip.mitofus.signature_mark": "Cada %s flechas: %s durante %s s",
   "tooltip.mitofus.signature_homing": "Las flechas a tensión completa se curvan hacia el objetivo apuntado (hasta %s bloques)",
+  "tooltip.mitofus.signature_spell_status": "Hechizos de %s lanzados con esta arma: %s durante %s s a cada objetivo alcanzado",
+  "tooltip.mitofus.signature_spell_status.chance": "Hechizos de %s lanzados con esta arma: %s de probabilidad de %s durante %s s a cada objetivo alcanzado",
   "tooltip.mitofus.aging": "  %s (%s golpes)",
   "tooltip.mitofus.aging.0": "Fresca",
   "tooltip.mitofus.aging.1": "Gastada",
@@ -1745,5 +1748,14 @@
   "message.mitofus.debug_legendary_reset": "Talentos de clase final y estado legendario reiniciados.",
   "screen.mitofus.final_class_talents": "Talentos de la clase final:",
   "screen.mitofus.final_class_talent_earned": "✔ %s",
-  "screen.mitofus.final_class_talent_missing": "✘ %s (aún sin ganar)"
+  "screen.mitofus.final_class_talent_missing": "✘ %s (aún sin ganar)",
+  "dialogue.mitofus.blacksmith.job_invitation": "Lo has arreglado con tus propias manos. Si quieres el oficio, te lo enseño: solo dilo.",
+  "quest.mitofus.blacksmith_trial": "Prueba de herrero",
+  "quest.mitofus.blacksmith_trial.desc": "Ferrán quiere ver tus manos trabajar antes de enseñarte nada. Repara una de tus herramientas, armas o piezas de armadura gastadas en cualquier yunque, o junta dos gastadas en la cuadrícula de fabricación, y vuelve con él. Al terminar te ofrece aprender el oficio; tú decides si aceptas.",
+  "goal.mitofus.milestone.item_repaired": "Reparar un objeto gastado en un yunque o en la cuadrícula de fabricación",
+  "job.mitofus.blacksmith.learn_hint": "El trabajo de Herrero lo enseña Ferrán el Herrero: haz su prueba y luego acepta su invitación.",
+  "screen.mitofus.job_learn": "Aprender %s",
+  "screen.mitofus.job_learn_title": "¿Aprender %s con %s?",
+  "screen.mitofus.job_learn_replaces": "Sustituye a tu trabajo, %s, y cuesta %s.",
+  "screen.mitofus.job_learn_later": "Puedes decir que no y volver más tarde: la invitación sigue en pie."
 }

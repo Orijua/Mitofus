@@ -50,6 +50,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 
 import java.util.ArrayList;
@@ -69,7 +70,8 @@ import java.util.UUID;
  *   <li>Phase two (at 66 %): a Shadow wave around itself every few seconds, two skeletons called once, hits cause Bleeding.</li>
  *   <li>Phase three (at 33 %): faster and glowing, a stronger and more frequent wave, and its mechanic, raising the dead:
  *   skeleton guards rise, and while any of them lives it takes only part of the damage. When the last falls, new ones
- *   rise after a delay.</li>
+ *   rise after a delay. Each wave also leaves a Shadow ground zone at its feet: a short warning, then a few pulses that
+ *   hurt whoever stays in it (see {@link BossBalance.ShadowZone}). One zone at a time; it is never saved.</li>
  * </ul>
  * Left alone it heals and, once full, calms back to phase one. Its loot table guarantees an Epic-or-better piece, and when a
  * player kills it it may also drop an ancient enhancement scroll (see {@code LootEvents#onBossDrops}).
@@ -78,6 +80,15 @@ import java.util.UUID;
 public class BoneLord extends AbstractSkeleton implements BossMob {
     /** The wave's visual cue: a ring of shadow around the boss. */
     public static final ResourceLocation WAVE_CUE = Mitofus.id("shadow_double_ring_inward");
+    /** The ground zone's cues: its warning outline, its active ring (both repeated while they last) and each damaging pulse. */
+    public static final ResourceLocation ZONE_WARNING_CUE = Mitofus.id("shadow_zone_warning");
+    public static final ResourceLocation ZONE_ACTIVE_CUE = Mitofus.id("shadow_zone_active");
+    public static final ResourceLocation ZONE_PULSE_CUE = Mitofus.id("shadow_zone_pulse");
+    /** Ticks between two sends of the zone's outline; each outline lasts a little longer, so it never blinks and fades soon after. */
+    public static final int ZONE_MARK_TICKS = 10;
+    /** How far above and below the marked ground a player's feet may be and still stand in the zone: a jump, not another floor. */
+    public static final double ZONE_ABOVE = 1.5;
+    public static final double ZONE_BELOW = 0.5;
     private static final ResourceLocation ENRAGED_SPEED = Mitofus.id("bone_lord_enraged");
     /** Tag of a raised guard, so the guards can be told apart from the phase two skeletons. */
     public static final String GUARD_TAG = "mitofus.bone_lord_guard";
@@ -94,6 +105,10 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
     private final List<UUID> minions = new ArrayList<>();
     /** The guards of phase three. Saved, so a reload doesn't lift their protection. */
     private final List<UUID> guards = new ArrayList<>();
+    /** The centre of the ground zone on the floor, or null with none. Never saved: a reload ends it. */
+    private Vec3 zoneCentre;
+    /** Ticks the ground zone has existed. */
+    private int zoneAge;
 
     public BoneLord(EntityType<? extends BoneLord> type, Level level) {
         super(type, level);
@@ -195,6 +210,7 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
         setGlowingTag(false);
         bossEvent.setColor(BossEvent.BossBarColor.WHITE);
         guardCooldown = 0;
+        endShadowZone();
     }
 
     private void applyEnragedSpeed() {
@@ -273,6 +289,7 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
     protected void customServerAiStep() {
         super.customServerAiStep();
         ticksSinceHurt++;
+        tickShadowZone(((ServerLevel) level()).players());
         if (phase >= 2 && getTarget() != null && getTarget().isAlive() && --waveCooldown <= 0) {
             wave();
         }
@@ -304,7 +321,83 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
         double radius = balance.waveRadius();
         Map<Player, Float> caught = BossSupport.hitAround(this, position(), players, radius, balance.waveDamage(phase), balance.element());
         VfxEvents.cast(this, Optional.empty(), WAVE_CUE, getEyePosition(), getLookAngle(), radius, 360, Optional.of(balance.element()), phase);
+        if (phase >= 3 && zoneCentre == null && balance.shadowZone().isPresent()) {
+            // Left where it stands; while one lives, the next wave leaves none (no stacking, no extending).
+            zoneCentre = position();
+            zoneAge = 0;
+            markShadowZone(balance);
+        }
         return caught;
+    }
+
+    /** The centre of the living ground zone, if there is one. Server side only. */
+    public Optional<Vec3> shadowZoneCentre() {
+        return Optional.ofNullable(zoneCentre);
+    }
+
+    /**
+     * One tick of the ground zone among {@code players} (the level's, or a test's): it ages, shows its outline, and on a pulse
+     * hurts those standing in it, as the wave does. Returns the players hurt on this tick and the damage each was dealt.
+     */
+    public Map<Player, Float> tickShadowZone(List<? extends Player> players) {
+        if (zoneCentre == null) {
+            return Map.of();
+        }
+        BossBalance balance = BossBalance.boneLord();
+        if (balance.shadowZone().isEmpty()) {
+            endShadowZone(); // the data no longer has one (a /reload)
+            return Map.of();
+        }
+        BossBalance.ShadowZone zone = balance.shadowZone().get();
+        zoneAge++;
+        Map<Player, Float> hurt = Map.of();
+        if (zone.pulsesAt(zoneAge)) {
+            hurt = BossSupport.hitWhere(this, players, player -> inShadowZone(player, zone), zone.damagePerPulse(), balance.element());
+            zoneCue(ZONE_PULSE_CUE, zone, balance);
+        }
+        if (zoneAge >= zone.lifeTicks()) {
+            endShadowZone();
+        } else if (zoneAge % ZONE_MARK_TICKS == 0) {
+            markShadowZone(balance);
+        }
+        return hurt;
+    }
+
+    /** Whether {@code player} stands in the zone: within its radius on the level, with their feet near its floor. */
+    private boolean inShadowZone(Player player, BossBalance.ShadowZone zone) {
+        double dx = player.getX() - zoneCentre.x;
+        double dz = player.getZ() - zoneCentre.z;
+        double dy = player.getY() - zoneCentre.y;
+        return dx * dx + dz * dz <= zone.radius() * zone.radius() && dy >= -ZONE_BELOW && dy <= ZONE_ABOVE;
+    }
+
+    /** The outline for the zone's present state: the warning first, then the active ring. */
+    private void markShadowZone(BossBalance balance) {
+        BossBalance.ShadowZone zone = balance.shadowZone().orElseThrow();
+        zoneCue(zoneAge < zone.warningTicks() ? ZONE_WARNING_CUE : ZONE_ACTIVE_CUE, zone, balance);
+    }
+
+    /** A zone cue on its floor, sized by its radius; the client draws it and lets it fade on its own. */
+    private void zoneCue(ResourceLocation cue, BossBalance.ShadowZone zone, BossBalance balance) {
+        VfxEvents.cast(this, Optional.empty(), cue, zoneCentre, getLookAngle(), zone.radius(), 360, Optional.of(balance.element()), phase);
+    }
+
+    /** No more pulses and no more outline: what was drawn fades within a moment. */
+    private void endShadowZone() {
+        zoneCentre = null;
+        zoneAge = 0;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        endShadowZone();
+        super.die(source);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        endShadowZone();
+        super.remove(reason);
     }
 
     private void regenerateOutOfCombat() {

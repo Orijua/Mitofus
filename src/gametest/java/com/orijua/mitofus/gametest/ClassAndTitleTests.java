@@ -56,6 +56,7 @@ public final class ClassAndTitleTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void changingJobIsFreeOnceThenCosts(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
+        TestSupport.passBlacksmithTrial(player);
         helper.assertTrue(ClassService.chooseJob(player, Mitofus.id("blacksmith")), "a first job");
         helper.assertFalse(ClassService.changeJob(player, Mitofus.id("blacksmith")), "not to the same job");
         helper.assertTrue(ClassService.changeJob(player, Mitofus.id("farmer")), "the first change is free");
@@ -74,6 +75,7 @@ public final class ClassAndTitleTests {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         ClassService.chooseClass(player, 0, Mitofus.id("swordsman"));
         int before = ProgressionService.effectiveSmithingLevel(player);
+        TestSupport.passBlacksmithTrial(player);
         helper.assertTrue(ClassService.chooseJob(player, Mitofus.id("blacksmith")), "blacksmith job should be defined");
         helper.assertFalse(ClassService.chooseJob(player, Mitofus.id("tailor")), "a job can only be chosen once");
         helper.assertTrue(player.getData(ModAttachments.PLAYER_CLASSES).hasClass(Mitofus.id("swordsman")), "the class is untouched");

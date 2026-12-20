@@ -1,0 +1,10 @@
+{
+  "pose": "mitofus:flame_bolt",
+  "sound": [
+    {
+      "event": "minecraft:entity.blaze.shoot",
+      "volume": 1.0,
+      "pitch": 1.0
+    }
+  ]
+}

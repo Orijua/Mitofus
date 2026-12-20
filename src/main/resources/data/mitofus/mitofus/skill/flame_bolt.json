@@ -15,6 +15,7 @@
       "speed": 1.2,
       "speed_per_level": 0.02,
       "vfx": {
+        "cast": "mitofus:flame_bolt",
         "launch": "mitofus:fire_bolt_trail",
         "hit": "mitofus:fire_impact"
       }

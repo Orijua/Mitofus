@@ -33,7 +33,9 @@ public record DialogueDefinition(EntityType<?> npc, String greeting, List<Varian
         /** The coachman has no road to offer from here. */
         COACH_NO_DESTINATION("coach_no_destination"),
         /** The coachman has roads to offer, but the player can pay none of their fares. */
-        COACH_UNAFFORDABLE("coach_unaffordable");
+        COACH_UNAFFORDABLE("coach_unaffordable"),
+        /** The player completed this NPC's trial for a job and may accept the invitation to learn it (see JobInvitations). */
+        JOB_INVITATION("job_invitation");
 
         public static final Codec<When> CODEC = StringRepresentable.fromEnum(When::values);
 

@@ -21,5 +21,12 @@
     "sink_seconds": 30,
     "min_level": 50,
     "levels_above_player": 2
+  },
+  "shadow_zone": {
+    "radius": 2.5,
+    "warning_seconds": 1.0,
+    "duration_seconds": 4.0,
+    "pulse_interval_seconds": 1.0,
+    "damage_per_pulse": 2.0
   }
 }
