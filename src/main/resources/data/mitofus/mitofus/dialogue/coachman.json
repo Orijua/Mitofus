@@ -1,0 +1,8 @@
+{
+  "npc": "mitofus:coachman",
+  "greeting": "dialogue.mitofus.coachman.greeting",
+  "variants": [
+    { "when": "coach_no_destination", "text": "dialogue.mitofus.coachman.no_destination" },
+    { "when": "coach_unaffordable", "text": "dialogue.mitofus.coachman.unaffordable" }
+  ]
+}
