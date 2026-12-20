@@ -65,8 +65,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.WORKSHOP_LEDGER.get());
         basicItem(ModItems.RESPEC_SCROLL.get());
         basicItem(ModItems.TALENT_SCROLL.get());
-        // The explorer's wristband borrows the vanilla leather icon until its V3 icon is approved and drawn (Mitofus-docs#562).
-        withExistingParent(ModItems.EXPLORER_WRISTBAND.getId().getPath(), "item/generated").texture("layer0", mcLoc("item/leather"));
+        basicItem(ModItems.EXPLORER_WRISTBAND.get());
 
         // Batch 7 and 8 (#237): named weapons with a 3D model in hand, the crossbow's draw states and the armor icons.
         hammer3d(ModItems.DRY_AMBER_SWORD.get());
