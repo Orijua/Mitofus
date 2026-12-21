@@ -237,7 +237,9 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
             }
             double angle = Math.PI * 2 * i / count;
             skeleton.moveTo(getX() + Math.cos(angle) * 2.0, getY(), getZ() + Math.sin(angle) * 2.0, getYRot(), 0.0f);
-            // Through the event hook so they get a mob level like any other spawn.
+            // Levelled from the nearest player as before; the biome table is for ordinary spawns, not this encounter.
+            MobLevelEvents.levelByNearestPlayer(skeleton);
+            // Then through the event hook like any other spawn.
             EventHooks.finalizeMobSpawn(skeleton, level, level.getCurrentDifficultyAt(BlockPos.containing(skeleton.position())),
                     MobSpawnType.MOB_SUMMONED, null);
             if (guard) {

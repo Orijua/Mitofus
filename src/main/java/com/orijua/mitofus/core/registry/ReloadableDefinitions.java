@@ -96,6 +96,7 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.STUN, StunBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.OUTSIDE, OutsideBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.MOB_TYPE, com.orijua.mitofus.core.config.MobElementBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.BIOME_LEVEL, com.orijua.mitofus.core.config.BiomeLevelBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.REGION_MOB, com.orijua.mitofus.core.config.RegionMobBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.TARASCA, com.orijua.mitofus.core.config.TarascaBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.ALTAMIRA, AltamiraBalance.CODEC, true),
