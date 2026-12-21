@@ -7,6 +7,7 @@ import com.orijua.mitofus.core.client.ScrollList;
 import com.orijua.mitofus.core.client.UiStyle;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.config.Balance;
+import com.orijua.mitofus.core.config.JobPerkBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.combination.CombinationText;
@@ -23,6 +24,7 @@ import com.orijua.mitofus.feature.progression.ClassSlotRules;
 import com.orijua.mitofus.feature.progression.JobDefinition;
 import com.orijua.mitofus.feature.progression.JobInvitations;
 import com.orijua.mitofus.feature.progression.BlacksmithLevel;
+import com.orijua.mitofus.feature.progression.BlacksmithPerks;
 import com.orijua.mitofus.feature.progression.PlayerClassDefinition;
 import com.orijua.mitofus.feature.progression.PlayerClasses;
 import com.orijua.mitofus.feature.progression.PlayerIdentity;
@@ -155,9 +157,9 @@ public class ProfileTab extends MitofusTab {
             // Its name and what it gives, then the other jobs to change to.
             y += 2 * LINE;
         }
-        // The blacksmith level, whatever the job: everyone earns it at the forge and the smelter.
+        // The blacksmith level and its perks, whatever the job: everyone earns them at the forge and the smelter.
         int blacksmithRow = y;
-        y += LINE;
+        y += 2 * LINE;
         int jobHelp = y;
         y += lines(jobHelp(), width) * LINE + 2;
         int jobButtons = y;
@@ -462,12 +464,17 @@ public class ProfileTab extends MitofusTab {
         });
     }
 
-    /** The blacksmith level with its stage and XP; the tooltip gives what makes it up. */
+    /** The blacksmith level with its stage and XP, then its perks; the tooltip gives what makes them up. */
     private void renderBlacksmith(GuiGraphics graphics, int y, int mouseX, int mouseY) {
         BlacksmithLevel level = ProgressionService.blacksmith(player());
         UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), level.summary(), width), left, y, UiStyle.TEXT);
-        if (mouseX >= left && mouseX < left + width && mouseY >= y - 1 && mouseY < y + LINE - 1) {
-            deferTooltip(level.tooltip().stream().flatMap(line -> font().split(line, 200).stream()).toList());
+        JobPerkBalance perks = JobPerkBalance.blacksmith();
+        UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), BlacksmithPerks.summary(perks, level.base()), width), left, y + LINE,
+                perks.earned(level.base()) > 0 ? UiStyle.GOOD : UiStyle.MUTED);
+        if (mouseX >= left && mouseX < left + width && mouseY >= y - 1 && mouseY < y + 2 * LINE - 1) {
+            List<Component> lines = new ArrayList<>(level.tooltip());
+            lines.addAll(BlacksmithPerks.tooltip(perks, level.base()));
+            deferTooltip(lines.stream().flatMap(line -> font().split(line, 200).stream()).toList());
         }
     }
 

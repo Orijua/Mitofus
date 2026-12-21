@@ -105,7 +105,8 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.STORY, ContestBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.PROGRESSION, Balance.CODEC, true),
             new Kind<>(ModDatapackRegistries.PASSIVE_XP, PassiveXpBalance.CODEC, true),
-            new Kind<>(ModDatapackRegistries.SKILL_CAST, SkillBalance.CODEC, true));
+            new Kind<>(ModDatapackRegistries.SKILL_CAST, SkillBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.JOB_PERK, com.orijua.mitofus.core.config.JobPerkBalance.CODEC));
 
     private ReloadableDefinitions() {
     }

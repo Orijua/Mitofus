@@ -1,6 +1,7 @@
 package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.core.config.GuideBalance;
+import com.orijua.mitofus.core.config.JobPerkBalance;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.feature.equipment.option.ItemOptionDefinition;
 import com.orijua.mitofus.feature.effect.BonusLimit;
@@ -98,6 +99,9 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<PassiveXpBalance>> PASSIVE_XP = key("passive_xp");
     public static final ResourceKey<Registry<SkillBalance>> SKILL_CAST = key("skill_cast");
 
+    /** The milestone perks of a job, one file per job ({@code job_perk/blacksmith.json}). */
+    public static final ResourceKey<Registry<JobPerkBalance>> JOB_PERK = key("job_perk");
+
     private ModDatapackRegistries() {
     }
 
@@ -145,6 +149,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(PROGRESSION, Balance.CODEC, Balance.CODEC);
         event.dataPackRegistry(PASSIVE_XP, PassiveXpBalance.CODEC, PassiveXpBalance.CODEC);
         event.dataPackRegistry(SKILL_CAST, SkillBalance.CODEC, SkillBalance.CODEC);
+        event.dataPackRegistry(JOB_PERK, JobPerkBalance.CODEC, JobPerkBalance.CODEC);
         // The limit is only read by the server: it is not sent to the clients.
         event.dataPackRegistry(WALLET_LIMIT, com.orijua.mitofus.feature.economy.WalletLimit.CODEC);
     }
