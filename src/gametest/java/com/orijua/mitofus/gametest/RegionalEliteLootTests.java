@@ -113,7 +113,7 @@ public final class RegionalEliteLootTests {
         helper.assertTrue(result.left().isPresent(), "the biome should be set: " + result);
     }
 
-    private static ItemStack ordinary(GameTestHelper helper, ItemRating rating) {
+    private static ItemStack ordinary(ItemRating rating) {
         ItemStack stack = new ItemStack(Items.IRON_SWORD);
         stack.set(ModDataComponents.ITEM_RATING, rating);
         return stack;
@@ -125,11 +125,12 @@ public final class RegionalEliteLootTests {
         return mob;
     }
 
-    /** The named pieces {@code mob} gives instead of a Rare piece over {@link #ROLLS} seeds. */
+    /** The named pieces {@code mob} gives instead of a Rare piece in {@link #ROLLS} rolls of one fixed sequence (the first numbers of consecutive small seeds are nearly equal). */
     private static List<ItemStack> rolls(GameTestHelper helper, Mob mob) {
         List<ItemStack> named = new ArrayList<>();
-        for (int seed = 1; seed <= ROLLS; seed++) {
-            LootEvents.regionalPiece(mob, ordinary(helper, ItemRating.RARE), RandomSource.create(seed)).ifPresent(named::add);
+        RandomSource random = RandomSource.create(604);
+        for (int i = 0; i < ROLLS; i++) {
+            LootEvents.regionalPiece(mob, ordinary(ItemRating.RARE), random).ifPresent(named::add);
         }
         return named;
     }
@@ -155,6 +156,19 @@ public final class RegionalEliteLootTests {
         helper.assertTrue(mob.isDeadOrDying(), "the mob should die");
         mob.discard();
         return pieces;
+    }
+
+    /** The control of the tests that expect none: here, the same rolls and kills do give a zombie elite named pieces. */
+    private static void assertNamedPiecesHere(GameTestHelper helper, DamageSource source) {
+        Mob zombie = elite(helper, EntityType.ZOMBIE, 20);
+        helper.assertTrue(!rolls(helper, zombie).isEmpty(), "the rolls give named pieces here");
+        zombie.discard();
+        Set<Item> named = allNamed();
+        boolean seen = false;
+        for (int seed = 1; seed <= KILLS; seed++) {
+            seen |= kill(helper, elite(helper, EntityType.ZOMBIE, 20), 1.0, seed, source).stream().anyMatch(stack -> named.contains(stack.getItem()));
+        }
+        helper.assertTrue(seen, "the kills give named pieces here");
     }
 
     /** One biome of each region: every piece of its pool, none of another, in about 10% of the pieces dropped. */
@@ -231,6 +245,7 @@ public final class RegionalEliteLootTests {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         DamageSource byPlayer = player.damageSources().playerAttack(player);
         inBiome(helper, Biomes.DESERT, () -> {
+            assertNamedPiecesHere(helper, byPlayer);
             for (int seed = 1; seed <= KILLS; seed++) {
                 Mob normal = helper.spawn(EntityType.ZOMBIE, SPOT);
                 MobLevelService.assign(normal, new MobLevel(5, false), MobBalance.DEFAULT);
@@ -255,6 +270,7 @@ public final class RegionalEliteLootTests {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         DamageSource source = player.damageSources().playerAttack(player);
         inBiome(helper, Biomes.DESERT, () -> {
+            assertNamedPiecesHere(helper, source);
             for (int seed = 1; seed <= KILLS; seed++) {
                 Mob keeper = elite(helper, EntityType.STRAY, 20);
                 keeper.addTag(AltamiraKeeper.TAG);
