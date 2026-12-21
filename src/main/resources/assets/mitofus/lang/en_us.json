@@ -480,7 +480,7 @@
   "screen.mitofus.blacksmith.stage": "Stage: %s",
   "screen.mitofus.blacksmith.next_stage": "Next stage: %s at lv. %s",
   "screen.mitofus.blacksmith_perk.earned": "Perks %s/%s",
-  "screen.mitofus.blacksmith_perk.wear": "gear wears %s%% slower",
+  "screen.mitofus.blacksmith_perk.wear": "-%s%% gear wear",
   "screen.mitofus.blacksmith_perk.next_level": "next at lv. %s",
   "screen.mitofus.blacksmith_perk.active": "Perk: your combat gear wears %s%% slower",
   "screen.mitofus.blacksmith_perk.none": "Perk: none earned yet",
