@@ -132,6 +132,7 @@ public class Mitofus {
         com.orijua.mitofus.feature.mob.BossRising.register(NeoForge.EVENT_BUS, com.orijua.mitofus.feature.mob.FallenFieldRising.SITE,
                 com.orijua.mitofus.feature.mob.TarascaRising.SITE);
         AltamiraKeeper.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.mob.ReadableAttacks.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.trial.DuelService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.trial.BrazierService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.effect.MirrorArrow.register(NeoForge.EVENT_BUS);
