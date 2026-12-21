@@ -57,6 +57,21 @@ public final class FormRules {
         return level < curve.boostBelow() ? curve.boost() : 1.0;
     }
 
+    /** Form XP to add now and the fraction left over for the next credit. */
+    public record WeightedGain(int xp, double carry) {
+    }
+
+    /**
+     * A credit worth {@code weight} damage credits, where one damage credit gives {@code base} XP: the whole part goes in now and
+     * the fraction is carried, so 125 % and 75 % stay exact over several credits even where a damage credit is 1 XP. A damage
+     * credit (weight 1) with no carry gives exactly {@code base}.
+     */
+    public static WeightedGain weightedGain(int base, double weight, double carry) {
+        double total = Math.max(0, base) * Math.max(0, weight) + Math.max(0, carry);
+        int xp = (int) Math.floor(total + 1e-9);
+        return new WeightedGain(xp, Math.max(0, total - xp));
+    }
+
     /** The damage bonus of the form's type at {@code level}: 0 at none, {@code max_type_bonus} at level 100, in a straight line. */
     public static double typeBonus(FormDefinition form, int level) {
         return form.maxTypeBonus() * Math.min(Math.max(level, 0), MAX_LEVEL) / MAX_LEVEL;

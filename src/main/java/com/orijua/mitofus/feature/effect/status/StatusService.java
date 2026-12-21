@@ -86,7 +86,21 @@ public final class StatusService {
         if (current != null && StatusRules.keepsExisting(current.getAmplifier(), current.getDuration(), effect.getAmplifier(), effect.getDuration())) {
             return false;
         }
-        target.removeEffect(effect.getEffect());
-        return target.addEffect(effect, source);
+        REPLACING.set(current);
+        try {
+            target.removeEffect(effect.getEffect());
+            return target.addEffect(effect, source);
+        } finally {
+            REPLACING.remove();
+        }
+    }
+
+    /** The instance {@link #refresh} takes off to put {@code effect} in its place, while it does so (it removes it first). */
+    private static final ThreadLocal<MobEffectInstance> REPLACING = new ThreadLocal<>();
+
+    /** While {@link #refresh} renews {@code effect}: what the target had before, so a renewal is not taken for a new status. */
+    public static Optional<MobEffectInstance> replacing(MobEffectInstance effect) {
+        MobEffectInstance current = REPLACING.get();
+        return current != null && current.getEffect().equals(effect.getEffect()) ? Optional.of(current) : Optional.empty();
     }
 }
