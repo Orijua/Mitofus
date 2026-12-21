@@ -94,7 +94,8 @@ public final class NpcDialogueTests {
         }
         helper.assertTrue(missing.isEmpty(), "missing: " + missing);
         helper.assertTrue(npcs.equals(Set.of(ModEntities.VILLAGE_CHIEF.get(), ModEntities.BLACKSMITH.get(), ModEntities.STOREKEEPER.get(),
-                ModEntities.COACHMAN.get(), ModEntities.VELASCO.get())), "the chief, Smith, the storekeeper, the coachman and Velasco: " + npcs);
+                ModEntities.COACHMAN.get(), ModEntities.VELASCO.get(), ModEntities.EXPLORER.get())),
+                "the chief, Smith, the storekeeper, the coachman, Velasco and the explorer: " + npcs);
         ServerPlayer player = TestSupport.fakePlayer(helper);
         helper.assertTrue(NpcDialogue.line(player, ModEntities.MENCIA.get()).isEmpty(), "an NPC with no file keeps its window as it is");
         helper.succeed();
