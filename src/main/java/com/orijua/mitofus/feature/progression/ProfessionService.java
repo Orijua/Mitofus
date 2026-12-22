@@ -38,8 +38,17 @@ public final class ProfessionService {
         if (xp == null) {
             return Optional.empty();
         }
-        return balance(player, job).flatMap(balance -> Definitions.get(player.level(), ModDatapackRegistries.JOB, job)
+        return balance(player, job).flatMap(balance -> definition(player, job)
                 .map(definition -> ProfessionLevel.of(xp, definition.maxLevel(), balance)));
+    }
+
+    /** Whether {@code job} is learned for good when taken. The job itself says so, so a missing {@code job_xp} file loses no learning. */
+    private static boolean learnable(ServerPlayer player, ResourceLocation job) {
+        return balance(player, job).isPresent() || definition(player, job).filter(JobDefinition::earnedLevel).isPresent();
+    }
+
+    private static Optional<JobDefinition> definition(Player player, ResourceLocation job) {
+        return Definitions.get(player.level(), ModDatapackRegistries.JOB, job);
     }
 
     /**
@@ -47,12 +56,12 @@ public final class ProfessionService {
      * for but not learned.
      */
     static boolean learningBlocked(ServerPlayer player, ResourceLocation job) {
-        return balance(player, job).isPresent() && PreservedAttachments.blocked(player, ATTACHMENT);
+        return learnable(player, job) && PreservedAttachments.blocked(player, ATTACHMENT);
     }
 
     /** Teaches {@code job} for good if it has a level of its own; learning it again changes nothing. */
     static void learn(ServerPlayer player, ResourceLocation job) {
-        if (balance(player, job).isPresent()) {
+        if (learnable(player, job)) {
             store(player, get(player).learn(job));
         }
     }
@@ -63,7 +72,7 @@ public final class ProfessionService {
     }
 
     /**
-     * A finished piece of work on {@code state}: its XP goes to every learned job that counts it, the same in every world. Only a real
+     * A finished piece of work on {@code state}: its XP goes to every learned job that counts it and still exists, the same in every world. Only a real
      * player in Survival or Adventure earns it, not a machine acting as one.
      */
     public static void worked(ServerPlayer player, JobXpBalance.Activity activity, BlockState state) {
@@ -72,6 +81,9 @@ public final class ProfessionService {
         }
         PlayerProfessions professions = get(player);
         for (ResourceLocation job : professions.xp().keySet()) {
+            if (definition(player, job).isEmpty()) {
+                continue;
+            }
             JobXpBalance.Reward reward = balance(player, job).map(balance -> balance.activities().get(activity)).orElse(null);
             if (reward != null && state.is(reward.blocks())) {
                 professions = professions.addXp(job, reward.xp());

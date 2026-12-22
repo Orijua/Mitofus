@@ -42,7 +42,7 @@ public record JobXpBalance(int xpPerLevelSquared, List<Integer> milestones, Map<
         }
     }
 
-    /** The XP one piece of work gives, and the blocks it counts for: another mod's crop joins by being added to the tag. */
+    /** The XP one piece of work gives, and the blocks it counts for: another mod's crop joins by being added to the tag, if it is a {@code CropBlock}. */
     public record Reward(TagKey<Block> blocks, int xp) {
         static final Codec<Reward> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 TagKey.hashedCodec(Registries.BLOCK).fieldOf("blocks").forGetter(Reward::blocks),

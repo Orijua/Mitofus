@@ -16,6 +16,7 @@ import java.util.Optional;
  * {@code smithing_bonus} is added to the blacksmith level while this is the player's job. {@code max_level} caps the job's own
  * level: the blacksmith's comes from the smithing XP every player earns at the forge and the smelter, any other job's from its
  * {@code job_xp} file ({@link ProfessionService}), and a job without one has no level.
+ * {@code earned_level} says that the job has that file, so taking the job teaches it even while the file is missing or broken.
  * {@code learn_quest} is the artisan's trial: until the player has completed that quest, the job cannot be chosen or changed to
  * (the completed trial is the artisan's invitation, see {@link JobInvitations}); a job without one is open to everyone.
  */
@@ -29,6 +30,7 @@ public record JobDefinition(
         List<ResourceLocation> skills,
         int changeCost,
         int maxLevel,
+        boolean earnedLevel,
         Optional<ResourceLocation> learnQuest) {
     /** Gold coins asked to change to this job once the free change is used. */
     public static final int DEFAULT_CHANGE_COST = 1;
@@ -47,6 +49,7 @@ public record JobDefinition(
             ResourceLocation.CODEC.listOf().optionalFieldOf("skills", List.of()).forGetter(JobDefinition::skills),
             Codec.intRange(0, 100_000).optionalFieldOf("change_cost", DEFAULT_CHANGE_COST).forGetter(JobDefinition::changeCost),
             Codec.intRange(1, MAX_LEVEL_LIMIT).optionalFieldOf("max_level", DEFAULT_MAX_LEVEL).forGetter(JobDefinition::maxLevel),
+            Codec.BOOL.optionalFieldOf("earned_level", false).forGetter(JobDefinition::earnedLevel),
             ResourceLocation.CODEC.optionalFieldOf("learn_quest").forGetter(JobDefinition::learnQuest)
     ).apply(instance, JobDefinition::new));
 }
