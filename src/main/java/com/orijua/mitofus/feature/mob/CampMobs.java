@@ -42,13 +42,17 @@ public final class CampMobs {
         prepare(mob);
     }
 
-    /** Levels a camp creature once (a saved level is kept) and makes a den wolf hostile (goals are not saved, so every join). */
+    /** Levels a camp creature once (a saved level is kept; a trail wolf is never an elite) and makes a den wolf hostile (goals are not saved, so every join). */
     public static void prepare(Mob mob) {
         if (!MobLevelService.get(mob).isLeveled()) {
             Player nearest = mob.level().getNearestPlayer(mob, PLAYER_RANGE);
             int playerLevel = nearest != null ? ProgressionService.get(nearest).level() : 0;
             MobBalance balance = MobBalance.current();
-            MobLevelService.assign(mob, MobLevelRules.roll(balance, playerLevel, mob.getRandom()), balance);
+            MobLevel level = MobLevelRules.roll(balance, playerLevel, mob.getRandom());
+            if (mob.getTags().contains(TRAIL_WOLF)) {
+                level = new MobLevel(level.level(), false);
+            }
+            MobLevelService.assign(mob, level, balance);
         }
         if (mob instanceof Wolf wolf && wolf.getTags().contains(DEN_WOLF) && !wolf.isTame()) {
             wolf.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(wolf, Player.class, true));

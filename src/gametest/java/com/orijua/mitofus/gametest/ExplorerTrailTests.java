@@ -227,6 +227,21 @@ public final class ExplorerTrailTests {
         });
     }
 
+    /** The camps' creatures roll for elite; a trail wolf never becomes one, however many are levelled. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aTrailWolfIsLevelledButNeverAnElite(GameTestHelper helper) {
+        for (int i = 0; i < 500; i++) {
+            Wolf wolf = EntityType.WOLF.create(helper.getLevel());
+            wolf.setPos(helper.absoluteVec(new Vec3(1.5, 1, 1.5)));
+            wolf.addTag(CampMobs.CAMP);
+            wolf.addTag(CampMobs.TRAIL_WOLF);
+            CampMobs.prepare(wolf);
+            helper.assertTrue(MobLevelService.get(wolf).isLeveled(), "levelled");
+            helper.assertFalse(MobLevelService.get(wolf).elite(), "never an elite, wolf " + i);
+        }
+        helper.succeed();
+    }
+
     /** A block in the way of the ledge sends the trail to the next spot and is kept; with every spot blocked there is no trail. */
     @GameTest(template = TestSupport.EMPTY, batch = "explorer_trail_2")
     public static void aBlockedSpotIsSkippedAndKeptAndNoSpotMeansNoTrail(GameTestHelper helper) {
