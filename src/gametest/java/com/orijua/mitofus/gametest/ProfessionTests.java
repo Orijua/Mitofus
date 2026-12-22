@@ -61,7 +61,7 @@ import java.util.function.Consumer;
 @PrefixGameTestTemplate(false)
 public final class ProfessionTests {
     private static final ResourceLocation FARMER = Mitofus.id("farmer");
-    private static final ResourceLocation FISHER = Mitofus.id("fisher");
+    private static final ResourceLocation WOODCUTTER = Mitofus.id("woodcutter");
     private static final ResourceLocation TAILOR = Mitofus.id("tailor");
     private static final int CROP_XP = 10;
 
@@ -149,7 +149,7 @@ public final class ProfessionTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void learningFollowsTheOrdinaryJobPrices(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        ClassService.chooseJob(player, FISHER);
+        ClassService.chooseJob(player, WOODCUTTER);
         helper.assertTrue(ClassService.changeJob(player, TAILOR), "the free change");
         helper.assertTrue(ProfessionService.get(player).equals(PlayerProfessions.EMPTY), "jobs without a level of their own are not learned");
         helper.assertFalse(ClassService.changeJob(player, FARMER), "the purse cannot pay");
@@ -179,7 +179,7 @@ public final class ProfessionTests {
         helper.assertTrue(ClassService.currentJob(old).filter(FARMER::equals).isPresent(), "still a farmer");
 
         ServerPlayer changed = player(helper);
-        changed.setData(ModAttachments.PLAYER_CLASSES, PlayerClasses.DEFAULT.withJob(FARMER).withChangedJob(FISHER));
+        changed.setData(ModAttachments.PLAYER_CLASSES, PlayerClasses.DEFAULT.withJob(FARMER).withChangedJob(WOODCUTTER));
         login(changed);
         helper.assertTrue(ProfessionService.get(changed).equals(PlayerProfessions.EMPTY), "an earlier job is not guessed");
         helper.succeed();
@@ -192,11 +192,11 @@ public final class ProfessionTests {
         ClassService.chooseJob(player, FARMER);
         helper.assertValueEqual(ProgressionService.effectiveStats(player).stamina(), without + 2, "the farmer's bonus");
         harvestWheat(helper, player);
-        helper.assertTrue(ClassService.changeJob(player, FISHER), "to another job");
-        int asFisher = ProgressionService.effectiveStats(player).stamina();
-        ServerPlayer plainFisher = player(helper);
-        ClassService.chooseJob(plainFisher, FISHER);
-        helper.assertValueEqual(asFisher, ProgressionService.effectiveStats(plainFisher).stamina(), "a learned farmer adds no bonus to a fisher");
+        helper.assertTrue(ClassService.changeJob(player, WOODCUTTER), "to another job");
+        int asWoodcutter = ProgressionService.effectiveStats(player).stamina();
+        ServerPlayer plainWoodcutter = player(helper);
+        ClassService.chooseJob(plainWoodcutter, WOODCUTTER);
+        helper.assertValueEqual(asWoodcutter, ProgressionService.effectiveStats(plainWoodcutter).stamina(), "a learned farmer adds no bonus to a woodcutter");
         helper.assertValueEqual(xp(player), CROP_XP, "the XP stays");
         harvestWheat(helper, player);
         helper.assertValueEqual(xp(player), 2 * CROP_XP, "and farming still trains it");
@@ -393,7 +393,7 @@ public final class ProfessionTests {
     public static void unreadableProfessionsWaitForTheirOriginal(GameTestHelper helper) throws Exception {
         ServerPlayer player = player(helper);
         load(player, TagParser.parseTag("{\"mitofus:player_professions\": {xp: {\"mitofus:farmer\": \"many\"}}}"));
-        ClassService.chooseJob(player, FISHER);
+        ClassService.chooseJob(player, WOODCUTTER);
         ClassService.changeJob(player, TAILOR);
         Wallet.add(player, Money.iron(1));
         long money = Wallet.totalCopper(player);

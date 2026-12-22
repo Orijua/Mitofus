@@ -9,5 +9,6 @@
     "agility": 1,
     "dexterity": 1
   },
+  "max_level": 100,
   "skills": []
 }

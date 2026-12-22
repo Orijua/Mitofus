@@ -8,10 +8,10 @@ import com.orijua.mitofus.core.save.PreservedAttachments;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * The jobs that are learned once and keep their own level (those with a {@code job_xp} file, see {@link JobXpBalance}): the only place
@@ -62,28 +62,40 @@ public final class ProfessionService {
         ClassService.currentJob(player).ifPresent(job -> learn(player, job));
     }
 
+    /** Only a real player in Survival or Adventure earns job XP, not a machine acting as one. */
+    public static boolean earnsXp(ServerPlayer player) {
+        return !(player instanceof FakePlayer) && player.gameMode.isSurvival();
+    }
+
     /**
-     * A finished piece of work on {@code state}: its XP goes to every learned job that counts it, the same in every world. Only a real
-     * player in Survival or Adventure earns it, not a machine acting as one.
+     * A finished piece of work: its XP goes to every learned job whose reward for it {@code counts}, the same in every world.
+     *
+     * @return whether any job gained XP
      */
-    public static void worked(ServerPlayer player, JobXpBalance.Activity activity, BlockState state) {
-        if (player instanceof FakePlayer || !player.gameMode.isSurvival()) {
-            return;
+    public static boolean worked(ServerPlayer player, JobXpBalance.Activity activity, Predicate<JobXpBalance.Reward> counts) {
+        if (!earnsXp(player)) {
+            return false;
         }
         PlayerProfessions professions = get(player);
         for (ResourceLocation job : professions.xp().keySet()) {
             JobXpBalance.Reward reward = balance(player, job).map(balance -> balance.activities().get(activity)).orElse(null);
-            if (reward != null && state.is(reward.blocks())) {
+            if (reward != null && counts.test(reward)) {
                 professions = professions.addXp(job, reward.xp());
             }
         }
-        store(player, professions);
+        return store(player, professions);
     }
 
-    /** Saves a change, unless the original could not be read: nothing may be written beside a value that is not the real one. */
-    private static void store(ServerPlayer player, PlayerProfessions professions) {
-        if (!professions.equals(get(player)) && !PreservedAttachments.unresolved(player, ATTACHMENT)) {
-            player.setData(ModAttachments.PLAYER_PROFESSIONS, professions);
+    /**
+     * Saves a change, unless the original could not be read: nothing may be written beside a value that is not the real one.
+     *
+     * @return whether anything changed
+     */
+    private static boolean store(ServerPlayer player, PlayerProfessions professions) {
+        if (professions.equals(get(player)) || PreservedAttachments.unresolved(player, ATTACHMENT)) {
+            return false;
         }
+        player.setData(ModAttachments.PLAYER_PROFESSIONS, professions);
+        return true;
     }
 }

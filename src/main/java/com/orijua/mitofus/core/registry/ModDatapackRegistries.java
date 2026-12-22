@@ -83,6 +83,8 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<MobBalance>> MOB = key("mob");
     public static final ResourceKey<Registry<StunBalance>> STUN = key("stun");
     public static final ResourceKey<Registry<OutsideBalance>> OUTSIDE = key("outside");
+    /** The spotted trout: where it bites, how often and what it gives as food ({@code fishing/default.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.FishingBalance>> FISHING = key("fishing");
     /** Which element a hostile mob takes, by its biome or its type ({@code mob_type/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.MobElementBalance>> MOB_TYPE = key("mob_type");
     /** The numbers of the region mobs ({@code region_mob/default.json}). */
@@ -137,6 +139,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(MOB, MobBalance.CODEC, MobBalance.CODEC);
         event.dataPackRegistry(STUN, StunBalance.CODEC, StunBalance.CODEC);
         event.dataPackRegistry(OUTSIDE, OutsideBalance.CODEC, OutsideBalance.CODEC);
+        event.dataPackRegistry(FISHING, com.orijua.mitofus.core.config.FishingBalance.CODEC, com.orijua.mitofus.core.config.FishingBalance.CODEC);
         event.dataPackRegistry(MOB_TYPE, com.orijua.mitofus.core.config.MobElementBalance.CODEC, com.orijua.mitofus.core.config.MobElementBalance.CODEC);
         event.dataPackRegistry(REGION_MOB, com.orijua.mitofus.core.config.RegionMobBalance.CODEC, com.orijua.mitofus.core.config.RegionMobBalance.CODEC);
         event.dataPackRegistry(TARASCA, com.orijua.mitofus.core.config.TarascaBalance.CODEC, com.orijua.mitofus.core.config.TarascaBalance.CODEC);
