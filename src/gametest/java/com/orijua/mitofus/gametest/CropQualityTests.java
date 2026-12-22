@@ -235,6 +235,27 @@ public final class CropQualityTests {
         helper.succeed();
     }
 
+    /** With a different certain grade in each band, real harvests one XP point below each level and right at it. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void eachLevelBandDecidesFromItsFirstPointOfXp(GameTestHelper helper) {
+        for (int[] level : new int[][]{{25, 6250, 50, 25_000}, {75, 56_250, 100, 100_000}}) {
+            withData(helper, potato -> potato.add("bands", JsonParser.parseString("""
+                    [{"level": 0, "common": 100, "rare": 0, "epic": 0, "exceptional": 0},
+                     {"level": 1, "common": 0, "rare": 100, "epic": 0, "exceptional": 0},
+                     {"level": %d, "common": 0, "rare": 0, "epic": 100, "exceptional": 0},
+                     {"level": %d, "common": 0, "rare": 0, "epic": 0, "exceptional": 100}]""".formatted(level[0], level[2]))), () -> {
+                int[] xp = {9, 10, level[1] - 1, level[1], level[3] - 1, level[3], 500_000};
+                List<ItemRating> expected = List.of(ItemRating.COMMON, ItemRating.RARE, ItemRating.RARE, ItemRating.EPIC, ItemRating.EPIC,
+                        ItemRating.EXCEPTIONAL, ItemRating.EXCEPTIONAL);
+                for (int i = 0; i < xp.length; i++) {
+                    List<ItemStack> drops = harvest(farmer(helper, xp[i]), field(helper), ripe(Blocks.POTATOES));
+                    helper.assertTrue(count(drops, CropQuality.potato(expected.get(i), false)) > 0, expected.get(i) + " with " + xp[i] + " XP: " + drops);
+                }
+            });
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = TestSupport.EMPTY)
     public static void theLevelBeforeTheHarvestDecidesWhateverTheJobNow(GameTestHelper helper) {
         withData(helper, always(ItemRating.EPIC), () -> {
