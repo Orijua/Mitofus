@@ -11,6 +11,7 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 
 /**
@@ -38,8 +39,17 @@ public final class ProfessionService {
         if (xp == null) {
             return Optional.empty();
         }
-        return balance(player, job).flatMap(balance -> Definitions.get(player.level(), ModDatapackRegistries.JOB, job)
+        return balance(player, job).flatMap(balance -> definition(player, job)
                 .map(definition -> ProfessionLevel.of(xp, definition.maxLevel(), balance)));
+    }
+
+    /** Whether {@code job} is learned for good when taken. The job itself says so, so a missing {@code job_xp} file loses no learning. */
+    private static boolean learnable(ServerPlayer player, ResourceLocation job) {
+        return balance(player, job).isPresent() || definition(player, job).filter(JobDefinition::earnedLevel).isPresent();
+    }
+
+    private static Optional<JobDefinition> definition(Player player, ResourceLocation job) {
+        return Definitions.get(player.level(), ModDatapackRegistries.JOB, job);
     }
 
     /**
@@ -47,12 +57,12 @@ public final class ProfessionService {
      * for but not learned.
      */
     static boolean learningBlocked(ServerPlayer player, ResourceLocation job) {
-        return balance(player, job).isPresent() && PreservedAttachments.blocked(player, ATTACHMENT);
+        return learnable(player, job) && PreservedAttachments.blocked(player, ATTACHMENT);
     }
 
     /** Teaches {@code job} for good if it has a level of its own; learning it again changes nothing. */
     static void learn(ServerPlayer player, ResourceLocation job) {
-        if (balance(player, job).isPresent()) {
+        if (learnable(player, job)) {
             store(player, get(player).learn(job));
         }
     }
@@ -67,17 +77,29 @@ public final class ProfessionService {
         return !(player instanceof FakePlayer) && player.gameMode.isSurvival();
     }
 
+    /** A finished piece of work: its XP goes to every learned job that still exists and whose reward {@code counts} it, the same in every world. */
+    public static void worked(ServerPlayer player, JobXpBalance.Activity activity, Predicate<JobXpBalance.Reward> counts) {
+        credit(player, get(player).xp().keySet(), activity, counts);
+    }
+
     /**
-     * A finished piece of work: its XP goes to every learned job whose reward for it {@code counts}, the same in every world.
+     * Like {@link #worked} for {@code job} alone, for work that is paid only once and has to be marked as paid.
      *
-     * @return whether any job gained XP
+     * @return whether that job gained XP
      */
-    public static boolean worked(ServerPlayer player, JobXpBalance.Activity activity, Predicate<JobXpBalance.Reward> counts) {
+    public static boolean workedAs(ServerPlayer player, ResourceLocation job, JobXpBalance.Activity activity, Predicate<JobXpBalance.Reward> counts) {
+        return get(player).learned(job) && credit(player, Set.of(job), activity, counts);
+    }
+
+    private static boolean credit(ServerPlayer player, Set<ResourceLocation> jobs, JobXpBalance.Activity activity, Predicate<JobXpBalance.Reward> counts) {
         if (!earnsXp(player)) {
             return false;
         }
         PlayerProfessions professions = get(player);
-        for (ResourceLocation job : professions.xp().keySet()) {
+        for (ResourceLocation job : jobs) {
+            if (definition(player, job).isEmpty()) {
+                continue;
+            }
             JobXpBalance.Reward reward = balance(player, job).map(balance -> balance.activities().get(activity)).orElse(null);
             if (reward != null && counts.test(reward)) {
                 professions = professions.addXp(job, reward.xp());

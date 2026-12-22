@@ -35,7 +35,7 @@ public record JobXpBalance(int xpPerLevelSquared, List<Integer> milestones, Map<
         MATURE_CROP("mature_crop", false),
         /** A fish pulled out of the water with a rod: one per retrieval, however many come out. */
         FISH_CAUGHT("fish_caught", true),
-        /** The first catch of a rare species, once per species and player. */
+        /** The first catch of a rare species, once per species and player. Only the fisher is paid for it. */
         RARE_FISH_DISCOVERED("rare_fish_discovered", true);
 
         public static final Codec<Activity> CODEC = StringRepresentable.fromEnum(Activity::values);
@@ -57,7 +57,7 @@ public record JobXpBalance(int xpPerLevelSquared, List<Integer> milestones, Map<
 
     /**
      * The XP one piece of work gives, and what it counts for: {@code blocks} or {@code items}, whichever the activity is about.
-     * Another mod's crop or fish joins by being added to the tag.
+     * Another mod's crop or fish joins by being added to the tag, a crop only if it is a {@code CropBlock}.
      */
     public record Reward(Optional<TagKey<Block>> blocks, Optional<TagKey<Item>> items, int xp) {
         static final Codec<Reward> CODEC = RecordCodecBuilder.create(instance -> instance.group(

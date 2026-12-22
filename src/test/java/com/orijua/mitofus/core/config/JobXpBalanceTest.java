@@ -70,6 +70,17 @@ class JobXpBalanceTest {
         }
     }
 
+    /** Taking a job teaches it because of its own {@code earned_level}, so the two may not disagree. */
+    @Test
+    void theJobsWithAnXpFileAreTheOnesThatSaySo() throws IOException {
+        try (var jobs = Files.list(DATA.resolve("mitofus/job"))) {
+            for (var job : jobs.toList()) {
+                var earned = JsonParser.parseString(Files.readString(job)).getAsJsonObject().get("earned_level");
+                assertEquals(Files.exists(DATA.resolve("mitofus/job_xp").resolve(job.getFileName())), earned != null && earned.getAsBoolean(), job.toString());
+            }
+        }
+    }
+
     @Test
     void badNumbersAndUnknownWorkAreRefused() {
         refused("a flat curve", json -> json.addProperty("xp_per_level_squared", 0));

@@ -1,7 +1,11 @@
 package com.orijua.mitofus.feature.fishing;
 
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
@@ -40,17 +44,43 @@ class PlayerCatchLogTest {
         assertEquals(2, log.species().get(COD).areas().size());
     }
 
-    @Test
-    void theLogStaysBounded() {
+    /** A log with made-up fish and areas, {@code prefix} on every id, until nothing more fits. */
+    private static PlayerCatchLog full(int speciesCount, String prefix) {
         PlayerCatchLog log = PlayerCatchLog.EMPTY;
-        for (int i = 0; i < PlayerCatchLog.MAX_AREAS + 5; i++) {
-            log = log.caught(COD, area("minecraft:overworld", "test:biome_" + i));
+        for (int i = 0; ; i++) {
+            PlayerCatchLog next = log.caught(ResourceLocation.parse(prefix + "f" + i % speciesCount), area(prefix + "d", prefix + "b" + i));
+            if (next == log) {
+                return log;
+            }
+            log = next;
         }
-        for (int i = 0; i < PlayerCatchLog.MAX_SPECIES + 5; i++) {
-            log = log.caught(ResourceLocation.parse("test:fish_" + i), RIVER);
+    }
+
+    @Test
+    void theLogStaysBoundedAndTheBiggestOneCanBeSavedAndSent() {
+        String longName = "test:" + "x".repeat(200);
+        for (PlayerCatchLog log : List.of(full(1, "a:"), full(4000, "a:"), full(20, "minecraft:some_name_"), full(20, longName))) {
+            assertTrue(log.size() <= PlayerCatchLog.MAX_SIZE && log.size() > PlayerCatchLog.MAX_SIZE - 1000, "full: " + log.size());
+            assertEquals(log, PlayerCatchLog.CODEC.parse(NbtOps.INSTANCE, PlayerCatchLog.CODEC.encodeStart(NbtOps.INSTANCE, log).getOrThrow()).getOrThrow());
+            ByteBuf sent = Unpooled.buffer();
+            PlayerCatchLog.STREAM_CODEC.encode(sent, log);
+            assertTrue(sent.readableBytes() < 512 * 1024, "half of the game's limit for one message at most: " + sent.readableBytes());
+            assertEquals(log, PlayerCatchLog.STREAM_CODEC.decode(sent));
+            PlayerCatchLog marked = log.withBonusEarned(log.species().keySet().iterator().next());
+            assertEquals(log.size(), marked.size(), "marking a discovery always fits");
         }
-        assertEquals(PlayerCatchLog.MAX_AREAS, log.species().get(COD).areas().size());
-        assertEquals(PlayerCatchLog.MAX_SPECIES, log.species().size());
+        assertTrue(full(20, "minecraft:some_name_").species().values().stream().mapToInt(entry -> entry.areas().size()).sum() > 1000, "room for a big modpack");
+    }
+
+    @Test
+    void aSavedLogOverTheLimitIsRefused() {
+        JsonObject species = new JsonObject();
+        for (int i = 0; i < 4000; i++) {
+            species.add("test:fish_" + i, new JsonObject());
+        }
+        JsonObject log = new JsonObject();
+        log.add("species", species);
+        assertTrue(PlayerCatchLog.CODEC.parse(JsonOps.INSTANCE, log).isError());
     }
 
     @Test

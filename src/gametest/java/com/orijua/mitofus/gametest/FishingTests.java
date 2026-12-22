@@ -155,6 +155,8 @@ public final class FishingTests {
             }
             entity.discard();
         }
+        // As the end of the tick does.
+        FishingService.creditCatches();
         return out;
     }
 
@@ -166,6 +168,7 @@ public final class FishingTests {
     private static ItemFishedEvent caught(ServerPlayer player, BlockPos pos, ItemStack... drops) {
         ItemFishedEvent event = new ItemFishedEvent(List.of(drops), 1, hook(player, pos, 0, false));
         NeoForge.EVENT_BUS.post(event);
+        FishingService.creditCatches();
         return event;
     }
 
@@ -294,12 +297,14 @@ public final class FishingTests {
                     player.moveTo(land.getX(), land.getY(), land.getZ());
                     helper.assertTrue(level.getBiome(player.blockPosition()).is(Biomes.OCEAN), "the player is not in the river");
                     hook(player, water, ONLY_FISH, false).retrieve(player.getMainHandItem());
+                    FishingService.creditCatches();
                     helper.assertTrue(FishingService.log(player).species().containsKey(TROUT), "a bobber in the river is enough in " + world.location());
                     helper.assertTrue(FishingService.log(player).species().get(TROUT).areas().equals(List.of(area(world, Biomes.RIVER))), "and it names the area");
 
                     player.moveTo(water.getX(), water.getY(), water.getZ());
                     player.removeData(ModAttachments.CATCH_LOG);
                     hook(player, land, ONLY_FISH, false).retrieve(player.getMainHandItem());
+                    FishingService.creditCatches();
                     helper.assertFalse(FishingService.log(player).species().containsKey(TROUT), "standing in the river is not, in " + world.location());
                     helper.assertValueEqual(FishingService.log(player).species().size(), 1, "the ordinary fish is written down");
                 }));
@@ -379,6 +384,7 @@ public final class FishingTests {
             PlayerCatchLog log = FishingService.log(player);
             NeoForge.EVENT_BUS.post(event);
             NeoForge.EVENT_BUS.post(new ItemFishedEvent(List.of(new ItemStack(Items.SALMON)), 1, event.getHookEntity()));
+            FishingService.creditCatches();
             helper.assertValueEqual(xp(player), 10, "the same hook posted again pays nothing");
             helper.assertTrue(FishingService.log(player).equals(log), "and writes nothing");
         });
@@ -396,11 +402,14 @@ public final class FishingTests {
                     event.setCanceled(true);
                 }
             };
-            NeoForge.EVENT_BUS.addListener(EventPriority.LOW, false, ItemFishedEvent.class, refuse);
-            try {
-                helper.assertTrue(fish(helper, player).isEmpty(), "another mod cancels the catch");
-            } finally {
-                NeoForge.EVENT_BUS.unregister(refuse);
+            // The last one is asked after the mod's own listener, which has the same priority and was there before.
+            for (EventPriority priority : List.of(EventPriority.LOW, EventPriority.LOWEST)) {
+                NeoForge.EVENT_BUS.addListener(priority, false, ItemFishedEvent.class, refuse);
+                try {
+                    helper.assertTrue(fish(helper, player).isEmpty(), "another mod cancels the catch");
+                } finally {
+                    NeoForge.EVENT_BUS.unregister(refuse);
+                }
             }
             player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
             noTrout(helper, fish(helper, player), "in Creative there is no trout");
@@ -417,6 +426,86 @@ public final class FishingTests {
             helper.assertValueEqual(xp(each), 0, "no XP");
             helper.assertTrue(FishingService.log(each).equals(PlayerCatchLog.EMPTY), "and an empty log");
         }
+        helper.succeed();
+    }
+
+    /** Nobody has to ask for the credit: the end of the tick gives it, or leaving the game if that comes first. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aCatchIsCreditedByTheEndOfTheTickOrOnLeaving(GameTestHelper helper) {
+        ServerPlayer leaving = fisher(helper);
+        leaving.moveTo(spot(helper).getX(), spot(helper).getY(), spot(helper).getZ());
+        hook(leaving, spot(helper), ONLY_FISH, false).retrieve(leaving.getMainHandItem());
+        helper.assertValueEqual(xp(leaving), 0, "not yet");
+        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(leaving));
+        helper.assertValueEqual(xp(leaving), 10, "before the player is saved");
+        ServerPlayer staying = fisher(helper);
+        staying.moveTo(spot(helper).getX(), spot(helper).getY(), spot(helper).getZ());
+        hook(staying, spot(helper), ONLY_FISH, false).retrieve(staying.getMainHandItem());
+        helper.runAfterDelay(2, () -> {
+            helper.assertValueEqual(xp(staying), 10, "at the end of the tick, once");
+            helper.assertValueEqual(xp(leaving), 10, "and nothing twice");
+            helper.assertValueEqual(FishingService.log(staying).species().size(), 1, "with its entry");
+            helper.succeed();
+        });
+    }
+
+    /** Another job with a reward for discoveries neither gets it nor uses up the fisher's, also while the fisher's own file is missing. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theDiscoveryWaitsForTheFisher(GameTestHelper helper) {
+        ResourceLocation farmer = Mitofus.id("farmer");
+        ServerPlayer player = player(helper);
+        ClassService.chooseJob(player, farmer);
+        ServerPlayer without = fisher(helper);
+        ClassService.changeJob(without, farmer);
+        inBiome(helper.getLevel(), spot(helper), Biomes.RIVER, () -> {
+            try {
+                Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files = new HashMap<>();
+                ReloadableDefinitions.read(helper.getLevel().getServer().getResourceManager()).forEach((key, map) -> files.put(key, new HashMap<>(map)));
+                Map<ResourceLocation, JsonElement> jobs = files.get(ModDatapackRegistries.JOB_XP);
+                jobs.put(farmer, jobs.remove(FISHER));
+                files.get(ModDatapackRegistries.FISHING).put(BalanceData.ID, certainTrout(files.get(ModDatapackRegistries.FISHING).get(BalanceData.ID)));
+                ReloadableDefinitions.apply(files, helper.getLevel().registryAccess());
+                for (ServerPlayer each : List.of(player, without)) {
+                    onlyTrout(helper, fish(helper, each), "a trout");
+                    helper.assertValueEqual(ProfessionService.get(each).xp().get(farmer), 10, "the farmer of this pack is paid for the fish only");
+                    helper.assertFalse(FishingService.log(each).species().get(TROUT).bonusEarned(), "and the discovery is still there");
+                }
+            } finally {
+                DefinitionOverlay.clearServer();
+            }
+            ClassService.changeJob(player, FISHER);
+            withOdds(helper, 1, () -> {
+                fish(helper, player);
+                fish(helper, without);
+            });
+        });
+        helper.assertValueEqual(xp(player), 30, "paid with the first trout as a fisher");
+        helper.assertValueEqual(xp(without), 30, "and with the first one once the file is back");
+        helper.succeed();
+    }
+
+    private static JsonElement certainTrout(JsonElement shipped) {
+        JsonObject changed = shipped.deepCopy().getAsJsonObject();
+        changed.getAsJsonObject("spotted_trout").addProperty("base_chance", 1);
+        changed.getAsJsonObject("spotted_trout").addProperty("max_chance", 1);
+        return changed;
+    }
+
+    /** A saved log over the limit is kept aside whole: nothing is lost, sent or paid again. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aLogThatIsTooBigIsKeptAside(GameTestHelper helper) throws Exception {
+        StringBuilder species = new StringBuilder("\"mitofus:spotted_trout\": {bonus_earned: 1b}");
+        for (int i = 0; i < 4000; i++) {
+            species.append(", \"test:fish_").append(i).append("\": {}");
+        }
+        ServerPlayer player = player(helper);
+        load(player, TagParser.parseTag("{\"mitofus:catch_log\": {species: {" + species + "}}, \"mitofus:player_professions\": {xp: {\"mitofus:fisher\": 0}}}"));
+        login(player);
+        helper.assertTrue(FishingService.log(player).equals(PlayerCatchLog.EMPTY), "the game does not load it, so it is not sent either");
+        inBiome(helper.getLevel(), spot(helper), Biomes.RIVER, () -> withOdds(helper, 1, () -> fish(helper, player)));
+        helper.assertValueEqual(xp(player), 10, "the fish is paid, the discovery is not paid again");
+        helper.assertValueEqual(save(player).getCompound("mitofus:unreadable_attachments").getCompound("catch_log").getCompound("raw")
+                .getCompound("species").size(), 4001, "and the original is saved whole");
         helper.succeed();
     }
 

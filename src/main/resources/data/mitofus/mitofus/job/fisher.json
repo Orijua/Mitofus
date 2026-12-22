@@ -10,5 +10,6 @@
     "dexterity": 1
   },
   "max_level": 100,
+  "earned_level": true,
   "skills": []
 }

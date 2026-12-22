@@ -337,14 +337,71 @@ public final class ProfessionTests {
         helper.succeed();
     }
 
+    /** Without its XP file the farmer is still learned, however the job is taken, and keeps that when the file is back. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aMissingXpFileNeverLosesWhatWasPaidFor(GameTestHelper helper) {
+        ServerPlayer paid = player(helper);
+        ClassService.chooseJob(paid, WOODCUTTER);
+        ClassService.changeJob(paid, TAILOR);
+        Wallet.add(paid, Money.iron(2));
+        long before = Wallet.totalCopper(paid);
+        ServerPlayer first = player(helper);
+        ServerPlayer old = player(helper);
+        old.setData(ModAttachments.PLAYER_CLASSES, PlayerClasses.DEFAULT.withJob(FARMER));
+        try {
+            reload(helper, null);
+            helper.assertTrue(ClassService.changeJob(paid, FARMER), "the first paid farmer");
+            helper.assertTrue(Wallet.totalCopper(paid) < before, "it was paid");
+            helper.assertTrue(ClassService.chooseJob(first, FARMER), "the first free farmer");
+            login(old);
+            for (ServerPlayer player : List.of(paid, first, old)) {
+                harvestWheat(helper, player);
+                helper.assertTrue(ClassService.changeJob(player, TAILOR), "away before the file is back");
+            }
+        } finally {
+            DefinitionOverlay.clearServer();
+        }
+        for (ServerPlayer player : List.of(paid, first, old)) {
+            ServerPlayer rejoined = player(helper);
+            load(rejoined, save(player));
+            login(rejoined);
+            helper.assertValueEqual(xp(rejoined), 0, "learned, with nothing earned while there was no file");
+            helper.assertFalse(ProfessionService.get(rejoined).learned(TAILOR), "and only the farmer");
+            harvestWheat(helper, rejoined);
+            helper.assertValueEqual(xp(rejoined), CROP_XP, "and it earns again");
+        }
+        helper.succeed();
+    }
+
+    /** A learned job the data no longer has keeps its XP as it was, even if its XP file is still there. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aJobThatNoLongerExistsEarnsNothing(GameTestHelper helper) {
+        ResourceLocation gone = Mitofus.id("no_such_job");
+        ServerPlayer player = player(helper);
+        player.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(FARMER, 0, gone, 70)));
+        try {
+            reload(helper, gone, "{\"xp_per_level_squared\": 10, \"activities\": {\"mature_crop\": {\"blocks\": \"#mitofus:farmer_crops\", \"xp\": 10}}}");
+            harvestWheat(helper, player);
+        } finally {
+            DefinitionOverlay.clearServer();
+        }
+        helper.assertValueEqual(xp(player), CROP_XP, "the farmer earns as usual");
+        helper.assertValueEqual(ProfessionService.get(player).xp().get(gone), 70, "the other keeps its XP, with nothing hidden added");
+        helper.succeed();
+    }
+
     /** Swaps the server's {@code job_xp/farmer.json} as a reload would; null removes it. */
     private static void reload(GameTestHelper helper, String json) {
+        reload(helper, FARMER, json);
+    }
+
+    private static void reload(GameTestHelper helper, ResourceLocation job, String json) {
         Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files = new HashMap<>();
         ReloadableDefinitions.read(helper.getLevel().getServer().getResourceManager()).forEach((key, map) -> files.put(key, new HashMap<>(map)));
         if (json == null) {
-            files.get(ModDatapackRegistries.JOB_XP).remove(FARMER);
+            files.get(ModDatapackRegistries.JOB_XP).remove(job);
         } else {
-            files.get(ModDatapackRegistries.JOB_XP).put(FARMER, JsonParser.parseString(json));
+            files.get(ModDatapackRegistries.JOB_XP).put(job, JsonParser.parseString(json));
         }
         ReloadableDefinitions.apply(files, helper.getLevel().registryAccess());
     }

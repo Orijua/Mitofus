@@ -20,8 +20,12 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * What a real catch with a rod gives besides the fish: fisher XP and an entry in the catch log. It also lets the spotted trout take the
@@ -37,12 +41,20 @@ public final class FishingService {
     private static final String ROLLED = "mitofus:rolled";
     private static final String CREDITED = "mitofus:credited";
 
+    /** Catches waiting to know whether they stand. Only the server thread touches it. */
+    private static final List<Catch> PENDING = new ArrayList<>();
+
+    /** What came out and where, as it was at that moment: the items may be merged or picked up before the catch is credited. */
+    private record Catch(ItemFishedEvent event, ServerPlayer player, List<ItemStack> fish, Optional<PlayerCatchLog.Area> area) {
+    }
+
     private FishingService() {
     }
 
     public static void register(IEventBus gameBus) {
-        // Last, so that a catch any other mod cancels is never credited.
         gameBus.addListener(EventPriority.LOWEST, FishingService::onFished);
+        gameBus.addListener((ServerTickEvent.Post event) -> creditCatches());
+        gameBus.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> creditCatches());
     }
 
     public static PlayerCatchLog log(Player player) {
@@ -85,35 +97,52 @@ public final class FishingService {
         }
     }
 
-    /** The rod came out with something: the event carries what the player gets, and only for a real retrieval. */
+    /**
+     * The rod came out with something. Any listener can still cancel the catch after this one, whatever its priority, so it is only noted
+     * here, as it is now, and credited once the event has gone round ({@link #creditCatches}).
+     */
     private static void onFished(ItemFishedEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !ProfessionService.earnsXp(player)) {
             return;
         }
-        List<ItemStack> fish = event.getDrops().stream().filter(stack -> !stack.isEmpty() && stack.is(FISH)).toList();
-        if (fish.isEmpty() || !firstTime(event.getHookEntity(), CREDITED)) {
+        List<ItemStack> fish = event.getDrops().stream().filter(stack -> !stack.isEmpty() && stack.is(FISH)).map(ItemStack::copy).toList();
+        if (!fish.isEmpty()) {
+            FishingHook hook = event.getHookEntity();
+            PENDING.add(new Catch(event, player, fish, player.serverLevel().getBiome(hook.blockPosition()).unwrapKey()
+                    .map(biome -> new PlayerCatchLog.Area(player.serverLevel().dimension().location(), biome.location()))));
+        }
+    }
+
+    /**
+     * Pays and writes down the catches of this tick that nobody cancelled. It runs at the end of every tick and before a player who
+     * leaves is saved.
+     */
+    public static void creditCatches() {
+        if (PENDING.isEmpty()) {
             return;
         }
-        ProfessionService.worked(player, JobXpBalance.Activity.FISH_CAUGHT, reward -> fish.stream().anyMatch(reward::counts));
-        record(player, event.getHookEntity(), fish);
+        List<Catch> catches = List.copyOf(PENDING);
+        PENDING.clear();
+        for (Catch caught : catches) {
+            if (!caught.event().isCanceled() && firstTime(caught.event().getHookEntity(), CREDITED)) {
+                ProfessionService.worked(caught.player(), JobXpBalance.Activity.FISH_CAUGHT, reward -> caught.fish().stream().anyMatch(reward::counts));
+                caught.area().ifPresent(area -> record(caught.player(), area, caught.fish()));
+            }
+        }
     }
 
     /** Writes the catch in the log, unless the saved one could not be read: then no discovery is paid either, as it could not be marked. */
-    private static void record(ServerPlayer player, FishingHook hook, List<ItemStack> fish) {
+    private static void record(ServerPlayer player, PlayerCatchLog.Area area, List<ItemStack> fish) {
         if (PreservedAttachments.unresolved(player, ATTACHMENT)) {
             return;
         }
         PlayerCatchLog before = log(player);
         PlayerCatchLog log = before;
-        var biome = player.serverLevel().getBiome(hook.blockPosition()).unwrapKey();
-        if (biome.isEmpty()) {
-            return;
-        }
-        PlayerCatchLog.Area area = new PlayerCatchLog.Area(player.serverLevel().dimension().location(), biome.get().location());
         for (ItemStack stack : fish) {
             ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
             log = log.caught(id, area);
-            if (log.bonusPending(id) && ProfessionService.worked(player, JobXpBalance.Activity.RARE_FISH_DISCOVERED, reward -> reward.counts(stack))) {
+            if (log.bonusPending(id)
+                    && ProfessionService.workedAs(player, FISHER, JobXpBalance.Activity.RARE_FISH_DISCOVERED, reward -> reward.counts(stack))) {
                 log = log.withBonusEarned(id);
             }
         }
