@@ -41,8 +41,8 @@ class ExplorerWristbandBalanceTest {
         assertEquals(1, balance.speedAmplifier()); // Speed II
         assertEquals(60, balance.speedTicks());
         assertEquals(200, balance.cooldownTicks());
-        assertEquals(6.0, balance.allyRadius());
-        assertEquals(100, balance.separationWindowTicks());
+        assertEquals(6.0, balance.hostileRadius());
+        assertEquals(2, balance.minHostiles());
         assertEquals(balance, parse(ExplorerWristbandBalance.CODEC.encodeStart(JsonOps.INSTANCE, balance).getOrThrow().getAsJsonObject()).getOrThrow());
     }
 
@@ -55,9 +55,10 @@ class ExplorerWristbandBalanceTest {
         assertRefused("fractional speed seconds", json -> json.addProperty("speed_seconds", 2.5));
         assertRefused("negative cooldown", json -> json.addProperty("cooldown_seconds", -1));
         assertRefused("cooldown 601 s", json -> json.addProperty("cooldown_seconds", 601));
-        assertRefused("ally radius 0.5", json -> json.addProperty("ally_radius", 0.5));
-        assertRefused("ally radius 33", json -> json.addProperty("ally_radius", 33));
-        assertRefused("window 0 s", json -> json.addProperty("separation_window_seconds", 0));
-        assertRefused("missing field", json -> json.remove("ally_radius"));
+        assertRefused("hostile radius 0.5", json -> json.addProperty("hostile_radius", 0.5));
+        assertRefused("hostile radius 33", json -> json.addProperty("hostile_radius", 33));
+        assertRefused("0 hostiles", json -> json.addProperty("min_hostiles", 0));
+        assertRefused("21 hostiles", json -> json.addProperty("min_hostiles", 21));
+        assertRefused("missing field", json -> json.remove("hostile_radius"));
     }
 }
