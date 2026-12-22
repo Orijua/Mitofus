@@ -29,14 +29,19 @@ public record JobXpBalance(int xpPerLevelSquared, List<Integer> milestones, Map<
     /** With the highest {@code max_level} a job may have (1000), the XP of the last level still fits an int. */
     public static final int MAX_XP_PER_LEVEL_SQUARED = 2000;
 
-    /** The kinds of finished work the mod can recognise (see {@code quest.goal.JobActivity} and {@code fishing.FishingService}). */
+    /**
+     * The kinds of finished work the mod can recognise (see {@code quest.goal.JobActivity}, {@code fishing.FishingService} and
+     * {@code woodcutting.CuttingBlockEntity}).
+     */
     public enum Activity implements StringRepresentable {
         /** A ripe crop harvested by a player: one per plant, whatever it drops. */
         MATURE_CROP("mature_crop", false),
         /** A fish pulled out of the water with a rod: one per retrieval, however many come out. */
         FISH_CAUGHT("fish_caught", true),
         /** The first catch of a rare species, once per species and player. Only the fisher is paid for it. */
-        RARE_FISH_DISCOVERED("rare_fish_discovered", true);
+        RARE_FISH_DISCOVERED("rare_fish_discovered", true),
+        /** A log cut into planks by hand at the cutting block: one per finished cut, whatever the grade. */
+        LOG_CUT("log_cut", true);
 
         public static final Codec<Activity> CODEC = StringRepresentable.fromEnum(Activity::values);
 

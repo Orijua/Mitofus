@@ -42,7 +42,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * attachments in ModAttachments. The exception is one-off events with no state, like system windows.
  */
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "11"; // 11: commission board and the chief's walk
+    private static final String PROTOCOL_VERSION = "12"; // 12: strikes at the cutting block
 
     private ModNetwork() {
     }
@@ -78,6 +78,8 @@ public final class ModNetwork {
         registrar.playToServer(NpcTradePayload.TYPE, NpcTradePayload.STREAM_CODEC, ServerPayloadHandler::npcTrade);
         registrar.playToServer(ManualForgePayload.TYPE, ManualForgePayload.STREAM_CODEC, ServerPayloadHandler::manualForge);
         registrar.playToServer(ManualSmeltPayload.TYPE, ManualSmeltPayload.STREAM_CODEC, ServerPayloadHandler::manualSmelt);
+        registrar.playToServer(com.orijua.mitofus.feature.woodcutting.CutStrikePayload.TYPE,
+                com.orijua.mitofus.feature.woodcutting.CutStrikePayload.STREAM_CODEC, ServerPayloadHandler::cutStrike);
         registrar.playToServer(ReadOrbePayload.TYPE, ReadOrbePayload.STREAM_CODEC, ServerPayloadHandler::readOrbeAurifero);
         registrar.playToServer(ApprenticeActionPayload.TYPE, ApprenticeActionPayload.STREAM_CODEC, ServerPayloadHandler::apprenticeAction);
         registrar.playToServer(TradeSellPayload.TYPE, TradeSellPayload.STREAM_CODEC, ServerPayloadHandler::tradeSell);

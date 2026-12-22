@@ -3,9 +3,11 @@ package com.orijua.mitofus.core.registry;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.feature.smelting.MeltingRecipe;
 import com.orijua.mitofus.feature.smithing.ForgingRecipe;
+import com.orijua.mitofus.feature.woodcutting.PlankConversionRecipe;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -27,6 +29,10 @@ public final class ModRecipes {
 
     public static final DeferredHolder<RecipeSerializer<?>, MeltingRecipe.Serializer> MELTING_SERIALIZER =
             RECIPE_SERIALIZERS.register("melting", MeltingRecipe.Serializer::new);
+
+    /** Graded planks back into ordinary ones, in the crafting grid. */
+    public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<PlankConversionRecipe>> PLANK_CONVERSION =
+            RECIPE_SERIALIZERS.register("plank_conversion", () -> new SimpleCraftingRecipeSerializer<>(PlankConversionRecipe::new));
 
     private ModRecipes() {
     }
