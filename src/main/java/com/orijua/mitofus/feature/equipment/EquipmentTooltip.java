@@ -111,9 +111,15 @@ public final class EquipmentTooltip {
                 });
                 def.flatMap(d -> weaponSkillCostLine(registries, d.effect(), unappraised)).ifPresent(lines::add);
             }
-            // Item state after the effects: worn (only the look changes), the aging stage and the wax.
+            // Item state after the effects: worn (only the look changes), what the flask holds, the aging stage and the wax.
             if (SignatureDefinition.isWorn(stack)) {
                 lines.add(Component.translatable("tooltip.mitofus.worn").withStyle(ChatFormatting.GRAY));
+            }
+            if (SignatureDefinition.of(stack.getItem()).flatMap(SignatureDefinition::flask).isPresent()) {
+                lines.add(Component.translatable("tooltip.mitofus.flask", SignatureDefinition.flaskFill(stack)
+                        .map(fill -> Component.translatable("element." + fill.element().getNamespace() + "." + fill.element().getPath()))
+                        .orElse(Component.translatable("tooltip.mitofus.flask.empty"))).withStyle(ChatFormatting.GRAY));
+                lines.add(Component.translatable("tooltip.mitofus.flask.how").withStyle(ChatFormatting.DARK_GRAY));
             }
             SignatureDefinition.of(stack.getItem()).flatMap(SignatureDefinition::aging).ifPresent(aging -> {
                 com.orijua.mitofus.feature.weapon.AgingState state =
@@ -232,7 +238,7 @@ public final class EquipmentTooltip {
                 .append(effect.copy().withStyle(ChatFormatting.GREEN));
     }
 
-    /** The signature rules that are not item options: crossbow piercing and load time, a wider sweep, bow draw, marked and homing arrows, spell statuses. */
+    /** The signature rules that are not item options: crossbow piercing and load time, a wider sweep, bow draw, marked and homing arrows, spell statuses, a flask. */
     static List<Component> signatureRuleLines(SignatureDefinition signature) {
         List<Component> rules = new ArrayList<>();
         if (signature.piercing() > 0) {
@@ -270,6 +276,7 @@ public final class EquipmentTooltip {
                     : Component.translatable("tooltip.mitofus.signature_spell_status.chance", element,
                     EquipmentRules.formatPercent((float) spell.chance()), status, seconds));
         });
+        signature.flask().ifPresent(flask -> rules.add(Component.translatable("tooltip.mitofus.signature_flask")));
         return rules;
     }
 }
