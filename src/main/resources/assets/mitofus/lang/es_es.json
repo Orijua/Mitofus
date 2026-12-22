@@ -821,6 +821,7 @@
   "message.mitofus.cutting_no_log": "Pon antes un tronco en el tajo.",
   "message.mitofus.cutting_wrong_log": "Esta madera no se puede cortar aquí.",
   "message.mitofus.cutting_not_yours": "Este tronco lo ha puesto otro jugador.",
+  "message.mitofus.cutting_left": "Inventario lleno: lo que falta se queda en el tajo.",
   "message.mitofus.cutting_busy": "Ahora mismo no puedes empezar otro corte.",
   "message.mitofus.cutting_stopped": "El corte se ha parado. El tronco sigue entero: usa el hacha para volver a empezar.",
   "message.mitofus.cutting_done": "%s × %s (%s) · Precisión %s",

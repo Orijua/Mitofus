@@ -13,6 +13,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -54,9 +56,14 @@ public record GradedPlanks(ResourceLocation planks, ItemRating grade) {
         return stack;
     }
 
-    /** The ordinary planks these are, or empty if the mod they came from is gone. */
+    /** The ordinary planks these are, or empty if the mod they came from is gone or they never were planks: then they are of no use, but stay. */
     public Optional<Item> ordinary() {
-        return BuiltInRegistries.ITEM.getOptional(planks);
+        return planks(planks);
+    }
+
+    /** The item {@code id}, only if it is planks. */
+    static Optional<Item> planks(ResourceLocation id) {
+        return BuiltInRegistries.ITEM.getOptional(id).filter(item -> item instanceof BlockItem && new ItemStack(item).is(ItemTags.PLANKS));
     }
 
     /**

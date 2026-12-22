@@ -2,11 +2,13 @@ package com.orijua.mitofus.feature.woodcutting.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.orijua.mitofus.feature.woodcutting.CuttingBlockEntity;
+import com.orijua.mitofus.feature.woodcutting.GradedPlanks;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** The log standing on the cutting block, at half size and split a little more with each strike. It is only drawn: the real one is an item. */
@@ -23,7 +25,9 @@ public final class CuttingBlockRenderer implements BlockEntityRenderer<CuttingBl
 
     @Override
     public void render(CuttingBlockEntity block, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        if (!(block.log().getItem() instanceof BlockItem item)) {
+        // Graded planks that could not be handed over are drawn as the planks they are.
+        Item shown = GradedPlanks.of(block.log()).flatMap(GradedPlanks::ordinary).orElse(block.log().getItem());
+        if (!(shown instanceof BlockItem item)) {
             return;
         }
         BlockState log = item.getBlock().defaultBlockState();

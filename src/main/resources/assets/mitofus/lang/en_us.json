@@ -821,6 +821,7 @@
   "message.mitofus.cutting_no_log": "Put a log on the cutting block first.",
   "message.mitofus.cutting_wrong_log": "This wood cannot be cut here.",
   "message.mitofus.cutting_not_yours": "Another player put this log here.",
+  "message.mitofus.cutting_left": "Your inventory is full: what is left stays on the block.",
   "message.mitofus.cutting_busy": "You cannot start another cut right now.",
   "message.mitofus.cutting_stopped": "The cut stopped. The log is whole: use the axe to start again.",
   "message.mitofus.cutting_done": "%s × %s (%s) · Precision %s",
