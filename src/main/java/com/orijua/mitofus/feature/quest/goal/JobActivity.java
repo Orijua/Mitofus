@@ -1,5 +1,7 @@
 package com.orijua.mitofus.feature.quest.goal;
 
+import com.orijua.mitofus.core.config.JobXpBalance;
+import com.orijua.mitofus.feature.progression.ProfessionService;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BiomeTags;
@@ -8,10 +10,13 @@ import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.player.AnvilRepairEvent;
 import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -23,7 +28,8 @@ import java.util.List;
  * Counts what a job does besides forging, as story milestones, so a quest can ask for it ({@link MilestoneGoal}): fish caught,
  * ripe crops harvested, logs chopped, items cooked, bread baked, and time spent by the water or in a forest (one count
  * per {@link #TIME_STEP} ticks). The class grade quests use them for fishers, farmers and woodcutters. Items repaired count too,
- * on a vanilla anvil or in the crafting grid, for Ferrán's blacksmith trial (see {@link #repaired}).
+ * on a vanilla anvil or in the crafting grid, for Ferrán's blacksmith trial (see {@link #repaired}). A harvested crop also gives job XP
+ * ({@link #onHarvested}); that is apart from the counts, and past counts never become XP.
  */
 public final class JobActivity {
     public static final ResourceLocation FISH_CAUGHT = ResourceLocation.fromNamespaceAndPath("mitofus", "fish_caught");
@@ -45,6 +51,7 @@ public final class JobActivity {
     public static void register(IEventBus gameBus) {
         gameBus.addListener(JobActivity::onFished);
         gameBus.addListener(JobActivity::onBroken);
+        gameBus.addListener(EventPriority.LOWEST, true, JobActivity::onHarvested);
         gameBus.addListener(JobActivity::onSmelted);
         gameBus.addListener(JobActivity::onCrafted);
         gameBus.addListener(JobActivity::onTick);
@@ -125,11 +132,27 @@ public final class JobActivity {
         }
     }
 
+    /** Whether {@code state} is a crop that has finished growing. */
+    private static boolean ripeCrop(BlockState state) {
+        return state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
+    }
+
+    /**
+     * The game posts this once per block a player really harvested, after it is gone: a refused break, Creative, explosions and pistons
+     * never get here as the player's. What it drops does not matter, so a mod that takes the drops over (cancelling the event) or
+     * changes them neither removes nor multiplies the XP.
+     */
+    private static void onHarvested(BlockDropsEvent event) {
+        if (event.getBreaker() instanceof ServerPlayer player && ripeCrop(event.getState())) {
+            ProfessionService.worked(player, JobXpBalance.Activity.MATURE_CROP, event.getState());
+        }
+    }
+
     private static void onBroken(BlockEvent.BreakEvent event) {
         if (!(event.getPlayer() instanceof ServerPlayer player)) {
             return;
         }
-        if (event.getState().getBlock() instanceof CropBlock crop && crop.isMaxAge(event.getState())) {
+        if (ripeCrop(event.getState())) {
             GoalTracker.milestone(player, CROPS_HARVESTED);
         } else if (event.getState().is(BlockTags.LOGS)) {
             GoalTracker.milestone(player, LOGS_CHOPPED);

@@ -51,6 +51,8 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<com.orijua.mitofus.feature.equipment.SignatureDefinition>> SIGNATURE = key("signature");
     public static final ResourceKey<Registry<PlayerClassDefinition>> PLAYER_CLASS = key("player_class");
     public static final ResourceKey<Registry<JobDefinition>> JOB = key("job");
+    /** How a job earns its own level ({@code job_xp/<job>.json}); a job without a file has none. */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.JobXpBalance>> JOB_XP = key("job_xp");
     public static final ResourceKey<Registry<CombinationDefinition>> COMBINATION = key("combination");
     public static final ResourceKey<Registry<TitleDefinition>> TITLE = key("title");
     public static final ResourceKey<Registry<QuestDefinition>> QUEST = key("quest");
@@ -109,6 +111,7 @@ public final class ModDatapackRegistries {
                 com.orijua.mitofus.feature.equipment.SignatureDefinition.CODEC);
         event.dataPackRegistry(PLAYER_CLASS, PlayerClassDefinition.CODEC, PlayerClassDefinition.CODEC);
         event.dataPackRegistry(JOB, JobDefinition.CODEC, JobDefinition.CODEC);
+        event.dataPackRegistry(JOB_XP, com.orijua.mitofus.core.config.JobXpBalance.CODEC, com.orijua.mitofus.core.config.JobXpBalance.CODEC);
         event.dataPackRegistry(COMBINATION, CombinationDefinition.CODEC, CombinationDefinition.CODEC);
         event.dataPackRegistry(TITLE, TitleDefinition.CODEC, TitleDefinition.CODEC);
         event.dataPackRegistry(QUEST, QuestDefinition.CODEC, QuestDefinition.CODEC);

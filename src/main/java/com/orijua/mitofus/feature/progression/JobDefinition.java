@@ -14,7 +14,8 @@ import java.util.Optional;
  * A job (profession) as written in data/<namespace>/mitofus/job/<id>.json: how the player earns a living.
  * Like classes, the basic ones are {@code selectable}; the others can only be a quest's {@code job_reward}.
  * {@code smithing_bonus} is added to the blacksmith level while this is the player's job. {@code max_level} caps the job's own
- * level (only the blacksmith has one today: its XP is the smithing XP every player earns at the forge and the smelter).
+ * level: the blacksmith's comes from the smithing XP every player earns at the forge and the smelter, any other job's from its
+ * {@code job_xp} file ({@link ProfessionService}), and a job without one has no level.
  * {@code learn_quest} is the artisan's trial: until the player has completed that quest, the job cannot be chosen or changed to
  * (the completed trial is the artisan's invitation, see {@link JobInvitations}); a job without one is open to everyone.
  */
