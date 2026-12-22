@@ -159,6 +159,9 @@ public final class ModItems {
     // Opens the Workshop tab: Smith gives it with the first contract; also crafted (book + iron ingot).
     public static final DeferredItem<WorkshopLedgerItem> WORKSHOP_LEDGER = ITEMS.registerItem("workshop_ledger",
             WorkshopLedgerItem::new, new Item.Properties().stacksTo(1));
+    // Opens the Bestiary view, which the K journal also has: optional, and it holds no progress (book + raw wolfram).
+    public static final DeferredItem<com.orijua.mitofus.feature.bestiary.FieldBookItem> FIELD_BOOK = ITEMS.registerItem("field_book",
+            com.orijua.mitofus.feature.bestiary.FieldBookItem::new, new Item.Properties().stacksTo(1));
 
     public static final DeferredItem<BlockItem> SMITHING_ANVIL = ITEMS.registerSimpleBlockItem(ModBlocks.SMITHING_ANVIL);
     public static final DeferredItem<BlockItem> SMELTER = ITEMS.registerSimpleBlockItem(ModBlocks.SMELTER);

@@ -72,6 +72,7 @@ class SavedDataCompatibilityTest {
             Map.entry("workshop", WorkshopEntry.CODEC.listOf()),
             Map.entry("view", Codec.INT),
             Map.entry("view_learned", LearnedToday.CODEC),
+            Map.entry("bestiary", com.orijua.mitofus.feature.bestiary.PlayerBestiary.CODEC),
             Map.entry("talents_found", UUIDUtil.CODEC.listOf()),
             Map.entry("heard_rumors", ResourceLocation.CODEC.listOf()),
             Map.entry("velasco_contest", ContestState.CODEC),

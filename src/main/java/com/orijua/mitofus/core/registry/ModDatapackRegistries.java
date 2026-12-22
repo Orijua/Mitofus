@@ -91,6 +91,10 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.CovadongaBalance>> COVADONGA = key("covadonga");
     /** One file per region boss, named after it ({@code boss/bone_lord.json}). */
     public static final ResourceKey<Registry<BossBalance>> BOSS = key("boss");
+    /** What studying creatures unlocks and the bands of the danger mark ({@code bestiary/default.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.BestiaryBalance>> BESTIARY = key("bestiary");
+    /** What the bestiary tells about a species ({@code bestiary_entry/<id>.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.feature.bestiary.BestiaryEntryDefinition>> BESTIARY_ENTRY = key("bestiary_entry");
     public static final ResourceKey<Registry<ApprenticeBalance>> APPRENTICE = key("apprentice");
     public static final ResourceKey<Registry<ContestBalance>> STORY = key("story");
     // The tunable numbers of the RPG core (progression and mana, peaceful-mob XP, casting), in the same way.
@@ -140,6 +144,9 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(ALTAMIRA, AltamiraBalance.CODEC, AltamiraBalance.CODEC);
         event.dataPackRegistry(COVADONGA, com.orijua.mitofus.core.config.CovadongaBalance.CODEC, com.orijua.mitofus.core.config.CovadongaBalance.CODEC);
         event.dataPackRegistry(BOSS, BossBalance.CODEC, BossBalance.CODEC);
+        event.dataPackRegistry(BESTIARY, com.orijua.mitofus.core.config.BestiaryBalance.CODEC, com.orijua.mitofus.core.config.BestiaryBalance.CODEC);
+        event.dataPackRegistry(BESTIARY_ENTRY, com.orijua.mitofus.feature.bestiary.BestiaryEntryDefinition.CODEC,
+                com.orijua.mitofus.feature.bestiary.BestiaryEntryDefinition.CODEC);
         event.dataPackRegistry(APPRENTICE, ApprenticeBalance.CODEC, ApprenticeBalance.CODEC);
         event.dataPackRegistry(STORY, ContestBalance.CODEC, ContestBalance.CODEC);
         event.dataPackRegistry(PROGRESSION, Balance.CODEC, Balance.CODEC);

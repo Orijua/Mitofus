@@ -1,6 +1,7 @@
-// 1.21.1	2026-12-08T19:42:54.786728355	Recipes
+// 1.21.1	2026-12-22T12:04:36.279873545	Recipes
 bd9111c4d92a1ad21d81454dc856c8eb913b6de4 data/mitofus/advancement/recipes/misc/attuned_helmet.json
 6801c67dc9467ca321a4b837ec98ba8c9633ed7e data/mitofus/advancement/recipes/misc/enhancement_stone.json
+e8ab2a4c4760f33f241e8c01427adb73d1440e59 data/mitofus/advancement/recipes/misc/field_book.json
 d5a42bb8290387014fad330c8ffb44a03f71687e data/mitofus/advancement/recipes/misc/helmet.json
 9064691001cf63ef30932c406e4f2ded17dc4dfc data/mitofus/advancement/recipes/misc/respec_scroll.json
 289091ce4f22e3856e058f8e20a35c01e45c38aa data/mitofus/advancement/recipes/misc/smelter.json
@@ -15,6 +16,7 @@ c14c34a58c8def349ea2c647fcb6d813c7a0b532 data/mitofus/advancement/recipes/misc/w
 2b45eda9a589d90c57ebc2b14c71a1100b9a84cc data/mitofus/advancement/recipes/misc/workshop_ledger.json
 6d0b43c0c7820d3f95a75da0f93c6541d5c7ec65 data/mitofus/recipe/attuned_helmet.json
 25dbbe787b4f6e275b870e57e9d5a08986ca9683 data/mitofus/recipe/enhancement_stone.json
+579a3cebdecfb5859a9683731d252f0f9fa1d5c9 data/mitofus/recipe/field_book.json
 64a9201948cd20edca9c29bf8f7ddeb158a10031 data/mitofus/recipe/forging/diamond_axe.json
 19fbf57e1136011425cb9962975abc284146bd52 data/mitofus/recipe/forging/diamond_boots.json
 8bc93e6444f3cd94a9d1f03f2e830a366276b92f data/mitofus/recipe/forging/diamond_chestplate.json

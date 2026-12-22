@@ -2,6 +2,7 @@ package com.orijua.mitofus.feature.view;
 
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModAttachments;
+import com.orijua.mitofus.feature.bestiary.Bestiary;
 import com.orijua.mitofus.feature.notification.NotificationEvents;
 import com.orijua.mitofus.feature.notification.SystemNotification;
 import com.orijua.mitofus.feature.quest.goal.GoalTracker;
@@ -28,7 +29,8 @@ import java.util.UUID;
 /**
  * Observing to grow View: while a player sneaks looking at an NPC or a monster, a bar fills on the action bar; after
  * {@link ViewRules#OBSERVE_TICKS} of steady looking he gains a point. Each target teaches once per Minecraft day.
- * Crossing a detail threshold opens a system window saying what can be seen now.
+ * Crossing a detail threshold opens a system window saying what can be seen now. The same finished study is what the
+ * {@link Bestiary} records; the two are judged apart, so a target that has nothing left to teach one may still teach the other.
  * <p>
  * Targets are aimed at with a margin around their hitbox that grows with their speed, and a short look grace
  * ({@link ViewRules#lookGraceTicks}) keeps the progress when the target slips out of sight; the grace adds no study
@@ -93,9 +95,9 @@ public final class Observation {
      * The living creature (not a player) the player looks at, within reach and in sight, or null. Each candidate's hitbox
      * is widened by {@link #aimMargin(Entity)}; the nearest cut of the view ray wins among the candidates that are in
      * line of sight (distances are squared). With the eye inside the real hitbox the distance is 0; inside only the
-     * widened one, the real hitbox must be looked at.
+     * widened one, the real hitbox must be looked at. The client uses it too, for the display over the targeted creature.
      */
-    public static LivingEntity lookedAt(ServerPlayer player) {
+    public static LivingEntity lookedAt(Player player) {
         Vec3 eye = player.getEyePosition();
         Vec3 reach = player.getViewVector(1.0f).scale(ViewRules.REACH);
         Vec3 end = eye.add(reach);
@@ -147,7 +149,7 @@ public final class Observation {
     }
 
     /**
-     * One tick of observing {@code target} (null: not observing). Returns whether this tick gave a point. Public so tests
+     * One tick of observing {@code target} (null: not observing). Returns whether this tick gave a point of View. Public so tests
      * can drive it without a real client.
      */
     public static boolean observe(ServerPlayer player, Entity target) {
@@ -172,7 +174,8 @@ public final class Observation {
         int ticks = study != null && study.target().equals(target.getUUID()) ? study.ticks() + 1 : 1;
         int grace = ViewRules.lookGraceTicks(horizontalSpeed(target));
         STUDYING.put(player.getUUID(), new Study(target.getUUID(), ticks, 0, grace));
-        if (player.getData(ModAttachments.VIEW_LEARNED).has(target.getUUID(), today)) {
+        boolean teachesView = !player.getData(ModAttachments.VIEW_LEARNED).has(target.getUUID(), today);
+        if (!teachesView && !Bestiary.teaches(player, target)) {
             if (ticks == 1) {
                 player.displayClientMessage(Component.translatable("message.mitofus.observed_today", target.getDisplayName()), true);
             }
@@ -187,6 +190,13 @@ public final class Observation {
                 // A soft tick that rises as the bar fills.
                 player.playNotifySound(SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.PLAYERS, 0.4f, 0.8f + (float) fraction);
             }
+            return false;
+        }
+        Bestiary.record(player, target);
+        if (!teachesView) {
+            // Only the bestiary learned: the full bar and a soft sound, with no notice for each discovery.
+            player.displayClientMessage(Component.translatable("message.mitofus.observing", target.getDisplayName(), bar(1.0)), true);
+            player.playNotifySound(SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0f, 1.2f);
             return false;
         }
         player.setData(ModAttachments.VIEW_LEARNED, player.getData(ModAttachments.VIEW_LEARNED).with(target.getUUID(), today));

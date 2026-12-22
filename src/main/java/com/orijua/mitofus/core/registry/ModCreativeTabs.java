@@ -47,7 +47,7 @@ public final class ModCreativeTabs {
             ModItems.ANCIENT_WEAPON_ENHANCEMENT_SCROLL, ModItems.ANCIENT_ARMOR_ENHANCEMENT_SCROLL,
             // Appraisal, progression and workshop items
             ModItems.UNAPPRAISED_BOOK, ModItems.APPRAISER_EYE, ModItems.ORBE_AURIFERO, ModItems.RESPEC_SCROLL,
-            ModItems.TALENT_SCROLL, ModItems.TRANSFER_CONTRACT, ModItems.APPRENTICE_CONTRACT, ModItems.WORKSHOP_LEDGER,
+            ModItems.TALENT_SCROLL, ModItems.TRANSFER_CONTRACT, ModItems.APPRENTICE_CONTRACT, ModItems.WORKSHOP_LEDGER, ModItems.FIELD_BOOK,
             // Coins
             ModItems.COPPER_COIN, ModItems.IRON_COIN, ModItems.GOLD_COIN, ModItems.DIAMOND_COIN,
             // Spawn eggs

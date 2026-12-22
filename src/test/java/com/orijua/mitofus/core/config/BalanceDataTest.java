@@ -65,11 +65,25 @@ class BalanceDataTest {
         assertShippedIsDefault("tarasca", TarascaBalance.CODEC, TarascaBalance.DEFAULT);
         assertShippedIsDefault("altamira", AltamiraBalance.CODEC, AltamiraBalance.DEFAULT);
         assertShippedIsDefault("covadonga", CovadongaBalance.CODEC, CovadongaBalance.DEFAULT);
+        assertShippedIsDefault("bestiary", BestiaryBalance.CODEC, BestiaryBalance.DEFAULT);
         assertShippedIsDefault("apprentice", ApprenticeBalance.CODEC, ApprenticeBalance.DEFAULT);
         assertShippedIsDefault("story", ContestBalance.CODEC, ContestBalance.DEFAULT);
         assertShippedIsDefault("progression", Balance.CODEC, Balance.DEFAULT);
         assertShippedIsDefault("passive_xp", PassiveXpBalance.CODEC, PassiveXpBalance.DEFAULT);
         assertShippedIsDefault("skill_cast", SkillBalance.CODEC, SkillBalance.DEFAULT);
+    }
+
+    @Test
+    void bestiaryRefusesBadNumbers() throws IOException {
+        Codec<BestiaryBalance> b = BestiaryBalance.CODEC;
+        assertRefused("bestiary", b, "no species needed", j -> j.addProperty("element_species", 0));
+        assertRefused("bestiary", b, "too many species", j -> j.addProperty("element_species", 101));
+        assertRefused("bestiary", b, "half a species", j -> j.addProperty("element_species", 7.5));
+        assertRefused("bestiary", b, "a negative margin", j -> j.addProperty("even_min", -1));
+        assertRefused("bestiary", b, "an even margin above the hard one", j -> j.addProperty("even_min", 7));
+        assertRefused("bestiary", b, "an even share above the hard one", j -> j.addProperty("even_percent", 21));
+        assertRefused("bestiary", b, "a share above 100", j -> j.addProperty("hard_percent", 101));
+        assertRefused("bestiary", b, "a missing number", j -> j.remove("hard_min"));
     }
 
     @Test

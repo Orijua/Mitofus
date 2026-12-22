@@ -119,6 +119,9 @@ public class MitofusClient {
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.mob.client.RestraintClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(MobLevelNameTags::onRenderNameTag);
         NeoForge.EVENT_BUS.addListener(NpcNameColors::onRenderNameTag);
+        // After the listeners that change the name: it draws the name as they left it.
+        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.bestiary.client.TargetDisplay::onRenderNameTag);
+        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.bestiary.client.TargetDisplay::onClientTick);
         NeoForge.EVENT_BUS.addListener(MitofusTooltips::onTooltipColor);
         NeoForge.EVENT_BUS.addListener(MitofusShop::onScreenOpening);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientNotifications.clear());

@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-15T15:10:30.023511834	Item Models: mitofus
+// 1.21.1	2026-12-22T12:04:36.277194529	Item Models: mitofus
 1740444c1ce1d0ccbfbf237294386950a2e2afae assets/mitofus/models/item/almond_staff.json
 83c18586c37238cf4666812fc96a6d151fa48492 assets/mitofus/models/item/almond_staff_bloom.json
 57ffd2e361f8337c2f2a475cd61f960e7224f63c assets/mitofus/models/item/ancient_armor_enhancement_scroll.json
@@ -27,6 +27,7 @@ aed3e0b357f6657ad717fbe66973ef8da4f4d78b assets/mitofus/models/item/enhancement_
 951ec5e039841e960999043854e4ac463604627b assets/mitofus/models/item/falconers_bow_pulling_0.json
 3544e74d343ee0c0eae9137cfec2ac98e66f13f8 assets/mitofus/models/item/falconers_bow_pulling_1.json
 ab90e6c7a19c62adac5f965d2d049936829574f3 assets/mitofus/models/item/falconers_bow_pulling_2.json
+7081552b56d56a06e4088ed175d6987071a28cf9 assets/mitofus/models/item/field_book.json
 c31d3187393a2cc82f8127f903a79a9356cf11ef assets/mitofus/models/item/frontier_mail_boots.json
 646b38e8c60561287b4ef34626b5d0090430bf4b assets/mitofus/models/item/frontier_mail_chestplate.json
 9f4892a3b74d211bc6a3790e5d32bb18c7aeaa12 assets/mitofus/models/item/frontier_mail_helmet.json
