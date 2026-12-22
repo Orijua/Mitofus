@@ -40,11 +40,10 @@ class VfxResourcesTest {
     private static final Set<String> SHAPES = Set.of("point", "line", "arc", "ring");
     private static final Set<String> TYPES = Set.of("particles", "trail", "screen", "camera", "follow");
     private static final Path PARTICLES = RESOURCES.resolve("assets/mitofus/particles");
-    /** The cues named in code: the defaults the effect types fall back to, the final class reveal (VfxEvents), the weak hit (MatchupCues), the Bone Lord's ground zone and the Tarasca's shell. */
+    /** The cues named in code: the defaults the effect types fall back to, the final class reveal (VfxEvents), the weak hit (MatchupCues) and the Bone Lord's ground zone. */
     private static final List<String> DEFAULTS = List.of("mitofus:default_area_damage", "mitofus:default_projectile", "mitofus:default_self_buff",
             "mitofus:finisher", "mitofus:melee_crit", "mitofus:final_class/reveal", "mitofus:matchup/weak",
-            "mitofus:shadow_zone_warning", "mitofus:shadow_zone_active", "mitofus:shadow_zone_pulse",
-            "mitofus:tarasca_clank");
+            "mitofus:shadow_zone_warning", "mitofus:shadow_zone_active", "mitofus:shadow_zone_pulse");
 
     @Test
     void everyReferencedCueHasAFile() throws IOException {
