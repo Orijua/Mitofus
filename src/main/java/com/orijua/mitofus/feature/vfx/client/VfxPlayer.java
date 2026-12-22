@@ -11,6 +11,7 @@
 package com.orijua.mitofus.feature.vfx.client;
 
 import com.orijua.mitofus.feature.vfx.GroundParticleOptions;
+import com.orijua.mitofus.feature.vfx.ImpactSounds;
 import com.orijua.mitofus.feature.vfx.VfxCue;
 import com.orijua.mitofus.feature.vfx.VfxPayload;
 import com.orijua.mitofus.feature.vfx.VfxRules;
@@ -31,6 +32,7 @@ import java.util.List;
 public final class VfxPlayer {
     /** The cue name of a local play around an entity; only its layers are used. */
     private static final net.minecraft.resources.ResourceLocation AROUND = com.orijua.mitofus.Mitofus.id("around");
+    private static final ImpactSounds IMPACT_SOUNDS = new ImpactSounds();
 
     private VfxPlayer() {
     }
@@ -51,7 +53,21 @@ public final class VfxPlayer {
             HeldLooks.start(level.getEntity(payload.source()), cue.heldLookTicks());
         }
         playLayers(level, minecraft, cue.layers(), payload, true);
-        playSounds(level, cue, payload);
+        if (ImpactSounds.coalesces(payload)) {
+            Vec3 ear = minecraft.gameRenderer.getMainCamera().getPosition();
+            IMPACT_SOUNDS.add(payload, ear.x, ear.y, ear.z);
+        } else {
+            playSounds(level, cue, payload);
+        }
+    }
+
+    /** Plays the impact sounds collected since the last tick, so a cast that hit several targets sounds once. */
+    public static void tick() {
+        List<VfxPayload> impacts = IMPACT_SOUNDS.drain();
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null) {
+            impacts.forEach(payload -> VfxCues.INSTANCE.get(payload.cue()).ifPresent(cue -> playSounds(level, cue, payload)));
+        }
     }
 
     private static void playSounds(ClientLevel level, VfxCue cue, VfxPayload payload) {

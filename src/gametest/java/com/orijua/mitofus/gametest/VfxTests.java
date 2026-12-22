@@ -21,6 +21,7 @@ import com.orijua.mitofus.feature.effect.ArrowShotEffect;
 import com.orijua.mitofus.feature.effect.Effect;
 import com.orijua.mitofus.feature.effect.EffectContext;
 import com.orijua.mitofus.feature.effect.EffectSource;
+import com.orijua.mitofus.feature.effect.MirrorArrow;
 import com.orijua.mitofus.feature.effect.ProjectileEffect;
 import com.orijua.mitofus.feature.effect.SelfBuffEffect;
 import com.orijua.mitofus.feature.progression.PlayerStats;
@@ -31,6 +32,7 @@ import com.orijua.mitofus.feature.vfx.VfxEvents;
 import com.orijua.mitofus.feature.vfx.VfxPayload;
 import com.orijua.mitofus.feature.vfx.VfxRules;
 import io.netty.buffer.Unpooled;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -45,10 +47,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -170,6 +175,8 @@ public final class VfxTests {
                         continue;
                     }
                     VfxCue cue = cue(id.get().getPath());
+                    cue.sounds().forEach(sound -> helper.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(sound.event()),
+                            id.get() + " plays an unregistered sound " + sound.event()));
                     for (VfxCue.Layer layer : cue.layers()) {
                         layer.particle().ifPresent(p -> helper.assertTrue(BuiltInRegistries.PARTICLE_TYPE.getKey(p.getType()) != null,
                                 id.get() + " draws an unregistered particle"));
@@ -368,6 +375,44 @@ public final class VfxTests {
         helper.assertTrue(new Vec3(hits.get(0).x(), hits.get(0).y(), hits.get(0).z()).distanceTo(hit.getBoundingBox().getCenter()) < 1e-3,
                 "on the zombie that was hit");
         helper.assertTrue(sent.stream().noneMatch(p -> p.cue().equals(VfxEvents.DEFAULT_KILL)), "nobody died: no finisher");
+        helper.succeed();
+    }
+
+    /** A blow the shield stops is not a hit: the cast shows, the impact does not. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aBlockedHitPlaysNoImpact(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        AreaDamageEffect sweep = (AreaDamageEffect) Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, Mitofus.id("heavy_strike_sweep"))
+                .orElseThrow().effects().get(0);
+        Zombie zombie = still(helper, 0.5, 2.5);
+        zombie.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        zombie.startUsingItem(InteractionHand.OFF_HAND);
+        helper.runAfterDelay(10, () -> {
+            zombie.lookAt(EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
+            float health = zombie.getHealth();
+            helper.assertTrue(zombie.isBlocking(), "the zombie holds its shield up");
+            List<VfxPayload> sent = record(() -> sweep.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)));
+            helper.assertTrue(zombie.getHealth() == health, "the shield stopped the blow");
+            helper.assertTrue(sent.size() == 1 && sent.get(0).cue().equals(Mitofus.id("sweeping_strike")), "only the cast cue: " + sent);
+            zombie.stopUsingItem();
+            helper.assertTrue(record(() -> sweep.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT))).stream()
+                    .filter(p -> p.cue().equals(Mitofus.id("steel_impact"))).count() == 1, "without the shield it lands, with one impact");
+            helper.succeed();
+        });
+    }
+
+    /** The Mirror Arrow's double confirms its strike only when it lands. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aRejectedMirrorStrikePlaysNoImpact(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Zombie zombie = still(helper, 0.5, 2.5);
+        MirrorArrow.mark(player, zombie, 10, 0.5);
+        zombie.setInvulnerable(true);
+        helper.assertTrue(record(() -> MirrorArrow.strike(player, 4)).isEmpty(), "a rejected strike shows nothing");
+        zombie.setInvulnerable(false);
+        MirrorArrow.mark(player, zombie, 10, 0.5);
+        helper.assertTrue(record(() -> MirrorArrow.strike(player, 4)).stream()
+                .filter(p -> p.cue().equals(MirrorArrow.STRIKE_CUE)).count() == 1, "a strike that lands shows once");
         helper.succeed();
     }
 

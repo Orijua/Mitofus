@@ -40,10 +40,11 @@ class VfxResourcesTest {
     private static final Set<String> SHAPES = Set.of("point", "line", "arc", "ring");
     private static final Set<String> TYPES = Set.of("particles", "trail", "screen", "camera", "follow");
     private static final Path PARTICLES = RESOURCES.resolve("assets/mitofus/particles");
-    /** The cues named in code: the defaults the effect types fall back to, the final class reveal (VfxEvents), the weak hit (MatchupCues) and the Bone Lord's ground zone. */
+    /** The cues named in code: the defaults the effect types fall back to, the final class reveal (VfxEvents), the weak hit (MatchupCues), the Bone Lord's ground zone and the Tarasca's shell. */
     private static final List<String> DEFAULTS = List.of("mitofus:default_area_damage", "mitofus:default_projectile", "mitofus:default_self_buff",
             "mitofus:finisher", "mitofus:melee_crit", "mitofus:final_class/reveal", "mitofus:matchup/weak",
-            "mitofus:shadow_zone_warning", "mitofus:shadow_zone_active", "mitofus:shadow_zone_pulse");
+            "mitofus:shadow_zone_warning", "mitofus:shadow_zone_active", "mitofus:shadow_zone_pulse",
+            "mitofus:tarasca_clank");
 
     @Test
     void everyReferencedCueHasAFile() throws IOException {
@@ -61,6 +62,41 @@ class VfxResourcesTest {
             }
         }
         assertTrue(missing.isEmpty(), "cues named in data or code without a file in assets/<namespace>/vfx: " + missing);
+    }
+
+    /** Every hit cue a skill names is one of the shared impacts, which sound once per cast, and each has its own sound. */
+    @Test
+    void everySkillImpactHasItsOwnSound() throws IOException {
+        TreeSet<String> hits = new TreeSet<>();
+        try (Stream<Path> files = Files.list(RESOURCES.resolve("data/mitofus/mitofus/skill"))) {
+            for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
+                for (JsonElement effect : JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonArray("effects")) {
+                    JsonObject vfx = effect.getAsJsonObject().getAsJsonObject("vfx");
+                    if (vfx != null && vfx.has("hit")) {
+                        hits.add(vfx.get("hit").getAsString());
+                    }
+                }
+            }
+        }
+        TreeSet<String> shared = new TreeSet<>();
+        ImpactSounds.CUES.forEach(cue -> shared.add(cue.toString()));
+        assertEquals(shared, hits, "the shared impact cues are the ones the skills name");
+        TreeMap<String, String> cueOfSound = new TreeMap<>();
+        for (String hit : hits) {
+            JsonObject cue = JsonParser.parseString(Files.readString(CUES.resolve(hit.split(":", 2)[1] + ".json"))).getAsJsonObject();
+            assertTrue(cue.has("sound") && cue.getAsJsonArray("sound").size() == 1, hit + " has one sound");
+            String other = cueOfSound.put(cue.getAsJsonArray("sound").get(0).toString(), hit);
+            assertEquals(null, other, hit + " sounds the same as " + other);
+        }
+    }
+
+    /** The shell clank already has its shield sound: it looks like a steel impact and adds no sound of its own. */
+    @Test
+    void theTarascaShellClankStaysASilentSteelImpact() throws IOException {
+        JsonObject clank = JsonParser.parseString(Files.readString(CUES.resolve("tarasca_clank.json"))).getAsJsonObject();
+        JsonObject steel = JsonParser.parseString(Files.readString(CUES.resolve("steel_impact.json"))).getAsJsonObject();
+        assertFalse(clank.has("sound"));
+        assertEquals(steel.get("layers"), clank.get("layers"));
     }
 
     @Test
