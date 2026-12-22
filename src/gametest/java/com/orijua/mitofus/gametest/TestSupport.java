@@ -95,6 +95,14 @@ final class TestSupport {
         return helper.spawn(ModEntities.BLACKSMITH.get(), 1, 1, 2);
     }
 
+    /** Ferrán's blacksmith trial, whose completion invites the player to learn the blacksmith job (#444). */
+    static final net.minecraft.resources.ResourceLocation BLACKSMITH_TRIAL = Mitofus.id("blacksmith_trial");
+
+    /** Marks Ferrán's trial completed, as if the player had repaired an item and claimed it: the blacksmith job opens to them. */
+    static void passBlacksmithTrial(ServerPlayer player) {
+        player.setData(ModAttachments.PLAYER_QUESTS, QuestService.get(player).complete(BLACKSMITH_TRIAL));
+    }
+
     /** The village chief, next to the fake player. */
     static VillageChiefNpc chief(GameTestHelper helper) {
         return helper.spawn(ModEntities.VILLAGE_CHIEF.get(), 1, 1, 2);

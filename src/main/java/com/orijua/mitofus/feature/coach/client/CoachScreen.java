@@ -1,6 +1,9 @@
 package com.orijua.mitofus.feature.coach.client;
 
 import com.orijua.mitofus.core.client.MitofusButton;
+import com.orijua.mitofus.core.registry.ModEntities;
+import com.orijua.mitofus.feature.dialogue.NpcDialogue;
+import com.orijua.mitofus.feature.dialogue.client.ServiceDialogue;
 import com.orijua.mitofus.core.client.MitofusConfirmScreen;
 import com.orijua.mitofus.core.client.MitofusStyledScreen;
 import com.orijua.mitofus.core.client.PanelFit;
@@ -30,6 +33,8 @@ public final class CoachScreen extends Screen implements MitofusStyledScreen {
 
     private final CoachInfoPayload info;
     private List<FormattedCharSequence> lines = List.of();
+    /** What the coachman says to the player (#457), above the service text; empty when there is no dialogue data. */
+    private List<FormattedCharSequence> dialogue = List.of();
     private int left;
     private int top;
     private int height;
@@ -51,8 +56,10 @@ public final class CoachScreen extends Screen implements MitofusStyledScreen {
                 : Component.translatable("screen.mitofus.coach_info", Component.translatable("screen.mitofus.coach_travel_time",
                 CoachBalance.current().travelSeconds()));
         lines = font.split(text, WIDTH - 2 * PADDING);
+        dialogue = ServiceDialogue.lines(font, NpcDialogue.line(Minecraft.getInstance().player, ModEntities.COACHMAN.get(),
+                info.dialogueFacts(Minecraft.getInstance().player)), WIDTH - 2 * PADDING);
         int total = info.destinations().size();
-        int fixed = PADDING + UiStyle.LINE + 4 + lines.size() * UiStyle.LINE + 8 + PADDING;
+        int fixed = PADDING + UiStyle.LINE + 4 + ServiceDialogue.height(dialogue) + lines.size() * UiStyle.LINE + 8 + PADDING;
         int destinations = Math.min(total, PanelFit.rows(super.height - 2 * PanelFit.MARGIN - fixed, BUTTON_HEIGHT + 4));
         scroll.setVisibleRows(destinations);
         scroll.clamp(total);
@@ -101,6 +108,7 @@ public final class CoachScreen extends Screen implements MitofusStyledScreen {
         y += UiStyle.LINE;
         graphics.fill(left + PADDING, y, left + WIDTH - PADDING, y + 1, UiStyle.LINE_SOFT);
         y += 4;
+        y = ServiceDialogue.render(graphics, font, dialogue, centerX, y);
         for (FormattedCharSequence line : lines) {
             graphics.drawCenteredString(font, line, centerX, y, UiStyle.TEXT);
             y += UiStyle.LINE;

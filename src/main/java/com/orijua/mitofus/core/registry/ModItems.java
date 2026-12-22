@@ -131,6 +131,9 @@ public final class ModItems {
     public static final DeferredItem<SwordItem> HERMITAGE_MORNING_STAR = namedSword("hermitage_morning_star", -2.8f);
     public static final DeferredItem<SwordItem> JET_WAND = ITEMS.register("jet_wand",
             () -> new SwordItem(Tiers.IRON, namedWeapon().attributes(SwordItem.createAttributes(Tiers.IRON, 0, -2.0f))));
+    // The Almond Staff (#237 item 13): a mage's staff that hits as softly as the wand; its Earth spells root (signature spell_status).
+    public static final DeferredItem<SwordItem> ALMOND_STAFF = ITEMS.register("almond_staff",
+            () -> new SwordItem(Tiers.IRON, namedWeapon().attributes(SwordItem.createAttributes(Tiers.IRON, 0, -2.0f))));
     public static final DeferredItem<SignatureBowItem> GREEN_WICKER_BOW = namedBow("green_wicker_bow");
     public static final DeferredItem<SignatureBowItem> FALCONERS_BOW = namedBow("falconers_bow");
     public static final DeferredItem<ArmorItem> PILGRIMS_GAMBESON_HELMET = gambeson("helmet", ArmorItem.Type.HELMET);

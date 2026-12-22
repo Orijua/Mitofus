@@ -28,7 +28,7 @@
         }
       ],
       "vfx": {
-        "cast": "mitofus:light_sweep",
+        "cast": "mitofus:holy_smite",
         "hit": "mitofus:light_impact"
       }
     }

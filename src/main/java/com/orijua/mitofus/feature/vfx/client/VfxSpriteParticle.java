@@ -37,11 +37,15 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
         /** A mark that rises straight up and lingers: the strong-hit chevrons. */
         RISE,
         /** A mark that sinks slowly and lingers: the weak-hit chevron. */
-        SINK
+        SINK,
+        /** Falls slowly and drifts, keeping one sprite picked at random: the almond petals. */
+        DRIFT
     }
 
     private final SpriteSet sprites;
     private final boolean bright;
+    /** Keeps the sprite picked when it appeared instead of playing the frames over its life. */
+    private final boolean randomSprite;
 
     /** @param bright glows in the dark (sparks, fire, lightning, light, magic); otherwise it takes world light (drops, earth) */
     VfxSpriteParticle(ClientLevel level, double x, double y, double z, double xd, double yd, double zd, SpriteSet sprites, Motion motion,
@@ -104,6 +108,12 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
                 this.zd = 0;
                 hasPhysics = false;
             }
+            case DRIFT -> {
+                lifetime = 20 + random.nextInt(8);
+                gravity = 0.05f;
+                friction = 0.92f;
+                quadSize = 0.1f;
+            }
             case IMPACT -> {
                 lifetime = 6;
                 gravity = 0f;
@@ -115,7 +125,12 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
                 hasPhysics = false;
             }
         }
-        setSpriteFromAge(sprites);
+        randomSprite = motion == Motion.DRIFT;
+        if (randomSprite) {
+            pickSprite(sprites);
+        } else {
+            setSpriteFromAge(sprites);
+        }
     }
 
     @Override
@@ -128,7 +143,7 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
             return;
         }
         super.tick();
-        if (!removed) {
+        if (!removed && !randomSprite) {
             setSpriteFromAge(sprites);
         }
     }

@@ -35,7 +35,7 @@ final class ModItemTagsProvider extends ItemTagsProvider {
     @Override
     protected void addTags(HolderLookup.Provider provider) {
         tag(WEAPONS).addTag(ItemTags.SWORDS).addTag(ItemTags.AXES)
-                .add(ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(), ModItems.JET_WAND.get());
+                .add(ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(), ModItems.JET_WAND.get(), ModItems.ALMOND_STAFF.get());
         tag(ARMOR).addTag(ItemTags.HEAD_ARMOR).addTag(ItemTags.CHEST_ARMOR).addTag(ItemTags.LEG_ARMOR).addTag(ItemTags.FOOT_ARMOR);
 
         // What elites can drop: vanilla swords, axes and armor from wood and leather to netherite, never the mod's unique weapons.
@@ -64,8 +64,8 @@ final class ModItemTagsProvider extends ItemTagsProvider {
         tag(NamedShieldDecorationRecipe.DECORATABLE).add(ModItems.TAIFA_RODELA.get(), ModItems.LEATHER_ADARGA.get(), ModItems.WALL_PAVISE.get());
         tag(Tags.Items.TOOLS_SHIELD).add(ModItems.TAIFA_RODELA.get(), ModItems.LEATHER_ADARGA.get(), ModItems.WALL_PAVISE.get(), ModItems.TARASCA_SHELL.get());
         tag(ItemTags.DURABILITY_ENCHANTABLE).add(ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(),
-                ModItems.JET_WAND.get(), ModItems.TAIFA_RODELA.get(), ModItems.LEATHER_ADARGA.get(), ModItems.WALL_PAVISE.get(), ModItems.TARASCA_SHELL.get());
-        tag(ItemTags.WEAPON_ENCHANTABLE).add(ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(), ModItems.JET_WAND.get());
+                ModItems.JET_WAND.get(), ModItems.ALMOND_STAFF.get(), ModItems.TAIFA_RODELA.get(), ModItems.LEATHER_ADARGA.get(), ModItems.WALL_PAVISE.get(), ModItems.TARASCA_SHELL.get());
+        tag(ItemTags.WEAPON_ENCHANTABLE).add(ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(), ModItems.JET_WAND.get(), ModItems.ALMOND_STAFF.get());
         tag(Tags.Items.TOOLS_CROSSBOW).add(ModItems.WATCHTOWER_CROSSBOW.get());
         tag(ItemTags.CROSSBOW_ENCHANTABLE).add(ModItems.WATCHTOWER_CROSSBOW.get());
         tag(ItemTags.HEAD_ARMOR).add(ModItems.FRONTIER_MAIL_HELMET.get(), ModItems.PILGRIMS_GAMBESON_HELMET.get(),

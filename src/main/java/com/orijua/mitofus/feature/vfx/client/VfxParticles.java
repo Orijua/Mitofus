@@ -39,6 +39,8 @@ public final class VfxParticles {
         sprite(event, ModParticles.WATER_DROP.get(), VfxSpriteParticle.Motion.DROP, false);
         sprite(event, ModParticles.LIGHTNING_SPARK.get(), VfxSpriteParticle.Motion.SPARK, true);
         sprite(event, ModParticles.EARTH_GRIT.get(), VfxSpriteParticle.Motion.DROP, false);
+        // Petals fall slowly, each keeping one of its sprites, and take world light.
+        sprite(event, ModParticles.ALMOND_PETAL.get(), VfxSpriteParticle.Motion.DRIFT, false);
         sprite(event, ModParticles.LIGHT_MOTE.get(), VfxSpriteParticle.Motion.EMBER, true);
         sprite(event, ModParticles.SHADOW_WISP.get(), VfxSpriteParticle.Motion.EMBER, true);
         // Form aura sprites: flames and bubbles rise, arcs and glints flicker in place, rocks hover, smoke drifts unlit.

@@ -190,10 +190,14 @@ public final class ClassService {
         return classes(player).slots().stream().filter(s -> s.classId().equals(classId)).map(ClassSlot::slot).findFirst();
     }
 
-    /** Like {@link #chooseClass} for the job: once, only selectable ones, only in Mitofus. */
+    /**
+     * Like {@link #chooseClass} for the job: once, only selectable ones, in any world. A job taught by an artisan's trial needs the
+     * trial completed first ({@link JobInvitations}).
+     */
     public static boolean chooseJob(ServerPlayer player, ResourceLocation jobId) {
         Optional<JobDefinition> definition = Definitions.get(player.level(), ModDatapackRegistries.JOB, jobId);
-        if (!ClassSlotRules.canChooseJob(classes(player)) || definition.isEmpty() || !definition.get().selectable()) {
+        if (!ClassSlotRules.canChooseJob(classes(player)) || definition.isEmpty() || !definition.get().selectable()
+                || !invitedOrTold(player, jobId, definition.get())) {
             return false;
         }
         applyJob(player, jobId, definition.get());
@@ -202,12 +206,14 @@ public final class ClassService {
 
     /**
      * Changes the player's job to {@code jobId} from the Profile: the first change is free, later ones cost the new job's
-     * {@code change_cost} in gold. Skills only the old job gave are forgotten. @return false (the player is told why) if refused.
+     * {@code change_cost} in gold. Skills only the old job gave are forgotten. A job taught by an artisan's trial needs the trial
+     * completed first ({@link JobInvitations}). @return false (the player is told why) if refused.
      */
     public static boolean changeJob(ServerPlayer player, ResourceLocation jobId) {
         Optional<JobDefinition> definition = Definitions.get(player.level(), ModDatapackRegistries.JOB, jobId);
         PlayerClasses before = classes(player);
-        if (definition.isEmpty() || !definition.get().selectable() || ClassSlotRules.checkJobChange(before, jobId) != ClassSlotRules.JobChange.OK) {
+        if (definition.isEmpty() || !definition.get().selectable() || ClassSlotRules.checkJobChange(before, jobId) != ClassSlotRules.JobChange.OK
+                || !invitedOrTold(player, jobId, definition.get())) {
             return false;
         }
         int gold = ClassSlotRules.jobChangeCost(before, definition.get().changeCost());
@@ -226,6 +232,15 @@ public final class ClassService {
         player.displayClientMessage(Component.translatable("message.mitofus.job_changed", definition.get().name()), false);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 0.8f);
         return true;
+    }
+
+    /** Whether the player has the artisan's invitation the job needs; if not, they are told where to learn it. */
+    private static boolean invitedOrTold(ServerPlayer player, ResourceLocation jobId, JobDefinition definition) {
+        if (JobInvitations.invited(player, definition)) {
+            return true;
+        }
+        player.displayClientMessage(JobInvitations.hint(jobId), false);
+        return false;
     }
 
     /** Sets the job regardless of how it is obtained (a quest's job_reward), replacing the current one. Skills already learned are kept. */

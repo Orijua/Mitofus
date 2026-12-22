@@ -1,0 +1,7 @@
+{
+  "npc": "mitofus:storekeeper",
+  "greeting": "dialogue.mitofus.storekeeper.greeting",
+  "variants": [
+    { "when": "storage_unaffordable", "text": "dialogue.mitofus.storekeeper.storage_unaffordable" }
+  ]
+}

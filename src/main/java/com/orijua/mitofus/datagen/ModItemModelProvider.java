@@ -83,6 +83,8 @@ final class ModItemModelProvider extends ItemModelProvider {
         hammer3d(ModItems.BELL_MACE.get());
         hammer3d(ModItems.HERMITAGE_MORNING_STAR.get());
         hammer3d(ModItems.JET_WAND.get());
+        hammer3d(ModItems.ALMOND_STAFF.get());
+        variantHammer3d(ModItems.ALMOND_STAFF.get(), "bloom", "casting");
         bow(ModItems.GREEN_WICKER_BOW.get());
         bow(ModItems.FALCONERS_BOW.get());
         basicItem(ModItems.FRONTIER_CASTLE_BANNER_PATTERN.get());
@@ -226,9 +228,17 @@ final class ModItemModelProvider extends ItemModelProvider {
      * item/<id>_worn.png and the authored item/<id>_worn_3d model.
      */
     private void wornHammer3d(Item item) {
+        variantHammer3d(item, "worn", "worn");
+    }
+
+    /**
+     * A second look of a 3D hammer-like weapon, shown while its {@code mitofus:<property>} is 1: <id>_<suffix> built like
+     * {@link #hammer3d}, from item/<id>_<suffix>.png and the authored item/<id>_<suffix>_3d model (the Almond Staff's bloom).
+     */
+    private void variantHammer3d(Item item, String suffix, String property) {
         String id = BuiltInRegistries.ITEM.getKey(item).getPath();
-        solid3d(id + "_worn", "minecraft:item/handheld");
-        getBuilder(id).override().predicate(modLoc("worn"), 1).model(new ModelFile.UncheckedModelFile(modLoc("item/" + id + "_worn"))).end();
+        solid3d(id + "_" + suffix, "minecraft:item/handheld");
+        getBuilder(id).override().predicate(modLoc(property), 1).model(new ModelFile.UncheckedModelFile(modLoc("item/" + id + "_" + suffix))).end();
     }
 
     /** A named shield with a worn look: the worn models only change the particle; the renderer swaps the texture. */
