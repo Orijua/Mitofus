@@ -89,7 +89,7 @@ public final class ProfessionService {
 
     /** Like {@link #worked}, only for the jobs that are also in {@code among}: those learned when the work was done, if it is paid later. */
     public static void worked(ServerPlayer player, Set<ResourceLocation> among, JobXpBalance.Activity activity, Predicate<JobXpBalance.Reward> counts) {
-        credit(player, among, activity, counts);
+        credit(player, among, activity, 1, counts);
     }
 
     /**
