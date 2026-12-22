@@ -21,7 +21,7 @@ public record WoodcuttingBalance(Map<ResourceLocation, ResourceLocation> woods, 
     /** The planks of one log, the same as in the crafting grid. It is not data: a cut never gives more wood. */
     public static final int PLANKS_PER_LOG = 4;
     /** The best grade a plank can have. */
-    public static final ItemRating BEST = ItemRating.EXCEPTIONAL;
+    public static final ItemRating BEST = GradeBand.BEST;
 
     /**
      * The rhythm of a cut, in ticks. Each strike has a turn of {@code strikeTicks}; within it the strike is taken from {@code opensAt} on
@@ -61,105 +61,33 @@ public record WoodcuttingBalance(Map<ResourceLocation, ResourceLocation> woods, 
         }
     }
 
-    /** The odds of each grade from {@code level} on, in percent; they add up to 100. */
-    public record Band(int level, double common, double rare, double epic, double exceptional) {
-        static final Codec<Band> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                BalanceData.whole(0, 1000).fieldOf("level").forGetter(Band::level),
-                Codec.DOUBLE.fieldOf("common").forGetter(Band::common),
-                Codec.DOUBLE.fieldOf("rare").forGetter(Band::rare),
-                Codec.DOUBLE.fieldOf("epic").forGetter(Band::epic),
-                Codec.DOUBLE.fieldOf("exceptional").forGetter(Band::exceptional)
-        ).apply(instance, Band::new));
-
-        public Band {
-            for (double share : new double[]{common, rare, epic, exceptional}) {
-                // Written so that NaN is refused too.
-                if (!(share >= 0 && share <= 100)) {
-                    throw new IllegalArgumentException("a chance must be between 0 and 100: " + share);
-                }
-            }
-            if (Math.abs(common + rare + epic + exceptional - 100) > 1e-6) {
-                throw new IllegalArgumentException("the chances of level " + level + " must add up to 100");
-            }
-        }
-
-        /** The chance of {@code grade} or a better one. */
-        double atLeast(ItemRating grade) {
-            return switch (grade) {
-                case COMMON -> 100;
-                case RARE -> rare + epic + exceptional;
-                case EPIC -> epic + exceptional;
-                case EXCEPTIONAL -> exceptional;
-                default -> 0;
-            };
-        }
-
-        /** Up to {@code points} moved from Common to the grades this band already has, in proportion to their own chances. */
-        Band raised(double points) {
-            double better = rare + epic + exceptional;
-            double moved = Math.clamp(points, 0, common);
-            if (better <= 0 || moved <= 0) {
-                return this;
-            }
-            double factor = 1 + moved / better;
-            return new Band(level, common - moved, rare * factor, epic * factor, exceptional * factor);
-        }
-    }
-
     /**
      * The odds by earned level.
      *
      * @param precisionBonus the points a perfect cut moves from Common to the better grades
      * @param bands          in ascending level; the first one is level 0, where everything is Common, and none is worse than the one before
      */
-    public record Quality(double precisionBonus, List<Band> bands) {
+    public record Quality(double precisionBonus, List<GradeBand> bands) {
         static final Codec<Quality> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.DOUBLE.fieldOf("precision_bonus").forGetter(Quality::precisionBonus),
-                Band.CODEC.listOf().fieldOf("bands").forGetter(Quality::bands)
+                GradeBand.CODEC.listOf().fieldOf("bands").forGetter(Quality::bands)
         ).apply(instance, Quality::new));
 
         public Quality {
-            bands = List.copyOf(bands);
             if (!(precisionBonus >= 0 && precisionBonus <= 20)) {
                 throw new IllegalArgumentException("precision_bonus must be between 0 and 20: " + precisionBonus);
             }
-            if (bands.isEmpty() || bands.getFirst().level() != 0 || bands.getFirst().common() != 100) {
-                throw new IllegalArgumentException("the first band must be level 0 and all Common");
-            }
-            for (int i = 1; i < bands.size(); i++) {
-                Band before = bands.get(i - 1);
-                Band band = bands.get(i);
-                if (band.level() <= before.level()) {
-                    throw new IllegalArgumentException("the bands must be in ascending level: " + band.level() + " after " + before.level());
-                }
-                for (ItemRating grade : List.of(ItemRating.RARE, ItemRating.EPIC, ItemRating.EXCEPTIONAL)) {
-                    if (band.atLeast(grade) < before.atLeast(grade) - 1e-6) {
-                        throw new IllegalArgumentException("level " + band.level() + " has worse odds than level " + before.level());
-                    }
-                }
-            }
+            bands = GradeBand.checked(bands);
         }
 
         /** The odds of a cut of this precision (0-1) by a woodcutter of this earned level (0 without the job). */
-        public Band odds(int level, double precision) {
-            Band band = bands.getFirst();
-            for (Band next : bands) {
-                if (next.level() <= level) {
-                    band = next;
-                }
-            }
-            return band.raised(precisionBonus * Math.clamp(precision, 0, 1));
+        public GradeBand odds(int level, double precision) {
+            return GradeBand.at(bands, level).raised(precisionBonus * Math.clamp(precision, 0, 1));
         }
 
         /** The grade of the four planks, from one {@code roll} in [0, 1): the lowest rolls are the best. */
         public ItemRating grade(int level, double precision, double roll) {
-            Band odds = odds(level, precision);
-            for (ItemRating grade : List.of(ItemRating.EXCEPTIONAL, ItemRating.EPIC, ItemRating.RARE)) {
-                if (roll * 100 < odds.atLeast(grade)) {
-                    return grade;
-                }
-            }
-            return ItemRating.COMMON;
+            return odds(level, precision).grade(roll);
         }
     }
 
@@ -188,12 +116,12 @@ public record WoodcuttingBalance(Map<ResourceLocation, ResourceLocation> woods, 
     public static final WoodcuttingBalance DEFAULT = new WoodcuttingBalance(vanillaWoods(),
             new Cutting(3, 40, 10, 26, 3, 14, 6, 64),
             new Quality(5, List.of(
-                    new Band(0, 100, 0, 0, 0),
-                    new Band(1, 92, 8, 0, 0),
-                    new Band(25, 82, 16, 2, 0),
-                    new Band(50, 72, 23, 5, 0),
-                    new Band(75, 62, 29, 8, 1),
-                    new Band(100, 55, 32, 11, 2))),
+                    new GradeBand(0, 100, 0, 0, 0),
+                    new GradeBand(1, 92, 8, 0, 0),
+                    new GradeBand(25, 82, 16, 2, 0),
+                    new GradeBand(50, 72, 23, 5, 0),
+                    new GradeBand(75, 62, 29, 8, 1),
+                    new GradeBand(100, 55, 32, 11, 2))),
             new ForgeSkill(2, 4, 6));
 
     /** The shape of {@code data/mitofus/mitofus/woodcutting/default.json}. */

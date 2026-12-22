@@ -3,6 +3,8 @@ package com.orijua.mitofus.core.registry;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.FishingBalance;
 import com.orijua.mitofus.core.config.TailoringBalance;
+import com.orijua.mitofus.feature.equipment.ItemRating;
+import com.orijua.mitofus.feature.farming.GradedPotatoItem;
 import com.orijua.mitofus.feature.fishing.TroutItem;
 import com.orijua.mitofus.feature.vrhelmet.EnderLensItem;
 import com.orijua.mitofus.feature.vrhelmet.HelmetItem;
@@ -39,6 +41,8 @@ import net.minecraft.world.item.Tiers;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.List;
 
 public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Mitofus.MODID);
@@ -255,6 +259,20 @@ public final class ModItems {
     /** The first rare river fish and its dish (see fishing.FishingService). */
     public static final DeferredItem<TroutItem> SPOTTED_TROUT = ITEMS.register("spotted_trout", () -> new TroutItem(FishingBalance::rawTrout));
     public static final DeferredItem<TroutItem> COOKED_SPOTTED_TROUT = ITEMS.register("cooked_spotted_trout", () -> new TroutItem(FishingBalance::cookedTrout));
+
+    /** Potatoes above Common (see farming.CropQuality), raw and baked: one item per grade, so vanilla cooking keeps the grade. */
+    public static final DeferredItem<GradedPotatoItem> RARE_POTATO = potato(ItemRating.RARE, false);
+    public static final DeferredItem<GradedPotatoItem> EPIC_POTATO = potato(ItemRating.EPIC, false);
+    public static final DeferredItem<GradedPotatoItem> EXCEPTIONAL_POTATO = potato(ItemRating.EXCEPTIONAL, false);
+    public static final DeferredItem<GradedPotatoItem> RARE_BAKED_POTATO = potato(ItemRating.RARE, true);
+    public static final DeferredItem<GradedPotatoItem> EPIC_BAKED_POTATO = potato(ItemRating.EPIC, true);
+    public static final DeferredItem<GradedPotatoItem> EXCEPTIONAL_BAKED_POTATO = potato(ItemRating.EXCEPTIONAL, true);
+    public static final List<DeferredItem<GradedPotatoItem>> GRADED_POTATOES = List.of(RARE_POTATO, EPIC_POTATO, EXCEPTIONAL_POTATO,
+            RARE_BAKED_POTATO, EPIC_BAKED_POTATO, EXCEPTIONAL_BAKED_POTATO);
+
+    private static DeferredItem<GradedPotatoItem> potato(ItemRating grade, boolean baked) {
+        return ITEMS.register(grade.getSerializedName() + (baked ? "_baked_potato" : "_potato"), () -> new GradedPotatoItem(grade, baked));
+    }
 
     /** The tailor's first ordinary garment (see tailoring.ClothGarmentItem): no requirements, for everyone. */
     public static final DeferredItem<ClothGarmentItem> CLOTH_TUNIC = ITEMS.register("cloth_tunic",

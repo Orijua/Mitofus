@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "baked_potato",
+  "ingredients": [
+    {
+      "item": "mitofus:rare_baked_potato"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "minecraft:baked_potato"
+  }
+}

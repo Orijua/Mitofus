@@ -98,6 +98,7 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.OUTSIDE, OutsideBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.FISHING, com.orijua.mitofus.core.config.FishingBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.WOODCUTTING, com.orijua.mitofus.core.config.WoodcuttingBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.FARMING, com.orijua.mitofus.core.config.FarmingBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.TAILORING, com.orijua.mitofus.core.config.TailoringBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.MOB_TYPE, com.orijua.mitofus.core.config.MobElementBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.REGION_MOB, com.orijua.mitofus.core.config.RegionMobBalance.CODEC, true),

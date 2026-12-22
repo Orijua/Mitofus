@@ -14,6 +14,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.List;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -65,6 +66,7 @@ class BalanceDataTest {
         assertShippedIsDefault("stun", StunBalance.CODEC, StunBalance.DEFAULT);
         assertShippedIsDefault("fishing", FishingBalance.CODEC, FishingBalance.DEFAULT);
         assertShippedIsDefault("woodcutting", WoodcuttingBalance.CODEC, WoodcuttingBalance.DEFAULT);
+        assertShippedIsDefault("farming", FarmingBalance.CODEC, FarmingBalance.DEFAULT);
         assertShippedIsDefault("tailoring", TailoringBalance.CODEC, TailoringBalance.DEFAULT);
         assertShippedIsDefault("outside", OutsideBalance.CODEC, OutsideBalance.DEFAULT);
         assertShippedIsDefault("region_mob", RegionMobBalance.CODEC, RegionMobBalance.DEFAULT);
@@ -114,11 +116,11 @@ class BalanceDataTest {
         double[][] approved = {{-1, 100, 0, 0, 0}, {0, 100, 0, 0, 0}, {1, 92, 8, 0, 0}, {24, 92, 8, 0, 0}, {25, 82, 16, 2, 0}, {49, 82, 16, 2, 0},
                 {50, 72, 23, 5, 0}, {74, 72, 23, 5, 0}, {75, 62, 29, 8, 1}, {99, 62, 29, 8, 1}, {100, 55, 32, 11, 2}, {1000, 55, 32, 11, 2}};
         for (double[] row : approved) {
-            WoodcuttingBalance.Band plain = quality.odds((int) row[0], 0);
+            GradeBand plain = quality.odds((int) row[0], 0);
             assertArrayEquals(new double[]{row[1], row[2], row[3], row[4]}, shares(plain), 1e-9, "level " + row[0]);
-            WoodcuttingBalance.Band before = plain;
+            GradeBand before = plain;
             for (double precision = 0.1; precision <= 1.05; precision += 0.1) {
-                WoodcuttingBalance.Band odds = quality.odds((int) row[0], precision);
+                GradeBand odds = quality.odds((int) row[0], precision);
                 assertEquals(100, Arrays.stream(shares(odds)).sum(), 1e-9);
                 double moved = row[1] == 100 ? 0 : 5 * Math.min(1, precision);
                 assertEquals(row[1] - moved, odds.common(), 1e-9, "points moved at level " + row[0]);
@@ -133,7 +135,7 @@ class BalanceDataTest {
         assertEquals(29 + 5 * 29 / 38.0, quality.odds(80, 1).rare(), 1e-9, "each in proportion to its own chance");
     }
 
-    private static double[] shares(WoodcuttingBalance.Band band) {
+    private static double[] shares(GradeBand band) {
         return new double[]{band.common(), band.rare(), band.epic(), band.exceptional()};
     }
 
@@ -184,6 +186,58 @@ class BalanceDataTest {
         assertRefused("woodcutting", w, "no cuts at all", j -> j.getAsJsonObject("cutting").addProperty("max_active_cuts", 0));
         assertRefused("woodcutting", w, "a grade that makes the forge worse", j -> j.getAsJsonObject("forge_skill").addProperty("rare", -1));
         assertRefused("woodcutting", w, "a wood that is no id", j -> j.getAsJsonObject("woods").addProperty("Oak Log", "minecraft:oak_planks"));
+    }
+
+    /** The approved table at its edges, and the share of a whole field of plants that each level gives. */
+    @Test
+    void potatoOddsFollowTheEarnedLevel() {
+        double[][] approved = {{-1, 100, 0, 0, 0}, {0, 100, 0, 0, 0}, {1, 92, 8, 0, 0}, {24, 92, 8, 0, 0}, {25, 82, 16, 2, 0}, {49, 82, 16, 2, 0},
+                {50, 72, 23, 5, 0}, {74, 72, 23, 5, 0}, {75, 62, 29, 8, 1}, {99, 62, 29, 8, 1}, {100, 55, 32, 11, 2}, {1000, 55, 32, 11, 2}};
+        List<ItemRating> grades = List.of(ItemRating.COMMON, ItemRating.RARE, ItemRating.EPIC, ItemRating.EXCEPTIONAL);
+        for (double[] row : approved) {
+            GradeBand odds = FarmingBalance.DEFAULT.potato().odds((int) row[0]);
+            assertArrayEquals(new double[]{row[1], row[2], row[3], row[4]}, shares(odds), 1e-9, "level " + row[0]);
+            int[] plants = new int[4];
+            for (int i = 0; i < 1000; i++) {
+                plants[grades.indexOf(odds.grade((i + 0.5) / 1000))]++;
+            }
+            for (int grade = 0; grade < 4; grade++) {
+                assertEquals(row[grade + 1] * 10, plants[grade], 1e-9, grades.get(grade) + " in a thousand plants at level " + row[0]);
+            }
+        }
+    }
+
+    @Test
+    void farmingRefusesBadNumbers() throws IOException {
+        Codec<FarmingBalance> f = FarmingBalance.CODEC;
+        assertRefused("farming", f, "chances that do not add up", j -> potatoBand(j, 1).addProperty("rare", 9));
+        assertRefused("farming", f, "a chance that is no number", j -> potatoBand(j, 1).addProperty("rare", Double.NaN));
+        assertRefused("farming", f, "a grade at level 0", j -> {
+            potatoBand(j, 0).addProperty("common", 99);
+            potatoBand(j, 0).addProperty("rare", 1);
+        });
+        assertRefused("farming", f, "levels out of order", j -> potatoBand(j, 2).addProperty("level", 1));
+        assertRefused("farming", f, "a level with worse odds than the one before", j -> {
+            potatoBand(j, 2).addProperty("common", 95);
+            potatoBand(j, 2).addProperty("rare", 3);
+        });
+        assertRefused("farming", f, "no bands", j -> j.getAsJsonObject("potato").remove("bands"));
+        for (String grade : new String[]{"rare", "epic", "exceptional"}) {
+            assertRefused("farming", f, "a potato worse than an ordinary one: " + grade, j -> extraSaturation(j).addProperty(grade, -0.1));
+            assertRefused("farming", f, "extra saturation that is no number: " + grade, j -> extraSaturation(j).addProperty(grade, Double.NaN));
+            assertRefused("farming", f, "no extra saturation for " + grade, j -> extraSaturation(j).remove(grade));
+        }
+        assertRefused("farming", f, "more than double the saturation", j -> extraSaturation(j).addProperty("exceptional", 1.01));
+        assertRefused("farming", f, "a better grade that gives less", j -> extraSaturation(j).addProperty("epic", 0.05));
+        assertRefused("farming", f, "no potato", j -> j.remove("potato"));
+    }
+
+    private static JsonObject potatoBand(JsonObject json, int index) {
+        return json.getAsJsonObject("potato").getAsJsonArray("bands").get(index).getAsJsonObject();
+    }
+
+    private static JsonObject extraSaturation(JsonObject json) {
+        return json.getAsJsonObject("potato").getAsJsonObject("baked_extra_saturation");
     }
 
     @Test
