@@ -61,6 +61,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.attachment.AttachmentHolder;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -142,11 +143,34 @@ public final class FishingTests {
         }
     }
 
+    /** Casts {@code hook} into its world and pulls it out, as the rod does. */
+    private static int retrieve(ServerPlayer player, FishingHook hook) {
+        player.serverLevel().addFreshEntity(hook);
+        boolean[] seen = {false};
+        Consumer<EntityLeaveLevelEvent> watch = event -> seen[0] |= event.getEntity() == hook;
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, EntityLeaveLevelEvent.class, watch);
+        try {
+            int wear = hook.retrieve(player.getMainHandItem());
+            if (!seen[0]) {
+                // Only where the test's chunk has no player to load it: a real hook is always near one.
+                gone(hook);
+            }
+            return wear;
+        } finally {
+            NeoForge.EVENT_BUS.unregister(watch);
+        }
+    }
+
+    /** What the game posts when {@code hook} leaves its world. */
+    private static void gone(FishingHook hook) {
+        NeoForge.EVENT_BUS.post(new EntityLeaveLevelEvent(hook, hook.level()));
+    }
+
     /** Pulls out what bit at {@code pos}, the player standing beside it, and returns what really came out. */
     private static List<ItemStack> pull(GameTestHelper helper, ServerPlayer player, BlockPos pos, int luck) {
         player.moveTo(pos.getX() + 3, pos.getY(), pos.getZ());
         FishingHook hook = hook(player, pos, luck, luck == ONLY_TREASURE);
-        int wear = hook.retrieve(player.getMainHandItem());
+        int wear = retrieve(player, hook);
         helper.assertValueEqual(wear, 1, "the rod wears as always");
         List<ItemStack> out = new ArrayList<>();
         for (Entity entity : player.serverLevel().getEntities((Entity) null, new AABB(pos).inflate(6), found -> found instanceof ItemEntity || found instanceof ExperienceOrb)) {
@@ -155,8 +179,6 @@ public final class FishingTests {
             }
             entity.discard();
         }
-        // As the end of the tick does.
-        FishingService.creditCatches();
         return out;
     }
 
@@ -168,7 +190,7 @@ public final class FishingTests {
     private static ItemFishedEvent caught(ServerPlayer player, BlockPos pos, ItemStack... drops) {
         ItemFishedEvent event = new ItemFishedEvent(List.of(drops), 1, hook(player, pos, 0, false));
         NeoForge.EVENT_BUS.post(event);
-        FishingService.creditCatches();
+        gone(event.getHookEntity());
         return event;
     }
 
@@ -296,15 +318,13 @@ public final class FishingTests {
                 inBiome(level, water, Biomes.RIVER, () -> inBiome(level, land, Biomes.OCEAN, () -> {
                     player.moveTo(land.getX(), land.getY(), land.getZ());
                     helper.assertTrue(level.getBiome(player.blockPosition()).is(Biomes.OCEAN), "the player is not in the river");
-                    hook(player, water, ONLY_FISH, false).retrieve(player.getMainHandItem());
-                    FishingService.creditCatches();
+                    retrieve(player, hook(player, water, ONLY_FISH, false));
                     helper.assertTrue(FishingService.log(player).species().containsKey(TROUT), "a bobber in the river is enough in " + world.location());
                     helper.assertTrue(FishingService.log(player).species().get(TROUT).areas().equals(List.of(area(world, Biomes.RIVER))), "and it names the area");
 
                     player.moveTo(water.getX(), water.getY(), water.getZ());
                     player.removeData(ModAttachments.CATCH_LOG);
-                    hook(player, land, ONLY_FISH, false).retrieve(player.getMainHandItem());
-                    FishingService.creditCatches();
+                    retrieve(player, hook(player, land, ONLY_FISH, false));
                     helper.assertFalse(FishingService.log(player).species().containsKey(TROUT), "standing in the river is not, in " + world.location());
                     helper.assertValueEqual(FishingService.log(player).species().size(), 1, "the ordinary fish is written down");
                 }));
@@ -382,11 +402,13 @@ public final class FishingTests {
             helper.assertTrue(FishingService.log(player).species().keySet().equals(java.util.Set.of(ResourceLocation.withDefaultNamespace("cod"),
                     ResourceLocation.withDefaultNamespace("pufferfish"))), "each fish has its entry, the bone none");
             PlayerCatchLog log = FishingService.log(player);
-            NeoForge.EVENT_BUS.post(event);
-            NeoForge.EVENT_BUS.post(new ItemFishedEvent(List.of(new ItemStack(Items.SALMON)), 1, event.getHookEntity()));
-            FishingService.creditCatches();
-            helper.assertValueEqual(xp(player), 10, "the same hook posted again pays nothing");
+            gone(event.getHookEntity());
+            helper.assertValueEqual(xp(player), 10, "a hook that is already gone pays nothing");
             helper.assertTrue(FishingService.log(player).equals(log), "and writes nothing");
+            NeoForge.EVENT_BUS.post(event);
+            NeoForge.EVENT_BUS.post(event);
+            gone(event.getHookEntity());
+            helper.assertValueEqual(xp(player), 20, "a catch another mod posts twice is paid once");
         });
         helper.succeed();
     }
@@ -429,22 +451,27 @@ public final class FishingTests {
         helper.succeed();
     }
 
-    /** Nobody has to ask for the credit: the end of the tick gives it, or leaving the game if that comes first. */
+    /** The credit is settled within the pull itself, by the hook the game really removes: what the player learns afterwards comes too late. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void aCatchIsCreditedByTheEndOfTheTickOrOnLeaving(GameTestHelper helper) {
-        ServerPlayer leaving = fisher(helper);
-        leaving.moveTo(spot(helper).getX(), spot(helper).getY(), spot(helper).getZ());
-        hook(leaving, spot(helper), ONLY_FISH, false).retrieve(leaving.getMainHandItem());
-        helper.assertValueEqual(xp(leaving), 0, "not yet");
-        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(leaving));
-        helper.assertValueEqual(xp(leaving), 10, "before the player is saved");
-        ServerPlayer staying = fisher(helper);
-        staying.moveTo(spot(helper).getX(), spot(helper).getY(), spot(helper).getZ());
-        hook(staying, spot(helper), ONLY_FISH, false).retrieve(staying.getMainHandItem());
+    public static void aCatchIsSettledBeforeAnythingElseHappens(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        BlockPos pos = spot(helper);
+        inBiome(helper.getLevel(), pos, Biomes.RIVER, () -> withOdds(helper, 1, () -> {
+            player.moveTo(pos.getX() + 3, pos.getY(), pos.getZ());
+            for (int expected : new int[]{-1, 30, 40}) {
+                FishingHook hook = hook(player, pos, ONLY_FISH, false);
+                helper.getLevel().addFreshEntity(hook);
+                hook.retrieve(player.getMainHandItem());
+                helper.assertValueEqual(xp(player), expected, "right after the pull");
+                if (expected < 0) {
+                    helper.assertTrue(FishingService.log(player).bonusPending(TROUT), "in the log, with the discovery still to be paid");
+                    helper.assertTrue(ClassService.chooseJob(player, FISHER), "learned in the same tick");
+                    helper.assertValueEqual(xp(player), 0, "the earlier catch is not paid");
+                }
+            }
+        }));
         helper.runAfterDelay(2, () -> {
-            helper.assertValueEqual(xp(staying), 10, "at the end of the tick, once");
-            helper.assertValueEqual(xp(leaving), 10, "and nothing twice");
-            helper.assertValueEqual(FishingService.log(staying).species().size(), 1, "with its entry");
+            helper.assertValueEqual(xp(player), 40, "nor later");
             helper.succeed();
         });
     }
