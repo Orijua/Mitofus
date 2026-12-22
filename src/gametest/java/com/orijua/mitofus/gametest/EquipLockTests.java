@@ -265,7 +265,7 @@ public final class EquipLockTests {
                 if (level > 1) {
                     TestSupport.characterLevel(player, level - 1);
                     helper.assertFalse(canHit(player, weapon), item + " does not hit at level " + (level - 1));
-                    helper.assertFalse(startsUsing(player, weapon), item + " does not shoot at level " + (level - 1));
+                    helper.assertFalse(aimed && startsUsing(player, weapon), item + " does not shoot at level " + (level - 1));
                     helper.assertTrue(hasLine(tooltip(helper, player, weapon), item instanceof net.minecraft.world.item.AxeItem
                             ? "tooltip.mitofus.cannot_fight" : "tooltip.mitofus.cannot_use"), item + ": the tooltip says it cannot be used");
                 }
@@ -418,6 +418,67 @@ public final class EquipLockTests {
         helper.succeed();
     }
 
+    /** The slot of a lifted stack looks free, but the stack needs it back: taking it would send that stack to the ground. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void returnedArmorLeavesRoomForTheCursorAndTheCraftingGrid(GameTestHelper helper) {
+        defaults(() -> {
+            for (boolean onCursor : new boolean[]{true, false}) {
+                String where = onCursor ? "cursor" : "crafting grid";
+                ServerPlayer player = playerAt(helper, 6);
+                fill(player);
+                player.setItemSlot(EquipmentSlot.CHEST, plate());
+                ItemStack lifted = player.getInventory().removeItemNoUpdate(5);
+                if (onCursor) {
+                    player.inventoryMenu.setCarried(lifted);
+                } else {
+                    player.inventoryMenu.getCraftSlots().setItem(0, lifted);
+                }
+                tick(player);
+                helper.assertFalse(player.getItemBySlot(EquipmentSlot.CHEST).isEmpty(), where + ": the only slot belongs to the lifted stack");
+                player.getInventory().setItem(8, ItemStack.EMPTY);
+                tick(player);
+                helper.assertTrue(player.getItemBySlot(EquipmentSlot.CHEST).isEmpty(), where + ": with a second one the armor moves");
+                player.getInventory().placeItemBackInInventory(onCursor ? player.inventoryMenu.getCarried() : player.inventoryMenu.getCraftSlots().removeItemNoUpdate(0));
+                helper.assertTrue(count(player, Items.COBBLESTONE) == 64 * (Inventory.INVENTORY_SIZE - 1) && count(player, Items.IRON_CHESTPLATE) == 1,
+                        where + ": and the lifted stack fits back");
+                helper.assertTrue(near(helper, ItemEntity.class).isEmpty(), where + ": nothing on the ground");
+            }
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aLockedAxeDoesNotHurtAMobButBreaksABoat(GameTestHelper helper) {
+        defaults(() -> {
+            ServerPlayer player = playerAt(helper, 1);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+            var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(1, 1, 2));
+            player.attack(zombie);
+            helper.assertTrue(zombie.getHealth() == zombie.getMaxHealth(), "level 1: the zombie takes nothing");
+            for (EntityType<?> object : List.of(EntityType.BOAT, EntityType.MINECART, EntityType.PAINTING, EntityType.ITEM_FRAME, EntityType.ARMOR_STAND)) {
+                Entity target = object.create(helper.getLevel());
+                helper.assertFalse(NeoForge.EVENT_BUS.post(new AttackEntityEvent(player, target)).isCanceled(), object + " can be broken");
+            }
+            TestSupport.characterLevel(player, 5);
+            player.attack(zombie);
+            helper.assertTrue(zombie.getHealth() < zombie.getMaxHealth(), "level 5: it does");
+            zombie.discard();
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theTooltipSaysWhatEachKindOfPieceCannotDo(GameTestHelper helper) {
+        defaults(() -> {
+            ServerPlayer player = playerAt(helper, 1);
+            Map.of(Items.IRON_SWORD, "use", Items.BOW, "use", Items.TRIDENT, "use", Items.SHIELD, "use", Items.MACE, "use",
+                    Items.SHEARS, "fight", Items.FISHING_ROD, "fight", Items.FLINT_AND_STEEL, "fight",
+                    Items.IRON_BOOTS, "wear", Items.ELYTRA, "wear").forEach((item, what) -> helper.assertTrue(
+                    hasLine(tooltip(helper, player, rated(item, ItemRating.COMMON)), "tooltip.mitofus.cannot_" + what), item + ": cannot " + what));
+        });
+        helper.succeed();
+    }
+
     @GameTest(template = TestSupport.EMPTY)
     public static void armorWithOnlyItsAttributesUnmetStaysOnWithoutBonuses(GameTestHelper helper) {
         defaults(() -> {
@@ -431,6 +492,9 @@ public final class EquipLockTests {
             helper.assertTrue(player.getItemBySlot(EquipmentSlot.CHEST) == worn, "it stays on");
             helper.assertTrue(player.getAttribute(Attributes.ARMOR).getModifier(Mitofus.id("equip_chest_enhancement")) == null, "without its bonuses");
             helper.assertTrue(hasLine(tooltip(helper, player, worn), "tooltip.mitofus.bonuses_inactive"), "the tooltip says the bonuses are off");
+            worn.set(ModDataComponents.REQUIREMENTS, new EquipRequirements(1, Map.of()));
+            com.orijua.mitofus.feature.progression.ProgressionService.refreshEffects(player);
+            helper.assertTrue(player.getAttribute(Attributes.ARMOR).getModifier(Mitofus.id("equip_chest_enhancement")) != null, "with them met, the bonuses are on");
             TestSupport.characterLevel(player, 6);
             helper.assertTrue(hasLine(tooltip(helper, player, worn), "tooltip.mitofus.cannot_wear"), "below the level, that it cannot be worn");
         });

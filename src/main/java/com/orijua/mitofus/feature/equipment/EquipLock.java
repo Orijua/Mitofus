@@ -6,9 +6,17 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.decoration.BlockAttachedEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.VehicleEntity;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.inventory.MerchantContainer;
 import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.ItemStack;
@@ -73,12 +81,13 @@ public final class EquipLock {
 
     /** The tooltip line of a piece whose requirements are not met: what the player cannot do with it. */
     static Component tooltipLine(Player player, ItemStack stack) {
-        if (EquipmentBonuses.isArmor(stack)) {
+        if (isWearable(stack)) {
             return Component.translatable(belowLevel(player, stack) ? "tooltip.mitofus.cannot_wear" : "tooltip.mitofus.bonuses_inactive");
         }
-        // A tool keeps its own work: only hitting with it is refused.
-        return Component.translatable(stack.getItem() instanceof DiggerItem || SmithingHammers.isHammer(stack)
-                ? "tooltip.mitofus.cannot_fight" : "tooltip.mitofus.cannot_use");
+        // A tool (an axe, a hammer, shears, a rod...) keeps its own work: only hitting with it is refused.
+        boolean onlyFights = isFightingUse(stack)
+                || EquipmentBonuses.isWeapon(stack) && !(stack.getItem() instanceof DiggerItem) && !SmithingHammers.isHammer(stack);
+        return Component.translatable(onlyFights ? "tooltip.mitofus.cannot_use" : "tooltip.mitofus.cannot_fight");
     }
 
     /** Whether using the item is fighting: drawing a bow, loading or shooting a crossbow, throwing a trident, raising a shield. */
@@ -93,9 +102,18 @@ public final class EquipLock {
         return isFightingUse(stack) && !EquipmentEvents.meetsRequirements(player, stack);
     }
 
-    private static boolean refusesWearing(Player player, ItemStack stack) {
+    private static boolean isWearable(ItemStack stack) {
         Equipable equipable = Equipable.get(stack);
-        return equipable != null && equipable.getEquipmentSlot().isArmor() && belowLevel(player, stack);
+        return equipable != null && equipable.getEquipmentSlot().getType() == EquipmentSlot.Type.HUMANOID_ARMOR;
+    }
+
+    private static boolean refusesWearing(Player player, ItemStack stack) {
+        return isWearable(stack) && belowLevel(player, stack);
+    }
+
+    /** Boats, minecarts, paintings, item frames, leads and armor stands: breaking them is not fighting. */
+    private static boolean isObject(Entity target) {
+        return target instanceof VehicleEntity || target instanceof BlockAttachedEntity || target instanceof ArmorStand;
     }
 
     // ---- Refusing ----
@@ -103,9 +121,9 @@ public final class EquipLock {
     private static void onAttack(AttackEntityEvent event) {
         Player player = event.getEntity();
         ItemStack weapon = player.getMainHandItem();
-        if (!EquipmentEvents.meetsRequirements(player, weapon)) {
+        if (!isObject(event.getTarget()) && !EquipmentEvents.meetsRequirements(player, weapon)) {
             event.setCanceled(true);
-            tell(player, refusal(player, weapon));
+            tell(player, refusal(player, weapon), true);
         }
     }
 
@@ -116,7 +134,7 @@ public final class EquipLock {
         if (refusesUse(player, stack) || refusesWearing(player, stack)) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.FAIL);
-            tell(player, refusal(player, stack));
+            tell(player, refusal(player, stack), true);
         }
     }
 
@@ -160,7 +178,7 @@ public final class EquipLock {
                 continue;
             }
             int free = player.getInventory().getFreeSlot();
-            if (free < 0) {
+            if (free < 0 || freeSlots(player) <= owedSlots(player)) {
                 break;
             }
             int level = EquipLevels.requirements(worn).orElseThrow().level();
@@ -169,13 +187,34 @@ public final class EquipLock {
             returned.add(Component.translatable("message.mitofus.armor_returned.piece", worn.getHoverName(), level));
         }
         if (!returned.isEmpty()) {
-            player.displayClientMessage(Component.translatable("message.mitofus.armor_returned",
+            if (player.containerMenu != player.inventoryMenu) {
+                player.inventoryMenu.broadcastChanges(); // an open chest does not sync the armor slots
+            }
+            tell(player, Component.translatable("message.mitofus.armor_returned",
                     ComponentUtils.formatList(returned, Component.literal(", "))), false);
         }
     }
 
-    /** Shows a refusal over the hotbar, once in a while for the same text. The client event says nothing: the server's does. */
-    private static void tell(Player player, Component text) {
+    private static long freeSlots(ServerPlayer player) {
+        return player.getInventory().items.stream().filter(ItemStack::isEmpty).count();
+    }
+
+    /**
+     * The slots the open window may need to give things back when it closes: the stack on the cursor and what lies in a crafting
+     * grid, an anvil and the like. Armor must not take them, or the window would drop those stacks on the ground.
+     */
+    private static long owedSlots(ServerPlayer player) {
+        AbstractContainerMenu menu = player.containerMenu;
+        long inside = menu.slots.stream().filter(slot -> slot.hasItem() && (slot.container instanceof CraftingContainer
+                || slot.container instanceof SimpleContainer || slot.container instanceof MerchantContainer)).count();
+        return inside + (menu.getCarried().isEmpty() ? 0 : 1);
+    }
+
+    /**
+     * Shows a refusal (over the hotbar if {@code overlay}, else in the chat), once in a while for the same text. The client event
+     * says nothing: the server's does.
+     */
+    private static void tell(Player player, Component text, boolean overlay) {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
@@ -183,7 +222,7 @@ public final class EquipLock {
         Notice last = NOTICES.get(player.getUUID());
         if (last == null || !last.text().equals(text) || now - last.tick() >= NOTICE_TICKS) {
             NOTICES.put(player.getUUID(), new Notice(text, now));
-            player.displayClientMessage(text, true);
+            player.displayClientMessage(text, overlay);
         }
     }
 
