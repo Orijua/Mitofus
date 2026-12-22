@@ -31,6 +31,7 @@ import com.orijua.mitofus.core.config.StunBalance;
 import com.orijua.mitofus.core.config.CoachBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
+import com.orijua.mitofus.core.config.BowRarityBalance;
 import com.orijua.mitofus.core.config.RarityBalance;
 import com.orijua.mitofus.core.config.OfferBalance;
 import com.orijua.mitofus.core.config.SmithShopBalance;
@@ -75,6 +76,8 @@ public final class ModDatapackRegistries {
     // The tunable numbers of equipment, in the same way.
     public static final ResourceKey<Registry<EnhanceBalance>> ENHANCEMENT = key("enhancement");
     public static final ResourceKey<Registry<RarityBalance>> RARITY = key("rarity");
+    /** What each rating gives the ordinary bow ({@code bow_rarity/default.json}). */
+    public static final ResourceKey<Registry<BowRarityBalance>> BOW_RARITY = key("bow_rarity");
     public static final ResourceKey<Registry<EquipLevelBalance>> EQUIP_LEVEL = key("equip_level");
     public static final ResourceKey<Registry<AppraisalBalance>> APPRAISAL = key("appraisal");
     // The tunable numbers of the world, in the same way.
@@ -129,6 +132,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(GUIDE, GuideBalance.CODEC, GuideBalance.CODEC);
         event.dataPackRegistry(ENHANCEMENT, EnhanceBalance.CODEC, EnhanceBalance.CODEC);
         event.dataPackRegistry(RARITY, RarityBalance.CODEC, RarityBalance.CODEC);
+        event.dataPackRegistry(BOW_RARITY, BowRarityBalance.CODEC, BowRarityBalance.CODEC);
         event.dataPackRegistry(EQUIP_LEVEL, EquipLevelBalance.CODEC, EquipLevelBalance.CODEC);
         event.dataPackRegistry(APPRAISAL, AppraisalBalance.CODEC, AppraisalBalance.CODEC);
         event.dataPackRegistry(MOB, MobBalance.CODEC, MobBalance.CODEC);
