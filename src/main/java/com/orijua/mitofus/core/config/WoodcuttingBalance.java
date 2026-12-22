@@ -14,7 +14,8 @@ import java.util.Map;
  * The cutting block: which logs it takes, the rhythm of a cut, the odds of each grade and what a grade adds at the forge. The XP of a
  * cut is not here but in {@code job_xp/woodcutter.json} ({@link JobXpBalance}).
  *
- * @param woods each log it takes and the planks it gives, by item id; an id no mod has is simply never offered
+ * @param woods each log it takes and the planks it gives, by item id; a pair that is not a log and the four ordinary planks it gives in the
+ *              crafting grid is simply never offered
  */
 public record WoodcuttingBalance(Map<ResourceLocation, ResourceLocation> woods, Cutting cutting, Quality quality, ForgeSkill forgeSkill) {
     /** The planks of one log, the same as in the crafting grid. It is not data: a cut never gives more wood. */
@@ -24,7 +25,7 @@ public record WoodcuttingBalance(Map<ResourceLocation, ResourceLocation> woods, 
 
     /**
      * The rhythm of a cut, in ticks. Each strike has a turn of {@code strikeTicks}; within it the strike is taken from {@code opensAt} on
-     * and is best at {@code hitAt}.
+     * and is best at {@code hitAt}. One that arrives late still counts until the next one opens, at most.
      *
      * @param perfectTicks  this close to {@code hitAt}, before or after, the strike is perfect
      * @param goodTicks     this far or farther it is worth nothing; in between, in proportion
@@ -32,7 +33,8 @@ public record WoodcuttingBalance(Map<ResourceLocation, ResourceLocation> woods, 
      * @param maxActiveCuts how many cuts the server runs at once
      */
     public record Cutting(int strikes, int strikeTicks, int opensAt, int hitAt, int perfectTicks, int goodTicks, int maxDelayTicks, int maxActiveCuts) {
-        static final Codec<Cutting> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+        /** Also how the server tells a client the rhythm of a cut. */
+        public static final Codec<Cutting> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 BalanceData.whole(1, 10).fieldOf("strikes").forGetter(Cutting::strikes),
                 BalanceData.whole(10, 200).fieldOf("strike_ticks").forGetter(Cutting::strikeTicks),
                 BalanceData.whole(0, 200).fieldOf("opens_at").forGetter(Cutting::opensAt),

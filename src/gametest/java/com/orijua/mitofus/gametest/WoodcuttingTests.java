@@ -62,6 +62,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -238,6 +239,59 @@ public final class WoodcuttingTests {
             helper.assertTrue(helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, pos, null) == null, "a hopper finds no slots");
             helper.succeed();
         });
+    }
+
+    /** Clicks of others, with a log or with nothing, do not count for the owner's wait, and a machine leaves no log that nobody could take. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void othersCannotKeepTheOwnerFromTheLog(GameTestHelper helper) {
+        BlockPos pos = spot(helper);
+        CuttingBlockEntity block = station(helper, pos);
+        ServerPlayer owner = player(helper, GameType.SURVIVAL);
+        ServerPlayer other = player(helper, GameType.SURVIVAL);
+        ServerPlayer machine = TestSupport.fakePlayer(helper);
+        helper.assertFalse(block.put(machine, new ItemStack(Items.OAK_LOG)), "a machine puts nothing on it");
+        block.put(owner, new ItemStack(Items.OAK_LOG));
+        helper.onEachTick(() -> {
+            hold(other, new ItemStack(Items.OAK_LOG));
+            click(other, pos);
+            hold(other, ItemStack.EMPTY);
+            click(other, pos);
+            block.takeBack(machine);
+        });
+        helper.runAfterDelay(12, () -> {
+            helper.assertTrue(block.takeBack(owner), "the owner takes it back as soon as ever");
+            helper.assertTrue(count(owner, Items.OAK_LOG) == 1 && other.getInventory().countItem(Items.OAK_LOG) <= 1, "the only one");
+            helper.succeed();
+        });
+    }
+
+    /** The list of woods is data: a line that is not a log and its own planks is as if it were not there. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aWrongLineInTheListOfWoodsTakesNoLog(GameTestHelper helper) {
+        CuttingBlockEntity block = station(helper, spot(helper));
+        ServerPlayer player = woodcutter(helper);
+        Map<String, String> wrong = Map.of("minecraft:oak_log", "minecraft:diamond", "minecraft:birch_log", "minecraft:air",
+                "minecraft:spruce_log", "gone:planks", "minecraft:jungle_log", "minecraft:oak_planks", "minecraft:acacia_log", "minecraft:acacia_slab",
+                "minecraft:bamboo_block", "minecraft:bamboo_planks", "minecraft:diamond", "minecraft:oak_planks",
+                "minecraft:stripped_oak_log", "minecraft:oak_planks");
+        withData(helper, json -> wrong.forEach((log, planks) -> json.getAsJsonObject("woods").addProperty(log, planks)), () -> {
+            wrong.keySet().forEach(id -> {
+                ItemStack log = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)));
+                boolean right = id.equals("minecraft:stripped_oak_log"); // a pack may add it: it is a log and the grid agrees
+                helper.assertValueEqual(CuttingBlockEntity.planksOf(helper.getLevel(), log).isPresent(), right, id + " to " + wrong.get(id));
+                if (!right) {
+                    helper.assertFalse(block.put(player, log), id + " does not go on");
+                    helper.assertTrue(log.getCount() == 1 && block.log().isEmpty(), "and stays in the hand");
+                }
+            });
+            cut(helper, player, block, Items.CHERRY_LOG, 0);
+            helper.assertValueEqual(count(player, Items.CHERRY_PLANKS), 4, "the right lines go on working");
+        });
+
+        begin(helper, player, block, Items.OAK_LOG);
+        withData(helper, json -> json.getAsJsonObject("woods").addProperty("minecraft:oak_log", "minecraft:diamond"), () -> strikes(helper, player, block, 0));
+        helper.assertTrue(block.log().is(Items.OAK_LOG) && count(player, Items.DIAMOND) == 0 && xp(player) == LOG_XP, "nor in the middle of a cut");
+        helper.succeed();
     }
 
     /** Every wood of the list gives, in the block, exactly what the crafting grid gives, and nothing outside the list goes on. */
@@ -505,6 +559,84 @@ public final class WoodcuttingTests {
         helper.succeed();
     }
 
+    /** Another mod may refuse every drop: then what does not fit waits on the block, whole, and the cut is not paid or rolled again. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aRefusedDropWaitsOnTheBlock(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = spot(helper);
+        CuttingBlockEntity block = station(helper, pos);
+        ServerPlayer player = woodcutter(helper);
+        ServerPlayer other = player(helper, GameType.SURVIVAL);
+        AABB here = new AABB(pos).inflate(4);
+        Consumer<EntityJoinLevelEvent> refuse = event -> {
+            if (event.getEntity() instanceof ItemEntity item && here.contains(item.position())) {
+                event.setCanceled(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(refuse);
+        try {
+            for (int room : new int[]{0, 1}) {
+                player.getInventory().clearContent();
+                int xp = xp(player);
+                CuttingBlockEntity cutting = block;
+                begin(helper, player, cutting, Items.OAK_LOG);
+                fill(player);
+                if (room == 1) {
+                    player.getInventory().setItem(20, new ItemStack(Items.OAK_PLANKS, 63));
+                }
+                withData(helper, json -> json.getAsJsonObject("quality").add("bands", JsonParser.parseString(
+                        "[{\"level\": 0, \"common\": 100, \"rare\": 0, \"epic\": 0, \"exceptional\": 0}]")), () -> strikes(helper, player, cutting, 0));
+                helper.assertTrue(block.log().is(Items.OAK_PLANKS) && block.log().getCount() == 4 - room && block.cut() == null,
+                        "what did not fit is on the block: " + block.log());
+                helper.assertValueEqual(count(player, Items.OAK_PLANKS), room * 64, "and only that");
+                helper.assertValueEqual(xp(player), xp + LOG_XP, "the cut is paid");
+                int wear = player.getMainHandItem().getDamageValue();
+                helper.assertFalse(block.start(player) || block.takeBack(other), "it is not cut again, nor another player's");
+                helper.assertFalse(block.put(player, new ItemStack(Items.OAK_LOG)), "nor covered by another log");
+                CuttingBlockEntity loaded = (CuttingBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos,
+                        level.getBlockState(pos), block.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+                helper.assertTrue(ItemStack.matches(loaded.log(), block.log()), "it is saved whole");
+                level.setBlockEntity(loaded);
+                block = loaded;
+
+                helper.assertFalse(block.takeBack(player), "with no room it stays");
+                helper.assertValueEqual(block.log().getCount(), 4 - room, "all of it");
+                player.getInventory().setItem(21, ItemStack.EMPTY);
+                level.setBlockEntity(block = copy(level, block));
+                helper.assertTrue(block.takeBack(player) && block.log().isEmpty(), "with room it comes");
+                helper.assertValueEqual(count(player, Items.OAK_PLANKS), room * 63 + 4, "four in all");
+                helper.assertTrue(xp(player) == xp + LOG_XP && player.getMainHandItem().getDamageValue() == wear, "with no more XP or wear");
+            }
+
+            player.getInventory().clearContent();
+            hold(player, new ItemStack(Items.OAK_LOG));
+            block.put(player, player.getMainHandItem());
+            fill(player);
+            level.setBlockEntity(block = copy(level, block));
+            helper.assertFalse(block.takeBack(player), "nor does an uncut log leave without a place to go");
+            helper.assertTrue(block.log().is(Items.OAK_LOG) && count(player, Items.OAK_LOG) == 0, "it is still there, once");
+            hold(player, new ItemStack(Items.IRON_AXE));
+            helper.assertTrue(block.start(player), "and can be cut");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(refuse);
+        }
+        helper.succeed();
+    }
+
+    private static void fill(ServerPlayer player) {
+        for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+            if (player.getInventory().getItem(slot).isEmpty()) {
+                player.getInventory().setItem(slot, new ItemStack(Items.STONE, 64));
+            }
+        }
+    }
+
+    /** The block as it comes back from its save: at rest. */
+    private static CuttingBlockEntity copy(ServerLevel level, CuttingBlockEntity block) {
+        return (CuttingBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(block.getBlockPos(), block.getBlockState(),
+                block.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+    }
+
     // ---- The woodcutter's level ----
 
     @GameTest(template = TestSupport.EMPTY)
@@ -642,6 +774,15 @@ public final class WoodcuttingTests {
         ItemStack orphan = new ItemStack(ModItems.GRADED_PLANKS.get());
         orphan.set(ModDataComponents.GRADED_PLANKS, new GradedPlanks(ResourceLocation.fromNamespaceAndPath("gone", "planks"), ItemRating.RARE));
         helper.assertTrue(craft(level, orphan).isEmpty() && !orphan.getHoverName().getString().isEmpty(), "planks of a mod that is gone wait for it");
+        ForgingRecipe sword = level.getRecipeManager().getAllRecipesFor(ModRecipes.FORGING.get()).stream()
+                .filter(recipe -> recipe.value().extras().gradedPlanks()).findFirst().orElseThrow().value();
+        for (String id : List.of("minecraft:diamond", "minecraft:air", "minecraft:oak_log", "gone:planks")) {
+            ItemStack wrong = new ItemStack(ModItems.GRADED_PLANKS.get(), 3);
+            wrong.set(ModDataComponents.GRADED_PLANKS, new GradedPlanks(ResourceLocation.parse(id), ItemRating.RARE));
+            helper.assertTrue(craft(level, wrong).isEmpty() && !GradedPlanks.fits(sword, wrong), id + " are not planks to craft or forge with");
+            helper.assertTrue(ItemStack.matches(ItemStack.parseOptional(level.registryAccess(), (CompoundTag) wrong.save(level.registryAccess())), wrong),
+                    "but are kept as they are");
+        }
         helper.succeed();
     }
 
@@ -691,6 +832,44 @@ public final class WoodcuttingTests {
         ticks(block, 100);
         seen.handleUpdateTag(block.getUpdateTag(registries), registries);
         helper.assertTrue(seen.view().isEmpty() && seen.log().is(Items.OAK_LOG), "the cut is over and the log is there");
+        helper.succeed();
+    }
+
+    /** A reload in the middle of a cut changes neither side of it, and the next one has the new rhythm. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aCutKeepsItsRhythmThroughAReload(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        CuttingBlockEntity block = station(helper, spot(helper));
+        ServerPlayer player = woodcutter(helper);
+        CuttingBlockEntity seen = new CuttingBlockEntity(block.getBlockPos(), block.getBlockState());
+        WoodcuttingBalance.Cutting before = WoodcuttingBalance.current().cutting();
+        int round = begin(helper, player, block, Items.OAK_LOG);
+        ticks(block, before.hitAt());
+        strike(player, round, 0);
+        withData(helper, json -> {
+            JsonObject cutting = json.getAsJsonObject("cutting");
+            cutting.addProperty("strikes", 2);
+            cutting.addProperty("strike_ticks", 100);
+            cutting.addProperty("opens_at", 50);
+            cutting.addProperty("hit_at", 80);
+        }, () -> {
+            WoodcuttingBalance.Cutting after = WoodcuttingBalance.current().cutting();
+            helper.assertFalse(after.equals(before), "the data changed");
+            seen.handleUpdateTag(block.getUpdateTag(registries), registries);
+            helper.assertTrue(seen.viewOf(player).orElseThrow().rhythm().equals(before), "the client goes on with the rhythm of the cut");
+            for (int i = 1; i < before.strikes(); i++) {
+                ticks(block, i * before.strikeTicks() + before.hitAt() - block.cut().ticks());
+                helper.assertTrue(strike(player, round, i), "and so does the server, strike " + i);
+            }
+            helper.assertTrue(count(player, Items.OAK_PLANKS) + graded(player).getCount() == 4 && xp(player) == LOG_XP, "it ends as it started");
+
+            player.getInventory().clearContent();
+            begin(helper, player, block, Items.OAK_LOG);
+            seen.handleUpdateTag(block.getUpdateTag(registries), registries);
+            helper.assertTrue(seen.viewOf(player).orElseThrow().rhythm().equals(after), "the next one is told the new rhythm");
+            strikes(helper, player, block, 0);
+            helper.assertTrue(block.cut() == null && xp(player) == 2 * LOG_XP, "and is made with it");
+        });
         helper.succeed();
     }
 

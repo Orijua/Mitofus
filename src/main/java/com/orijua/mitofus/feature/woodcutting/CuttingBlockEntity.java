@@ -13,6 +13,7 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -29,17 +30,24 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.items.wrapper.PlayerMainInvWrapper;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -50,7 +58,8 @@ import javax.annotation.Nullable;
  * The log is a real item kept here until the cut is finished: only then is it used up, and the four planks, the XP and the wear of the
  * axe follow in the same step. Anything that stops the cut before (a missed strike, putting the axe away, walking off, leaving, the chunk
  * unloading, a restart) leaves the log as it was. Only the player who put the log can cut it or take it back; breaking the block gives it
- * out, as with any container. It has no slots for hoppers or machines.
+ * out, as with any container. It has no slots for hoppers or machines. If the world takes neither the planks nor the log it gives (a full
+ * inventory, and another mod that refuses the drop), what is left waits here for its owner in the place of the log.
  */
 public class CuttingBlockEntity extends BlockEntity implements Clearable {
     /** After a log is put or cut, a hand still pressing does nothing more until it has rested this long. */
@@ -76,8 +85,8 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
     private int viewTicks;
     private int lastSent;
 
-    /** What a client knows of a cut. */
-    public record View(int round, UUID cutter, int strikesDone, double lastScore) {
+    /** What a client knows of a cut, with the rhythm it started with: the data may change before it ends. */
+    public record View(int round, UUID cutter, int strikesDone, double lastScore, WoodcuttingBalance.Cutting rhythm) {
     }
 
     public CuttingBlockEntity(BlockPos pos, BlockState state) {
@@ -93,10 +102,20 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
         return cut;
     }
 
-    /** The planks {@code log} gives here, or empty if the block does not take it. */
-    public static Optional<Item> planksOf(ItemStack log) {
-        ResourceLocation planks = log.isEmpty() ? null : WoodcuttingBalance.current().woods().get(BuiltInRegistries.ITEM.getKey(log.getItem()));
-        return Optional.ofNullable(planks).flatMap(BuiltInRegistries.ITEM::getOptional);
+    /**
+     * The planks {@code log} gives here, or empty if the block does not take it. The list of woods is only believed when it says what the
+     * crafting grid does, so a mistake in it can neither make something else nor use up a log for nothing.
+     */
+    public static Optional<Item> planksOf(Level level, ItemStack log) {
+        if (!log.is(ItemTags.LOGS)) {
+            return Optional.empty();
+        }
+        CraftingInput grid = CraftingInput.of(1, 1, List.of(log.copyWithCount(1)));
+        return Optional.ofNullable(WoodcuttingBalance.current().woods().get(BuiltInRegistries.ITEM.getKey(log.getItem())))
+                .flatMap(GradedPlanks::planks)
+                .filter(planks -> level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, grid, level).stream()
+                        .map(recipe -> recipe.value().assemble(grid, level.registryAccess()))
+                        .anyMatch(made -> made.is(planks) && made.getCount() == WoodcuttingBalance.PLANKS_PER_LOG));
     }
 
     private static boolean isAxe(ItemStack stack) {
@@ -108,11 +127,11 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
     /** A click with something in the main hand, on either side; anything that is not a log or an axe is none of its business. */
     ItemInteractionResult use(Player player, ItemStack stack) {
         boolean axe = isAxe(stack);
-        if (!axe && !stack.is(ItemTags.LOGS) && planksOf(stack).isEmpty()) {
+        if (!axe && !stack.is(ItemTags.LOGS)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!(player instanceof ServerPlayer worker)) {
-            return axe ? strikeFromHere(player) : log.isEmpty() && planksOf(stack).isPresent() ? ItemInteractionResult.SUCCESS : ItemInteractionResult.CONSUME;
+            return axe ? strikeFromHere(player) : log.isEmpty() && planksOf(level, stack).isPresent() ? ItemInteractionResult.SUCCESS : ItemInteractionResult.CONSUME;
         }
         if (axe) {
             if (cut == null) {
@@ -124,19 +143,19 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
         return ItemInteractionResult.CONSUME;
     }
 
-    /** Puts one log of {@code stack} on the empty block. */
+    /** Puts one log of {@code stack} on the empty block. Machines cannot: nobody could take it back. */
     public boolean put(ServerPlayer player, ItemStack stack) {
-        touch();
-        if (!log.isEmpty()) {
+        if (!log.isEmpty() || player instanceof FakePlayer) {
             return false;
         }
-        if (planksOf(stack).isEmpty()) {
+        if (planksOf(level, stack).isEmpty()) {
             tell(player, "cutting_wrong_log");
             return false;
         }
         log = stack.copyWithCount(1);
         owner = player.getUUID();
         stack.consume(1, player);
+        touch();
         sound(SoundEvents.WOOD_PLACE, 1.0f);
         changed();
         return true;
@@ -144,16 +163,13 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
 
     /** Gives the whole log back to its owner, unless it is being cut. */
     public boolean takeBack(Player player) {
-        if (!(player instanceof ServerPlayer taker) || log.isEmpty()) {
+        // Only who may take it gets as far as the rest: someone else's clicks cannot keep the owner waiting.
+        if (!(player instanceof ServerPlayer taker) || taker instanceof FakePlayer || log.isEmpty() || cut != null || !allows(taker)) {
             return false;
         }
         boolean rested = rested();
         touch();
-        if (!rested || cut != null || !allows(taker)) {
-            return false;
-        }
-        give(taker, removeLog());
-        return true;
+        return rested && handOver(taker, removeLog());
     }
 
     private void touch() {
@@ -198,7 +214,7 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
         if (log.isEmpty() && !rested()) {
             return false; // the click of the last strike, or a hand still pressing: the result stays on the screen
         }
-        if (planksOf(log).isEmpty()) {
+        if (planksOf(level, log).isEmpty()) {
             tell(player, log.isEmpty() ? "cutting_no_log" : "cutting_wrong_log");
             return false;
         }
@@ -293,9 +309,9 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
     /** The log is used up first, then everything it gives, all in one step: there is no moment to get both, or either twice. */
     private void finish(ServerPlayer player, double precision) {
         ItemStack done = log;
-        Optional<Item> planks = planksOf(done);
+        Optional<Item> planks = planksOf(level, done);
         if (planks.isEmpty()) {
-            interrupt(); // a reload took this wood out of the list
+            interrupt(); // a reload took this wood out of the list, or its recipe
             return;
         }
         sound(SoundEvents.WOOD_BREAK, 1.0f);
@@ -306,7 +322,7 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
         ItemRating grade = WoodcuttingBalance.current().quality().grade(level, precision, player.getRandom().nextDouble());
         ItemStack cutPlanks = GradedPlanks.stack(planks.get(), grade, WoodcuttingBalance.PLANKS_PER_LOG);
         Component name = planks.get().getDescription();
-        give(player, cutPlanks);
+        boolean all = handOver(player, cutPlanks);
         int before = xp(player);
         ProfessionService.worked(player, JobXpBalance.Activity.LOG_CUT, reward -> reward.counts(done));
         player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
@@ -319,16 +335,40 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
         } else if (!ProfessionService.get(player).learned(ActiveCuts.WOODCUTTER)) {
             message = Component.translatable("message.mitofus.cutting_done_unlearned", message);
         }
-        player.displayClientMessage(message, true);
+        if (all) {
+            player.displayClientMessage(message, true);
+        }
     }
 
     private static int xp(ServerPlayer player) {
         return ProfessionService.get(player).xp().getOrDefault(ActiveCuts.WOODCUTTER, 0);
     }
 
-    /** Into the inventory, and what does not fit falls at the player's feet. */
-    private static void give(ServerPlayer player, ItemStack stack) {
-        ItemHandlerHelper.giveItemToPlayer(player, stack);
+    /**
+     * Into the inventory, and what does not fit falls at the player's feet. If the world refuses that drop, it stays on the block, still
+     * theirs, to be taken later.
+     *
+     * @return whether nothing stayed on the block
+     */
+    private boolean handOver(ServerPlayer player, ItemStack stack) {
+        ItemStack left = ItemHandlerHelper.insertItemStacked(new PlayerMainInvWrapper(player.getInventory()), stack.copy(), false);
+        if (left.getCount() < stack.getCount()) {
+            level.playSound(null, player.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2f, 1.6f);
+        }
+        if (left.isEmpty()) {
+            return true;
+        }
+        ItemEntity drop = new ItemEntity(level, player.getX(), player.getY() + 0.5, player.getZ(), left.copy());
+        drop.setPickUpDelay(40);
+        drop.setDeltaMovement(Vec3.ZERO);
+        if (level.addFreshEntity(drop)) {
+            return true;
+        }
+        log = left;
+        owner = player.getUUID();
+        changed();
+        tell(player, "cutting_left");
+        return false;
     }
 
     private static void tell(ServerPlayer player, String message) {
@@ -376,7 +416,7 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
         if (mine.isEmpty()) {
             return ItemInteractionResult.CONSUME;
         }
-        WoodcuttingBalance.Cutting rhythm = WoodcuttingBalance.current().cutting();
+        WoodcuttingBalance.Cutting rhythm = mine.get().rhythm();
         int turn = viewTicks / rhythm.strikeTicks();
         if (turn >= rhythm.strikes() || turn <= lastSent || viewTicks % rhythm.strikeTicks() < rhythm.opensAt()) {
             return ItemInteractionResult.CONSUME;
@@ -409,7 +449,7 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        log = ItemStack.parseOptional(registries, tag.getCompound("log")).copyWithCount(1);
+        log = ItemStack.parseOptional(registries, tag.getCompound("log"));
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
     }
 
@@ -427,6 +467,7 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
             seen.putInt("ticks", cut.ticks());
             seen.putInt("strikes", cut.strikesDone());
             seen.putDouble("score", cut.lastScore());
+            seen.put("rhythm", WoodcuttingBalance.Cutting.CODEC.encodeStart(NbtOps.INSTANCE, cut.rhythm()).getOrThrow());
             tag.put("cut", seen);
         }
         return tag;
@@ -453,16 +494,16 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
 
     /** Takes in the cut the server told. Its time travels as long as a strike's start did, so on a steady connection the count does not move. */
     private void see(CompoundTag tag) {
-        if (!tag.contains("cut")) {
-            view = null;
+        CompoundTag seen = tag.getCompound("cut");
+        Optional<WoodcuttingBalance.Cutting> rhythm = WoodcuttingBalance.Cutting.CODEC.parse(NbtOps.INSTANCE, seen.getCompound("rhythm")).result();
+        if (rhythm.isEmpty()) {
+            view = null; // no cut
             return;
         }
-        CompoundTag seen = tag.getCompound("cut");
         int round = seen.getInt("round");
-        if (view == null || view.round() != round) {
-            lastSent = seen.getInt("strikes") - 1;
-        }
+        // Also in the same cut: if the server did not take a strike (this client was ahead of it), another press can still make it.
+        lastSent = seen.getInt("strikes") - 1;
         viewTicks = seen.getInt("ticks");
-        view = new View(round, seen.getUUID("cutter"), seen.getInt("strikes"), seen.getDouble("score"));
+        view = new View(round, seen.getUUID("cutter"), seen.getInt("strikes"), seen.getDouble("score"), rhythm.get());
     }
 }

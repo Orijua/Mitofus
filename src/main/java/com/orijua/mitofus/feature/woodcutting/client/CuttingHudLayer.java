@@ -35,7 +35,7 @@ public final class CuttingHudLayer implements LayeredDraw.Layer {
     }
 
     private static void bar(GuiGraphics graphics, Minecraft minecraft, CuttingBlockEntity block, CuttingBlockEntity.View view, float partialTick) {
-        WoodcuttingBalance.Cutting rhythm = WoodcuttingBalance.current().cutting();
+        WoodcuttingBalance.Cutting rhythm = view.rhythm();
         int left = (graphics.guiWidth() - WIDTH) / 2;
         int top = graphics.guiHeight() / 2 + BELOW;
         float now = block.viewTicks() + partialTick;
