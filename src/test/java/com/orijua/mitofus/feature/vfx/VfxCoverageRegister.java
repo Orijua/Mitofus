@@ -17,6 +17,7 @@ import com.google.gson.JsonParser;
 import com.orijua.mitofus.feature.effect.EffectType;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -114,6 +115,7 @@ final class VfxCoverageRegister {
                 List.of(code(id), "manual: text only, no cue field")));
         String codeOwned = table(List.of("Constant", "Cue"), codeCues.entrySet().stream()
                 .map(entry -> List.of(code(entry.getKey()), code(entry.getValue()))).toList());
+        otherReferences();
         String cueTable = cueTable();
 
         StringBuilder out = new StringBuilder();
@@ -184,6 +186,42 @@ final class VfxCoverageRegister {
             }
         }
         return found;
+    }
+
+    /** The {@code vfx} objects of every other kind of data, such as item options: no table of their own, but their cues are used. */
+    private void otherReferences() throws IOException {
+        Path data = resources.resolve("data");
+        for (Path file : jsonFiles(data)) {
+            String name = slashes(data.relativize(file));
+            if (!name.matches("[^/]+/mitofus/(skill|element_type)/.*")) {
+                guarded("data " + name, null, () -> {
+                    vfxOf(name, JsonParser.parseString(text(file)));
+                    return null;
+                });
+            }
+        }
+    }
+
+    private void vfxOf(String name, JsonElement json) {
+        if (json.isJsonArray()) {
+            json.getAsJsonArray().forEach(element -> vfxOf(name, element));
+        } else if (json.isJsonObject()) {
+            json.getAsJsonObject().entrySet().forEach(field -> {
+                if (field.getKey().equals("vfx") && field.getValue().isJsonObject()) {
+                    field.getValue().getAsJsonObject().entrySet().forEach(cue -> use(cue.getValue().getAsString(), "data " + name + " " + cue.getKey()));
+                } else {
+                    vfxOf(name, field.getValue());
+                }
+            });
+        }
+    }
+
+    private static String text(Path file) {
+        try {
+            return Files.readString(file);
+        } catch (IOException unreadable) {
+            throw new UncheckedIOException(unreadable);
+        }
     }
 
     private Optional<JsonObject> read(Path file) throws IOException {

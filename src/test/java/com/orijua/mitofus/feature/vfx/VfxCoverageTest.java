@@ -136,6 +136,16 @@ class VfxCoverageTest {
     }
 
     @Test
+    void aCueNamedByAnyOtherDataIsUsedAndMustExist() throws IOException {
+        cue("ring", "{\"sound\": [{\"event\": \"minecraft:block.bell.use\"}]}");
+        write("resources/data/mitofus/mitofus/item_option/stun.json", "{\"effect\": {\"vfx\": {\"hit\": \"mitofus:ring\"}}}");
+        assertRow(clean(), "| `ring` | — | `minecraft:block.bell.use` | — | — | data mitofus/mitofus/item_option/stun.json hit |");
+
+        write("resources/data/mitofus/mitofus/item_option/lost.json", "{\"effect\": {\"vfx\": {\"hit\": \"mitofus:gone\"}}}");
+        assertEquals(List.of("data mitofus/mitofus/item_option/lost.json hit: cue mitofus:gone has no file"), generate().problems());
+    }
+
+    @Test
     void anotherModsCueIsReportedButNotRefused() throws IOException {
         skill("guest", "{\"type\": \"self_buff\", \"vfx\": {\"cast\": \"othermod:glow\"}}");
         assertRow(clean(), "| `guest` | `self_buff` | `othermod:glow` | n/a | n/a | n/a | — | — | — | — |");
