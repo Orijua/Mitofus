@@ -371,12 +371,19 @@ public final class TailoringTests {
     public static void theValuesFollowTheDataSafely(GameTestHelper helper) {
         ServerPlayer player = tailor(helper);
         ItemStack old = wornTunic(70);
+        ItemStack joined;
         try {
             reload(helper, ModDatapackRegistries.TAILORING, Mitofus.id("default"), "{\"cloth_tunic\": {\"armor\": 2, \"durability\": 40, \"enchantability\": 9}}");
             helper.assertValueEqual(old.getMaxDamage(), 40, "tunics made before change too");
             helper.assertValueEqual(old.getDamageValue(), 40, "with their wear inside the new limit");
             helper.assertTrue(old.getAttributeModifiers().modifiers().getFirst().modifier().amount() == 2, "the armor");
             helper.assertValueEqual(old.getEnchantmentValue(), 9, "and the enchantability");
+            var grid = player.inventoryMenu.getCraftSlots();
+            grid.setItem(0, wornTunic(30));
+            grid.setItem(1, wornTunic(30));
+            player.inventoryMenu.clicked(0, 0, ClickType.PICKUP, player);
+            joined = player.inventoryMenu.getCarried();
+            helper.assertTrue(joined.is(ModItems.CLOTH_TUNIC.get()) && joined.getMaxDamage() == 40, "two joined while the limit is another");
             reload(helper, ModDatapackRegistries.TAILORING, Mitofus.id("default"), "{\"cloth_tunic\": {\"armor\": 2, \"durability\": 0, \"enchantability\": 9}}");
             helper.assertValueEqual(old.getMaxDamage(), 40, "a broken file leaves the last good one");
 
@@ -391,6 +398,7 @@ public final class TailoringTests {
             DefinitionOverlay.clearServer();
         }
         helper.assertValueEqual(old.getMaxDamage(), DURABILITY, "the shipped values are back");
+        helper.assertValueEqual(joined.getMaxDamage(), DURABILITY, "also for the joined one");
         helper.assertTrue(TailoringBalance.current().equals(TailoringBalance.DEFAULT), "and they say what the code does");
         helper.succeed();
     }

@@ -26,11 +26,10 @@ public final class ClothGarmentItem extends ArmorItem {
         return garment.apply(TailoringBalance.current());
     }
 
-    /** A piece given a durability of its own (by a command or another mod) keeps it. */
+    /** Never the number stored in the stack: joining two worn garments in the grid writes one there, which would outlive a reload. */
     @Override
     public int getMaxDamage(ItemStack stack) {
-        int own = stack.getOrDefault(DataComponents.MAX_DAMAGE, 0);
-        return own == garment.apply(TailoringBalance.DEFAULT).durability() ? values().durability() : own;
+        return stack.has(DataComponents.MAX_DAMAGE) ? values().durability() : 0;
     }
 
     @Override
