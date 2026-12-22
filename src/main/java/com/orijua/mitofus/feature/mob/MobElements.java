@@ -18,8 +18,8 @@ import net.minecraft.world.level.biome.Biome;
 import java.util.Optional;
 
 /**
- * The element of a creature when a skill hits it (#403): a player's worn form, a boss's fixed element, or the element a
- * hostile mob took where it spawned ({@link MobLevel#element()}). Everything else is neutral.
+ * The element of a creature when a skill hits it (#403): a player's worn form, a boss's fixed element, a training
+ * dummy's profile, or the element a hostile mob took where it spawned ({@link MobLevel#element()}). Everything else is neutral.
  */
 public final class MobElements {
     private MobElements() {
@@ -32,6 +32,9 @@ public final class MobElements {
         }
         if (target instanceof BossMob boss) {
             return boss.element();
+        }
+        if (target instanceof com.orijua.mitofus.feature.training.TrainingDummy dummy) {
+            return dummy.profile().element();
         }
         return target instanceof Mob mob ? mob.getData(ModAttachments.MOB_LEVEL).element() : Optional.empty();
     }

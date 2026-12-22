@@ -88,6 +88,10 @@ public final class ModItems {
     public static final DeferredItem<com.orijua.mitofus.feature.combination.GoldenOrbItem> GOLDEN_ORB = ITEMS.registerItem("golden_orb",
             com.orijua.mitofus.feature.combination.GoldenOrbItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
 
+    // Placed like an armor stand; measures its owner's blows and pays nothing for them.
+    public static final DeferredItem<com.orijua.mitofus.feature.training.TrainingDummyItem> TRAINING_DUMMY = ITEMS.registerItem("training_dummy",
+            com.orijua.mitofus.feature.training.TrainingDummyItem::new, new Item.Properties().stacksTo(16));
+
     // An apprentice blacksmith's contract (mass production, phase 2): Smith gives the first at smithing 50 and sells the rest.
     public static final DeferredItem<ApprenticeContractItem> APPRENTICE_CONTRACT = ITEMS.registerItem("apprentice_contract",
             ApprenticeContractItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));

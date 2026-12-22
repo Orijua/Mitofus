@@ -134,6 +134,14 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("tarasca"));
 
+    // A straw figure to measure blows on: placed by a player with its item, never spawned by the world.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.orijua.mitofus.feature.training.TrainingDummy>> TRAINING_DUMMY =
+            ENTITIES.register("training_dummy", () -> EntityType.Builder.of(com.orijua.mitofus.feature.training.TrainingDummy::new, MobCategory.MISC)
+                    .sized(0.6f, 1.9f)
+                    .eyeHeight(1.6f)
+                    .clientTrackingRange(10)
+                    .build("training_dummy"));
+
     private ModEntities() {
     }
 
@@ -169,5 +177,6 @@ public final class ModEntities {
         event.put(LOBISHOME.get(), com.orijua.mitofus.feature.region.Lobishome.createAttributes().build());
         event.put(TARASCA.get(), com.orijua.mitofus.feature.mob.Tarasca.createAttributes().build());
         event.put(COVADONGA_BANDIT.get(), net.minecraft.world.entity.monster.Vindicator.createAttributes().build());
+        event.put(TRAINING_DUMMY.get(), com.orijua.mitofus.feature.training.TrainingDummy.createAttributes().build());
     }
 }

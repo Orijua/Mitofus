@@ -164,8 +164,10 @@ public final class EquipmentEvents {
         if (!meetsRequirements(attacker, weapon)) {
             return;
         }
+        boolean training = com.orijua.mitofus.feature.training.TrainingTargets.is(event.getEntity());
         for (RolledOption rolled : AppraisalService.activeOptions(weapon)) {
             Definitions.get(attacker.level(), ModDatapackRegistries.ITEM_OPTION, rolled.option())
+                    .filter(def -> !training || def.effect().onlyAffectsTarget())
                     .ifPresent(def -> def.effect().onHit(attacker, event.getEntity(), event.getNewDamage(), rolled.value()));
         }
     }

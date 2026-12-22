@@ -17,6 +17,7 @@ import com.orijua.mitofus.feature.equipment.EquipmentEvents;
 import com.orijua.mitofus.feature.mob.Restraint;
 import com.orijua.mitofus.feature.equipment.option.RolledOption;
 import com.orijua.mitofus.feature.progression.ProgressionService;
+import com.orijua.mitofus.feature.training.TrainingTargets;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -174,12 +175,14 @@ public final class SkillService {
         boolean grows = !fromWeaponSlot && skills.knows(id);
         SkillMastery mastery = player.getData(ModAttachments.SKILL_MASTERY);
         int level = grows ? mastery.level(id) : 1;
-        EffectEngine.Outcome outcome = EffectEngine.run(played.effects(), played.conditions(), context.withSkillLevel(level).withMagnitude((float) tuning.damage()));
+        EffectContext ready = context.withSkillLevel(level).withMagnitude((float) tuning.damage());
+        TrainingTargets.Cast<EffectEngine.Outcome> cast = TrainingTargets.cast(player, played.dealsDamage(),
+                () -> EffectEngine.run(played.effects(), played.conditions(), ready));
         if (played.swingsArm()) {
             // The vanilla arm swing, seen by the caster and everyone tracking them; poses, if installed, play on top.
             player.swing(InteractionHand.MAIN_HAND, true);
         }
-        if (grows && outcome == EffectEngine.Outcome.ACTED) {
+        if (grows && cast.outcome() == EffectEngine.Outcome.ACTED && !cast.onlyTraining()) {
             recordUse(player, id, skill, mastery, level);
         }
         if (played.countersBlock()) {

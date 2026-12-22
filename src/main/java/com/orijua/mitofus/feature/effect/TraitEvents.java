@@ -61,6 +61,7 @@ public final class TraitEvents {
         double critChance = ActiveTraits.total(bonuses, level, BonusType.CRIT_CHANCE);
         if (critChance > 0 && attacker.getRandom().nextDouble() < critChance) {
             multiplier *= BASE_CRIT_MULTIPLIER + ActiveTraits.total(bonuses, level, BonusType.CRIT_DAMAGE);
+            com.orijua.mitofus.feature.training.TrainingDummy.critical(target);
             if (event.getSource().getDirectEntity() == attacker) {
                 com.orijua.mitofus.feature.vfx.VfxEvents.crit(attacker, target);
             }
@@ -70,19 +71,20 @@ public final class TraitEvents {
         }
     }
 
-    /** After a hit lands: the life it gives back and the statuses the attacker's passives give the target. */
+    /** After a hit lands: the life it gives back and the statuses the attacker's passives give the target. Training gives nothing back. */
     private static void onDamaged(LivingDamageEvent.Post event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer attacker) || event.getNewDamage() <= 0) {
             return;
         }
         // Damage the player actually dealt (damage over time has no attacker, so it never counts): one form credit per action.
-        if (attacker != event.getEntity()) {
+        boolean training = com.orijua.mitofus.feature.training.TrainingTargets.is(event.getEntity());
+        if (attacker != event.getEntity() && !training) {
             FormService.creditAction(attacker);
         }
         List<Bonus> bonuses = ActiveTraits.snapshot(attacker);
         int level = ProgressionService.get(attacker).level();
         double steal = ActiveTraits.total(bonuses, level, BonusType.LIFE_STEAL);
-        if (steal > 0) {
+        if (steal > 0 && !training) {
             attacker.heal((float) (event.getNewDamage() * steal));
         }
         for (Bonus bonus : ActiveTraits.onHitStatuses(attacker, bonuses)) {

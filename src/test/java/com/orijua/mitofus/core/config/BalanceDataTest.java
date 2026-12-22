@@ -60,6 +60,7 @@ class BalanceDataTest {
         assertShippedIsDefault("appraisal", AppraisalBalance.CODEC, AppraisalBalance.DEFAULT);
         assertShippedIsDefault("mob", MobBalance.CODEC, MobBalance.DEFAULT);
         assertShippedIsDefault("stun", StunBalance.CODEC, StunBalance.DEFAULT);
+        assertShippedIsDefault("training_dummy", TrainingBalance.CODEC, TrainingBalance.DEFAULT);
         assertShippedIsDefault("outside", OutsideBalance.CODEC, OutsideBalance.DEFAULT);
         assertShippedIsDefault("region_mob", RegionMobBalance.CODEC, RegionMobBalance.DEFAULT);
         assertShippedIsDefault("tarasca", TarascaBalance.CODEC, TarascaBalance.DEFAULT);
@@ -70,6 +71,25 @@ class BalanceDataTest {
         assertShippedIsDefault("progression", Balance.CODEC, Balance.DEFAULT);
         assertShippedIsDefault("passive_xp", PassiveXpBalance.CODEC, PassiveXpBalance.DEFAULT);
         assertShippedIsDefault("skill_cast", SkillBalance.CODEC, SkillBalance.DEFAULT);
+    }
+
+    @Test
+    void trainingRefusesBadNumbers() throws IOException {
+        Codec<TrainingBalance> t = TrainingBalance.CODEC;
+        assertRefused("training_dummy", t, "a round with no time", j -> j.addProperty("round_seconds", 0));
+        assertRefused("training_dummy", t, "a round over five minutes", j -> j.addProperty("round_seconds", TrainingBalance.MAX_ROUND_SECONDS + 1));
+        assertRefused("training_dummy", t, "a fractional round", j -> j.addProperty("round_seconds", 1.5));
+        assertRefused("training_dummy", t, "no rounds allowed", j -> j.addProperty("max_active_rounds", 0));
+        assertRefused("training_dummy", t, "no profiles", j -> j.add("profiles", new com.google.gson.JsonArray()));
+        assertRefused("training_dummy", t, "the same profile twice", j -> j.getAsJsonArray("profiles").add(j.getAsJsonArray("profiles").get(0)));
+        assertRefused("training_dummy", t, "armor past the attribute's limit",
+                j -> j.getAsJsonArray("profiles").get(1).getAsJsonObject().addProperty("armor", 31));
+        assertRefused("training_dummy", t, "toughness past the attribute's limit",
+                j -> j.getAsJsonArray("profiles").get(1).getAsJsonObject().addProperty("armor_toughness", 21));
+        assertRefused("training_dummy", t, "an id that is not an id",
+                j -> j.getAsJsonArray("profiles").get(0).getAsJsonObject().addProperty("id", "Not An Id"));
+        assertRefused("training_dummy", t, "an element that is not an id",
+                j -> j.getAsJsonArray("profiles").get(2).getAsJsonObject().addProperty("element", "Not An Id"));
     }
 
     @Test

@@ -16,7 +16,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 /**
  * Pieces that age with blows (Riverbank Falcata and Harness): a weapon counts the blows it lands, armor the blows its
  * wearer takes from a creature. A honeycomb clicked onto the piece in the inventory waxes it, which freezes its stage.
- * Counting works in every world: it only changes the look and the stage the options read.
+ * Counting works in every world: it only changes the look and the stage the options read. Blows on a training dummy do not count.
  */
 public final class Aging {
     private Aging() {
@@ -44,7 +44,8 @@ public final class Aging {
         if (event.getNewDamage() <= 0) {
             return;
         }
-        if (event.getSource().getEntity() instanceof ServerPlayer attacker && event.getSource().getDirectEntity() == attacker) {
+        if (event.getSource().getEntity() instanceof ServerPlayer attacker && event.getSource().getDirectEntity() == attacker
+                && !com.orijua.mitofus.feature.training.TrainingTargets.is(event.getEntity())) {
             hit(attacker.getMainHandItem());
         }
         if (event.getEntity() instanceof ServerPlayer wearer && event.getSource().getEntity() != null) {

@@ -75,11 +75,11 @@ public final class ProgressionEvents {
     }
 
     /**
-     * Villagers (any {@link AbstractVillager}) and the mod's {@link PeacefulNpc} give no XP; monsters, neutral mobs and
+     * Villagers (any {@link AbstractVillager}) and the mod's {@link PeacefulNpc} and training dummies give no XP; monsters, neutral mobs and
      * bosses give the full XP; every other living thing is peaceful and gives less as the player levels.
      */
     public static KillKind kindOf(LivingEntity victim) {
-        if (victim instanceof AbstractVillager || victim instanceof PeacefulNpc) {
+        if (victim instanceof AbstractVillager || victim instanceof PeacefulNpc || com.orijua.mitofus.feature.training.TrainingTargets.is(victim)) {
             return KillKind.NO_XP;
         }
         if (victim instanceof Enemy || victim instanceof NeutralMob || BossMob.is(victim)) {
