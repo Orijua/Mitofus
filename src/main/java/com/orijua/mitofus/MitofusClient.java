@@ -87,6 +87,8 @@ public class MitofusClient {
         modEventBus.addListener(com.orijua.mitofus.feature.vfx.client.VfxParticles::register);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> com.orijua.mitofus.feature.vfx.client.VfxImpact.tick());
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.vfx.client.VfxImpact::onCameraAngles);
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> com.orijua.mitofus.feature.vfx.client.HitText.tick());
+        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.vfx.client.HitText::onLevelRendered);
         modEventBus.addListener(com.orijua.mitofus.feature.form.client.FormAuraLayer::registerDefinitions);
         modEventBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> event.registerLayerDefinition(
                 com.orijua.mitofus.feature.mob.client.TarascaModel.LAYER, com.orijua.mitofus.feature.mob.client.TarascaModel::createLayer));
@@ -166,6 +168,8 @@ public class MitofusClient {
     }
 
     private static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
+        // Under the crosshair and every bar.
+        event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, Mitofus.id("hit_text"), com.orijua.mitofus.feature.vfx.client.HitText::render);
         event.registerAbove(VanillaGuiLayers.FOOD_LEVEL, Mitofus.id("mana"), new ManaHudLayer());
         event.registerAbove(Mitofus.id("mana"), Mitofus.id("xp"), new XpHudLayer());
         event.registerAbove(Mitofus.id("xp"), Mitofus.id("form"), new FormHudLayer());

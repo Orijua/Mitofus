@@ -236,4 +236,51 @@ class VfxRulesTest {
         assertTrue(VfxRules.auraDue(-7 + 12, 7, 6));
         assertFalse(VfxRules.auraDue(0, 7, 6) && VfxRules.auraDue(0, 8, 6));
     }
+
+    @Test
+    void theHitTextDropsInBouncesOnceAndSettles() {
+        assertEquals(1.7, VfxRules.textScale(0), 1e-12);
+        assertEquals(1.3, VfxRules.textScale(0.75), 1e-12);
+        assertEquals(0.9, VfxRules.textScale(1.5), 1e-12);
+        assertEquals(1.05, VfxRules.textScale(3), 1e-12);
+        assertEquals(1, VfxRules.textScale(4), 1e-12);
+        assertEquals(1, VfxRules.textScale(15.9), 1e-12);
+        assertEquals(6, VfxRules.textTilt(2.9), 1e-12);
+        assertEquals(0, VfxRules.textTilt(3), 1e-12);
+    }
+
+    @Test
+    void theHitTextFadesInThreeEqualStepsAndIsGoneAtItsEnd() {
+        assertEquals(255, VfxRules.textAlpha(0, 16));
+        assertEquals(255, VfxRules.textAlpha(11.99, 16));
+        assertEquals(0xC0, VfxRules.textAlpha(12, 16));
+        assertEquals(0xC0, VfxRules.textAlpha(13.3, 16));
+        assertEquals(0x80, VfxRules.textAlpha(13.4, 16));
+        assertEquals(0x40, VfxRules.textAlpha(14.7, 16));
+        assertEquals(0x40, VfxRules.textAlpha(15.99, 16));
+        assertEquals(0, VfxRules.textAlpha(16, 16));
+    }
+
+    @Test
+    void theHitTextStaysNearTheAttackersEyesOnALargeTarget() {
+        assertEquals(66.45, VfxRules.textHeight(65.95, 65.62), 1e-9, "a zombie: half a block above its head");
+        assertEquals(66.72, VfxRules.textHeight(70, 65.62), 1e-9, "a giant: 1.1 blocks above the eyes");
+    }
+
+    @Test
+    void theNextCriticalRestartsTheHitText() {
+        VfxRules.TextClock clock = new VfxRules.TextClock();
+        assertEquals(0, clock.age(100.4), 1e-12, "the first frame shows it from the start");
+        assertEquals(10, clock.age(110.4), 1e-12);
+        clock.restart();
+        assertEquals(0, clock.age(111), 1e-12);
+        assertEquals(2, clock.age(113), 1e-12);
+    }
+
+    @Test
+    void onlyDrawnLettersAreJoined() {
+        char j = VfxRules.LETTER_JOINER;
+        assertEquals("¡" + j + "C" + j + "r" + j + "í" + j + "t" + j + "i" + j + "c" + j + "o" + j + "!", VfxRules.joinLetters("¡Crítico!"));
+        assertEquals("Kr" + j + "i" + j + "t", VfxRules.joinLetters("Krit"), "K is not in the sheet: it keeps its space");
+    }
 }

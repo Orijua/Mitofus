@@ -253,4 +253,76 @@ public final class VfxRules {
     public static boolean auraDue(long gameTime, int entityId, int interval) {
         return Math.floorMod(gameTime + entityId, (long) Math.max(1, interval)) == 0;
     }
+
+    /** Size of a hit text {@code age} ticks after it appears: it drops in large, lands small, bounces once and settles. */
+    public static double textScale(double age) {
+        if (age < 1.5) {
+            return lerp(age / 1.5, 1.7, 0.9);
+        }
+        if (age < 3) {
+            return lerp((age - 1.5) / 1.5, 0.9, 1.05);
+        }
+        return age < 4 ? lerp(age - 3, 1.05, 1) : 1;
+    }
+
+    /** Tilt of a hit text in degrees, counter-clockwise: tilted while it bounces, then level. */
+    public static double textTilt(double age) {
+        return age < 3 ? 6 : 0;
+    }
+
+    /** Ticks at the end of a hit text in which it fades. */
+    private static final double TEXT_FADE = 4;
+    private static final int[] TEXT_FADE_STEPS = {0xC0, 0x80, 0x40};
+
+    /** Opacity (0-255) of a hit text that lasts {@code duration} ticks: full, then three equal steps, then gone. */
+    public static int textAlpha(double age, int duration) {
+        if (age >= duration) {
+            return 0;
+        }
+        double fading = age - (duration - TEXT_FADE);
+        return fading < 0 ? 255 : TEXT_FADE_STEPS[(int) (fading / TEXT_FADE * TEXT_FADE_STEPS.length)];
+    }
+
+    /** Height of a hit text: above the target's head, but near the attacker's eyes so a large target keeps it on screen. */
+    public static double textHeight(double targetTop, double attackerEyes) {
+        return Math.min(targetTop + 0.5, attackerEyes + 1.1);
+    }
+
+    /** The approved letters of the {@code mitofus:critical} font, in the order of its sheet. */
+    public static final String CRITICAL_LETTERS = "Críticalo!¡";
+    /** A space of -2 pixels in that font: with it, the outlines of two letters share one pixel column. */
+    public static final char LETTER_JOINER = '\uE000';
+
+    /** {@code word} with its neighbouring sheet letters joined; letters the sheet lacks keep their normal spacing. */
+    public static String joinLetters(String word) {
+        StringBuilder joined = new StringBuilder();
+        for (int i = 0; i < word.length(); i++) {
+            if (i > 0 && CRITICAL_LETTERS.indexOf(word.charAt(i - 1)) >= 0 && CRITICAL_LETTERS.indexOf(word.charAt(i)) >= 0) {
+                joined.append(LETTER_JOINER);
+            }
+            joined.append(word.charAt(i));
+        }
+        return joined.toString();
+    }
+
+    /** The age of the one hit text on screen. It counts from the first frame that asks, so the drop is never cut short. */
+    public static final class TextClock {
+        private double start = Double.NaN;
+
+        /** The next frame is age 0 again: a new critical takes the text over. */
+        public void restart() {
+            start = Double.NaN;
+        }
+
+        public double age(double now) {
+            if (Double.isNaN(start)) {
+                start = now;
+            }
+            return now - start;
+        }
+    }
+
+    private static double lerp(double t, double from, double to) {
+        return from + (to - from) * t;
+    }
 }

@@ -32,6 +32,8 @@ public final class VfxEvents {
     public static final ResourceLocation DEFAULT_KILL = Mitofus.id("finisher");
     /** A critical hit in melee (a vanilla jump critical or a Mitofus critical). */
     public static final ResourceLocation MELEE_CRIT = Mitofus.id("melee_crit");
+    /** A Mitofus critical that something the attacker sent dealt (an arrow, a fire bolt): the text only. */
+    public static final ResourceLocation RANGED_CRIT = Mitofus.id("ranged_crit");
 
     /** Test seam: when set, every event is also handed to it. Game tests only. */
     private static Consumer<VfxPayload> recorder;
@@ -103,6 +105,15 @@ public final class VfxEvents {
 
     /** The critical-hit cue, on the target of a melee critical hit; once per hit, however many criticals it rolls. */
     public static void crit(Entity attacker, Entity target) {
+        crit(MELEE_CRIT, attacker, target);
+    }
+
+    /** The critical-hit cue of a projectile or a spell in flight, on the target it damaged; once per hit. */
+    public static void rangedCrit(Entity attacker, Entity target) {
+        crit(RANGED_CRIT, attacker, target);
+    }
+
+    private static void crit(ResourceLocation cue, Entity attacker, Entity target) {
         long time = attacker.level().getGameTime();
         if (attacker.getId() == lastCritAttacker && target.getId() == lastCritTarget && time == lastCritTime) {
             return;
@@ -111,7 +122,8 @@ public final class VfxEvents {
         lastCritTarget = target.getId();
         lastCritTime = time;
         Vec3 direction = target.getBoundingBox().getCenter().subtract(attacker.getEyePosition());
-        send(attacker, payload(MELEE_CRIT, attacker, target.getBoundingBox().getCenter(), direction, 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT));
+        send(attacker, payload(cue, attacker, target.getBoundingBox().getCenter(), direction, 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT)
+                .following(target));
     }
 
     /** A cue of the server's own on {@code target}, as a hit cue (e.g. the Mirror Arrow's double, feature.effect.MirrorArrow). */

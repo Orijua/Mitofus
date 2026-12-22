@@ -117,6 +117,13 @@ public final class VfxPlayer {
                 }
                 continue;
             }
+            if (layer.type() == VfxCue.LayerType.TEXT) {
+                // Also only for the player who acted; it says a hit was critical, so it stays at every intensity.
+                if (own && visible && VfxSettings.criticalText()) {
+                    HitText.show(level, layer, payload);
+                }
+                continue;
+            }
             if (layer.type() == VfxCue.LayerType.FOLLOW) {
                 if (source != null) {
                     minecraft.particleEngine.add(new VfxFollowEmitter(level, source, layer, visible));
