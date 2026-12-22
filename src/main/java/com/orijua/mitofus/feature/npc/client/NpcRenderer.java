@@ -21,8 +21,7 @@ public final class NpcRenderer<T extends Mob> extends MobRenderer<T, VillagerMod
     public static final ResourceLocation COACHMAN = Mitofus.id("textures/entity/coachman.png");
     public static final ResourceLocation STOREKEEPER = Mitofus.id("textures/entity/storekeeper.png");
     public static final ResourceLocation VELASCO = Mitofus.id("textures/entity/velasco.png");
-    /** The explorer (#563): vanilla's hooded travelling trader until the explorer's own V3 skin is approved and drawn. */
-    public static final ResourceLocation EXPLORER = ResourceLocation.withDefaultNamespace("textures/entity/wandering_trader.png");
+    public static final ResourceLocation EXPLORER = Mitofus.id("textures/entity/explorer.png");
 
     private static final Component ALERT = Component.literal("!").withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
     /** How far above the name tag the "!" floats. */
