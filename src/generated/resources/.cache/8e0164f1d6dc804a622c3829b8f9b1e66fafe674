@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-22T16:34:40.668429309	Item Models: mitofus
+// 1.21.1	2026-12-22T18:06:22.254122381	Item Models: mitofus
 1740444c1ce1d0ccbfbf237294386950a2e2afae assets/mitofus/models/item/almond_staff.json
 83c18586c37238cf4666812fc96a6d151fa48492 assets/mitofus/models/item/almond_staff_bloom.json
 57ffd2e361f8337c2f2a475cd61f960e7224f63c assets/mitofus/models/item/ancient_armor_enhancement_scroll.json
@@ -15,6 +15,7 @@ c47aac15458b8ac5f90c06103960c1bbf3cf70ca assets/mitofus/models/item/blacksmith_s
 3cef1d6bd04a188058b6d8ee2e80cc78b4bf6f63 assets/mitofus/models/item/blessed_enhancement_scroll.json
 0a686d4065cdac82b7ae20b0652e94743d7e56cd assets/mitofus/models/item/blessed_weapon_enhancement_stone.json
 6ec305f790c0f6637d957d79ce6b39683592a33b assets/mitofus/models/item/bone_lord_spawn_egg.json
+44fd20a1e1b2fb1521520e1a17c323f4cafbbb92 assets/mitofus/models/item/cloth_tunic.json
 69485c82ac47c46ae17287ebc9bd0e2af7b7e82e assets/mitofus/models/item/coachman_spawn_egg.json
 66c70f10dd149aeb2393ffe7cd4fc9aac1422481 assets/mitofus/models/item/commanders_sword.json
 b8a6749a61e234a19ae1c519bbd70e44f8b0ba88 assets/mitofus/models/item/cooked_spotted_trout.json

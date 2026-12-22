@@ -79,7 +79,12 @@ public final class ProfessionService {
 
     /** A finished piece of work: its XP goes to every learned job that still exists and whose reward {@code counts} it, the same in every world. */
     public static void worked(ServerPlayer player, JobXpBalance.Activity activity, Predicate<JobXpBalance.Reward> counts) {
-        credit(player, get(player).xp().keySet(), activity, counts);
+        worked(player, activity, 1, counts);
+    }
+
+    /** The same for work that is measured: {@code amount} of it was done (see {@link JobXpBalance.Reward#xpFor}). */
+    public static void worked(ServerPlayer player, JobXpBalance.Activity activity, int amount, Predicate<JobXpBalance.Reward> counts) {
+        credit(player, get(player).xp().keySet(), activity, amount, counts);
     }
 
     /**
@@ -88,10 +93,10 @@ public final class ProfessionService {
      * @return whether that job gained XP
      */
     public static boolean workedAs(ServerPlayer player, ResourceLocation job, JobXpBalance.Activity activity, Predicate<JobXpBalance.Reward> counts) {
-        return get(player).learned(job) && credit(player, Set.of(job), activity, counts);
+        return get(player).learned(job) && credit(player, Set.of(job), activity, 1, counts);
     }
 
-    private static boolean credit(ServerPlayer player, Set<ResourceLocation> jobs, JobXpBalance.Activity activity, Predicate<JobXpBalance.Reward> counts) {
+    private static boolean credit(ServerPlayer player, Set<ResourceLocation> jobs, JobXpBalance.Activity activity, int amount, Predicate<JobXpBalance.Reward> counts) {
         if (!earnsXp(player)) {
             return false;
         }
@@ -102,7 +107,7 @@ public final class ProfessionService {
             }
             JobXpBalance.Reward reward = balance(player, job).map(balance -> balance.activities().get(activity)).orElse(null);
             if (reward != null && counts.test(reward)) {
-                professions = professions.addXp(job, reward.xp());
+                professions = professions.addXp(job, reward.xpFor(amount));
             }
         }
         return store(player, professions);

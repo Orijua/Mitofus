@@ -63,6 +63,8 @@ public final class ProfessionTests {
     private static final ResourceLocation FARMER = Mitofus.id("farmer");
     private static final ResourceLocation WOODCUTTER = Mitofus.id("woodcutter");
     private static final ResourceLocation TAILOR = Mitofus.id("tailor");
+    /** The one basic job without a level of this kind: its level is the smithing one. */
+    private static final ResourceLocation BLACKSMITH = ClassService.BLACKSMITH;
     private static final int CROP_XP = 10;
 
     private ProfessionTests() {
@@ -149,7 +151,7 @@ public final class ProfessionTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void learningFollowsTheOrdinaryJobPrices(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        ClassService.chooseJob(player, TAILOR);
+        ClassService.grantJob(player, BLACKSMITH);
         helper.assertTrue(ProfessionService.get(player).equals(PlayerProfessions.EMPTY), "a job without a level of its own is not learned");
         helper.assertTrue(ClassService.changeJob(player, WOODCUTTER), "the free change");
         helper.assertFalse(ClassService.changeJob(player, FARMER), "the purse cannot pay");
@@ -179,7 +181,7 @@ public final class ProfessionTests {
         helper.assertTrue(ClassService.currentJob(old).filter(FARMER::equals).isPresent(), "still a farmer");
 
         ServerPlayer changed = player(helper);
-        changed.setData(ModAttachments.PLAYER_CLASSES, PlayerClasses.DEFAULT.withJob(FARMER).withChangedJob(TAILOR));
+        changed.setData(ModAttachments.PLAYER_CLASSES, PlayerClasses.DEFAULT.withJob(FARMER).withChangedJob(BLACKSMITH));
         login(changed);
         helper.assertTrue(ProfessionService.get(changed).equals(PlayerProfessions.EMPTY), "an earlier job is not guessed");
         helper.succeed();
@@ -366,7 +368,7 @@ public final class ProfessionTests {
             load(rejoined, save(player));
             login(rejoined);
             helper.assertValueEqual(xp(rejoined), 0, "learned, with nothing earned while there was no file");
-            helper.assertFalse(ProfessionService.get(rejoined).learned(TAILOR), "and only the farmer");
+            helper.assertFalse(ProfessionService.get(rejoined).learned(Mitofus.id("fisher")), "and no job that was never taken");
             harvestWheat(helper, rejoined);
             helper.assertValueEqual(xp(rejoined), CROP_XP, "and it earns again");
         }

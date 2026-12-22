@@ -2,6 +2,7 @@ package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.FishingBalance;
+import com.orijua.mitofus.core.config.TailoringBalance;
 import com.orijua.mitofus.feature.fishing.TroutItem;
 import com.orijua.mitofus.feature.vrhelmet.EnderLensItem;
 import com.orijua.mitofus.feature.vrhelmet.HelmetItem;
@@ -20,6 +21,7 @@ import com.orijua.mitofus.feature.smithing.BlueprintItem;
 import com.orijua.mitofus.feature.smithing.SmithingHammerItem;
 import com.orijua.mitofus.feature.eibar.TransferContractItem;
 import net.minecraft.core.component.DataComponents;
+import com.orijua.mitofus.feature.tailoring.ClothGarmentItem;
 import com.orijua.mitofus.feature.woodcutting.GradedPlanks;
 import com.orijua.mitofus.feature.woodcutting.GradedPlanksItem;
 import com.orijua.mitofus.feature.weapon.AgingArmorItem;
@@ -253,6 +255,10 @@ public final class ModItems {
     /** The first rare river fish and its dish (see fishing.FishingService). */
     public static final DeferredItem<TroutItem> SPOTTED_TROUT = ITEMS.register("spotted_trout", () -> new TroutItem(FishingBalance::rawTrout));
     public static final DeferredItem<TroutItem> COOKED_SPOTTED_TROUT = ITEMS.register("cooked_spotted_trout", () -> new TroutItem(FishingBalance::cookedTrout));
+
+    /** The tailor's first ordinary garment (see tailoring.ClothGarmentItem): no requirements, for everyone. */
+    public static final DeferredItem<ClothGarmentItem> CLOTH_TUNIC = ITEMS.register("cloth_tunic",
+            () -> new ClothGarmentItem(ArmorItem.Type.CHESTPLATE, TailoringBalance::clothTunic));
 
     private ModItems() {
     }

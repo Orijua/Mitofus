@@ -65,6 +65,7 @@ class BalanceDataTest {
         assertShippedIsDefault("stun", StunBalance.CODEC, StunBalance.DEFAULT);
         assertShippedIsDefault("fishing", FishingBalance.CODEC, FishingBalance.DEFAULT);
         assertShippedIsDefault("woodcutting", WoodcuttingBalance.CODEC, WoodcuttingBalance.DEFAULT);
+        assertShippedIsDefault("tailoring", TailoringBalance.CODEC, TailoringBalance.DEFAULT);
         assertShippedIsDefault("outside", OutsideBalance.CODEC, OutsideBalance.DEFAULT);
         assertShippedIsDefault("region_mob", RegionMobBalance.CODEC, RegionMobBalance.DEFAULT);
         assertShippedIsDefault("tarasca", TarascaBalance.CODEC, TarascaBalance.DEFAULT);
@@ -183,6 +184,17 @@ class BalanceDataTest {
         assertRefused("woodcutting", w, "no cuts at all", j -> j.getAsJsonObject("cutting").addProperty("max_active_cuts", 0));
         assertRefused("woodcutting", w, "a grade that makes the forge worse", j -> j.getAsJsonObject("forge_skill").addProperty("rare", -1));
         assertRefused("woodcutting", w, "a wood that is no id", j -> j.getAsJsonObject("woods").addProperty("Oak Log", "minecraft:oak_planks"));
+    }
+
+    @Test
+    void tailoringRefusesBadNumbers() throws IOException {
+        Codec<TailoringBalance> t = TailoringBalance.CODEC;
+        assertRefused("tailoring", t, "negative armor", j -> j.getAsJsonObject("cloth_tunic").addProperty("armor", -1));
+        assertRefused("tailoring", t, "more armor than the bar holds", j -> j.getAsJsonObject("cloth_tunic").addProperty("armor", 31));
+        assertRefused("tailoring", t, "half a point of armor", j -> j.getAsJsonObject("cloth_tunic").addProperty("armor", 1.5));
+        assertRefused("tailoring", t, "a garment that breaks at once", j -> j.getAsJsonObject("cloth_tunic").addProperty("durability", 0));
+        assertRefused("tailoring", t, "negative enchantability", j -> j.getAsJsonObject("cloth_tunic").addProperty("enchantability", -1));
+        assertRefused("tailoring", t, "no tunic", j -> j.remove("cloth_tunic"));
     }
 
     private static JsonObject band(JsonObject woodcutting, int index) {

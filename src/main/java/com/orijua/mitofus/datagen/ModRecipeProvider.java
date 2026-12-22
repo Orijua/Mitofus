@@ -61,6 +61,12 @@ final class ModRecipeProvider extends RecipeProvider {
                 .define('L', ItemTags.LOGS).define('P', ItemTags.PLANKS)
                 .unlockedBy("has_log", has(ItemTags.LOGS))
                 .save(output, Mitofus.id("cutting_block"));
+        // Wool of any color: the first garment is within a new player's reach.
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CLOTH_TUNIC.get())
+                .pattern("W W").pattern("SWS").pattern("W W")
+                .define('W', ItemTags.WOOL).define('S', Items.STRING)
+                .unlockedBy("has_wool", has(ItemTags.WOOL))
+                .save(output, Mitofus.id("cloth_tunic"));
         SpecialRecipeBuilder.special(PlankConversionRecipe::new).save(output, Mitofus.id("plank_conversion"));
         // The basic helmet (own design): glass for the visor, a bed to lie on, iron and redstone for the circuits.
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.HELMET.get())

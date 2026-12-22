@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -76,9 +77,39 @@ class JobXpBalanceTest {
     }
 
     @Test
+    void theShippedTailorIsPaidPerGarmentAndPerWearMended() {
+        JobXpBalance tailor = JobXpBalance.CODEC.parse(JsonOps.INSTANCE, shipped("tailor")).getOrThrow();
+        assertEquals(10, tailor.xpPerLevelSquared(), "the farmer's curve");
+        assertEquals(List.of(25, 50, 100), tailor.milestones());
+        assertEquals(List.of(JobXpBalance.Activity.GARMENT_CRAFTED, JobXpBalance.Activity.GARMENT_MENDED), List.copyOf(tailor.activities().keySet()));
+        JobXpBalance.Reward crafted = tailor.activities().get(JobXpBalance.Activity.GARMENT_CRAFTED);
+        JobXpBalance.Reward mended = tailor.activities().get(JobXpBalance.Activity.GARMENT_MENDED);
+        assertEquals(List.of(10, 1, 1, 10), List.of(crafted.xp(), crafted.per(), mended.xp(), mended.per()));
+        assertEquals("mitofus:cloth_garments", crafted.items().orElseThrow().location().toString());
+        assertEquals(crafted.items(), mended.items());
+        int wear = TailoringBalance.DEFAULT.clothTunic().durability();
+        assertTrue(mended.xpFor(wear) < crafted.xpFor(1), "a full mend is worth less than a new garment");
+        assertEquals(tailor, JobXpBalance.CODEC.parse(JsonOps.INSTANCE, JobXpBalance.CODEC.encodeStart(JsonOps.INSTANCE, tailor).getOrThrow()).getOrThrow());
+    }
+
+    @Test
+    void measuredWorkDoneInPartsNeverPaysMore() {
+        for (int[] rate : new int[][]{{1, 10}, {3, 7}, {5, 1}}) {
+            JobXpBalance.Reward reward = new JobXpBalance.Reward(Optional.empty(), Optional.empty(), rate[0], rate[1]);
+            assertEquals(0, reward.xpFor(0));
+            for (int first = 0; first <= 80; first++) {
+                for (int second = 0; second <= 80 - first; second++) {
+                    assertTrue(reward.xpFor(first) + reward.xpFor(second) <= reward.xpFor(first + second), first + " and " + second);
+                }
+            }
+        }
+        assertEquals(Integer.MAX_VALUE, new JobXpBalance.Reward(Optional.empty(), Optional.empty(), 100_000, 1).xpFor(Integer.MAX_VALUE), "never wraps around");
+    }
+
+    @Test
     void onlyTheseJobsHaveALevelOfTheirOwnSoFar() throws IOException {
         try (var files = Files.list(DATA.resolve("mitofus/job_xp"))) {
-            assertEquals(List.of("farmer.json", "fisher.json", "woodcutter.json"), files.map(file -> file.getFileName().toString()).sorted().toList());
+            assertEquals(List.of("farmer.json", "fisher.json", "tailor.json", "woodcutter.json"), files.map(file -> file.getFileName().toString()).sorted().toList());
         }
     }
 
@@ -106,6 +137,12 @@ class JobXpBalanceTest {
         refused("items for work on blocks", json -> json.getAsJsonObject("activities").getAsJsonObject("mature_crop").addProperty("items", "#mitofus:fisher_fish"));
         refused("work that counts nothing", json -> json.getAsJsonObject("activities").getAsJsonObject("mature_crop").remove("blocks"));
         refused("blocks for fishing", json -> json.getAsJsonObject("activities").add("fish_caught", json.getAsJsonObject("activities").get("mature_crop")));
+        refused("a share of a crop", json -> json.getAsJsonObject("activities").getAsJsonObject("mature_crop").addProperty("per", 2));
+        for (int per : new int[]{0, -10}) {
+            JsonObject tailor = shipped("tailor");
+            tailor.getAsJsonObject("activities").getAsJsonObject("garment_mended").addProperty("per", per);
+            assertTrue(JobXpBalance.CODEC.parse(JsonOps.INSTANCE, tailor).isError(), "XP per " + per + " points of wear must be refused");
+        }
         refused("an unknown activity", json -> json.getAsJsonObject("activities").add("no_such_work",
                 json.getAsJsonObject("activities").get("mature_crop")));
     }

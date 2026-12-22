@@ -68,7 +68,7 @@ final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ItemTags.HEAD_ARMOR).add(ModItems.FRONTIER_MAIL_HELMET.get(), ModItems.PILGRIMS_GAMBESON_HELMET.get(),
                 ModItems.RIVERBANK_HARNESS_HELMET.get());
         tag(ItemTags.CHEST_ARMOR).add(ModItems.FRONTIER_MAIL_CHESTPLATE.get(), ModItems.PILGRIMS_GAMBESON_CHESTPLATE.get(),
-                ModItems.RIVERBANK_HARNESS_CHESTPLATE.get());
+                ModItems.RIVERBANK_HARNESS_CHESTPLATE.get(), ModItems.CLOTH_TUNIC.get());
         tag(ItemTags.LEG_ARMOR).add(ModItems.FRONTIER_MAIL_LEGGINGS.get(), ModItems.PILGRIMS_GAMBESON_LEGGINGS.get(),
                 ModItems.RIVERBANK_HARNESS_LEGGINGS.get());
         tag(ItemTags.FOOT_ARMOR).add(ModItems.FRONTIER_MAIL_BOOTS.get(), ModItems.PILGRIMS_GAMBESON_BOOTS.get(),
