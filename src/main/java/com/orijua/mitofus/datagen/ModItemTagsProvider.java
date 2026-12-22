@@ -5,6 +5,7 @@ import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.equipment.LootEvents;
 import com.orijua.mitofus.feature.npc.ApprenticeMaterials;
 import com.orijua.mitofus.feature.smithing.SmithingHammers;
+import com.orijua.mitofus.feature.vfx.HitWeight;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.ItemTagsProvider;
@@ -35,6 +36,13 @@ final class ModItemTagsProvider extends ItemTagsProvider {
     protected void addTags(HolderLookup.Provider provider) {
         tag(WEAPONS).addTag(ItemTags.SWORDS).addTag(ItemTags.AXES)
                 .add(ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(), ModItems.JET_WAND.get(), ModItems.ALMOND_STAFF.get());
+        // How heavy each melee weapon looks when it hits; a weapon in two tags uses the heavier one.
+        tag(HitWeight.LIGHT.tag()).add(ModItems.JET_WAND.get(), ModItems.ALMOND_STAFF.get())
+                // Not in the game yet; its weight waits for it.
+                .addOptional(Mitofus.id("alchemists_staff"));
+        tag(HitWeight.MEDIUM.tag()).addTag(ItemTags.SWORDS).add(Items.TRIDENT);
+        tag(HitWeight.HEAVY.tag()).addTag(ItemTags.AXES).add(Items.MACE, ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(),
+                ModItems.SHEPHERDS_CUDGEL.get(), ModItems.MESNADERO_GREATSWORD.get());
         tag(ARMOR).addTag(ItemTags.HEAD_ARMOR).addTag(ItemTags.CHEST_ARMOR).addTag(ItemTags.LEG_ARMOR).addTag(ItemTags.FOOT_ARMOR);
 
         // What elites can drop: vanilla swords, axes and armor from wood and leather to netherite, never the mod's unique weapons.

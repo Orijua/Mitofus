@@ -283,4 +283,54 @@ class VfxRulesTest {
         assertEquals("¡" + j + "C" + j + "r" + j + "í" + j + "t" + j + "i" + j + "c" + j + "o" + j + "!", VfxRules.joinLetters("¡Crítico!"));
         assertEquals("Kr" + j + "i" + j + "t", VfxRules.joinLetters("Krit"), "K is not in the sheet: it keeps its space");
     }
+
+    @Test
+    void aHitReactionPushesFastReboundsOnceAndSettles() {
+        assertEquals(0, VfxRules.leanCurve(0), 1e-12);
+        assertEquals(Math.sin(Math.PI / 4), VfxRules.leanCurve(0.1), 1e-12);
+        assertEquals(1, VfxRules.leanCurve(0.2), 1e-9);
+        // Upright a third of the way back, past it at two thirds, and still at the end.
+        assertEquals(0, VfxRules.leanCurve(0.2 + 0.8 / 3), 1e-9);
+        assertEquals(-1 / 3.0, VfxRules.leanCurve(0.2 + 0.8 * 2 / 3), 1e-9);
+        assertEquals(0, VfxRules.leanCurve(1), 1e-12);
+        assertEquals(0, VfxRules.leanCurve(0.99999), 1e-4);
+        assertEquals(0, VfxRules.leanCurve(1.5), 1e-12);
+    }
+
+    @Test
+    void theBodySquashesOnlyWhileItLeansAway() {
+        assertEquals(0.07, VfxRules.leanSquash(0.07, 1), 1e-12);
+        assertEquals(0.035, VfxRules.leanSquash(0.07, 0.5), 1e-12);
+        assertEquals(0, VfxRules.leanSquash(0.07, -0.3), 1e-12);
+    }
+
+    @Test
+    void bossesAndHugeEnemiesLeanHalf() {
+        assertEquals(1, VfxRules.leanStrength(false, 0.6, 1.95), "a zombie");
+        assertEquals(1, VfxRules.leanStrength(false, 1.4, 2.7), "an iron golem");
+        assertEquals(1, VfxRules.leanStrength(false, 0.6, 2.9), "an enderman");
+        assertEquals(0.5, VfxRules.leanStrength(false, 1.95, 2.2), "a ravager");
+        assertEquals(0.5, VfxRules.leanStrength(false, 3.6, 12), "a giant");
+        assertEquals(0.5, VfxRules.leanStrength(true, 0.6, 1.95), "a boss of any size");
+    }
+
+    @Test
+    void aHitPushesAwayAndToTheAttackersLeft() {
+        double half = Math.sqrt(0.5);
+        // Looking south (+Z), left is east (+X); looking east, left is north (-Z).
+        assertArrayEquals(new double[]{half, half}, VfxRules.leanDirection(0, 2), 1e-12);
+        assertArrayEquals(new double[]{half, -half}, VfxRules.leanDirection(3, 0), 1e-12);
+        assertEquals(1, Math.hypot(VfxRules.leanDirection(0, 0)[0], VfxRules.leanDirection(0, 0)[1]), 1e-12);
+    }
+
+    @Test
+    void aNewHitRestartsTheReactionInsteadOfAddingUp() {
+        VfxRules.LeanClock first = new VfxRules.LeanClock(100);
+        assertEquals(0, first.age(100.6), 1e-12, "the first frame shows it from the start");
+        assertEquals(3, first.age(103.6), 1e-12);
+        VfxRules.LeanClock second = new VfxRules.LeanClock(103);
+        assertEquals(0, second.age(103.6), 1e-12);
+        assertEquals(1, VfxRules.leanCurve(second.age(105.4) / 9), 1e-9, "its peak is one full lean, whatever the first still had");
+        assertEquals(19, new VfxRules.LeanClock(100).age(120), 1e-12, "a target first drawn much later has settled");
+    }
 }

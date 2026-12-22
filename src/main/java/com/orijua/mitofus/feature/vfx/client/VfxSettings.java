@@ -29,6 +29,7 @@ public final class VfxSettings {
     private static final ModConfigSpec.BooleanValue FORM_AURA;
     private static final ModConfigSpec.BooleanValue TRANSFORM_SEQUENCE;
     private static final ModConfigSpec.BooleanValue SKILL_POSES;
+    private static final ModConfigSpec.BooleanValue HIT_REACTION;
     private static final ModConfigSpec.BooleanValue CRITICAL_TEXT;
     private static final ModConfigSpec.BooleanValue HIDE_VANILLA_CRIT;
 
@@ -69,6 +70,10 @@ public final class VfxSettings {
                         "without it skills show the arm swing and the trail only.")
                 .translation("mitofus.configuration.vfx_skill_poses")
                 .define("skill_poses", true);
+        HIT_REACTION = builder.comment("Targets lean under a fully charged weapon hit, more the heavier the weapon, with ground chips and a low thud.",
+                        "Off removes all of it, for everyone's hits. The particles also follow the intensity and the own and others settings.")
+                .translation("mitofus.configuration.vfx_hit_reaction")
+                .define("hit_reaction", true);
         CRITICAL_TEXT = builder.comment("A word above the target when you land a critical hit. Only you see yours.",
                         "It also follows the setting that shows your own effects.")
                 .translation("mitofus.configuration.vfx_critical_text")
@@ -118,6 +123,10 @@ public final class VfxSettings {
 
     public static boolean skillPoses() {
         return !SPEC.isLoaded() || SKILL_POSES.get();
+    }
+
+    public static boolean hitReaction() {
+        return !SPEC.isLoaded() || HIT_REACTION.get();
     }
 
     public static boolean criticalText() {

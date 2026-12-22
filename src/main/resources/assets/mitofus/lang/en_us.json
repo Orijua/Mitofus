@@ -1545,6 +1545,7 @@
   "mitofus.configuration.vfx_form_aura": "Form auras",
   "mitofus.configuration.vfx_transform_sequence": "Transformation sequence",
   "mitofus.configuration.vfx_skill_poses": "Skill poses (Player Animation Library)",
+  "mitofus.configuration.vfx_hit_reaction": "Hit reaction by weapon weight",
   "mitofus.configuration.vfx_critical_text": "Critical hit text",
   "mitofus.configuration.vfx_hide_vanilla_crit": "Hide the vanilla critical burst",
   "vfx.mitofus.critical": "Critical!",
