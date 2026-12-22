@@ -82,6 +82,11 @@ public final class ProfessionService {
         credit(player, get(player).xp().keySet(), activity, counts);
     }
 
+    /** Like {@link #worked}, only for the jobs that are also in {@code among}: those learned when the work was done, if it is paid later. */
+    public static void worked(ServerPlayer player, Set<ResourceLocation> among, JobXpBalance.Activity activity, Predicate<JobXpBalance.Reward> counts) {
+        credit(player, among, activity, counts);
+    }
+
     /**
      * Like {@link #worked} for {@code job} alone, for work that is paid only once and has to be marked as paid.
      *

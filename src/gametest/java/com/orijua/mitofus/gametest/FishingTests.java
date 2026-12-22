@@ -161,8 +161,9 @@ public final class FishingTests {
         }
     }
 
-    /** What the game posts when {@code hook} leaves its world. */
+    /** What the game does and posts when it removes {@code hook} after a pull. */
     private static void gone(FishingHook hook) {
+        hook.discard();
         NeoForge.EVENT_BUS.post(new EntityLeaveLevelEvent(hook, hook.level()));
     }
 
@@ -406,11 +407,65 @@ public final class FishingTests {
             helper.assertValueEqual(xp(player), 10, "a hook that is already gone pays nothing");
             helper.assertTrue(FishingService.log(player).equals(log), "and writes nothing");
             NeoForge.EVENT_BUS.post(event);
-            NeoForge.EVENT_BUS.post(event);
             gone(event.getHookEntity());
-            helper.assertValueEqual(xp(player), 20, "a catch another mod posts twice is paid once");
+            NeoForge.EVENT_BUS.post(new ItemFishedEvent(List.of(new ItemStack(Items.SALMON)), 1, event.getHookEntity()));
+            gone(event.getHookEntity());
+            helper.assertValueEqual(xp(player), 10, "nor does the same hook posted again, with the same catch or another");
+            helper.assertTrue(FishingService.log(player).equals(log), "and it still writes nothing");
+
+            ItemFishedEvent twice = new ItemFishedEvent(List.of(new ItemStack(Items.COD)), 1, hook(player, spot(helper), 0, false));
+            NeoForge.EVENT_BUS.post(twice);
+            NeoForge.EVENT_BUS.post(twice);
+            gone(twice.getHookEntity());
+            helper.assertValueEqual(xp(player), 20, "a new hook pays, once even if it is posted twice before it goes");
         });
         helper.succeed();
+    }
+
+    /** Each catch belongs to its own hook and player, however they mix, and only a hook that was pulled out settles one. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void everyHookSettlesOnlyItsOwnCatch(GameTestHelper helper) {
+        ServerPlayer one = fisher(helper);
+        ServerPlayer two = fisher(helper);
+        ItemFishedEvent first = new ItemFishedEvent(List.of(new ItemStack(Items.COD)), 1, hook(one, spot(helper), 0, false));
+        ItemFishedEvent second = new ItemFishedEvent(List.of(new ItemStack(Items.SALMON)), 1, hook(two, spot(helper), 0, false));
+        NeoForge.EVENT_BUS.post(first);
+        NeoForge.EVENT_BUS.post(second);
+        gone(first.getHookEntity());
+        helper.assertTrue(xp(one) == 10 && xp(two) == 0, "the first is settled although another came after it");
+        gone(second.getHookEntity());
+        helper.assertTrue(xp(one) == 10 && xp(two) == 10, "and the second on its own");
+
+        ItemFishedEvent cancelled = new ItemFishedEvent(List.of(new ItemStack(Items.COD)), 1, hook(one, spot(helper), 0, false));
+        NeoForge.EVENT_BUS.post(cancelled);
+        cancelled.setCanceled(true);
+        gone(cancelled.getHookEntity());
+        cancelled.setCanceled(false);
+        NeoForge.EVENT_BUS.post(cancelled);
+        gone(cancelled.getHookEntity());
+        helper.assertValueEqual(xp(one), 10, "a cancelled catch is settled too: it cannot come back");
+
+        ItemFishedEvent unloaded = new ItemFishedEvent(List.of(new ItemStack(Items.COD)), 1, hook(one, spot(helper), 0, false));
+        NeoForge.EVENT_BUS.post(unloaded);
+        unloaded.getHookEntity().setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+        NeoForge.EVENT_BUS.post(new EntityLeaveLevelEvent(unloaded.getHookEntity(), helper.getLevel()));
+        helper.assertValueEqual(xp(one), 10, "a hook that only unloads brings nothing");
+
+        ServerPlayer late = player(helper);
+        ItemFishedEvent before = new ItemFishedEvent(List.of(new ItemStack(ModItems.SPOTTED_TROUT.get())), 1, hook(late, spot(helper), 0, false));
+        NeoForge.EVENT_BUS.post(before);
+        ClassService.chooseJob(late, FISHER);
+        gone(before.getHookEntity());
+        helper.assertValueEqual(xp(late), 0, "a job learned between the catch and its settling is not paid");
+        helper.assertTrue(FishingService.log(late).bonusPending(TROUT), "and the discovery waits");
+
+        ItemFishedEvent abandoned = new ItemFishedEvent(List.of(new ItemStack(Items.COD)), 1, hook(one, spot(helper), 0, false));
+        NeoForge.EVENT_BUS.post(abandoned);
+        helper.runAfterDelay(2, () -> {
+            gone(abandoned.getHookEntity());
+            helper.assertValueEqual(xp(one), 10, "a hook left behind settles nothing later");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = TestSupport.EMPTY)
