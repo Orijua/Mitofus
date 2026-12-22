@@ -346,6 +346,8 @@ class BalanceDataTest {
         assertRefused("storage", StorageBalance.CODEC, "a negative cost", j -> j.addProperty("row3_iron", -1));
         assertRefused("storage", StorageBalance.CODEC, "a cost above the limit", j -> j.addProperty("open_iron", StorageBalance.MAX_IRON + 1));
         assertRefused("smith_shop", SmithShopBalance.CODEC, "a price of 0", j -> j.addProperty("stone_price", 0));
+        assertRefused("smith_shop", SmithShopBalance.CODEC, "a free bow", j -> j.addProperty("bow_price", 0));
+        assertRefused("smith_shop", SmithShopBalance.CODEC, "an unknown bow rating", j -> j.addProperty("bow_rating", "shiny"));
         assertRefused("smith_shop", SmithShopBalance.CODEC, "a stock above the limit", j -> j.addProperty("stone_stock", SmithShopBalance.MAX_STOCK + 1));
         assertRefused("smith_shop", SmithShopBalance.CODEC, "a mithril sale above a stack", j -> j.addProperty("mithril_sale_gold", 65));
         assertRefused("coach", CoachBalance.CODEC, "a trip longer than a minute", j -> j.addProperty("travel_seconds", 61));

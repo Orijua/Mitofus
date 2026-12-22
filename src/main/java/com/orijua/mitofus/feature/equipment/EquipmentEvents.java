@@ -37,6 +37,7 @@ public final class EquipmentEvents {
     public static void register(IEventBus gameBus) {
         gameBus.addListener(EquipmentEvents::onEquipmentChange);
         gameBus.addListener(EquipmentEvents::onTooltip);
+        gameBus.addListener(Makers::onGrindstone);
         gameBus.addListener(EquipmentEvents::onDamageDealt);
         gameBus.addListener(EquipmentEvents::onAttack);
         gameBus.addListener(EquipmentEvents::onIncomingDamage);

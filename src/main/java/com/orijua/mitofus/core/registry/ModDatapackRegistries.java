@@ -50,6 +50,8 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<PassiveDefinition>> PASSIVE = key("passive");
     public static final ResourceKey<Registry<ItemOptionDefinition>> ITEM_OPTION = key("item_option");
     public static final ResourceKey<Registry<com.orijua.mitofus.feature.equipment.SignatureDefinition>> SIGNATURE = key("signature");
+    /** Who can have made a piece of equipment, and the trait of their work ({@code maker/<id>.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.feature.equipment.MakerDefinition>> MAKER = key("maker");
     public static final ResourceKey<Registry<PlayerClassDefinition>> PLAYER_CLASS = key("player_class");
     public static final ResourceKey<Registry<JobDefinition>> JOB = key("job");
     public static final ResourceKey<Registry<CombinationDefinition>> COMBINATION = key("combination");
@@ -110,6 +112,8 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(ITEM_OPTION, ItemOptionDefinition.CODEC, ItemOptionDefinition.CODEC);
         event.dataPackRegistry(SIGNATURE, com.orijua.mitofus.feature.equipment.SignatureDefinition.CODEC,
                 com.orijua.mitofus.feature.equipment.SignatureDefinition.CODEC);
+        event.dataPackRegistry(MAKER, com.orijua.mitofus.feature.equipment.MakerDefinition.CODEC,
+                com.orijua.mitofus.feature.equipment.MakerDefinition.CODEC);
         event.dataPackRegistry(PLAYER_CLASS, PlayerClassDefinition.CODEC, PlayerClassDefinition.CODEC);
         event.dataPackRegistry(JOB, JobDefinition.CODEC, JobDefinition.CODEC);
         event.dataPackRegistry(COMBINATION, CombinationDefinition.CODEC, CombinationDefinition.CODEC);
