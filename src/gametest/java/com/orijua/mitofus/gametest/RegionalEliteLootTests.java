@@ -84,7 +84,7 @@ public final class RegionalEliteLootTests {
                         Set.of(ModItems.GREEN_WICKER_BOW.get(), ModItems.LEATHER_ADARGA.get())),
                 new Region(Set.of("minecraft:windswept_hills", "minecraft:windswept_gravelly_hills", "minecraft:windswept_forest",
                         "minecraft:windswept_savanna", "minecraft:stony_peaks", "minecraft:jagged_peaks", "minecraft:frozen_peaks"),
-                        Set.of(ModItems.FALCONERS_BOW.get(), ModItems.WALL_PAVISE.get(), ModItems.FRONTIER_MAIL_HELMET.get(),
+                        Set.of(ModItems.FALCONERS_BOW.get(), ModItems.WATCHTOWER_CROSSBOW.get(), ModItems.WALL_PAVISE.get(), ModItems.FRONTIER_MAIL_HELMET.get(),
                                 ModItems.FRONTIER_MAIL_CHESTPLATE.get(), ModItems.FRONTIER_MAIL_LEGGINGS.get(), ModItems.FRONTIER_MAIL_BOOTS.get())));
     }
 
@@ -127,10 +127,14 @@ public final class RegionalEliteLootTests {
 
     /** The named pieces {@code mob} gives instead of a Rare piece in {@link #ROLLS} rolls of one fixed sequence (the first numbers of consecutive small seeds are nearly equal). */
     private static List<ItemStack> rolls(GameTestHelper helper, Mob mob) {
+        return rolls(helper, mob, ItemRating.RARE);
+    }
+
+    private static List<ItemStack> rolls(GameTestHelper helper, Mob mob, ItemRating rating) {
         List<ItemStack> named = new ArrayList<>();
         RandomSource random = RandomSource.create(604);
         for (int i = 0; i < ROLLS; i++) {
-            LootEvents.regionalPiece(mob, ordinary(ItemRating.RARE), random).ifPresent(named::add);
+            LootEvents.regionalPiece(mob, ordinary(rating), random).ifPresent(named::add);
         }
         return named;
     }
@@ -236,6 +240,26 @@ public final class RegionalEliteLootTests {
                 helper.assertTrue(replaced > 0, "some pieces are named at level " + level);
             });
         }
+        helper.succeed();
+    }
+
+    /** The Watchtower Crossbow takes the rating of any piece it replaces, unappraised, and its tooltip keeps both of its rules. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theHighlandCrossbowKeepsItsSignatureAndTheRating(GameTestHelper helper) {
+        Mob zombie = elite(helper, EntityType.ZOMBIE, 5);
+        inBiome(helper, Biomes.STONY_PEAKS, () -> {
+            for (ItemRating rating : ItemRating.values()) {
+                List<ItemStack> crossbows = rolls(helper, zombie, rating).stream().filter(stack -> stack.is(ModItems.WATCHTOWER_CROSSBOW.get())).toList();
+                helper.assertTrue(!crossbows.isEmpty(), "the highlands give the crossbow as " + rating);
+                for (ItemStack crossbow : crossbows) {
+                    helper.assertTrue(crossbow.get(ModDataComponents.ITEM_RATING) == rating, "the rating of the replaced piece, " + rating + ": " + crossbow);
+                    helper.assertTrue(AppraisalService.isUnappraised(crossbow), "unappraised: " + crossbow);
+                    String tooltip = EquipmentTooltip.lines(crossbow, helper.getLevel().registryAccess(), null).toString();
+                    helper.assertTrue(tooltip.contains("tooltip.mitofus.signature_piercing.one") && tooltip.contains("tooltip.mitofus.signature_charge.slower"),
+                            "its signature shows: " + tooltip);
+                }
+            }
+        });
         helper.succeed();
     }
 
