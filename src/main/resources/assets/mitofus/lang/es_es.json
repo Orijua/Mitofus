@@ -950,7 +950,7 @@
   "item.mitofus.transfer_contract": "Contrato de traspaso",
   "item.mitofus.transfer_contract.desc": "El contrato por el que la herrería de Maestro Velasco pasaría a la Compañía de Levante. Clic derecho para romperlo.",
   "item.mitofus.explorer_wristband": "Muñequera del explorador",
-  "item.mitofus.explorer_wristband.desc": "Golpea a un enemigo que acabas de apartar de su grupo: %1$s %2$s durante %3$s s. Una vez cada %4$s s; nunca añade daño.",
+  "item.mitofus.explorer_wristband.desc": "Cuando un enemigo te hiere con %5$s o más criaturas hostiles a %6$s bloques o menos: %1$s %2$s durante %3$s s. Una vez cada %4$s s; nunca añade daño.",
   "item.mitofus.explorer_wristband.slot": "Llévala en la ranura de pulsera.",
   "message.mitofus.contract_torn": "Rompes el contrato de traspaso en pedazos. La herrería de Maestro Velasco ya no será de la Levante.",
   "message.mitofus.levante_thugs_arrive": "¡Unos matones de la Compañía de Levante irrumpen en la herrería! «Firma de una vez, viejo borracho…»",

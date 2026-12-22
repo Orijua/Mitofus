@@ -17,6 +17,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -40,7 +43,10 @@ public final class CoachService {
     /** Amplifier of Jump Boost that makes the jump impossible (a negative jump). */
     private static final int NO_JUMP = 128;
 
-    /** The trips on the road: who, where to and when they arrive (game time). */
+    /**
+     * The trips on the road: who, where to and when they arrive (game time). Only in memory: a trip is forgotten, without
+     * charging it, when its player logs out or the server stops, so it never carries over to another world.
+     */
     private static final Map<UUID, Trip> TRIPS = new HashMap<>();
 
     private record Trip(String destination, long fare, long arrival) {
@@ -51,6 +57,9 @@ public final class CoachService {
 
     public static void register(IEventBus gameBus) {
         gameBus.addListener(CoachService::onTick);
+        gameBus.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> TRIPS.remove(event.getEntity().getUUID()));
+        gameBus.addListener((ServerStoppingEvent event) -> TRIPS.clear());
+        gameBus.addListener((ServerStartingEvent event) -> TRIPS.clear());
     }
 
     /** Sends the window the total fare for each village the coachman can take the player to from here. */

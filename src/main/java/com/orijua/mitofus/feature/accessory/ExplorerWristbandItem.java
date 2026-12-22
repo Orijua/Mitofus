@@ -7,6 +7,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 import java.util.List;
 
@@ -21,7 +22,8 @@ public class ExplorerWristbandItem extends Item {
         ExplorerWristbandBalance balance = ExplorerWristbandBalance.current();
         tooltip.add(Component.translatable("item.mitofus.explorer_wristband.desc",
                 MobEffects.MOVEMENT_SPEED.value().getDisplayName(), Component.translatable("enchantment.level." + balance.speedLevel()),
-                balance.speedSeconds(), balance.cooldownSeconds()).withStyle(ChatFormatting.GRAY));
+                balance.speedSeconds(), balance.cooldownSeconds(), balance.minHostiles(),
+                ItemAttributeModifiers.ATTRIBUTE_MODIFIER_FORMAT.format(balance.hostileRadius())).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.mitofus.explorer_wristband.slot").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

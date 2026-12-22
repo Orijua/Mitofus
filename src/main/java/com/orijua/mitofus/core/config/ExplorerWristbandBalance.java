@@ -8,24 +8,25 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * The tunable numbers of the explorer's wristband ({@code data/mitofus/mitofus/accessory/explorer_wristband.json}). Trial values
- * of the approved design: Speed II for 3 seconds on the first hit after separating an enemy from its group, 10 seconds of
- * cooldown on the wearer; an enemy is separated when it had a hostile ally within 6 blocks in the last 5 seconds and has none at the hit.
+ * of the approved design: Speed II for 3 seconds when an enemy hurts the wearer while at least 2 hostile mobs are within
+ * 6 blocks of them, 10 seconds of cooldown on the wearer.
  *
- * @param speedLevel              level of the Speed effect it grants (2 = Speed II)
- * @param speedSeconds            how long the Speed lasts
- * @param cooldownSeconds         seconds after a burst in which the same wearer gets no other; 0 = no cooldown
- * @param allyRadius              blocks within which another hostile mob counts as the enemy's group
- * @param separationWindowSeconds how recently the enemy must have had an ally near it for the hit to count as a separation
+ * @param speedLevel      level of the Speed effect it grants (2 = Speed II)
+ * @param speedSeconds    how long the Speed lasts
+ * @param cooldownSeconds seconds after a burst in which the same wearer gets no other; 0 = no cooldown
+ * @param hostileRadius   blocks around the wearer within which hostile mobs are counted
+ * @param minHostiles     how many hostile mobs must be that near for the wearer to count as surrounded (the attacker counts too)
  */
-public record ExplorerWristbandBalance(int speedLevel, int speedSeconds, int cooldownSeconds, double allyRadius, int separationWindowSeconds) {
+public record ExplorerWristbandBalance(int speedLevel, int speedSeconds, int cooldownSeconds, double hostileRadius, int minHostiles) {
     public static final int MAX_SPEED_LEVEL = 5;
     public static final int MAX_SECONDS = 60;
     public static final int MAX_COOLDOWN_SECONDS = 600;
-    public static final double MAX_ALLY_RADIUS = 32.0;
+    public static final double MAX_HOSTILE_RADIUS = 32.0;
+    public static final int MAX_HOSTILES = 20;
     /** The one entry of the {@code accessory} registry that this record reads. */
     public static final ResourceLocation ID = Mitofus.id("explorer_wristband");
 
-    public static final ExplorerWristbandBalance DEFAULT = new ExplorerWristbandBalance(2, 3, 10, 6.0, 5);
+    public static final ExplorerWristbandBalance DEFAULT = new ExplorerWristbandBalance(2, 3, 10, 6.0, 2);
 
     public ExplorerWristbandBalance {
         if (speedLevel < 1 || speedLevel > MAX_SPEED_LEVEL) {
@@ -37,11 +38,11 @@ public record ExplorerWristbandBalance(int speedLevel, int speedSeconds, int coo
         if (cooldownSeconds < 0 || cooldownSeconds > MAX_COOLDOWN_SECONDS) {
             throw new IllegalArgumentException("cooldownSeconds must be between 0 and " + MAX_COOLDOWN_SECONDS + ": " + cooldownSeconds);
         }
-        if (!(allyRadius >= 1.0 && allyRadius <= MAX_ALLY_RADIUS)) {
-            throw new IllegalArgumentException("allyRadius must be between 1 and " + MAX_ALLY_RADIUS + ": " + allyRadius);
+        if (!(hostileRadius >= 1.0 && hostileRadius <= MAX_HOSTILE_RADIUS)) {
+            throw new IllegalArgumentException("hostileRadius must be between 1 and " + MAX_HOSTILE_RADIUS + ": " + hostileRadius);
         }
-        if (separationWindowSeconds < 1 || separationWindowSeconds > MAX_SECONDS) {
-            throw new IllegalArgumentException("separationWindowSeconds must be between 1 and " + MAX_SECONDS + ": " + separationWindowSeconds);
+        if (minHostiles < 1 || minHostiles > MAX_HOSTILES) {
+            throw new IllegalArgumentException("minHostiles must be between 1 and " + MAX_HOSTILES + ": " + minHostiles);
         }
     }
 
@@ -49,8 +50,8 @@ public record ExplorerWristbandBalance(int speedLevel, int speedSeconds, int coo
             BalanceData.WHOLE.fieldOf("speed_level").forGetter(ExplorerWristbandBalance::speedLevel),
             BalanceData.WHOLE.fieldOf("speed_seconds").forGetter(ExplorerWristbandBalance::speedSeconds),
             BalanceData.WHOLE.fieldOf("cooldown_seconds").forGetter(ExplorerWristbandBalance::cooldownSeconds),
-            Codec.DOUBLE.fieldOf("ally_radius").forGetter(ExplorerWristbandBalance::allyRadius),
-            BalanceData.WHOLE.fieldOf("separation_window_seconds").forGetter(ExplorerWristbandBalance::separationWindowSeconds)
+            Codec.DOUBLE.fieldOf("hostile_radius").forGetter(ExplorerWristbandBalance::hostileRadius),
+            BalanceData.WHOLE.fieldOf("min_hostiles").forGetter(ExplorerWristbandBalance::minHostiles)
     ).apply(instance, ExplorerWristbandBalance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */
@@ -86,9 +87,5 @@ public record ExplorerWristbandBalance(int speedLevel, int speedSeconds, int coo
 
     public int cooldownTicks() {
         return cooldownSeconds * 20;
-    }
-
-    public int separationWindowTicks() {
-        return separationWindowSeconds * 20;
     }
 }
