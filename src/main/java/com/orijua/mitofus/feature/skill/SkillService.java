@@ -13,6 +13,7 @@ import com.orijua.mitofus.feature.effect.EffectEngine;
 import com.orijua.mitofus.feature.effect.EffectSource;
 import com.orijua.mitofus.feature.effect.EffectTargets;
 import com.orijua.mitofus.feature.equipment.AppraisalService;
+import com.orijua.mitofus.feature.equipment.EquipLock;
 import com.orijua.mitofus.feature.equipment.EquipmentEvents;
 import com.orijua.mitofus.feature.mob.Restraint;
 import com.orijua.mitofus.feature.equipment.option.RolledOption;
@@ -134,7 +135,7 @@ public final class SkillService {
             return fail(player, Result.WRONG_ITEM, Component.translatable("message.mitofus.wrong_item", skill.name()));
         }
         if (!EquipmentEvents.meetsRequirements(player, player.getMainHandItem())) {
-            return fail(player, Result.REQUIREMENTS_UNMET, Component.translatable("message.mitofus.requirements_unmet"));
+            return fail(player, Result.REQUIREMENTS_UNMET, EquipLock.refusal(player, player.getMainHandItem()));
         }
         // One cast at a time: a short pause between two active skills, so they cannot all go off at once.
         if (now - lastCast.getOrDefault(player.getUUID(), Long.MIN_VALUE / 2) < SkillBalance.current().globalCooldownTicks()) {

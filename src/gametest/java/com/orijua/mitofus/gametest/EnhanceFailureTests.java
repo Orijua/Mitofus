@@ -871,7 +871,7 @@ public final class EnhanceFailureTests {
     public static void changingTheLevelOfAWornPieceReplacesItsModifier(GameTestHelper helper) {
         TestSupport.withAllDefaults(() -> {
             Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-            player.setData(ModAttachments.PLAYER_STATS, player.getData(ModAttachments.PLAYER_STATS).withProgress(1, 0, 0));
+            player.setData(ModAttachments.PLAYER_STATS, player.getData(ModAttachments.PLAYER_STATS).withProgress(TestSupport.IRON_LEVEL, 0, 0));
             ItemStack sword = sword(3);
             player.setItemInHand(InteractionHand.MAIN_HAND, sword);
             player.tick();

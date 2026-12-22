@@ -132,11 +132,11 @@ public final class EquipmentTooltip {
             if (truth.isPresent()) {
                 PlayerStats stats = ProgressionService.statsForRequirements(player);
                 if (unappraised) {
-                    lines.addAll(unappraisedRequirementLines(stack, truth.get(), stats));
+                    lines.addAll(unappraisedRequirementLines(stack, truth.get(), stats, player));
                 } else {
                     lines.addAll(requirementLines(truth.get(), stats));
                     if (!truth.get().metBy(stats)) {
-                        lines.add(Component.translatable("tooltip.mitofus.bonuses_inactive").withStyle(ChatFormatting.RED));
+                        lines.add(EquipLock.tooltipLine(player, stack).copy().withStyle(ChatFormatting.RED));
                     }
                 }
             }
@@ -185,9 +185,10 @@ public final class EquipmentTooltip {
 
     /**
      * What an unappraised piece asks for: the level of a Normal piece (the requirement in force), plus the real level and the
-     * real stat requirements that have been revealed. The bonuses are inactive if the requirement in force is not met.
+     * real stat requirements that have been revealed; while the real level is hidden, a warning that it may be higher.
      */
-    private static List<Component> unappraisedRequirementLines(ItemStack stack, EquipRequirements truth, PlayerStats stats) {
+    private static List<Component> unappraisedRequirementLines(ItemStack stack, EquipRequirements truth, PlayerStats stats,
+                                                               Player player) {
         List<Component> lines = new ArrayList<>();
         int inForce = EquipLevels.normalLevel(stack.getItem(), EquipLevelBalance.current());
         lines.add(Component.translatable("tooltip.mitofus.requires").withStyle(ChatFormatting.GRAY));
@@ -196,6 +197,9 @@ public final class EquipmentTooltip {
         if (AppraisalService.isRevealed(stack, AppraisalRules.LEVEL)) {
             lines.add(pending(Component.literal("  ").append(
                     Component.translatable("tooltip.mitofus.requires_level_appraised", truth.level()))));
+        } else {
+            // Said of every piece whose level is still hidden, a Common one too, so it gives nothing away.
+            lines.add(pending(Component.literal("  ").append(Component.translatable("tooltip.mitofus.level_may_rise"))));
         }
         for (StatType stat : StatType.values()) {
             Integer needed = truth.stats().get(stat);
@@ -205,7 +209,7 @@ public final class EquipmentTooltip {
             }
         }
         if (!met) {
-            lines.add(Component.translatable("tooltip.mitofus.bonuses_inactive").withStyle(ChatFormatting.RED));
+            lines.add(EquipLock.tooltipLine(player, stack).copy().withStyle(ChatFormatting.RED));
         }
         return lines;
     }

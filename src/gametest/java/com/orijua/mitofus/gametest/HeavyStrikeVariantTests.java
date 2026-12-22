@@ -78,7 +78,7 @@ public final class HeavyStrikeVariantTests {
     }
 
     private static ServerPlayer swordsman(GameTestHelper helper) {
-        return swordsman(helper, TestSupport.fakePlayer(helper));
+        return swordsman(helper, TestSupport.armedPlayer(helper));
     }
 
     private static ClassSlot slot(ServerPlayer player) {

@@ -60,6 +60,16 @@ final class TestSupport {
         return player;
     }
 
+    /** The level that lets a player fight with a plain iron sword, a bow or a mace ({@code equip_level/default.json}). */
+    static final int IRON_LEVEL = 5;
+
+    /** A {@link #fakePlayer} at {@link #IRON_LEVEL}, for tests that hold a plain vanilla weapon and are not about its level. */
+    static ServerPlayer armedPlayer(GameTestHelper helper) {
+        ServerPlayer player = fakePlayer(helper);
+        characterLevel(player, IRON_LEVEL);
+        return player;
+    }
+
     /** A fake player standing at the spawn of another level (e.g. the Nether), for tests that depend on the dimension. */
     static ServerPlayer fakePlayerIn(ServerLevel level) {
         ServerPlayer player = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "mitofus-test-other"));
@@ -158,9 +168,9 @@ final class TestSupport {
         player.setData(ModAttachments.PLAYER_QUESTS, state);
     }
 
-    /** Attack damage {@code weapon} gives on top of a plain iron sword, for a level 1 player. */
+    /** Attack damage {@code weapon} gives on top of a plain iron sword, for a player of its level. */
     static double attackBonusOver(GameTestHelper helper, ItemStack weapon) {
-        return attackBonusOver(helper, weapon, 1);
+        return attackBonusOver(helper, weapon, IRON_LEVEL);
     }
 
     /** Like {@link #attackBonusOver(GameTestHelper, ItemStack)} for a player of the given level (a rated piece asks for one). */

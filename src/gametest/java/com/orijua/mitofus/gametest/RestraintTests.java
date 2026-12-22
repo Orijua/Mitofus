@@ -192,7 +192,7 @@ public final class RestraintTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void aRestrainedPlayerCannotUseItems(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         ItemStack[] stacks = {new ItemStack(Items.BOW), new ItemStack(Items.SNOWBALL), new ItemStack(Items.TRIDENT)};
         in(helper, true, () -> {
             for (ItemStack stack : stacks) {
@@ -252,7 +252,7 @@ public final class RestraintTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void attackSkillsAreRefusedButBuffsAreNot(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         faceForward(player); // looks towards +Z: the zombie stands 2 blocks ahead
         SkillService.learn(player, SANCHO_LINK);
@@ -346,7 +346,7 @@ public final class RestraintTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void enforceCutsSprintingAndUsingAnItem(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         in(helper, true, () -> {
             // Before the stun: LivingEntityUseItemEvent.Start would be cancelled once the player is held.
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOW));
