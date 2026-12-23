@@ -35,6 +35,8 @@ public final class SystemNotificationHudLayer implements LayeredDraw.Layer {
     private static final float TEXT_SCALE = 1.2f;
     private static final float GRAND_SCALE = 1.5f;
     private static final int MAX_TEXT_WIDTH = 200;
+    /** The danger notice is one sentence with three numbers: a wider line keeps the last one from falling alone to the next. */
+    private static final int DANGER_TEXT_WIDTH = 240;
     private static final int LINE = 12;
     private static final int GRAND_LINE = 15;
 
@@ -89,9 +91,10 @@ public final class SystemNotificationHudLayer implements LayeredDraw.Layer {
         int line = grand ? GRAND_LINE : LINE;
         Font font = minecraft.font;
         Component heading = notification.kind().heading();
+        int maxTextWidth = danger ? Math.min(DANGER_TEXT_WIDTH, (int) (graphics.guiWidth() / scale) - 2 * PADDING) : MAX_TEXT_WIDTH;
         List<FormattedCharSequence> body = new ArrayList<>();
         for (Component text : notification.lines()) {
-            body.addAll(font.split(text, MAX_TEXT_WIDTH));
+            body.addAll(font.split(text, maxTextWidth));
         }
 
         // The mark stands left of the centred heading, so the window is as wide as if there were one on each side.
