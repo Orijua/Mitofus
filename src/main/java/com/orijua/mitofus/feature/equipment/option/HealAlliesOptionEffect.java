@@ -3,7 +3,10 @@ package com.orijua.mitofus.feature.equipment.option;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -13,6 +16,8 @@ import net.minecraft.world.entity.player.Player;
  * {"type": "heal_allies", "radius": 4, "cooldown": 80}. The value is the health restored (1 = half a heart).
  */
 public record HealAlliesOptionEffect(double radius, int cooldown) implements OptionEffect {
+    /** Played once for the wielder when the hit really healed someone. */
+    public static final ResourceLocation CUE = Mitofus.id("option/heal_allies");
     public static final MapCodec<HealAlliesOptionEffect> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Codec.doubleRange(1, 32).fieldOf("radius").forGetter(HealAlliesOptionEffect::radius),
             Codec.intRange(0, 12_000).optionalFieldOf("cooldown", 0).forGetter(HealAlliesOptionEffect::cooldown)
@@ -33,11 +38,21 @@ public record HealAlliesOptionEffect(double radius, int cooldown) implements Opt
         if (OptionCooldowns.resting(attacker)) {
             return;
         }
-        attacker.heal(value);
+        boolean healed = heal(attacker, value);
         for (Player ally : attacker.level().getEntitiesOfClass(Player.class, attacker.getBoundingBox().inflate(radius),
                 p -> p != attacker && p.isAlive() && !p.isSpectator() && p.distanceTo(attacker) <= radius)) {
-            ally.heal(value);
+            healed |= heal(ally, value);
         }
         OptionCooldowns.rest(attacker, cooldown);
+        if (healed) {
+            VfxEvents.toSelf(attacker, CUE);
+        }
+    }
+
+    /** Heals {@code player} and tells whether their health really went up. */
+    private static boolean heal(Player player, float value) {
+        float before = player.getHealth();
+        player.heal(value);
+        return player.getHealth() > before;
     }
 }

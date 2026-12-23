@@ -1,0 +1,12 @@
+{
+  "sound": [
+    {
+      "event": "minecraft:block.chain.place",
+      "volume": 0.6,
+      "pitch": [
+        1.5,
+        1.7
+      ]
+    }
+  ]
+}
