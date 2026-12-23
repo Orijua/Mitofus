@@ -235,6 +235,14 @@ public final class VfxRules {
         return index * reach / (points + 1);
     }
 
+    /**
+     * How far back along the last tick's flight point {@code index} (from 0) of {@code points} of a follow layer lies, from 0 (where
+     * the entity is) to just under 1 (where it was): evenly spaced, so the points of consecutive ticks join without repeating one.
+     */
+    public static double stepBack(int index, int points) {
+        return (double) index / points;
+    }
+
     /** Distance from the camera within which form auras emit particles; the body layer shows at any distance the player renders. */
     public static final double AURA_RANGE = 32;
 

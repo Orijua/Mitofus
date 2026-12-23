@@ -1,0 +1,29 @@
+{
+  "layers": [
+    {
+      "type": "follow",
+      "particle": {
+        "type": "mitofus:light_mote"
+      },
+      "points": 1,
+      "count": 1,
+      "spread": [
+        0.05,
+        0.05,
+        0.05
+      ],
+      "speed": 0.01,
+      "duration": 20
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:block.amethyst_block.chime",
+      "volume": 0.6,
+      "pitch": [
+        1.3,
+        1.5
+      ]
+    }
+  ]
+}

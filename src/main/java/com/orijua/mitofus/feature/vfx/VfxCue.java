@@ -245,6 +245,8 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura
      * <p>{@code trail}: a slash trail drawn from the strip sprite of the particle type {@code texture}, from {@code inner}
      * of the reach to the full reach, across the event's cone (or along its direction for a thrust); the head takes
      * {@code duration} ticks, then the tail follows in as many. {@code tilt} rolls the swing plane in degrees.
+     * <p>{@code follow}: draws {@code particle} each tick at {@code points} points spread along what the event's moving entity
+     * flew in that tick (1: only where it is now), for up to {@code duration} ticks and never while it is at rest.
      * <p>{@code screen}: an impact frame over the acting player's screen, frames
      * {@code assets/<namespace>/textures/gui/vfx/<texture path>_<n>.png}, one per tick for {@code duration} ticks, with a
      * stepped flash. {@code camera}: see {@link Camera}.
