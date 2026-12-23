@@ -19,6 +19,8 @@ import com.orijua.mitofus.feature.farming.GradedPotatoItem;
 import com.orijua.mitofus.feature.progression.ClassService;
 import com.orijua.mitofus.feature.progression.PlayerProfessions;
 import com.orijua.mitofus.feature.progression.ProfessionService;
+import com.orijua.mitofus.feature.quest.PlayerQuests;
+import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.quest.goal.JobActivity;
 import com.orijua.mitofus.feature.quest.goal.MilestoneGoal;
 import net.minecraft.core.BlockPos;
@@ -401,6 +403,38 @@ public final class CropQualityTests {
         }
         ItemStack old = ItemStack.parseOptional(level.registryAccess(), (CompoundTag) new ItemStack(Items.POTATO, 7).save(level.registryAccess()));
         helper.assertTrue(old.is(Items.POTATO) && old.getCount() == 7 && old.getComponentsPatch().isEmpty(), "ordinary potatoes have nothing added");
+        helper.succeed();
+    }
+
+    /** The farmer variants of the Expert grade take crops: graded potatoes are left alone, and made ordinary they are accepted. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theExpertQuestTakesOnlyOrdinaryPotatoes(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var chief = TestSupport.chief(helper);
+        for (String branch : List.of("swordsman", "archer", "cleric", "mage")) {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            ResourceLocation quest = Mitofus.id("grade_" + branch + "_expert_farmer");
+            player.setData(ModAttachments.PLAYER_QUESTS, PlayerQuests.EMPTY.accept(quest, 0));
+            for (var holder : ModItems.GRADED_POTATOES) {
+                player.getInventory().add(new ItemStack(holder.get(), 16));
+            }
+            helper.assertTrue(QuestService.deliver(player, quest, chief) == QuestService.Result.NOTHING_TO_DELIVER, quest + " takes no graded potato");
+            for (var holder : ModItems.GRADED_POTATOES) {
+                helper.assertValueEqual(player.getInventory().countItem(holder.get()), 16, quest + " leaves every " + holder.getId());
+            }
+
+            // Sixteen of one grade, made ordinary one by one in the crafting grid.
+            Item epic = ModItems.EPIC_POTATO.get();
+            for (int i = 0; i < 16; i++) {
+                player.getInventory().clearOrCountMatchingItems(stack -> stack.is(epic), 1, player.inventoryMenu.getCraftSlots());
+                player.getInventory().add(craft(level, new ItemStack(epic)).orElseThrow());
+            }
+            helper.assertValueEqual(player.getInventory().countItem(Items.POTATO), 16, "sixteen ordinary potatoes");
+            helper.assertTrue(QuestService.deliver(player, quest, chief) == QuestService.Result.SUCCESS, quest + " takes them made ordinary");
+            helper.assertValueEqual(QuestService.get(player).active().get(quest), 16, "all of them count");
+            helper.assertValueEqual(player.getInventory().countItem(Items.POTATO), 0, "and are handed over");
+            helper.assertValueEqual(player.getInventory().countItem(ModItems.RARE_POTATO.get()), 16, "the graded ones are still there");
+        }
         helper.succeed();
     }
 
