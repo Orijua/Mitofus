@@ -93,18 +93,70 @@ class VfxCoverageTest {
         assertFalse(register.contains("some_screen"), "an id that is no cue is not listed");
     }
 
+    private static final String SOUND = "\"sound\": [{\"event\": \"minecraft:block.bell.use\"}]";
+    private static final String FRAME = "\"layers\": [{\"type\": \"screen\", \"texture\": \"mitofus:frame\"}]";
+
+    /** As VfxTimelines and VfxPlayer do: a beat plays its layers and sounds, never its pose, its own sequence or its aura. */
     @Test
-    void aSequenceOrAuraInheritsTheFeedbackOfTheCuesItPlays() throws IOException {
-        cue("parent", "{\"sequence\": {\"beats\": [{\"cue\": \"mitofus:middle\"}]}}");
-        cue("middle", "{\"aura\": {\"pulse\": \"mitofus:shot\"}, \"layers\": []}");
-        cue("loop", "{\"sequence\": {\"beats\": [{\"cue\": \"mitofus:loop\"}]}}");
+    void aSequencePlaysOnlyTheLayersAndSoundsOfItsDirectBeats() throws IOException {
+        cue("parent", "{\"sequence\": {\"beats\": [{\"cue\": \"mitofus:burst\"}, {\"cue\": \"mitofus:middle\"}]}}");
+        cue("burst", "{" + SOUND + ", " + FRAME + ", \"pose\": \"mitofus:slash\"}");
+        cue("middle", "{\"sequence\": {\"beats\": [{\"cue\": \"mitofus:nested\"}]}, \"aura\": {\"pulse\": \"mitofus:nested\"}}");
+        cue("nested", "{" + SOUND + "}");
+        cue("quiet", "{\"sequence\": {\"beats\": [{\"cue\": \"mitofus:middle\"}]}}");
         skill("chained", "{\"type\": \"self_buff\", \"vfx\": {\"cast\": \"mitofus:parent\"}}");
+        skill("hollow", "{\"type\": \"self_buff\", \"vfx\": {\"cast\": \"mitofus:quiet\"}}");
 
         String register = clean();
-        assertRow(register, "| `chained` | `self_buff` | `parent` | n/a | n/a | n/a | — | cast | — | — |");
-        assertRow(register, "- Skill casts with no sound: 0");
-        assertRow(register, "| `parent` | sequence | `minecraft:entity.arrow.shoot` (inherited from `shot`) | — | — | skill mitofus:chained effects[0] cast |");
-        assertRow(register, "| `loop` | sequence | — | — | — | cue mitofus:loop |");
+        assertRow(register, "| `chained` | `self_buff` | `parent` | n/a | n/a | n/a | — | cast | cast | — |");
+        assertRow(register, "| `hollow` | `self_buff` | `quiet` | n/a | n/a | n/a | — | — | — | — |");
+        assertRow(register, "- Skill casts with no sound: 1 (`hollow`)");
+        assertRow(register, "| `parent` | sequence | event | `minecraft:block.bell.use` (beat `burst`) | — | `frame` (beat `burst`) | — "
+                + "| skill mitofus:chained effects[0] cast | — |");
+        assertRow(register, "| `burst` | screen | beat | `minecraft:block.bell.use` | — | `frame` | as beat: pose | cue mitofus:parent beat | — |");
+        assertRow(register, "| `middle` | aura, sequence | beat | — | — | — | as beat: sequence, aura | cue mitofus:parent beat; cue mitofus:quiet beat | — |");
+        assertRow(register, "| `nested` | — | — | — | — | — | — | — | cue mitofus:middle aura pulse; cue mitofus:middle beat |");
+        assertRow(register, "- Cue files named only where nothing plays them: 1 (`nested`)");
+    }
+
+    /** As FormAuras and BossAuras do: only the layers of the aura and of its pulse. */
+    @Test
+    void anAuraPlaysOnlyItsLayersAndThoseOfItsPulse() throws IOException {
+        cue("glow", "{" + SOUND + ", \"pose\": \"mitofus:slash\", \"aura\": {\"pulse\": \"mitofus:ripple\"}}");
+        cue("ripple", "{" + SOUND + ", " + FRAME + ", \"aura\": {\"pulse\": \"mitofus:deep\"}}");
+        cue("deep", "{" + SOUND + "}");
+        write("resources/data/mitofus/mitofus/element_type/fire.json", "{\"vfx\": {\"boss_aura\": [\"mitofus:glow\"]}}");
+
+        String register = clean();
+        assertRow(register, "| `glow` | aura | aura | — | — | — | as aura: sound, pose | element mitofus:fire boss_aura | — |");
+        assertRow(register, "| `ripple` | screen, aura | aura pulse | — | — | `frame` | as aura pulse: sound, aura | cue mitofus:glow aura pulse | — |");
+        assertRow(register, "| `deep` | — | — | — | — | — | — | — | cue mitofus:ripple aura pulse |");
+    }
+
+    @Test
+    void theRoleDecidesWhatACuePlays() throws IOException {
+        cue("both", "{" + SOUND + ", \"pose\": \"mitofus:slash\", \"aura\": {\"pulse\": \"mitofus:area\"}}");
+        skill("bolt", "{\"type\": \"projectile\", \"vfx\": {\"launch\": \"mitofus:both\"}}");
+        String register = clean();
+        assertRow(register, "| `bolt` | `projectile` | `shot` (fallback) | `both` | — | `finisher` (fallback) | — | cast, launch | kill | — |");
+        assertRow(register, "| `both` | aura | launch | `minecraft:block.bell.use` | — | — | as launch: pose, aura | skill mitofus:bolt effects[0] launch | — |");
+
+        skill("cast", "{\"type\": \"self_buff\", \"vfx\": {\"cast\": \"mitofus:both\"}}");
+        assertRow(clean(), "| `both` | aura | event, launch | `minecraft:block.bell.use` | `slash` | — | as event: aura; as launch: pose, aura "
+                + "| skill mitofus:bolt effects[0] launch; skill mitofus:cast effects[0] cast | — |");
+    }
+
+    @Test
+    void aMomentThatIsNeverSentIsNoUseOfItsCue() throws IOException {
+        cue("idle", "{" + SOUND + "}");
+        skill("d_buff", "{\"type\": \"self_buff\", \"vfx\": {\"kill\": \"mitofus:idle\"}}");
+        String register = clean();
+        assertRow(register, "| `idle` | — | — | — | — | — | — | — | skill mitofus:d_buff effects[0] kill (never sent) |");
+        assertRow(register, "- Cue files named only where nothing plays them: 1 (`idle`)");
+        assertRow(register, "- Cue files no reference was found for: 0");
+
+        skill("d_buff", "{\"type\": \"self_buff\", \"vfx\": {\"kill\": \"mitofus:gone\"}}");
+        assertEquals(List.of("skill mitofus:d_buff effects[0] kill (never sent): cue mitofus:gone has no file"), generate().problems());
     }
 
     @Test
@@ -115,21 +167,23 @@ class VfxCoverageTest {
                 "{\"effects\": [{\"type\": \"self_buff\", \"vfx\": {\"cast\": \"mitofus:shot\"}}]}");
 
         String register = clean();
-        assertRow(register, "| `shot` | — | `minecraft:entity.arrow.shoot` | — | — | code VfxEvents.DEFAULT_PROJECTILE; "
-                + "skill mitofus:one effects[0] cast; skill othermod:one effects[0] cast |");
+        assertRow(register, "| `shot` | — | event | `minecraft:entity.arrow.shoot` | — | — | — | code VfxEvents.DEFAULT_PROJECTILE; "
+                + "skill mitofus:one effects[0] cast; skill othermod:one effects[0] cast | — |");
         assertRow(register, "- Cue files no reference was found for: 1 (`spare`)");
     }
 
     @Test
     void formsInheritTheirElementAndSignaturesNameTheirOwnCues() throws IOException {
+        cue("glow", "{\"aura\": {}}");
         write("resources/data/mitofus/mitofus/element_type/fire.json",
-                "{\"vfx\": {\"equip\": \"mitofus:buff\", \"aura_steps\": [{\"level\": 30, \"cue\": \"mitofus:area\"}]}}");
+                "{\"vfx\": {\"equip\": \"mitofus:buff\", \"aura_steps\": [{\"level\": 1, \"cue\": \"mitofus:glow\"}, "
+                + "{\"level\": 30, \"cue\": \"mitofus:area\"}]}}");
         write("resources/data/mitofus/mitofus/form/ember.json", "{\"type\": \"mitofus:fire\"}");
         write("resources/data/mitofus/mitofus/signature/staff.json", "{\"spell_status\": {\"hit_cue\": \"mitofus:shot\"}}");
         write("resources/data/mitofus/mitofus/signature/mace.json", "{\"options\": []}");
 
         String register = clean();
-        assertRow(register, "| `fire` | `buff` | — | 30: `area` | — | — |");
+        assertRow(register, "| `fire` | `buff` | — | 1: `glow`, 30: `area` (no aura block: not played) | — | — |");
         assertRow(register, "| `ember` | `fire` | inherited from the element |");
         assertRow(register, "| `staff` | — | `shot` | `spell_status` |");
         assertRow(register, "| `mace` | — | — | `options` |");
@@ -139,12 +193,13 @@ class VfxCoverageTest {
     void aCueNamedByAnyOtherDataIsUsedAndMustExist() throws IOException {
         cue("ring", "{\"sound\": [{\"event\": \"minecraft:block.bell.use\"}]}");
         write("resources/data/mitofus/mitofus/item_option/stun.json", "{\"effect\": {\"vfx\": {\"hit\": \"mitofus:ring\"}}}");
-        assertRow(clean(), "| `ring` | — | `minecraft:block.bell.use` | — | — | data mitofus/mitofus/item_option/stun.json hit |");
+        assertRow(clean(), "| `ring` | — | event | `minecraft:block.bell.use` | — | — | — | data mitofus/mitofus/item_option/stun.json hit | — |");
 
         write("resources/data/mitofus/mitofus/item_option/lost.json", "{\"effect\": {\"vfx\": {\"hit\": \"mitofus:gone\"}}}");
         assertEquals(List.of("data mitofus/mitofus/item_option/lost.json hit: cue mitofus:gone has no file"), generate().problems());
     }
 
+    /** By this register only: VfxResourcesTest still refuses such a cue in a shipped vfx object, beat or pulse. */
     @Test
     void anotherModsCueIsReportedButNotRefused() throws IOException {
         skill("guest", "{\"type\": \"self_buff\", \"vfx\": {\"cast\": \"othermod:glow\"}}");
@@ -166,7 +221,7 @@ class VfxCoverageTest {
         assertEquals(List.of(
                 "code Boss.ROAR_CUE: cue mitofus:gone_roar has no file",
                 "cue mitofus:bad_sequence: malformed definition",
-                "cue mitofus:chain: cue mitofus:gone_beat has no file",
+                "cue mitofus:chain beat: cue mitofus:gone_beat has no file",
                 "data/mitofus/mitofus/skill/broken.json: not a readable JSON object",
                 "form mitofus:lost: element mitofus:nothing has no file",
                 "signature mitofus:staff cast_cue: cue mitofus:gone_bloom has no file",
