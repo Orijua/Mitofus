@@ -384,9 +384,7 @@ public final class VfxTests {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         AreaDamageEffect sweep = (AreaDamageEffect) Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, Mitofus.id("heavy_strike_sweep"))
                 .orElseThrow().effects().get(0);
-        Zombie zombie = still(helper, 0.5, 2.5);
-        zombie.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
-        zombie.startUsingItem(InteractionHand.OFF_HAND);
+        Zombie zombie = shieldedZombie(helper);
         helper.runAfterDelay(10, () -> {
             zombie.lookAt(EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
             float health = zombie.getHealth();
@@ -438,6 +436,15 @@ public final class VfxTests {
         return zombie;
     }
 
+    /** A zombie raising its shield. The helmet keeps it from burning in daylight, whose damage would make it refuse the next hit. */
+    private static Zombie shieldedZombie(GameTestHelper helper) {
+        Zombie zombie = grownZombie(helper, 2.5);
+        zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+        zombie.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        zombie.startUsingItem(InteractionHand.OFF_HAND);
+        return zombie;
+    }
+
     private static long count(List<VfxPayload> sent, String cue) {
         return sent.stream().filter(p -> p.cue().equals(Mitofus.id(cue))).count();
     }
@@ -479,9 +486,7 @@ public final class VfxTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void anAimedShotStoppedByAShieldShowsNoImpact(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        Zombie zombie = grownZombie(helper, 2.5);
-        zombie.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
-        zombie.startUsingItem(InteractionHand.OFF_HAND);
+        Zombie zombie = shieldedZombie(helper);
         helper.runAfterDelay(10, () -> {
             zombie.lookAt(EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
             helper.assertTrue(zombie.isBlocking(), "the zombie holds its shield up");
