@@ -13,6 +13,7 @@
         0.0
       ],
       "speed": 0.0,
+      "offset_y": -0.25,
       "duration": 8
     }
   ],

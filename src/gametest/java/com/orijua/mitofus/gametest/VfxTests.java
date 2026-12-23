@@ -494,6 +494,8 @@ public final class VfxTests {
             List<VfxPayload> sent = shoot(helper, player, "aimed_shot", 2);
             helper.assertTrue(zombie.getHealth() == health, "the shield stopped the arrow");
             helper.assertTrue(hits(sent) == 0, "no impact: " + sent);
+            zombie.stopUsingItem();
+            helper.assertTrue(count(shoot(helper, player, "aimed_shot", 2), "steel_impact") == 1, "the same shot lands without the shield");
             helper.succeed();
         });
     }
