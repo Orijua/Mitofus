@@ -271,6 +271,43 @@ public final class VfxTests {
         helper.succeed();
     }
 
+    /** One skill of the shared pose batch: the cue it cast before, the pose it borrows and the cone and range it must keep. */
+    private record SharedPose(String skill, String before, String pose, double cone, double range) {
+    }
+
+    /**
+     * The shared pose batch of #692: each skill borrows the pose of another skill through its own cue. A cast with two enemies
+     * in reach sends one cast event, on that cue; the look, cone and range are those it had before.
+     */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theSharedPosesKeepTheLookAndTheHitOfEachSkill(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        still(helper, 0.3, 2.5);
+        still(helper, 0.7, 2.5);
+        for (SharedPose shared : List.of(
+                new SharedPose("tide_cut", "water_sweep", "sweeping_strike", 140, 4.0),
+                new SharedPose("abyss_cut", "water_sweep", "sweeping_strike", 140, 4.0),
+                new SharedPose("radiant_cut", "light_sweep", "flame_slash", 60, 3.5),
+                new SharedPose("shadow_slash", "shadow_sweep", "flame_slash", 60, 3.5),
+                new SharedPose("heavy_strike_counter", "counterblow", "flame_bolt", 40, 4.5),
+                new SharedPose("shield_bash_rampart", "counterblow", "shield_bash", 50, 3.0))) {
+            String skill = shared.skill();
+            List<Effect> effects = Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, Mitofus.id(skill)).orElseThrow().effects();
+            AreaDamageEffect area = (AreaDamageEffect) effects.get(0);
+            helper.assertTrue(effects.size() == 1 && area.coneDegrees() == shared.cone() && area.range() == shared.range(),
+                    skill + " keeps its cone and range");
+            List<VfxPayload> casts = record(() -> area.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT))).stream()
+                    .filter(p -> (p.flags() & VfxPayload.FLAG_HIT) == 0 && p.source() == player.getId()).toList();
+            helper.assertTrue(casts.size() == 1 && casts.get(0).cue().equals(Mitofus.id(skill)), skill + " sends one cast event on its own cue: " + casts);
+            VfxCue own = cue(skill);
+            VfxCue before = cue(shared.before());
+            helper.assertTrue(own.pose().equals(Optional.of(Mitofus.id(shared.pose()))), skill + " plays the pose of " + shared.pose());
+            helper.assertTrue(own.layers().equals(before.layers()) && own.sounds().equals(before.sounds()), skill + " keeps the look of " + shared.before());
+            helper.assertTrue(before.pose().isEmpty(), shared.before() + " stays without a pose for the skills that share it");
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = TestSupport.EMPTY)
     public static void aBuffDrawsItsElementRingAroundTheCaster(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
