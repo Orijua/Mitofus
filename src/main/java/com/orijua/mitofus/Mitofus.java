@@ -145,6 +145,7 @@ public class Mitofus {
         CoachService.register(NeoForge.EVENT_BUS);
         ContentValidationEvents.register(NeoForge.EVENT_BUS);
         NotificationEvents.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.danger.DangerNotices.register(NeoForge.EVENT_BUS);
         DebugCommands.register(NeoForge.EVENT_BUS);
         StartingVillage.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.board.CommissionBoards.register(NeoForge.EVENT_BUS);
