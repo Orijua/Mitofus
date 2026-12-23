@@ -45,9 +45,10 @@ public final class WeaponSpells {
      */
     public static boolean hit(LivingEntity caster, LivingEntity target, SignatureDefinition.SpellStatus rule) {
         Optional<Integer> duration = Optional.of(rule.durationTicks());
+        boolean ownCue = rule.hitCue().isPresent();
         boolean given = rule.chance() >= 1.0
-                ? StatusService.applyGuaranteed(caster, target, rule.status(), Optional.empty(), duration)
-                : StatusService.apply(caster, target, rule.status(), rule.chance(), Optional.empty(), duration);
+                ? StatusService.applyGuaranteed(caster, target, rule.status(), Optional.empty(), duration, ownCue)
+                : StatusService.apply(caster, target, rule.status(), rule.chance(), Optional.empty(), duration, ownCue);
         if (given) {
             rule.hitCue().ifPresent(cue -> VfxEvents.on(caster, cue, target));
         }

@@ -45,10 +45,15 @@ class VfxResourcesTest {
             "mitofus:finisher", "mitofus:melee_crit", "mitofus:final_class/reveal", "mitofus:matchup/weak",
             "mitofus:shadow_zone_warning", "mitofus:shadow_zone_active", "mitofus:shadow_zone_pulse");
 
+    /** Also named in code: the healing on a kill (TraitEvents) and the statuses that newly land (StatusService). */
+    private static final List<String> PROCS = List.of("mitofus:heal_on_kill", "mitofus:status/shock", "mitofus:status/bleed",
+            "mitofus:status/curse", "mitofus:status/slow", "mitofus:status/weaken");
+
     @Test
     void everyReferencedCueHasAFile() throws IOException {
         TreeSet<String> missing = new TreeSet<>();
         List<String> referenced = new ArrayList<>(DEFAULTS);
+        referenced.addAll(PROCS);
         try (Stream<Path> files = Files.walk(RESOURCES.resolve("data"))) {
             for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
                 collect(JsonParser.parseString(Files.readString(file)), referenced);
