@@ -101,7 +101,10 @@ public final class ProfessionService {
     /** Whether the player may make what asks for {@code job}: a mastery they hold, or a legendary form, whose right is never lost. */
     public static boolean holds(Player player, ResourceLocation job) {
         PlayerProfessions professions = get(player);
-        return professions.mastered(job) || professions.legendary().contains(job);
+        // The job saved before the masteries counts too, so the right holds even while the professions cannot be read.
+        return professions.mastered(job) || professions.legendary().contains(job)
+                || player.getData(ModAttachments.PLAYER_CLASSES).job().filter(job::equals).flatMap(old -> definition(player, old))
+                        .filter(JobDefinition::legendary).isPresent();
     }
 
     // ---- Masteries ----
@@ -186,6 +189,8 @@ public final class ProfessionService {
                 .forEach(quest -> quest.value().jobReward().ifPresent(earned::add));
         earned.removeAll(get(player).legendary());
         earned.forEach(form -> grantLegendary(player, form));
+        // Those that had to wait for skills that could not be read.
+        learnSkills(player);
     }
 
     /** The skills the player's masteries give. */
@@ -195,7 +200,11 @@ public final class ProfessionService {
         return skills;
     }
 
+    /** Not beside saved skills that could not be read: the login after they come back teaches what is missing. */
     private static void learnSkills(ServerPlayer player) {
+        if (PreservedAttachments.unresolved(player, "player_skills")) {
+            return;
+        }
         skills(player).forEach(skill -> SkillService.learn(player, skill));
     }
 
@@ -258,20 +267,20 @@ public final class ProfessionService {
 
     /** The same for work that is measured: {@code amount} of it was done (see {@link JobXpBalance.Reward#xpFor}). */
     public static void worked(ServerPlayer player, JobXpBalance.Activity activity, int amount, Predicate<JobXpBalance.Reward> counts) {
-        credit(player, all(player).stream().map(Definitions.Entry::id).toList(), activity, amount, counts);
+        credit(player, all(player).stream().map(Definitions.Entry::id).toList(), activity, amount, false, counts);
     }
 
     /**
      * Like {@link #worked} for {@code profession} alone, for work that is paid only once and has to be marked as paid.
      *
-     * @return whether that profession gained XP; not at its cap, so the pay waits until it can be earned
+     * @return whether it was paid, always in full: with no room for all of it under the cap, the pay waits
      */
     public static boolean workedAs(ServerPlayer player, ResourceLocation profession, JobXpBalance.Activity activity, Predicate<JobXpBalance.Reward> counts) {
-        return credit(player, List.of(profession), activity, 1, counts);
+        return credit(player, List.of(profession), activity, 1, true, counts);
     }
 
     private static boolean credit(ServerPlayer player, List<ResourceLocation> earners, JobXpBalance.Activity activity, int amount,
-                                  Predicate<JobXpBalance.Reward> counts) {
+                                  boolean onlyInFull, Predicate<JobXpBalance.Reward> counts) {
         if (!earnsXp(player)) {
             return false;
         }
@@ -282,7 +291,10 @@ public final class ProfessionService {
             JobXpBalance.Reward reward = balance == null ? null : balance.activities().get(activity);
             if (reward != null && counts.test(reward)) {
                 int xpAtCap = ProgressionRules.quadraticXpFor(cap(player, profession), balance.xpPerLevelSquared());
-                professions = professions.addXp(profession, reward.xpFor(amount), xpLimit(professions, profession, xpAtCap));
+                int limit = xpLimit(professions, profession, xpAtCap);
+                if (!onlyInFull || (long) professions.xp(profession) + reward.xpFor(amount) <= limit) {
+                    professions = professions.addXp(profession, reward.xpFor(amount), limit);
+                }
             }
         }
         if (!store(player, professions)) {

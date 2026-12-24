@@ -333,6 +333,25 @@ public final class MasteryTests {
         helper.succeed();
     }
 
+    /** Nothing is written beside data that could not be read, and the heir gets the rest once it comes back. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theHeirWaitsForUnreadableData(GameTestHelper helper) {
+        String heir = "\"mitofus:player_classes\": {slots: [], job: \"mitofus:legendary_blacksmith\"}";
+        ServerPlayer noProfessions = saved(helper, "{" + stats(5, 9, 1500) + ", " + heir + ", \"mitofus:player_professions\": {xp: \"many\"}}");
+        login(noProfessions);
+        helper.assertTrue(ProfessionService.get(noProfessions).equals(PlayerProfessions.EMPTY), "no mastery beside the original");
+        helper.assertTrue(GuadaleteTests.anvilWithGuadaleteInputs(helper, noProfessions).canForge(), "but the right to forge holds");
+
+        ServerPlayer noSkills = saved(helper, "{" + stats(5, 9, 1500) + ", " + heir + ", \"mitofus:player_skills\": {learned: 3}}");
+        login(noSkills);
+        helper.assertValueEqual(masteries(noSkills), List.of(BLACKSMITH), "the heir's mastery");
+        helper.assertTrue(SkillService.get(noSkills).learned().isEmpty(), "no skill is written beside the original");
+        noSkills.removeData(ModAttachments.UNREADABLE);
+        login(noSkills);
+        helper.assertTrue(SkillService.get(noSkills).knows(Mitofus.id("sancho_link")), "they come once the saved ones are back");
+        helper.succeed();
+    }
+
     /** One who had read Sancho's book and then changed job gets the form back: his quest says so. */
     @GameTest(template = TestSupport.EMPTY)
     public static void theCompletedLegacyIsEnough(GameTestHelper helper) {

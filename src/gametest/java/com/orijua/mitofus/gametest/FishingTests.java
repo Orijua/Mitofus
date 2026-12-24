@@ -532,9 +532,11 @@ public final class FishingTests {
             } finally {
                 DefinitionOverlay.clearServer();
             }
-            ProfessionService.setLevel(limited, FISHER, 50);
+            limited.setData(ModAttachments.PLAYER_PROFESSIONS, PlayerProfessions.EMPTY.withXp(FISHER, 24_980));
             withOdds(helper, 1, () -> {
                 fish(helper, player);
+                fish(helper, limited);
+                helper.assertTrue(xp(limited) == 24_990 && FishingService.log(limited).bonusPending(TROUT), "a discovery that does not fit whole waits");
                 fish(helper, limited);
                 helper.assertTrue(xp(limited) == 25_000 && FishingService.log(limited).bonusPending(TROUT), "nothing is paid at the limit, and the discovery waits");
                 TestSupport.master(limited, FISHER);
