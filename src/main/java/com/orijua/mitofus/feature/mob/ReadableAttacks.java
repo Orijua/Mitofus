@@ -1,6 +1,7 @@
 package com.orijua.mitofus.feature.mob;
 
 import com.orijua.mitofus.core.config.ReadableAttackBalance;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -22,6 +23,7 @@ import net.minecraft.world.item.BowItem;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumSet;
@@ -38,7 +40,8 @@ import java.util.function.Supplier;
  * <p>
  * Only the entity types listed in {@link ReadableAttackBalance} are changed, and only while their attack goal is the vanilla
  * one: a mob whose goal another mod replaced keeps its behaviour. The Keeper of Altamira and every Mitofus mob stay as they
- * are. Goals are not saved, so they are set again on every join: nothing is migrated and nothing of an attack in progress is
+ * are. A profile of the balance can also make the mob press its target: it walks up for the first part of the warning, then
+ * fixes its direction (the moment to step aside), lunges, and is not pushed back meanwhile. Goals are not saved, so they are set again on every join: nothing is migrated and nothing of an attack in progress is
  * saved, and an unload, a dimension change or a lost target drops the warning without a hit.
  */
 public final class ReadableAttacks {
@@ -57,11 +60,19 @@ public final class ReadableAttacks {
 
     public static void register(IEventBus gameBus) {
         gameBus.addListener(ReadableAttacks::onJoin);
+        gameBus.addListener(ReadableAttacks::onKnockBack);
     }
 
     private static void onJoin(EntityJoinLevelEvent event) {
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof PathfinderMob mob) {
             prepare(mob, event.getLevel().dimension().location(), ReadableAttackBalance.current());
+        }
+    }
+
+    /** Asked at each blow and never stored on the mob, so nothing is left behind however the strike ends. The blow that kills pushes. */
+    private static void onKnockBack(LivingKnockBackEvent event) {
+        if (event.getEntity() instanceof PathfinderMob mob && !mob.level().isClientSide() && !mob.isDeadOrDying()) {
+            strikeGoal(mob).ifPresent(goal -> event.setStrength((float) (event.getStrength() * (1 - goal.knockbackResistance()))));
         }
     }
 
@@ -74,10 +85,10 @@ public final class ReadableAttacks {
             return false;
         }
         ResourceLocation type = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        if (mob instanceof Zombie && balance.zombie().entities().contains(type)) {
+        if (mob instanceof Zombie && balance.meleeFor(type).isPresent()) {
             return replaceMelee(mob, ZombieAttackGoal.class, () -> new WarnedStrikeGoal(mob, Family.ZOMBIE, 1.0, false));
         }
-        if (mob instanceof Wolf && balance.wolf().entities().contains(type)) {
+        if (mob instanceof Wolf && balance.meleeFor(type).isPresent()) {
             boolean warned = replaceMelee(mob, MeleeAttackGoal.class, () -> new WarnedStrikeGoal(mob, Family.WOLF, 1.0, true));
             if (warned) {
                 replace(mob, LeapAtTargetGoal.class, () -> new UnwarnedLeapGoal(mob));
@@ -139,29 +150,35 @@ public final class ReadableAttacks {
         /** Zombies: against any target; the arms go up for the warning only. */
         ZOMBIE,
         /** Wolves: only an untamed wolf after a player; the mouth opens (client.WolfMouthLayer) until the bite. */
-        WOLF;
-
-        ReadableAttackBalance.Melee numbers() {
-            ReadableAttackBalance balance = ReadableAttackBalance.current();
-            return this == ZOMBIE ? balance.zombie() : balance.wolf();
-        }
+        WOLF
     }
 
     /**
      * The vanilla melee attack (walking up, path finding, reach and the hit itself), with a warning before each hit and a
-     * recovery after it. While the warning and the recovery run the mob stands still and nothing else takes over; the
-     * warning always ends in its one swing, which hits only the same target if it is still the mob's target, in reach and in
-     * sight. A wolf warns from as far as it can leap: if its target is not in reach when the warning ends, it leaps at it and
+     * recovery after it. While they run nothing else takes over, and the mob stands still except for the advance and the lunge
+     * its profile may give it. The warning always ends in its one swing, which hits only the same target if it is still the
+     * mob's target, in reach, in front (once the direction is fixed) and in sight. A wolf warns from as far as it can leap: if its target is not in reach when the warning ends, it leaps at it and
      * bites on contact, or lands having missed. A tamed wolf, or a wolf after another animal, attacks as in vanilla.
      * The pose is the synced "aggressive" flag, which is therefore off outside the warning.
      */
     public static final class WarnedStrikeGoal extends MeleeAttackGoal {
-        /** Where the strike is: walking up, warning, in the air towards the target (wolves), standing after the swing. */
-        public enum Phase { APPROACH, WINDUP, LEAP, RECOVERY }
+        /** Where the strike is: walking up, warning, pushing forward (lunges), in the air towards the target (wolves), standing after the swing. */
+        public enum Phase { APPROACH, WINDUP, LUNGE, LEAP, RECOVERY }
+
+        /** A target this near has no side to step to: it is always in front. */
+        private static final double TOUCHING = 0.3;
+        /** How often the mob looks for its way again while it advances. */
+        private static final int ADVANCE_REPATH = 4;
 
         private final PathfinderMob attacker;
         private final Family family;
+        private final double speed;
         private Phase phase = Phase.APPROACH;
+        /** The numbers of the strike in progress: a reload does not change it halfway. */
+        private @Nullable ReadableAttackBalance.Melee numbers;
+        /** Where the strike goes (horizontal, length 1) and the spot it aims at, once the mob has stopped turning. */
+        private @Nullable Vec3 direction;
+        private @Nullable Vec3 aim;
         private int ticks;
         private @Nullable LivingEntity armed;
         private int strikes;
@@ -170,6 +187,7 @@ public final class ReadableAttacks {
             super(attacker, speed, followUnseen);
             this.attacker = attacker;
             this.family = family;
+            this.speed = speed;
         }
 
         public Phase phase() {
@@ -181,9 +199,23 @@ public final class ReadableAttacks {
             return strikes;
         }
 
+        /** Whether the mob has fixed the direction of its strike (for tests). */
+        public boolean committed() {
+            return direction != null;
+        }
+
+        /** The share of a blow's knockback it ignores now: from the warning until the strike ends. */
+        double knockbackResistance() {
+            return numbers == null || phase == Phase.APPROACH || phase == Phase.RECOVERY ? 0 : numbers.knockbackResistance();
+        }
+
         /** Whether its hit on {@code target} is warned (true for zombies; for wolves, untamed against a player). */
         public boolean warns(LivingEntity target) {
             return family == Family.ZOMBIE || wolfWarns(attacker, target);
+        }
+
+        private Optional<ReadableAttackBalance.Melee> profile() {
+            return ReadableAttackBalance.current().meleeFor(BuiltInRegistries.ENTITY_TYPE.getKey(attacker.getType()));
         }
 
         @Override
@@ -200,8 +232,7 @@ public final class ReadableAttacks {
         @Override
         public void start() {
             super.start();
-            phase = Phase.APPROACH;
-            armed = null;
+            reset();
             attacker.setAggressive(false);
         }
 
@@ -210,8 +241,15 @@ public final class ReadableAttacks {
         public void stop() {
             super.stop();
             pose(false);
+            reset();
+        }
+
+        private void reset() {
             phase = Phase.APPROACH;
             armed = null;
+            numbers = null;
+            direction = null;
+            aim = null;
         }
 
         @Override
@@ -219,9 +257,23 @@ public final class ReadableAttacks {
             switch (phase) {
                 case APPROACH -> super.tick();
                 case WINDUP -> {
-                    hold();
-                    if (--ticks <= 0) {
+                    ticks--;
+                    if (numbers.windupTicks() - ticks <= numbers.advanceTicks()) {
+                        advance();
+                    } else {
+                        if (direction == null && numbers.fixesDirection()) {
+                            commit();
+                        }
+                        hold();
+                    }
+                    if (ticks <= 0) {
                         release();
+                    }
+                }
+                case LUNGE -> {
+                    hold();
+                    if (reaches(armed) || --ticks <= 0) {
+                        strike();
                     }
                 }
                 case LEAP -> {
@@ -234,7 +286,7 @@ public final class ReadableAttacks {
                 case RECOVERY -> {
                     hold();
                     if (--ticks <= 0) {
-                        phase = Phase.APPROACH;
+                        reset();
                     }
                 }
             }
@@ -242,28 +294,62 @@ public final class ReadableAttacks {
 
         @Override
         protected void checkAndPerformAttack(LivingEntity target) {
-            if (!warns(target)) {
+            Optional<ReadableAttackBalance.Melee> profile = warns(target) ? profile() : Optional.empty();
+            if (profile.isEmpty()) {
                 super.checkAndPerformAttack(target);
                 return;
             }
-            if (canPerformAttack(target) || canLeapAt(target)) {
-                ReadableAttackBalance.Melee numbers = family.numbers();
+            if (canPerformAttack(target) || canPress(target, profile.get().startDistance()) || canLeapAt(target)) {
+                numbers = profile.get();
                 phase = Phase.WINDUP;
                 ticks = numbers.windupTicks();
                 armed = target;
-                attacker.getNavigation().stop();
+                if (numbers.advanceTicks() == 0) {
+                    attacker.getNavigation().stop();
+                }
                 pose(true);
                 play(attacker, numbers.sound(), numbers.volume(), numbers.pitch());
             }
         }
 
-        /** Stands still, facing its target (turning is not a lunge). */
+        /** Keeps walking up to its target and turning to it, warning all the while. */
+        private void advance() {
+            attacker.getLookControl().setLookAt(armed, 30.0f, 30.0f);
+            if (ticks % ADVANCE_REPATH == 0 || attacker.getNavigation().isDone()) {
+                attacker.getNavigation().moveTo(armed, speed);
+            }
+        }
+
+        /** Stops turning: from here on the strike goes to where the target is now. */
+        private void commit() {
+            aim = armed.position();
+            Vec3 way = new Vec3(aim.x - attacker.getX(), 0, aim.z - attacker.getZ());
+            direction = way.lengthSqr() > 1.0E-4 ? way.normalize() : Vec3.directionFromRotation(0, attacker.getYRot());
+        }
+
+        /** Stands still, facing its target, or the direction it fixed until the strike is over. */
         private void hold() {
             attacker.getNavigation().stop();
+            if (direction != null && phase != Phase.RECOVERY) {
+                float yaw = (float) Math.toDegrees(Math.atan2(-direction.x, direction.z));
+                attacker.setYRot(yaw);
+                attacker.setYBodyRot(yaw);
+                attacker.getLookControl().setLookAt(attacker.getEyePosition().add(direction.scale(4)));
+                return;
+            }
             LivingEntity target = attacker.getTarget();
             if (target != null) {
                 attacker.getLookControl().setLookAt(target, 30.0f, 30.0f);
             }
+        }
+
+        /** Near enough to start warning while it closes in: at a height it can hit, so not at the foot of a pillar. */
+        private boolean canPress(LivingEntity target, double startDistance) {
+            double x = target.getX() - attacker.getX();
+            double z = target.getZ() - attacker.getZ();
+            return x * x + z * z <= startDistance * startDistance
+                    && target.getHitbox().minY < attacker.getBoundingBox().maxY && target.getHitbox().maxY > attacker.getBoundingBox().minY
+                    && attacker.getSensing().hasLineOfSight(target);
         }
 
         private boolean canLeapAt(LivingEntity target) {
@@ -272,32 +358,56 @@ public final class ReadableAttacks {
                     && attacker.getSensing().hasLineOfSight(target);
         }
 
-        /** The warning is over: a target in reach is struck now, and a wolf leaps at one that is not. */
+        /** The warning is over: a target in reach is struck now, a wolf leaps at one that is not, and a zombie may lunge. */
         private void release() {
-            if (family == Family.WOLF && armed != null && attacker.onGround() && !reaches(armed)) {
+            if (direction == null && numbers.fixesDirection()) {
+                commit(); // it advanced for the whole warning
+            }
+            if (family == Family.WOLF && attacker.onGround() && !reaches(armed)) {
                 phase = Phase.LEAP;
                 ticks = 0;
-                Vec3 way = new Vec3(armed.getX() - attacker.getX(), 0, armed.getZ() - attacker.getZ());
-                Vec3 towards = way.normalize().scale(Math.clamp((way.length() - 1) * LEAP_SPEED_PER_BLOCK, LEAP_SPEED, LONGEST_LEAP_SPEED));
-                attacker.setDeltaMovement(towards.x, LEAP_SPEED, towards.z);
-                attacker.hasImpulse = true;
-            } else {
+                Vec3 to = aim != null ? aim : armed.position();
+                Vec3 way = new Vec3(to.x - attacker.getX(), 0, to.z - attacker.getZ());
+                Vec3 towards = (direction != null ? direction : way.normalize())
+                        .scale(Math.clamp((way.length() - 1) * LEAP_SPEED_PER_BLOCK, LEAP_SPEED, LONGEST_LEAP_SPEED));
+                push(new Vec3(towards.x, LEAP_SPEED, towards.z));
+                return;
+            }
+            phase = Phase.LUNGE;
+            ticks = numbers.strikeTicks();
+            if (family == Family.ZOMBIE && numbers.lungeBlocks() > 0 && attacker.onGround()) {
+                Vec3 lunge = direction.scale(numbers.lungeBlocks() * (1 - groundDrag()));
+                push(new Vec3(lunge.x, attacker.getDeltaMovement().y, lunge.z));
+            }
+            if (reaches(armed) || --ticks <= 0) {
                 strike();
             }
+        }
+
+        private void push(Vec3 movement) {
+            attacker.setDeltaMovement(movement);
+            attacker.hasImpulse = true;
+        }
+
+        /** The share of its speed a mob keeps each tick on the block it stands on (vanilla): a push of 1 carries it 1 / (1 - drag) blocks. */
+        private double groundDrag() {
+            BlockPos below = attacker.getBlockPosBelowThatAffectsMyMovement();
+            return attacker.level().getBlockState(below).getFriction(attacker.level(), below, attacker) * 0.91;
         }
 
         /** The one swing of this warning; then the recovery. */
         private void strike() {
             pose(false);
             LivingEntity target = armed;
+            boolean lands = reaches(target);
             armed = null;
             phase = Phase.RECOVERY;
-            ticks = family.numbers().recoveryTicks();
+            ticks = numbers.recoveryTicks();
             strikes++;
             attacker.swing(InteractionHand.MAIN_HAND);
-            if (reaches(target)) {
-                if (!attacker.onGround()) {
-                    attacker.setDeltaMovement(attacker.getDeltaMovement().multiply(0.2, 1, 0.2)); // the bite stops the leap at the target
+            if (lands) {
+                if (!attacker.onGround() || numbers.lungeBlocks() > 0) {
+                    attacker.setDeltaMovement(attacker.getDeltaMovement().multiply(0.2, 1, 0.2)); // the hit stops the leap or lunge at the target
                 }
                 attacker.doHurtTarget(target);
             }
@@ -305,7 +415,15 @@ public final class ReadableAttacks {
 
         private boolean reaches(@Nullable LivingEntity target) {
             return target != null && target == attacker.getTarget() && target.isAlive()
-                    && attacker.isWithinMeleeAttackRange(target) && attacker.getSensing().hasLineOfSight(target);
+                    && attacker.isWithinMeleeAttackRange(target) && inFront(target) && attacker.getSensing().hasLineOfSight(target);
+        }
+
+        private boolean inFront(LivingEntity target) {
+            if (direction == null) {
+                return true;
+            }
+            Vec3 way = new Vec3(target.getX() - attacker.getX(), 0, target.getZ() - attacker.getZ());
+            return way.length() <= TOUCHING || way.normalize().dot(direction) >= Math.cos(Math.toRadians(numbers.arcDegrees() / 2.0));
         }
 
         /** The warned target is still the one it is after, alive and fair game. */

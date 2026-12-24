@@ -1,21 +1,31 @@
 {
   "dimensions": [],
-  "zombie": {
-    "entities": ["minecraft:zombie", "minecraft:husk", "minecraft:zombie_villager"],
-    "windup_ticks": 20,
-    "recovery_ticks": 16,
-    "sound": "minecraft:entity.zombie.ambient",
-    "volume": 0.8,
-    "pitch": 0.7
-  },
-  "wolf": {
-    "entities": ["minecraft:wolf"],
-    "windup_ticks": 16,
-    "recovery_ticks": 12,
-    "sound": "minecraft:entity.wolf.growl",
-    "volume": 0.8,
-    "pitch": 1.0
-  },
+  "melee": [
+    {
+      "entities": ["minecraft:zombie", "minecraft:husk", "minecraft:zombie_villager"],
+      "windup_ticks": 15,
+      "recovery_ticks": 10,
+      "sound": "minecraft:entity.zombie.ambient",
+      "volume": 0.8,
+      "pitch": 0.7,
+      "start_distance": 2.4,
+      "advance_ticks": 8,
+      "lunge_blocks": 1.2,
+      "strike_ticks": 3,
+      "arc_degrees": 70,
+      "knockback_resistance": 1.0
+    },
+    {
+      "entities": ["minecraft:wolf"],
+      "windup_ticks": 14,
+      "recovery_ticks": 8,
+      "sound": "minecraft:entity.wolf.growl",
+      "volume": 0.8,
+      "pitch": 1.0,
+      "advance_ticks": 4,
+      "arc_degrees": 60
+    }
+  ],
   "archer": {
     "entities": ["minecraft:skeleton", "minecraft:stray"],
     "sound": "minecraft:item.crossbow.loading_start",
