@@ -1,7 +1,8 @@
 {
   "entries": [
     "mitofus:rate_chest_equipment",
-    "mitofus:end_city_ender_lens"
+    "mitofus:end_city_ender_lens",
+    "mitofus:spotted_trout"
   ],
   "replace": false
 }

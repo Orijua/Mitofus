@@ -28,8 +28,8 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -60,15 +60,13 @@ public final class ReadableAttackTests {
     private ReadableAttackTests() {
     }
 
-    /**
-     * A stone floor at y 0 with air above it. Its chunks keep ticking: a mob that walks into the next chunk would freeze there
-     * (the test world is thrown away, so nothing releases them).
-     */
+    /** A stone floor at y 0 with air above it, in chunks whose entities tick: it is wider than the template, which keeps only its own ready. */
     private static void floor(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        ChunkPos first = new ChunkPos(helper.absolutePos(BlockPos.ZERO));
-        ChunkPos last = new ChunkPos(helper.absolutePos(new BlockPos(AREA, 0, AREA + 1)));
-        ChunkPos.rangeClosed(first, last).forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, true));
+        ChunkPos.rangeClosed(new ChunkPos(helper.absolutePos(BlockPos.ZERO)), new ChunkPos(helper.absolutePos(new BlockPos(AREA, 0, AREA + 1)))).forEach(chunk -> {
+            level.setChunkForced(chunk.x, chunk.z, true);
+            BoardTestSupport.waitUntilTicking(helper, chunk);
+        });
         for (int x = 0; x <= AREA; x++) {
             for (int z = 0; z <= AREA + 1; z++) {
                 level.setBlockAndUpdate(helper.absolutePos(new BlockPos(x, 0, z)), Blocks.STONE.defaultBlockState());
@@ -77,23 +75,6 @@ public final class ReadableAttackTests {
                 }
             }
         }
-    }
-
-    /**
-     * Sends {@code mob} after {@code target} once every chunk of the floor ticks (they load on their own time, and a mob that
-     * walked into one too soon would stand frozen in it). It only has its strike, so it does not stroll before that.
-     */
-    private static void sendAfter(GameTestHelper helper, Mob mob, LivingEntity target) {
-        WarnedStrikeGoal goal = strike(helper, mob);
-        mob.goalSelector.removeAllGoals(other -> other != goal);
-        boolean[] sent = {false};
-        helper.onEachTick(() -> {
-            if (!sent[0] && List.of(new BlockPos(0, 0, 0), new BlockPos(AREA, 0, 0), new BlockPos(0, 0, AREA + 1), new BlockPos(AREA, 0, AREA + 1))
-                    .stream().allMatch(corner -> helper.getLevel().isPositionEntityTicking(helper.absolutePos(corner)))) {
-                sent[0] = true;
-                mob.setTarget(target);
-            }
-        });
     }
 
     /** Removes this test's own mobs (only them: the tests of other batches may stand close by). */
@@ -181,7 +162,7 @@ public final class ReadableAttackTests {
         float vanillaDamage = control.getMaxHealth() - control.getHealth();
         helper.assertTrue(vanillaDamage > 0, "a plain vanilla hit hurts");
         Player player = player(helper, IN_REACH);
-        sendAfter(helper, zombie, player);
+        zombie.setTarget(player);
         WarnedStrikeGoal goal = strike(helper, zombie);
         ReadableAttackBalance.Melee numbers = profile(zombie);
         Hits hits = new Hits(player);
@@ -227,11 +208,11 @@ public final class ReadableAttackTests {
     }
 
     /** Out of reach when the warning ends: a swing at nothing, then the recovery. */
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 240, batch = "readable_attack_2")
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_2")
     public static void steppingOutOfReachDuringTheWarningAvoidsTheHit(GameTestHelper helper) {
         Zombie zombie = zombie(helper);
         Player player = player(helper, IN_REACH);
-        sendAfter(helper, zombie, player);
+        zombie.setTarget(player);
         WarnedStrikeGoal goal = strike(helper, zombie);
         Hits hits = new Hits(player);
         boolean[] stepped = {false};
@@ -250,12 +231,12 @@ public final class ReadableAttackTests {
     }
 
     /** A raised shield facing the zombie takes the hit and keeps working. */
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 240, batch = "readable_attack_3")
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_3")
     public static void aShieldTakesTheWarnedHit(GameTestHelper helper) {
         Zombie zombie = zombie(helper);
         Player player = player(helper, IN_REACH);
         raiseShield(helper, player);
-        sendAfter(helper, zombie, player);
+        zombie.setTarget(player);
         WarnedStrikeGoal goal = strike(helper, zombie);
         Hits hits = new Hits(player);
         helper.onEachTick(hits::tick);
@@ -268,15 +249,16 @@ public final class ReadableAttackTests {
     }
 
     /** Losing the target during the warning drops it: no late hit, the arms come down; a new target gets no armed hit either. */
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 240, batch = "readable_attack_4")
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_4")
     public static void aLostOrChangedTargetDropsTheWarning(GameTestHelper helper) {
         Zombie zombie = zombie(helper);
         Player first = player(helper, IN_REACH);
         Player second = player(helper, new Vec3(4.0, 1, 3.5));
-        sendAfter(helper, zombie, first);
+        zombie.setTarget(first);
         WarnedStrikeGoal goal = strike(helper, zombie);
         Hits firstHits = new Hits(first);
         Hits secondHits = new Hits(second);
+        int windup = profile(zombie).windupTicks();
         long[] switched = {-1};
         long[] dropped = {-1};
         helper.onEachTick(() -> {
@@ -290,7 +272,7 @@ public final class ReadableAttackTests {
                 zombie.setTarget(null);
             }
         });
-        helper.runAfterDelay(120, () -> {
+        helper.runAfterDelay(windup * 2 + 10, () -> {
             helper.assertTrue(switched[0] >= 0, "a warning started");
             helper.assertTrue(firstHits.count == 0 && secondHits.count == 0, "no hit on either player");
             helper.assertTrue(goal.strikes() == 0, "no swing came");
@@ -302,12 +284,12 @@ public final class ReadableAttackTests {
     }
 
     /** An untamed wolf after a player opens its mouth for the warning and bites once at its end. */
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 240, batch = "readable_attack_5")
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_5")
     public static void aHostileWolfWarnsThenBitesOnce(GameTestHelper helper) {
         floor(helper);
         Wolf wolf = helper.spawn(EntityType.WOLF, ATTACKER);
         Player player = player(helper, new Vec3(3.5, 1, 3.3));
-        sendAfter(helper, wolf, player);
+        wolf.setTarget(player);
         WarnedStrikeGoal goal = strike(helper, wolf);
         int windup = profile(wolf).windupTicks();
         Hits hits = new Hits(player);
@@ -336,12 +318,12 @@ public final class ReadableAttackTests {
     }
 
     /** From where it can leap, a wolf warns on the ground first, and its bite lands in the air, on contact, not a while after. */
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 240, batch = "readable_attack_10")
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_10")
     public static void aLeapingWolfWarnsFirstAndBitesOnContact(GameTestHelper helper) {
         floor(helper);
         Wolf wolf = helper.spawn(EntityType.WOLF, ATTACKER);
         Player player = player(helper, LEAP_AWAY);
-        sendAfter(helper, wolf, player);
+        wolf.setTarget(player);
         WarnedStrikeGoal goal = strike(helper, wolf);
         Hits hits = new Hits(player);
         int[] warned = {0};
@@ -377,12 +359,12 @@ public final class ReadableAttackTests {
     }
 
     /** A player who steps aside from the leap is not bitten, and the wolf then stands for its recovery. */
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 240, batch = "readable_attack_9")
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_9")
     public static void steppingAsideFromTheLeapAvoidsTheBite(GameTestHelper helper) {
         floor(helper);
         Wolf wolf = helper.spawn(EntityType.WOLF, ATTACKER);
         Player player = player(helper, LEAP_AWAY);
-        sendAfter(helper, wolf, player);
+        wolf.setTarget(player);
         WarnedStrikeGoal goal = strike(helper, wolf);
         Hits hits = new Hits(player);
         helper.onEachTick(() -> {
@@ -508,7 +490,8 @@ public final class ReadableAttackTests {
             this.player = ReadableAttackTests.player(helper, target);
             this.goal = strike(helper, mob);
             this.hits = new Hits(player);
-            sendAfter(helper, mob, player);
+            mob.goalSelector.removeAllGoals(other -> other != goal); // no stroll before it notices the target
+            mob.setTarget(player);
         }
 
         /** Runs {@code checks} right after the one strike, and ends the test. */
@@ -563,7 +546,7 @@ public final class ReadableAttackTests {
      * From out of its reach a zombie warns, walks up for the first part and fixes its direction; its lunge catches a player who
      * took only a short step back, with one vanilla hit.
      */
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 240, batch = "readable_attack_11")
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_11")
     public static void theZombieClosesInFixesItsDirectionAndLunges(GameTestHelper helper) {
         Zombie zombie = zombie(helper);
         Player control = player(helper, IN_REACH);
@@ -599,7 +582,7 @@ public final class ReadableAttackTests {
     }
 
     /** A player who starts walking back 0.45 s after the warning is out of the lunge's reach. */
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 240, batch = "readable_attack_12")
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_12")
     public static void walkingBackInTimeAvoidsTheZombie(GameTestHelper helper) {
         Zombie zombie = zombie(helper);
         Fight fight = new Fight(helper, zombie, PRESSED);
@@ -615,7 +598,7 @@ public final class ReadableAttackTests {
     }
 
     /** Once the zombie has fixed its direction, a step to the side leaves it striking past the player, though within its reach. */
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 240, batch = "readable_attack_13")
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_13")
     public static void steppingAsideAvoidsTheZombie(GameTestHelper helper) {
         Zombie zombie = zombie(helper);
         Fight fight = new Fight(helper, zombie, PRESSED);
@@ -636,7 +619,7 @@ public final class ReadableAttackTests {
     }
 
     /** A wolf's leap goes to where the player stood when it stopped turning: walking aside from then on is enough. */
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 240, batch = "readable_attack_14")
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_14")
     public static void walkingAsideAvoidsTheWolfsLeap(GameTestHelper helper) {
         Wolf wolf = wolf(helper);
         Fight fight = new Fight(helper, wolf, new Vec3(3.5, 1, 5.5));
@@ -658,7 +641,7 @@ public final class ReadableAttackTests {
     }
 
     /** A player who starts walking back 0.45 s after a wolf's warning is out of its bite. */
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 240, batch = "readable_attack_15")
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_15")
     public static void walkingBackInTimeAvoidsTheWolf(GameTestHelper helper) {
         Wolf wolf = wolf(helper);
         Fight fight = new Fight(helper, wolf, new Vec3(3.5, 1, 5.0));
@@ -674,7 +657,7 @@ public final class ReadableAttackTests {
     }
 
     /** A raised shield takes the wolf's leap too. */
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 240, batch = "readable_attack_16")
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_16")
     public static void aShieldTakesTheWolfsLeap(GameTestHelper helper) {
         Wolf wolf = wolf(helper);
         Fight fight = new Fight(helper, wolf, LEAP_AWAY);
@@ -703,7 +686,7 @@ public final class ReadableAttackTests {
     }
 
     /** A zombie struck during its warning or lunge takes the damage and stays; before and after, a blow pushes it as always. */
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 240, batch = "readable_attack_17")
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_17")
     public static void aZombieStandsFirmOnlyWhileItAttacks(GameTestHelper helper) {
         Zombie zombie = zombie(helper);
         zombie.setHealth(zombie.getMaxHealth());
@@ -734,7 +717,7 @@ public final class ReadableAttackTests {
     }
 
     /** No firmness is left on a zombie that lost its target halfway, was killed halfway, or was saved and loaded halfway. */
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 240, batch = "readable_attack_18")
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_18")
     public static void noFirmnessIsLeftBehind(GameTestHelper helper) {
         Zombie zombie = zombie(helper);
         Fight fight = new Fight(helper, zombie, PRESSED);
@@ -772,7 +755,7 @@ public final class ReadableAttackTests {
     }
 
     /** A wolf is light: a blow during its warning throws it off. */
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 240, batch = "readable_attack_19")
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_19")
     public static void aStruckWolfIsPushed(GameTestHelper helper) {
         Wolf wolf = wolf(helper);
         Fight fight = new Fight(helper, wolf, new Vec3(3.5, 1, 5.0));
@@ -788,12 +771,12 @@ public final class ReadableAttackTests {
     }
 
     /** With a wall between the mob and where it goes, neither the lunge nor the leap leaves it inside the blocks. */
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 240, batch = "readable_attack_20")
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_20")
     public static void aLungeStopsAtAWall(GameTestHelper helper) {
         aWallStops(helper, zombie(helper), PRESSED);
     }
 
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 240, batch = "readable_attack_21")
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_21")
     public static void aLeapStopsAtAWall(GameTestHelper helper) {
         aWallStops(helper, wolf(helper), new Vec3(3.5, 1, 5.5));
     }
@@ -824,7 +807,7 @@ public final class ReadableAttackTests {
     }
 
     /** A player on a two-block pillar is near but out of any hit: the zombie does not warn at its foot. */
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 240, batch = "readable_attack_22")
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_22")
     public static void noWarningAtTheFootOfAPillar(GameTestHelper helper) {
         Zombie zombie = zombie(helper);
         for (int y = 1; y <= 2; y++) {
@@ -832,7 +815,7 @@ public final class ReadableAttackTests {
         }
         Fight fight = new Fight(helper, zombie, new Vec3(3.5, 3, 4.5));
         helper.onEachTick(fight::tick);
-        helper.runAfterDelay(120, () -> {
+        helper.runAfterDelay(60, () -> {
             helper.assertTrue(zombie.getTarget() == fight.player, "it is after the player");
             helper.assertTrue(fight.warned < 0, "it warned" + state(zombie, fight.goal));
             leave(zombie);
