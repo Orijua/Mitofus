@@ -117,6 +117,8 @@ public class MitofusClient {
         });
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.mob.client.RestraintClient::onMovementInput);
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.mob.client.RestraintClient::onClientTick);
+        modEventBus.addListener(com.orijua.mitofus.feature.mob.client.WolfMouthLayer::registerDefinitions);
+        modEventBus.addListener(com.orijua.mitofus.feature.mob.client.WolfMouthLayer::addLayers);
         NeoForge.EVENT_BUS.addListener(MobLevelNameTags::onRenderNameTag);
         NeoForge.EVENT_BUS.addListener(NpcNameColors::onRenderNameTag);
         NeoForge.EVENT_BUS.addListener(MitofusTooltips::onTooltipColor);

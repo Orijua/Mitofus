@@ -49,6 +49,8 @@ public final class ReadableAttackTests {
     /** Where the attacker stands, and its target one block in front of it (+Z). */
     private static final Vec3 ATTACKER = new Vec3(3.5, 1, 2.5);
     private static final Vec3 IN_REACH = new Vec3(3.5, 1, 3.5);
+    /** Too far to bite, near enough for a wolf to leap. */
+    private static final Vec3 LEAP_AWAY = new Vec3(3.5, 1, 6.4);
     private static final Vec3 OUT_OF_REACH = new Vec3(3.5, 1, 7.5);
 
     private ReadableAttackTests() {
@@ -264,7 +266,7 @@ public final class ReadableAttackTests {
         });
     }
 
-    /** An untamed wolf after a player tilts its head for the warning and bites once at its end. */
+    /** An untamed wolf after a player opens its mouth for the warning and bites once at its end. */
     @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_5")
     public static void aHostileWolfWarnsThenBitesOnce(GameTestHelper helper) {
         floor(helper);
@@ -279,7 +281,8 @@ public final class ReadableAttackTests {
         helper.onEachTick(() -> {
             hits.tick();
             if (goal.phase() == WarnedStrikeGoal.Phase.WINDUP) {
-                braced[0] |= wolf.isInterested();
+                braced[0] |= wolf.isAggressive();
+                helper.assertFalse(wolf.isInterested(), "the head stays straight");
                 if (started[0] < 0) {
                     started[0] = helper.getTick();
                 }
@@ -290,9 +293,73 @@ public final class ReadableAttackTests {
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(hits.count == 1, "one bite" + state(wolf, goal));
-            helper.assertTrue(braced[0], "the head tilts for the warning");
+            helper.assertTrue(braced[0], "the mouth opens for the warning");
             helper.assertTrue(goal.phase() == WarnedStrikeGoal.Phase.RECOVERY, "it stands after the bite");
-            helper.assertFalse(wolf.isInterested(), "the tilt ends with the bite");
+            helper.assertFalse(wolf.isAggressive(), "the mouth closes with the bite");
+            leave(wolf);
+        });
+    }
+
+    /** From where it can leap, a wolf warns on the ground first, and its bite lands in the air, on contact, not a while after. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_10")
+    public static void aLeapingWolfWarnsFirstAndBitesOnContact(GameTestHelper helper) {
+        floor(helper);
+        Wolf wolf = helper.spawn(EntityType.WOLF, ATTACKER);
+        Player player = player(helper, LEAP_AWAY);
+        wolf.setTarget(player);
+        WarnedStrikeGoal goal = strike(helper, wolf);
+        Hits hits = new Hits(player);
+        int[] warned = {0};
+        long[] leapt = {-1};
+        helper.onEachTick(() -> {
+            hits.tick();
+            if (hits.count > 0) {
+                return;
+            }
+            switch (goal.phase()) {
+                case WINDUP -> {
+                    warned[0]++;
+                    helper.assertTrue(wolf.onGround() && wolf.isAggressive(), "it warns on the ground, mouth open" + state(wolf, goal));
+                }
+                case LEAP -> {
+                    helper.assertTrue(wolf.isAggressive(), "the mouth stays open in the air");
+                    if (leapt[0] < 0) {
+                        leapt[0] = helper.getTick();
+                    }
+                }
+                case RECOVERY -> helper.fail("it missed a player who stood still" + state(wolf, goal));
+                default -> helper.assertTrue(wolf.getDeltaMovement().y <= 0, "no leap before the warning" + state(wolf, goal));
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hits.count == 1, "one bite" + state(wolf, goal));
+            helper.assertTrue(warned[0] >= ReadableAttackBalance.current().wolf().windupTicks() - 1, "after the whole warning: " + warned[0]);
+            helper.assertTrue(leapt[0] >= 0, "with a leap");
+            helper.assertTrue(helper.getTick() - leapt[0] <= 10, "the bite lands during the leap: " + (helper.getTick() - leapt[0]));
+            helper.assertFalse(wolf.isAggressive(), "the mouth closes with the bite");
+            leave(wolf);
+        });
+    }
+
+    /** A player who steps aside from the leap is not bitten, and the wolf then stands for its recovery. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_9")
+    public static void steppingAsideFromTheLeapAvoidsTheBite(GameTestHelper helper) {
+        floor(helper);
+        Wolf wolf = helper.spawn(EntityType.WOLF, ATTACKER);
+        Player player = player(helper, LEAP_AWAY);
+        wolf.setTarget(player);
+        WarnedStrikeGoal goal = strike(helper, wolf);
+        Hits hits = new Hits(player);
+        helper.onEachTick(() -> {
+            hits.tick();
+            helper.assertTrue(hits.count == 0, "no bite" + state(wolf, goal));
+            if (goal.phase() == WarnedStrikeGoal.Phase.LEAP) {
+                moveTo(helper, player, new Vec3(0.5, 1, 7.5));
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(goal.phase() == WarnedStrikeGoal.Phase.RECOVERY && goal.strikes() == 1, "one miss, then it stands" + state(wolf, goal));
+            helper.assertFalse(wolf.isAggressive(), "mouth closed");
             leave(wolf);
         });
     }
