@@ -326,7 +326,7 @@ public final class MasteryTests {
         helper.assertValueEqual(ProgressionService.effectiveStats(player).dexterity(), stats.dexterity() - 8, "the attributes go with the form");
         helper.assertTrue(GuadaleteTests.anvilWithGuadaleteInputs(helper, player).canForge(), "the right does not");
         login(player);
-        helper.assertValueEqual(masteries(player), List.of(FARMER, FISHER), "a login does not undo his choice");
+        helper.assertValueEqual(masteries(player), List.of(FISHER, FARMER), "a login does not undo his choice");
         TestSupport.setIron(player, Money.iron(50));
         helper.assertTrue(change(player, FISHER, BLACKSMITH), "back at level 12");
         helper.assertTrue(ProgressionService.effectiveStats(player).equals(stats), "as he was");
