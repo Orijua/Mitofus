@@ -5,6 +5,7 @@ import com.orijua.mitofus.core.config.RegionMobBalance;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.AgeableMob;
@@ -31,6 +32,12 @@ import org.jetbrains.annotations.Nullable;
 public class Lobishome extends Wolf implements Enemy {
     private static final ResourceLocation MOON = Mitofus.id("lobishome_moon");
 
+    // Client only: how far it is into its leap and its hunting stance, from 0 to 1, now and one tick ago.
+    private float leap;
+    private float oldLeap;
+    private float hunt;
+    private float oldHunt;
+
     public Lobishome(EntityType<? extends Wolf> type, Level level) {
         super(type, level);
     }
@@ -46,6 +53,27 @@ public class Lobishome extends Wolf implements Enemy {
     protected void registerGoals() {
         super.registerGoals();
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) {
+            oldLeap = leap;
+            oldHunt = hunt;
+            leap = Mth.clamp(leap + (onGround() || isInWater() || isNoAi() ? -0.34f : 0.34f), 0.0f, 1.0f);
+            hunt = Mth.clamp(hunt + (isAggressive() ? 0.2f : -0.2f), 0.0f, 1.0f);
+        }
+    }
+
+    /** For its model: 0 on the ground, 1 in the middle of a leap. */
+    public float leapAmount(float partialTick) {
+        return Mth.lerp(partialTick, oldLeap, leap);
+    }
+
+    /** For its model: 0 calm, 1 after a prey. */
+    public float huntAmount(float partialTick) {
+        return Mth.lerp(partialTick, oldHunt, hunt);
     }
 
     @Override
