@@ -95,6 +95,7 @@ public class MitofusClient {
         modEventBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> event.registerLayerDefinition(
                 com.orijua.mitofus.feature.region.client.LobishomeModel.LAYER, com.orijua.mitofus.feature.region.client.LobishomeModel::createLayer));
         modEventBus.addListener(com.orijua.mitofus.feature.form.client.FormAuraLayer::addLayers);
+        modEventBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> NunoRenderer.registerLayers(event));
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.form.client.FormAuras::tick);
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.mob.client.BossAuras::tick);
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.region.client.LobishomeEffects::tick);
@@ -160,9 +161,9 @@ public class MitofusClient {
         event.registerEntityRenderer(ModEntities.STOREKEEPER.get(), context -> new NpcRenderer<>(context, NpcRenderer.STOREKEEPER));
         event.registerEntityRenderer(ModEntities.BONE_LORD.get(), BoneLordRenderer::new);
         event.registerEntityRenderer(ModEntities.APPRENTICE_SMITH.get(), context -> new NpcRenderer<>(context, NpcRenderer.APPRENTICE_SMITH));
-        event.registerEntityRenderer(ModEntities.CONDE_NUNO.get(), context -> new NunoRenderer<>(context, NunoRenderer.NUNO));
-        event.registerEntityRenderer(ModEntities.MESNADERO.get(), context -> new NunoRenderer<>(context, NunoRenderer.KNIGHT));
-        event.registerEntityRenderer(ModEntities.DUEL_CHAMPION.get(), context -> new NunoRenderer<>(context, NunoRenderer.CHAMPION));
+        event.registerEntityRenderer(ModEntities.CONDE_NUNO.get(), NunoRenderer::nuno);
+        event.registerEntityRenderer(ModEntities.MESNADERO.get(), NunoRenderer::knight);
+        event.registerEntityRenderer(ModEntities.DUEL_CHAMPION.get(), com.orijua.mitofus.feature.trial.client.DuelChampionRenderer::new);
         event.registerEntityRenderer(ModEntities.VELASCO.get(), context -> new NpcRenderer<>(context, NpcRenderer.VELASCO));
         event.registerEntityRenderer(ModEntities.LEVANTE_THUG.get(), LevanteThugRenderer::new);
         event.registerEntityRenderer(ModEntities.MENCIA.get(), MenciaRenderer::new);
