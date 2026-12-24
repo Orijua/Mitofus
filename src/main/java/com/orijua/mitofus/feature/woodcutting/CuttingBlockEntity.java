@@ -28,6 +28,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Clearable;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -124,11 +125,16 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
 
     // ---- Using it ----
 
-    /** A click with something in the main hand, on either side; anything that is not a log or an axe is none of its business. */
-    ItemInteractionResult use(Player player, ItemStack stack) {
+    /**
+     * A click with something in {@code hand}, on either side; anything that is not a log or an axe is none of its business.
+     * A log goes on from either hand, so an axe in the main hand and logs in the other are enough to work; only the main
+     * hand's axe cuts.
+     */
+    ItemInteractionResult use(Player player, ItemStack stack, InteractionHand hand) {
         boolean axe = isAxe(stack);
-        if (!axe && !stack.is(ItemTags.LOGS)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        boolean offHand = hand == InteractionHand.OFF_HAND;
+        if (axe ? offHand || log.isEmpty() && player.getOffhandItem().is(ItemTags.LOGS) : !stack.is(ItemTags.LOGS)) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION; // an axe with nothing to cut leaves the click to the other hand's log
         }
         if (!(player instanceof ServerPlayer worker)) {
             return axe ? strikeFromHere(player) : log.isEmpty() && planksOf(level, stack).isPresent() ? ItemInteractionResult.SUCCESS : ItemInteractionResult.CONSUME;
@@ -137,7 +143,7 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
             if (cut == null) {
                 start(worker);
             }
-        } else {
+        } else if (!offHand || log.isEmpty() && restedFromThisClick()) {
             put(worker, stack);
         }
         return ItemInteractionResult.CONSUME;
@@ -167,9 +173,14 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
         if (!(player instanceof ServerPlayer taker) || taker instanceof FakePlayer || log.isEmpty() || cut != null || !allows(taker)) {
             return false;
         }
+        return restedFromThisClick() && handOver(taker, removeLog());
+    }
+
+    /** Whether the hands had rested before this click, which starts the wait again: a button held down does one thing only. */
+    private boolean restedFromThisClick() {
         boolean rested = rested();
         touch();
-        return rested && handOver(taker, removeLog());
+        return rested;
     }
 
     private void touch() {
