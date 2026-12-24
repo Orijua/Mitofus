@@ -70,8 +70,8 @@ public class CuttingBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
                                               BlockHitResult hit) {
-        return hand == InteractionHand.MAIN_HAND && !stack.isEmpty() && level.getBlockEntity(pos) instanceof CuttingBlockEntity block
-                ? block.use(player, stack) : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return !stack.isEmpty() && level.getBlockEntity(pos) instanceof CuttingBlockEntity block
+                ? block.use(player, stack, hand) : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     /** Bare hands take the log back. */
