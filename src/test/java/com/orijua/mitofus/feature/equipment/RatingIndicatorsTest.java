@@ -18,21 +18,25 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class RatingIndicatorsTest {
     private static final Path ASSETS = Path.of("src", "main", "resources", "assets", "mitofus");
 
+    /** An aura from Epic, light on its own only from Legendary, and two crossing lights on every enchanted piece with an aura. */
     @ParameterizedTest
     @CsvSource({
-            "COMMON,      false, false",
-            "RARE,        true,  false",
-            "EPIC,        true,  true",
-            "EXCEPTIONAL, true,  true",
-            "UNIQUE,      true,  true",
-            "LEGENDARY,   true,  true",
-            "ANCESTRAL,   true,  true",
-            "MYTHIC,      true,  true"})
-    void eachRatingHasItsOwnFrameAndGlints(ItemRating rating, boolean frame, boolean glint) {
+            "COMMON,      false, false, false",
+            "RARE,        true,  false, false",
+            "EPIC,        true,  true,  false",
+            "EXCEPTIONAL, true,  true,  false",
+            "UNIQUE,      true,  true,  false",
+            "LEGENDARY,   true,  true,  true",
+            "ANCESTRAL,   true,  true,  true",
+            "MYTHIC,      true,  true,  true"})
+    void eachRatingHasItsOwnFrameAuraAndLight(ItemRating rating, boolean frame, boolean aura, boolean gleam) {
         String name = rating.getSerializedName();
         assertEquals(when(frame, "rating/" + name), RatingIndicators.frame(rating));
-        assertEquals(when(glint, "textures/misc/glint_" + name + ".png"), RatingIndicators.glint(rating, false));
-        assertEquals(when(glint, "textures/misc/glint_" + name + "_enchanted.png"), RatingIndicators.glint(rating, true));
+        assertEquals(aura, RatingIndicators.hasAura(rating));
+        assertEquals(when(gleam, "textures/misc/gleam_" + name + ".png"), RatingIndicators.gleam(rating, false));
+        assertEquals(when(aura, "textures/misc/gleam_" + name + "_enchanted.png"), RatingIndicators.gleam(rating, true));
+        assertEquals(when(aura, "textures/misc/wave_" + name + ".png"), RatingIndicators.wave(rating, false));
+        assertEquals(when(aura, "textures/misc/wave_" + name + "_enchanted.png"), RatingIndicators.wave(rating, true));
     }
 
     @ParameterizedTest
@@ -40,7 +44,7 @@ class RatingIndicatorsTest {
     void everyDeclaredTextureExistsInItsFormat(ItemRating rating) throws Exception {
         Optional<ResourceLocation> frame = RatingIndicators.frame(rating);
         if (frame.isPresent()) {
-            BufferedImage image = read("textures/gui/sprites/" + frame.get().getPath() + ".png", 18);
+            BufferedImage image = read("textures/gui/sprites/" + frame.get().getPath() + ".png", 18, 18);
             for (int x = 0; x < 18; x++) {
                 for (int y = 0; y < 18; y++) {
                     int alpha = image.getRGB(x, y) >>> 24;
@@ -53,12 +57,17 @@ class RatingIndicatorsTest {
             }
         }
         for (boolean enchanted : new boolean[]{false, true}) {
-            Optional<ResourceLocation> glint = RatingIndicators.glint(rating, enchanted);
-            if (glint.isPresent()) {
-                BufferedImage image = read(glint.get().getPath(), 128);
-                for (int i = 0; i < 128 * 128; i++) {
-                    assertEquals(255, image.getRGB(i % 128, i / 128) >>> 24, glint.get() + " is opaque");
-                }
+            opaque(RatingIndicators.gleam(rating, enchanted), 128, 32);
+            opaque(RatingIndicators.wave(rating, enchanted), 64, 64);
+        }
+    }
+
+    /** The light is added to what is under it, so it is colour on black. */
+    private static void opaque(Optional<ResourceLocation> texture, int width, int height) throws Exception {
+        if (texture.isPresent()) {
+            BufferedImage image = read(texture.get().getPath(), width, height);
+            for (int i = 0; i < width * height; i++) {
+                assertEquals(255, image.getRGB(i % width, i / width) >>> 24, texture.get() + " is opaque");
             }
         }
     }
@@ -67,12 +76,12 @@ class RatingIndicatorsTest {
         return expected ? Optional.of(Mitofus.id(path)) : Optional.empty();
     }
 
-    private static BufferedImage read(String path, int size) throws Exception {
+    private static BufferedImage read(String path, int width, int height) throws Exception {
         Path file = ASSETS.resolve(path);
         assertTrue(Files.isRegularFile(file), "missing " + file);
         BufferedImage image = ImageIO.read(file.toFile());
-        assertEquals(size, image.getWidth(), path);
-        assertEquals(size, image.getHeight(), path);
+        assertEquals(width, image.getWidth(), path);
+        assertEquals(height, image.getHeight(), path);
         return image;
     }
 }
