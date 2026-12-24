@@ -4,14 +4,14 @@ import com.orijua.mitofus.feature.farming.GradedPotatoItem;
 import net.minecraft.util.FastColor;
 import net.minecraft.world.item.ItemStack;
 
-/** The game's own potato icon with a small mark in the colour of the grade. */
+/** The game's own potato with the colour of the grade on layer 1: a small mark on the icon, an outline in the hand. */
 public final class GradedPotatoColors {
-    private static final int MARK = 1;
+    private static final int GRADE = 1;
 
     private GradedPotatoColors() {
     }
 
     public static int color(ItemStack stack, int layer) {
-        return layer == MARK && stack.getItem() instanceof GradedPotatoItem potato ? FastColor.ARGB32.opaque(potato.grade().color()) : -1;
+        return layer == GRADE && stack.getItem() instanceof GradedPotatoItem potato ? FastColor.ARGB32.opaque(potato.grade().color()) : -1;
     }
 }
