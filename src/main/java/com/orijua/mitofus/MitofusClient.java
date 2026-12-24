@@ -24,6 +24,7 @@ import com.orijua.mitofus.feature.notification.ClientNotifications;
 import com.orijua.mitofus.feature.notification.client.SystemNotificationHudLayer;
 import com.orijua.mitofus.feature.npc.client.NpcRenderer;
 import com.orijua.mitofus.feature.sancho.client.NunoRenderer;
+import com.orijua.mitofus.feature.progression.client.JobXpHudLayer;
 import com.orijua.mitofus.feature.progression.client.XpHudLayer;
 import com.orijua.mitofus.feature.quest.client.QuestTrackerHudLayer;
 import com.orijua.mitofus.feature.skill.PlayerSkills;
@@ -173,6 +174,7 @@ public class MitofusClient {
         event.registerAbove(Mitofus.id("mana"), Mitofus.id("xp"), new XpHudLayer());
         event.registerAbove(Mitofus.id("xp"), Mitofus.id("form"), new FormHudLayer());
         event.registerAbove(VanillaGuiLayers.HOTBAR, Mitofus.id("skill_slots"), new SkillSlotsHudLayer());
+        event.registerAbove(VanillaGuiLayers.CROSSHAIR, Mitofus.id("job_xp"), new JobXpHudLayer());
         event.registerAboveAll(Mitofus.id("impact_frame"), com.orijua.mitofus.feature.vfx.client.VfxImpact::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, Mitofus.id("quest_tracker"), new QuestTrackerHudLayer());
         event.registerAbove(Mitofus.id("quest_tracker"), Mitofus.id("system_notification"), new SystemNotificationHudLayer());
