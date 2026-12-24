@@ -445,17 +445,20 @@ public class ProfileTab extends MitofusTab {
     private void renderProfessions(GuiGraphics graphics, int y, int mouseX, int mouseY) {
         for (Definitions.Entry<JobDefinition> job : professions()) {
             boolean mastery = ProfessionService.get(player()).mastered(job.id());
-            Component name = ProfessionService.legendaryForm(player(), job.id()).filter(form -> mastery).map(form -> form.value().name()).orElse(job.value().name());
+            Component name = job.value().name();
+            Optional<Component> legendary = ProfessionService.legendaryForm(player(), job.id()).filter(form -> mastery).map(form -> form.value().name());
             boolean smith = job.id().equals(ClassService.BLACKSMITH);
             BlacksmithLevel blacksmith = ProgressionService.blacksmith(player());
             Optional<ProfessionLevel> level = ProfessionService.level(player(), job.id());
             Component summary = smith ? blacksmith.summary() : level.map(earned -> earned.summary(name)).orElse(name);
-            Component line = mastery ? Component.literal("★ ").append(summary) : summary;
+            MutableComponent line = Component.literal(mastery ? "★ " : "");
+            legendary.ifPresent(form -> line.append(form).append(" · "));
+            line.append(summary);
             UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), line, width), left, y, mastery ? UiStyle.GOLD : UiStyle.TEXT);
             if (mouseX >= left && mouseX < left + width && mouseY >= y - 1 && mouseY < y + LINE - 1) {
                 List<Component> tooltip = new ArrayList<>(smith ? blacksmith.tooltip() : level.map(earned -> earned.tooltip(name)).orElse(List.of(name)));
                 if (mastery) {
-                    tooltip.add(Component.translatable("screen.mitofus.mastery.held", name));
+                    tooltip.add(Component.translatable("screen.mitofus.mastery.held", legendary.orElse(name)));
                 } else if (smith ? blacksmith.maxed() : level.filter(ProfessionLevel::maxed).isPresent()) {
                     tooltip.add(Component.translatable("screen.mitofus.mastery.waits", ProfessionService.cap(player(), job.id())));
                 }
