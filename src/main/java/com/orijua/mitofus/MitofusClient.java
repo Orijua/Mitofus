@@ -96,6 +96,7 @@ public class MitofusClient {
         modEventBus.addListener(com.orijua.mitofus.feature.form.client.FormAuraLayer::addLayers);
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.form.client.FormAuras::tick);
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.mob.client.BossAuras::tick);
+        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.region.client.LobishomeEffects::tick);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
             com.orijua.mitofus.feature.vfx.client.VfxTimelines.tick();
             com.orijua.mitofus.feature.vfx.client.VfxCameraSequence.tick();
