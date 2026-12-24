@@ -241,6 +241,65 @@ public final class WoodcuttingTests {
         });
     }
 
+    /** A right click as the client sends it: the main hand first and, if that did nothing, the other. */
+    private static void clickWithBothHands(ServerPlayer player, BlockPos pos) {
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        for (InteractionHand hand : InteractionHand.values()) {
+            if (player.gameMode.useItemOn(player, player.serverLevel(), player.getItemInHand(hand), hand, hit).consumesAction()) {
+                return;
+            }
+        }
+    }
+
+    /** Logs in the off hand go on the block, never on top of it, with an axe, another item or nothing in the main hand. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aLogInTheOffHandGoesOnTheBlock(GameTestHelper helper) {
+        BlockPos pos = spot(helper);
+        for (ItemStack main : List.of(ItemStack.EMPTY, new ItemStack(Items.STICK), new ItemStack(Items.IRON_AXE))) {
+            CuttingBlockEntity block = station(helper, pos);
+            ServerPlayer player = player(helper, GameType.SURVIVAL);
+            hold(player, main);
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.BIRCH_LOG, 5));
+            clickWithBothHands(player, pos);
+            helper.assertTrue(block.log().is(Items.BIRCH_LOG), "the log is on the block with " + main + " in the main hand");
+            helper.assertValueEqual(player.getOffhandItem().getCount(), 4, "logs left in the off hand");
+            helper.assertTrue(block.cut() == null, "the click that puts the log does not start the cut");
+            clickWithBothHands(player, pos);
+            helper.assertValueEqual(player.getOffhandItem().getCount(), 4, "logs in the off hand after a second click");
+            helper.assertTrue(helper.getLevel().getBlockState(pos.above()).isAir(), "nothing is placed on top");
+            helper.assertValueEqual(block.cut() != null, main.is(Items.IRON_AXE), "only the axe starts the cut");
+            helper.getLevel().removeBlock(pos, false);
+        }
+        helper.succeed();
+    }
+
+    /** With an empty main hand, a held button takes the log back and does not put it on again from the off hand. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aHeldButtonDoesNotPutTheLogBackOn(GameTestHelper helper) {
+        BlockPos pos = spot(helper);
+        CuttingBlockEntity block = station(helper, pos);
+        ServerPlayer player = player(helper, GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.BIRCH_LOG, 5));
+        clickWithBothHands(player, pos);
+        helper.assertFalse(block.log().isEmpty(), "the log is on the block");
+        helper.runAfterDelay(15, () -> {
+            clickWithBothHands(player, pos);
+            helper.assertTrue(block.log().isEmpty(), "the log is taken back");
+            helper.assertValueEqual(count(player, Items.BIRCH_LOG), 5, "all the logs");
+            hold(player, ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.BIRCH_LOG, 5));
+            clickWithBothHands(player, pos);
+            helper.assertTrue(block.log().isEmpty(), "the same press does not put it on again");
+            helper.assertValueEqual(player.getOffhandItem().getCount(), 5, "nor does it leave the hand");
+            helper.assertTrue(helper.getLevel().getBlockState(pos.above()).isAir(), "or go on top");
+        });
+        helper.runAfterDelay(30, () -> {
+            clickWithBothHands(player, pos);
+            helper.assertFalse(block.log().isEmpty(), "a new click does");
+            helper.succeed();
+        });
+    }
+
     /** Clicks of others, with a log or with nothing, do not count for the owner's wait, and a machine leaves no log that nobody could take. */
     @GameTest(template = TestSupport.EMPTY)
     public static void othersCannotKeepTheOwnerFromTheLog(GameTestHelper helper) {
