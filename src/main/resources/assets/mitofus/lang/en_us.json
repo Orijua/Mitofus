@@ -471,6 +471,7 @@
   "hud.mitofus.xp": " · %s/%s XP",
   "hud.mitofus.xp_gain": "+%s XP",
   "hud.mitofus.xp_loss": "-%s XP",
+  "hud.mitofus.job_level_up": "%s level %s",
   "screen.mitofus.mana": "Mana %s / %s",
   "screen.mitofus.smithing": "Blacksmith lv. %s",
   "screen.mitofus.blacksmith.summary": "%s · %s · %s",

@@ -25,6 +25,7 @@ public final class ModParticles {
     public static final DeferredRegister<ParticleType<?>> PARTICLE_TYPES = DeferredRegister.create(Registries.PARTICLE_TYPE, Mitofus.MODID);
 
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STEEL_SPARK = simple("steel_spark");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CLAW_MARKS = simple("claw_marks");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FIRE_EMBER = simple("fire_ember");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STEEL_IMPACT = simple("steel_impact");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FIRE_IMPACT = simple("fire_impact");
