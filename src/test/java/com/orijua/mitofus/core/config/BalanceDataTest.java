@@ -61,6 +61,7 @@ class BalanceDataTest {
         assertShippedIsDefault("appraisal", AppraisalBalance.CODEC, AppraisalBalance.DEFAULT);
         assertShippedIsDefault("mob", MobBalance.CODEC, MobBalance.DEFAULT);
         assertShippedIsDefault("stun", StunBalance.CODEC, StunBalance.DEFAULT);
+        assertShippedIsDefault("profession_mastery", MasteryBalance.CODEC, MasteryBalance.DEFAULT);
         assertShippedIsDefault("fishing", FishingBalance.CODEC, FishingBalance.DEFAULT);
         assertShippedIsDefault("woodcutting", WoodcuttingBalance.CODEC, WoodcuttingBalance.DEFAULT);
         assertShippedIsDefault("farming", FarmingBalance.CODEC, FarmingBalance.DEFAULT);
@@ -87,6 +88,16 @@ class BalanceDataTest {
         for (int level = 1; level <= 200; level++) {
             assertTrue(trout.chance(level) >= trout.chance(level - 1), "never worse at level " + level);
         }
+    }
+
+    @Test
+    void masteriesRefuseBadNumbers() throws IOException {
+        for (String field : new String[]{"cap_without_mastery", "masteries", "free_changes", "change_cost"}) {
+            assertRefused("profession_mastery", MasteryBalance.CODEC, "a negative " + field, j -> j.addProperty(field, -1));
+            assertRefused("profession_mastery", MasteryBalance.CODEC, "a fractional " + field, j -> j.addProperty(field, 1.5));
+            assertRefused("profession_mastery", MasteryBalance.CODEC, "no " + field, j -> j.remove(field));
+        }
+        assertRefused("profession_mastery", MasteryBalance.CODEC, "a cap of 0", j -> j.addProperty("cap_without_mastery", 0));
     }
 
     @Test

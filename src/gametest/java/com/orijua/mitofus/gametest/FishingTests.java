@@ -16,8 +16,6 @@ import com.orijua.mitofus.feature.economy.Wallet;
 import com.orijua.mitofus.feature.fishing.FishingService;
 import com.orijua.mitofus.feature.fishing.PlayerCatchLog;
 import com.orijua.mitofus.feature.fishing.SpottedTroutModifier;
-import com.orijua.mitofus.feature.progression.ClassService;
-import com.orijua.mitofus.feature.progression.PlayerClasses;
 import com.orijua.mitofus.feature.progression.PlayerProfessions;
 import com.orijua.mitofus.feature.progression.ProfessionService;
 import com.orijua.mitofus.feature.quest.goal.JobActivity;
@@ -97,7 +95,6 @@ public final class FishingTests {
 
     private static ServerPlayer fisher(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        helper.assertTrue(ClassService.chooseJob(player, FISHER), "the fisher job is chosen");
         return player;
     }
 
@@ -204,7 +201,7 @@ public final class FishingTests {
     }
 
     private static int xp(ServerPlayer player) {
-        return ProfessionService.get(player).xp().getOrDefault(FISHER, -1);
+        return ProfessionService.get(player).xp(FISHER);
     }
 
     private static PlayerCatchLog.Area area(ResourceKey<Level> dimension, ResourceKey<Biome> biome) {
@@ -253,21 +250,17 @@ public final class FishingTests {
         }
     }
 
-    /** The whole pilot in order: a trout before the job, learning, the one discovery bonus and then ordinary XP. */
+    /** The whole pilot in order: the first trout with its one discovery bonus, then ordinary XP. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void aBeginnerCanDiscoverTheTroutAndTheBonusIsPaidOnceAfterLearning(GameTestHelper helper) {
+    public static void aBeginnerCanDiscoverTheTroutAndTheBonusIsPaidOnce(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         inBiome(helper.getLevel(), spot(helper), Biomes.RIVER, () -> withOdds(helper, 1, () -> {
-            onlyTrout(helper, fish(helper, player), "without the job, one trout in the place of the fish");
-            helper.assertTrue(ProfessionService.get(player).equals(PlayerProfessions.EMPTY), "fishing teaches no job and pays nothing");
-            helper.assertTrue(FishingService.log(player).species().equals(Map.of(TROUT,
-                    new PlayerCatchLog.Entry(List.of(area(Level.OVERWORLD, Biomes.RIVER)), false))), "but it is in the log: " + FishingService.log(player));
-
-            helper.assertTrue(ClassService.chooseJob(player, FISHER), "learned from the Profile");
-            helper.assertValueEqual(xp(player), 0, "nothing is paid backwards");
-            onlyTrout(helper, fish(helper, player), "the second trout");
+            onlyTrout(helper, fish(helper, player), "from the first cast, one trout in the place of the fish");
             helper.assertValueEqual(xp(player), 10 + 20, "a fish and the discovery");
-            onlyTrout(helper, fish(helper, player), "the third trout");
+            helper.assertTrue(FishingService.log(player).species().equals(Map.of(TROUT,
+                    new PlayerCatchLog.Entry(List.of(area(Level.OVERWORLD, Biomes.RIVER)), true))), "and it is in the log: " + FishingService.log(player));
+
+            onlyTrout(helper, fish(helper, player), "the second trout");
             helper.assertValueEqual(xp(player), 30 + 10, "from then on only the fish");
         }));
         inBiome(helper.getLevel(), spot(helper), Biomes.FROZEN_RIVER, () -> withOdds(helper, 1, () -> {
@@ -276,7 +269,7 @@ public final class FishingTests {
             helper.assertTrue(FishingService.log(player).species().equals(Map.of(TROUT, new PlayerCatchLog.Entry(
                     List.of(area(Level.OVERWORLD, Biomes.RIVER), area(Level.OVERWORLD, Biomes.FROZEN_RIVER)), true))), "it is added to the same entry");
         }));
-        helper.assertValueEqual(player.getData(ModAttachments.PLAYER_COUNTERS).get(MilestoneGoal.counterKey(JobActivity.FISH_CAUGHT)), 4,
+        helper.assertValueEqual(player.getData(ModAttachments.PLAYER_COUNTERS).get(MilestoneGoal.counterKey(JobActivity.FISH_CAUGHT)), 3,
                 "the quests still count every catch");
         helper.succeed();
     }
@@ -336,7 +329,7 @@ public final class FishingTests {
         helper.succeed();
     }
 
-    /** The odds follow the earned level, whatever the current job; a broken or missing file leaves the last good one. */
+    /** The odds follow the earned level; a broken or missing file leaves the last good one. */
     @GameTest(template = TestSupport.EMPTY)
     public static void theOddsFollowTheEarnedLevelAndTheData(GameTestHelper helper) {
         ServerPlayer player = fisher(helper);
@@ -345,8 +338,7 @@ public final class FishingTests {
                 reload(helper, odds(0, 1, 1));
                 noTrout(helper, fish(helper, player), "at level 0 the chance is the base one, here none");
                 helper.assertValueEqual(xp(player), 10, "level 1 now");
-                ClassService.changeJob(player, Mitofus.id("tailor"));
-                onlyTrout(helper, fish(helper, player), "at level 1 it is certain here, also as a tailor");
+                onlyTrout(helper, fish(helper, player), "at level 1 it is certain here");
                 reload(helper, odds(0.5, 0, 0.2));
                 onlyTrout(helper, fish(helper, player), "a limit under the start is refused and the last good file stays");
                 reload(helper, null);
@@ -451,14 +443,6 @@ public final class FishingTests {
         NeoForge.EVENT_BUS.post(new EntityLeaveLevelEvent(unloaded.getHookEntity(), helper.getLevel()));
         helper.assertValueEqual(xp(one), 10, "a hook that only unloads brings nothing");
 
-        ServerPlayer late = player(helper);
-        ItemFishedEvent before = new ItemFishedEvent(List.of(new ItemStack(ModItems.SPOTTED_TROUT.get())), 1, hook(late, spot(helper), 0, false));
-        NeoForge.EVENT_BUS.post(before);
-        ClassService.chooseJob(late, FISHER);
-        gone(before.getHookEntity());
-        helper.assertValueEqual(xp(late), 0, "a job learned between the catch and its settling is not paid");
-        helper.assertTrue(FishingService.log(late).bonusPending(TROUT), "and the discovery waits");
-
         ItemFishedEvent abandoned = new ItemFishedEvent(List.of(new ItemStack(Items.COD)), 1, hook(one, spot(helper), 0, false));
         NeoForge.EVENT_BUS.post(abandoned);
         helper.runAfterDelay(2, () -> {
@@ -472,7 +456,6 @@ public final class FishingTests {
     public static void onlyARealCatchCounts(GameTestHelper helper) {
         ServerPlayer player = fisher(helper);
         ServerPlayer machine = TestSupport.fakePlayer(helper);
-        ClassService.chooseJob(machine, FISHER);
         inBiome(helper.getLevel(), spot(helper), Biomes.RIVER, () -> withOdds(helper, 1, () -> {
             Consumer<ItemFishedEvent> refuse = event -> {
                 if (event.getEntity() == player) {
@@ -506,23 +489,18 @@ public final class FishingTests {
         helper.succeed();
     }
 
-    /** The credit is settled within the pull itself, by the hook the game really removes: what the player learns afterwards comes too late. */
+    /** The credit is settled within the pull itself, by the hook the game really removes: not a tick later. */
     @GameTest(template = TestSupport.EMPTY)
     public static void aCatchIsSettledBeforeAnythingElseHappens(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         BlockPos pos = spot(helper);
         inBiome(helper.getLevel(), pos, Biomes.RIVER, () -> withOdds(helper, 1, () -> {
             player.moveTo(pos.getX() + 3, pos.getY(), pos.getZ());
-            for (int expected : new int[]{-1, 30, 40}) {
+            for (int expected : new int[]{30, 40}) {
                 FishingHook hook = hook(player, pos, ONLY_FISH, false);
                 helper.getLevel().addFreshEntity(hook);
                 hook.retrieve(player.getMainHandItem());
                 helper.assertValueEqual(xp(player), expected, "right after the pull");
-                if (expected < 0) {
-                    helper.assertTrue(FishingService.log(player).bonusPending(TROUT), "in the log, with the discovery still to be paid");
-                    helper.assertTrue(ClassService.chooseJob(player, FISHER), "learned in the same tick");
-                    helper.assertValueEqual(xp(player), 0, "the earlier catch is not paid");
-                }
             }
         }));
         helper.runAfterDelay(2, () -> {
@@ -531,14 +509,15 @@ public final class FishingTests {
         });
     }
 
-    /** Another job with a reward for discoveries neither gets it nor uses up the fisher's, also while the fisher's own file is missing. */
+    /**
+     * Another profession with a reward for discoveries neither gets it nor uses up the fisher's while the fisher's own file is missing; and a
+     * fisher at the limit, who could not be paid, gets it once a mastery.
+     */
     @GameTest(template = TestSupport.EMPTY)
     public static void theDiscoveryWaitsForTheFisher(GameTestHelper helper) {
         ResourceLocation farmer = Mitofus.id("farmer");
         ServerPlayer player = player(helper);
-        ClassService.chooseJob(player, farmer);
-        ServerPlayer without = fisher(helper);
-        ClassService.changeJob(without, farmer);
+        ServerPlayer limited = player(helper);
         inBiome(helper.getLevel(), spot(helper), Biomes.RIVER, () -> {
             try {
                 Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files = new HashMap<>();
@@ -547,22 +526,23 @@ public final class FishingTests {
                 jobs.put(farmer, jobs.remove(FISHER));
                 files.get(ModDatapackRegistries.FISHING).put(BalanceData.ID, certainTrout(files.get(ModDatapackRegistries.FISHING).get(BalanceData.ID)));
                 ReloadableDefinitions.apply(files, helper.getLevel().registryAccess());
-                for (ServerPlayer each : List.of(player, without)) {
-                    onlyTrout(helper, fish(helper, each), "a trout");
-                    helper.assertValueEqual(ProfessionService.get(each).xp().get(farmer), 10, "the farmer of this pack is paid for the fish only");
-                    helper.assertFalse(FishingService.log(each).species().get(TROUT).bonusEarned(), "and the discovery is still there");
-                }
+                onlyTrout(helper, fish(helper, player), "a trout");
+                helper.assertValueEqual(ProfessionService.get(player).xp(farmer), 10, "the farmer of this pack is paid for the fish only");
+                helper.assertFalse(FishingService.log(player).species().get(TROUT).bonusEarned(), "and the discovery is still there");
             } finally {
                 DefinitionOverlay.clearServer();
             }
-            ClassService.changeJob(player, FISHER);
+            ProfessionService.setLevel(limited, FISHER, 50);
             withOdds(helper, 1, () -> {
                 fish(helper, player);
-                fish(helper, without);
+                fish(helper, limited);
+                helper.assertTrue(xp(limited) == 25_000 && FishingService.log(limited).bonusPending(TROUT), "nothing is paid at the limit, and the discovery waits");
+                TestSupport.master(limited, FISHER);
+                fish(helper, limited);
             });
         });
-        helper.assertValueEqual(xp(player), 30, "paid with the first trout as a fisher");
-        helper.assertValueEqual(xp(without), 30, "and with the first one once the file is back");
+        helper.assertValueEqual(xp(player), 30, "paid with the first one once the file is back");
+        helper.assertValueEqual(xp(limited), 25_030, "and with the first one as a mastery");
         helper.succeed();
     }
 
@@ -634,22 +614,6 @@ public final class FishingTests {
         Field field = AttachmentType.class.getDeclaredField("syncHandler");
         field.setAccessible(true);
         return ((net.neoforged.neoforge.attachment.AttachmentSyncHandler<?>) field.get(ModAttachments.CATCH_LOG.get())).sendToPlayer(holder, to);
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
-    public static void aFisherFromBeforeIsLearnedOnceAndKeepsTheXpInOtherJobs(GameTestHelper helper) {
-        ServerPlayer old = player(helper);
-        old.setData(ModAttachments.PLAYER_CLASSES, PlayerClasses.DEFAULT.withJob(FISHER));
-        login(old);
-        helper.assertValueEqual(xp(old), 0, "learned with no XP");
-        fish(helper, old);
-        login(old);
-        helper.assertValueEqual(xp(old), 10, "a second login changes nothing");
-        helper.assertTrue(ClassService.changeJob(old, Mitofus.id("farmer")), "the first change is still free");
-        fish(helper, old);
-        helper.assertValueEqual(xp(old), 20, "a farmer who learned fishing goes on training it");
-        helper.assertValueEqual(ProfessionService.get(old).xp().get(Mitofus.id("farmer")), 0, "and fish give no farmer XP");
-        helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)

@@ -4,7 +4,6 @@ import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.board.BoardState;
 import com.orijua.mitofus.feature.board.CommissionBoards;
-import com.orijua.mitofus.feature.progression.JobInvitations;
 import com.orijua.mitofus.feature.quest.QuestService;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
@@ -60,7 +59,6 @@ public final class NpcDialogue {
             case QUEST_ACTIVE -> variant.quest().filter(QuestService.get(player)::isActive).isPresent();
             case QUEST_COMPLETED -> variant.quest().filter(QuestService.get(player)::isCompleted).isPresent();
             case STORAGE_UNAFFORDABLE, COACH_NO_DESTINATION, COACH_UNAFFORDABLE -> known.contains(variant.when());
-            case JOB_INVITATION -> JobInvitations.offered(player, npc).isPresent();
         };
     }
 }

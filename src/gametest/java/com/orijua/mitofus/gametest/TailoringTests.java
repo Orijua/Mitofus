@@ -12,13 +12,9 @@ import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.core.registry.ReloadableDefinitions;
-import com.orijua.mitofus.feature.economy.Money;
-import com.orijua.mitofus.feature.economy.Wallet;
 import com.orijua.mitofus.feature.equipment.EquipLevels;
 import com.orijua.mitofus.feature.equipment.EquipmentEvents;
 import com.orijua.mitofus.feature.equipment.ItemRating;
-import com.orijua.mitofus.feature.progression.ClassService;
-import com.orijua.mitofus.feature.progression.PlayerClasses;
 import com.orijua.mitofus.feature.progression.PlayerProfessions;
 import com.orijua.mitofus.feature.progression.ProfessionLevel;
 import com.orijua.mitofus.feature.progression.ProfessionService;
@@ -83,12 +79,11 @@ public final class TailoringTests {
 
     private static ServerPlayer tailor(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        helper.assertTrue(ClassService.chooseJob(player, TAILOR), "the tailor job is chosen");
         return player;
     }
 
     private static int xp(ServerPlayer player) {
-        return ProfessionService.get(player).xp().getOrDefault(TAILOR, -1);
+        return ProfessionService.get(player).xp(TAILOR);
     }
 
     private static int count(ServerPlayer player, Item item) {
@@ -169,44 +164,13 @@ public final class TailoringTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void anyoneCanMakeAndMendButOnlyALearnedTailorIsPaid(GameTestHelper helper) {
+    public static void anyoneIsPaidFromTheFirstGarment(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         craft(helper, player);
-        helper.assertValueEqual(useAnvil(helper, player, wornTunic(60), wool(1), null).getDamageValue(), 40, "mended like any armor");
-        helper.assertTrue(ProfessionService.get(player).equals(PlayerProfessions.EMPTY), "nothing is learned or earned");
-        helper.assertTrue(ClassService.chooseJob(player, TAILOR), "learned");
-        helper.assertValueEqual(xp(player), 0, "earlier work is not paid afterwards");
-        craft(helper, player);
-        helper.assertValueEqual(xp(player), CRAFT_XP, "now a tunic gives XP");
+        helper.assertValueEqual(xp(player), CRAFT_XP, "a tunic gives XP");
         helper.assertValueEqual(ProfessionService.level(player, TAILOR).map(ProfessionLevel::level).orElse(-1), 1, "level 1");
-        helper.succeed();
-    }
-
-    /** An old tailor is learned once and free of charge; changing jobs keeps the level, the prices and each job's own bonus. */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void anOldTailorIsKeptAndChangingJobsLosesNothing(GameTestHelper helper) {
-        ServerPlayer player = player(helper);
-        int plain = ProgressionService.effectiveStats(player).dexterity();
-        player.setData(ModAttachments.PLAYER_CLASSES, PlayerClasses.DEFAULT.withJob(TAILOR));
-        ProgressionService.set(player, ProgressionService.get(player).withSmithingXp(1500));
-        Wallet.add(player, Money.iron(3));
-        long money = Wallet.totalCopper(player);
-        login(player);
-        helper.assertValueEqual(xp(player), 0, "learned at login");
-        craft(helper, player);
-        login(player);
-        helper.assertValueEqual(xp(player), CRAFT_XP, "only once: a second login resets nothing");
-        helper.assertValueEqual(Wallet.totalCopper(player), money, "and nothing is charged");
-        helper.assertValueEqual(ProgressionService.effectiveStats(player).dexterity(), plain + 2, "the tailor's bonus is the same");
-
-        helper.assertTrue(ClassService.changeJob(player, FARMER), "the first change");
-        helper.assertValueEqual(Wallet.totalCopper(player), money, "is still free");
-        helper.assertValueEqual(ProgressionService.effectiveStats(player).dexterity(), plain, "the bonus goes with the job");
-        craft(helper, player);
-        helper.assertValueEqual(xp(player), 2 * CRAFT_XP, "tailoring trains as a farmer too");
-        helper.assertTrue(ClassService.changeJob(player, TAILOR) && Wallet.totalCopper(player) < money, "coming back has its ordinary price");
-        helper.assertValueEqual(xp(player), 2 * CRAFT_XP, "and keeps the XP");
-        helper.assertValueEqual(ProgressionService.get(player).smithingXp(), 1500, "the smithing XP does not move");
+        helper.assertValueEqual(useAnvil(helper, player, wornTunic(60), wool(1), null).getDamageValue(), 40, "mended like any armor");
+        helper.assertValueEqual(xp(player), CRAFT_XP + 2, "and mending gives a little");
         helper.succeed();
     }
 
@@ -253,7 +217,6 @@ public final class TailoringTests {
             helper.assertValueEqual(xp(player), 0, mode + " gives nothing");
         }
         ServerPlayer machine = TestSupport.fakePlayer(helper);
-        ClassService.chooseJob(machine, TAILOR);
         craft(helper, machine);
         useAnvil(helper, machine, wornTunic(79), wool(4), null);
         helper.assertValueEqual(xp(machine), 0, "a machine acting as a player gives nothing");
@@ -414,7 +377,6 @@ public final class TailoringTests {
         }
         for (ResourceKey<Level> world : List.of(Level.NETHER, Level.END)) {
             ServerPlayer player = TestSupport.realPlayer(helper.getLevel().getServer().getLevel(world), GameType.SURVIVAL);
-            ClassService.chooseJob(player, TAILOR);
             craft(helper, player);
             useAnvil(helper, player, wornTunic(60), wool(4), null);
             helper.assertValueEqual(xp(player), CRAFT_XP + 6, "in " + world.location());
@@ -430,7 +392,7 @@ public final class TailoringTests {
             helper.assertValueEqual(xp(rejoined), CRAFT_XP + 6, "and after joining again");
         }
         ServerPlayer rich = tailor(helper);
-        rich.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(TAILOR, Integer.MAX_VALUE - 1)));
+        rich.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(TAILOR, Integer.MAX_VALUE - 1), List.of(TAILOR), List.of(), 0));
         craft(helper, rich);
         helper.assertValueEqual(xp(rich), Integer.MAX_VALUE, "never wraps around");
         helper.assertValueEqual(ProfessionService.level(rich, TAILOR).map(ProfessionLevel::level).orElse(-1), 100, "and stops at the cap");

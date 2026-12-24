@@ -5,8 +5,7 @@
   "description": {
     "translate": "job.mitofus.legendary_blacksmith.desc"
   },
-  "legendary": true,
-  "selectable": false,
+  "legendary_form_of": "mitofus:blacksmith",
   "bonus_stats": {
     "dexterity": 8,
     "stamina": 4,

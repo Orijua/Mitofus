@@ -96,6 +96,7 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.MOB, MobBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.STUN, StunBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.OUTSIDE, OutsideBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.PROFESSION_MASTERY, com.orijua.mitofus.core.config.MasteryBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.FISHING, com.orijua.mitofus.core.config.FishingBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.WOODCUTTING, com.orijua.mitofus.core.config.WoodcuttingBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.FARMING, com.orijua.mitofus.core.config.FarmingBalance.CODEC, true),

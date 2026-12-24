@@ -20,7 +20,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -329,7 +328,7 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
         sound(SoundEvents.WOOD_BREAK, 1.0f);
         removeLog();
         touch();
-        // Creative and machines get ordinary wood and no XP, like someone who has not learned the job.
+        // Creative and machines get ordinary wood and no XP, like a beginner.
         int level = ProfessionService.earnsXp(player) ? ProfessionService.level(player, ActiveCuts.WOODCUTTER).map(ProfessionLevel::level).orElse(0) : 0;
         boolean select = WoodcuttingBalance.current().quality().select(level, precision, player.getRandom().nextDouble());
         ItemStack cutPlanks = new ItemStack(select ? ModItems.SELECT_PLANK.get() : planks.get(), WoodcuttingBalance.PLANKS_PER_LOG);
@@ -344,8 +343,8 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
         int gained = xp(player) - before;
         if (gained > 0) {
             message = Component.translatable("message.mitofus.cutting_done_xp", message, gained);
-        } else if (!ProfessionService.get(player).learned(ActiveCuts.WOODCUTTER)) {
-            message = Component.translatable("message.mitofus.cutting_done_unlearned", message);
+        } else if (ProfessionService.earnsXp(player) && ProfessionService.level(player, ActiveCuts.WOODCUTTER).filter(ProfessionLevel::maxed).isPresent()) {
+            message = Component.translatable("message.mitofus.cutting_done_limit", message);
         }
         if (all) {
             player.displayClientMessage(message, true);
@@ -353,7 +352,7 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
     }
 
     private static int xp(ServerPlayer player) {
-        return ProfessionService.get(player).xp().getOrDefault(ActiveCuts.WOODCUTTER, 0);
+        return ProfessionService.get(player).xp(ActiveCuts.WOODCUTTER);
     }
 
     /**

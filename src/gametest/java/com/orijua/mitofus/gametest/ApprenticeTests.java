@@ -19,6 +19,7 @@ import com.orijua.mitofus.feature.npc.Workshop;
 import com.orijua.mitofus.feature.npc.WorkshopEntry;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionService;
+import com.orijua.mitofus.feature.progression.ProfessionService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -66,10 +67,13 @@ public final class ApprenticeTests {
     private ApprenticeTests() {
     }
 
-    /** A player whose smithing level (no class, so effective = own) is exactly {@code level}. */
+    /** A player whose smithing level is exactly {@code level}: his own up to 50, and above that as a mastery, which adds five. */
     static ServerPlayer smithOfLevel(GameTestHelper helper, int level) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        setSmithing(player, level);
+        setSmithing(player, level > 50 ? level - 5 : level);
+        if (level > 50) {
+            TestSupport.master(player, Mitofus.id("blacksmith"));
+        }
         return player;
     }
 
@@ -88,9 +92,16 @@ public final class ApprenticeTests {
         helper.assertTrue(first.isPresent(), "the first at 50");
         helper.assertTrue(ApprenticeContractItem.hire(player, at).isEmpty(), "only one at 50");
         setSmithing(player, 60);
+        helper.assertTrue(ApprenticeContractItem.hire(player, at).isEmpty(), "nor with the XP of 60, while the blacksmith is no mastery");
+        // Level 55 and the 5 of the mastery.
+        setSmithing(player, 55);
+        TestSupport.master(player, Mitofus.id("blacksmith"));
         Optional<ApprenticeSmith> second = ApprenticeContractItem.hire(player, at);
         helper.assertTrue(second.isPresent(), "a second at 60");
         helper.assertTrue(player.getData(ModAttachments.APPRENTICES).size() == 2, "two hired");
+        ProfessionService.resetMasteries(player);
+        helper.assertTrue(ProgressionService.effectiveSmithingLevel(player) == 50 && player.getData(ModAttachments.APPRENTICES).size() == 2
+                && first.get().isAlive() && second.get().isAlive(), "leaving the mastery sends nobody away");
         helper.assertTrue(first.get().isOwnedBy(player) && first.get().smithingLevel() == 5, "a beginner who works for the player");
         first.get().discard();
         second.get().discard();
@@ -217,7 +228,7 @@ public final class ApprenticeTests {
         helper.getLevel().players().add(player);
         var commands = helper.getLevel().getServer().getCommands();
         var source = player.createCommandSourceStack().withPermission(4);
-        commands.performPrefixedCommand(source, "mitofus set job blacksmith");
+        commands.performPrefixedCommand(source, "mitofus set mastery blacksmith");
         commands.performPrefixedCommand(source, "mitofus set blacksmith 60");
         commands.performPrefixedCommand(source, "mitofus spawn apprentice named 64");
         ApprenticeSmith apprentice = helper.getLevel().getEntitiesOfClass(ApprenticeSmith.class, new AABB(helper.absolutePos(STAND)).inflate(2))

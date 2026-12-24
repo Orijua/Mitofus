@@ -15,7 +15,6 @@ import com.orijua.mitofus.feature.economy.TradeGoods;
 import com.orijua.mitofus.feature.equipment.EquipmentService;
 import com.orijua.mitofus.feature.farming.CropQuality;
 import com.orijua.mitofus.feature.farming.SelectPotatoItem;
-import com.orijua.mitofus.feature.progression.ClassService;
 import com.orijua.mitofus.feature.progression.PlayerProfessions;
 import com.orijua.mitofus.feature.progression.ProfessionService;
 import com.orijua.mitofus.feature.quest.PlayerQuests;
@@ -98,16 +97,15 @@ public final class CropQualityTests {
         return TestSupport.realPlayer(helper.getLevel(), GameType.SURVIVAL);
     }
 
-    /** A learned farmer with {@code xp} (10 is level 1). */
+    /** A farmer with {@code xp} (10 is level 1), as a mastery so that every level works. */
     private static ServerPlayer farmer(GameTestHelper helper, int xp) {
         ServerPlayer player = player(helper);
-        helper.assertTrue(ClassService.chooseJob(player, FARMER), "the farmer job is chosen");
-        player.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(FARMER, xp)));
+        player.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(FARMER, xp), List.of(FARMER), List.of(), 0));
         return player;
     }
 
     private static int xp(ServerPlayer player) {
-        return ProfessionService.get(player).xp().getOrDefault(FARMER, -1);
+        return ProfessionService.get(player).xp(FARMER);
     }
 
     private static BlockState ripe(Block crop) {
@@ -221,7 +219,7 @@ public final class CropQualityTests {
             player.getRandom().setSeed(833);
             int select = 0;
             for (int plant = 0; plant < 80; plant++) {
-                player.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(FARMER, xp)));
+                player.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(FARMER, xp), List.of(FARMER), List.of(), 0));
                 List<ItemStack> drops = harvest(player, field(helper), ripe(Blocks.POTATOES)).stream().filter(stack -> !stack.is(Items.POISONOUS_POTATO)).toList();
                 helper.assertValueEqual((int) drops.stream().map(ItemStack::getItem).distinct().count(), 1, "one quality in a plant");
                 select += anySelect(drops) ? 1 : 0;
@@ -245,17 +243,15 @@ public final class CropQualityTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void theLevelBeforeTheHarvestDecidesWhateverTheJobNow(GameTestHelper helper) {
+    public static void theLevelBeforeTheHarvestDecides(GameTestHelper helper) {
         withData(helper, always(), () -> {
             ServerPlayer player = farmer(helper, 0);
             helper.assertFalse(anySelect(harvest(player, field(helper), ripe(Blocks.POTATOES))), "the harvest that reaches level 1 is still at level 0");
             helper.assertValueEqual(xp(player), 10, "it is level 1 now");
             helper.assertTrue(anySelect(harvest(player, field(helper), ripe(Blocks.POTATOES))), "so the next one is Select");
-            helper.assertTrue(ClassService.changeJob(player, Mitofus.id("tailor")), "another job");
-            helper.assertTrue(anySelect(harvest(player, field(helper), ripe(Blocks.POTATOES))), "what was learned stays");
 
-            ServerPlayer unlearned = player(helper);
-            helper.assertFalse(anySelect(harvest(unlearned, field(helper), ripe(Blocks.POTATOES))), "without the job they are ordinary");
+            ServerPlayer beginner = player(helper);
+            helper.assertFalse(anySelect(harvest(beginner, field(helper), ripe(Blocks.POTATOES))), "a beginner's are ordinary");
             helper.assertTrue(anySelect(harvest(player, field(helper), ripe(Blocks.POTATOES))), "each player harvests with their own level");
         });
         helper.succeed();
@@ -292,7 +288,7 @@ public final class CropQualityTests {
             helper.assertTrue(count(world, Items.POTATO) > 0 && !anySelect(world), "broken by the world they are ordinary");
 
             ServerPlayer machine = TestSupport.fakePlayer(helper);
-            machine.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(FARMER, 100_000)));
+            machine.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(FARMER, 100_000), List.of(FARMER), List.of(), 0));
             List<ItemStack> automatic = harvest(machine, pos, ripe(Blocks.POTATOES));
             helper.assertTrue(count(automatic, Items.POTATO) > 0 && !anySelect(automatic), "a machine's are ordinary");
         });

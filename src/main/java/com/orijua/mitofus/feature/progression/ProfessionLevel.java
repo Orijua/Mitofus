@@ -9,19 +9,20 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * The earned level of a learned job, worked out from its XP and its {@code job_xp} data; nothing here is saved.
+ * The earned level of a profession, worked out from its XP and its {@code job_xp} data; nothing here is saved.
  *
  * @param level      the level the XP has reached, never above {@code cap}
- * @param cap        the job's {@code max_level}
+ * @param cap        the most the profession can reach now
  * @param xp         all the XP earned; what goes past the cap is kept
  * @param curve      total XP of level L is this times L squared
- * @param milestones the milestones the job can reach, in ascending order
+ * @param milestones the milestones the profession can reach now, in ascending order
+ * @param mastery    whether the profession is a mastery; if not, {@code cap} is only where it waits to become one
  */
-public record ProfessionLevel(int level, int cap, int xp, int curve, List<Integer> milestones) {
-    public static ProfessionLevel of(int xp, int cap, JobXpBalance balance) {
+public record ProfessionLevel(int level, int cap, int xp, int curve, List<Integer> milestones, boolean mastery) {
+    public static ProfessionLevel of(int xp, int cap, boolean mastery, JobXpBalance balance) {
         int curve = balance.xpPerLevelSquared();
         return new ProfessionLevel(Math.min(ProgressionRules.quadraticLevel(xp, curve), Math.max(0, cap)), cap, xp, curve,
-                balance.milestones().stream().filter(milestone -> milestone <= cap).toList());
+                balance.milestones().stream().filter(milestone -> milestone <= cap).toList(), mastery);
     }
 
     public boolean maxed() {
@@ -67,8 +68,15 @@ public record ProfessionLevel(int level, int cap, int xp, int curve, List<Intege
     }
 
     private Component progress() {
-        return maxed() ? Component.translatable("screen.mitofus.blacksmith.max")
-                : Component.translatable("screen.mitofus.blacksmith.xp", Money.format(xpInLevel()), Money.format(xpForLevel()));
+        return progress(maxed(), mastery, xpInLevel(), xpForLevel());
+    }
+
+    /** The XP of the level, or what "no more XP" means: the end, or only the limit of a profession that is no mastery. */
+    static Component progress(boolean maxed, boolean mastery, int xpInLevel, int xpForLevel) {
+        if (maxed) {
+            return Component.translatable(mastery ? "screen.mitofus.blacksmith.max" : "screen.mitofus.profession.limit");
+        }
+        return Component.translatable("screen.mitofus.blacksmith.xp", Money.format(xpInLevel), Money.format(xpForLevel));
     }
 
     private Component milestoneLine() {

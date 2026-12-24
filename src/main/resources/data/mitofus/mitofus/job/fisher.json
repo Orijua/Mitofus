@@ -5,11 +5,5 @@
   "description": {
     "translate": "job.mitofus.fisher.desc"
   },
-  "bonus_stats": {
-    "agility": 1,
-    "dexterity": 1
-  },
-  "max_level": 100,
-  "earned_level": true,
-  "skills": []
+  "max_level": 100
 }
