@@ -101,8 +101,21 @@ public final class ProgressionRules {
         return new XpProgress(stats.level(), stats.xp(), needed, Math.max(0, needed - stats.xp()));
     }
 
+    /** Total smithing XP of level L is this times L squared. */
+    private static final int SMITHING_CURVE = 10;
+
     public static int smithingLevel(int smithingXp) {
-        return (int) Math.floor(Math.sqrt(Math.max(0, smithingXp) / 10.0));
+        return quadraticLevel(smithingXp, SMITHING_CURVE);
+    }
+
+    /** The level {@code xp} reaches when the total XP of level L is {@code curve} times L squared: the shape every job level uses. */
+    public static int quadraticLevel(int xp, int curve) {
+        return (int) Math.floor(Math.sqrt(Math.max(0, xp) / (double) curve));
+    }
+
+    /** The total XP at which {@code level} starts (the inverse of {@link #quadraticLevel}). */
+    public static int quadraticXpFor(int level, int curve) {
+        return Math.max(0, level) * Math.max(0, level) * curve;
     }
 
     /** The blacksmith job level for {@code smithingXp}: the smithing level, never above {@code cap}; XP past it is kept. */
@@ -123,7 +136,7 @@ public final class ProgressionRules {
 
     /** The smithing experience at which {@code level} starts (the inverse of {@link #smithingLevel}). */
     public static int smithingXpFor(int level) {
-        return Math.max(0, level) * Math.max(0, level) * 10;
+        return quadraticXpFor(level, SMITHING_CURVE);
     }
 
     public static float maxMana(Balance balance, int intelligence) {

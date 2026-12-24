@@ -82,6 +82,7 @@ public final class ReloadableDefinitions {
     private static final List<Kind<?>> KINDS = List.of(
             new Kind<>(ModDatapackRegistries.SKILL, SkillDefinition.CODEC),
             new Kind<>(ModDatapackRegistries.PASSIVE, PassiveDefinition.CODEC),
+            new Kind<>(ModDatapackRegistries.JOB_XP, com.orijua.mitofus.core.config.JobXpBalance.CODEC),
             new Kind<>(ModDatapackRegistries.TRADE, TradeBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.OFFER, OfferBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.STORAGE, StorageBalance.CODEC, true),
