@@ -197,7 +197,7 @@ public final class ClassService {
     public static boolean chooseJob(ServerPlayer player, ResourceLocation jobId) {
         Optional<JobDefinition> definition = Definitions.get(player.level(), ModDatapackRegistries.JOB, jobId);
         if (!ClassSlotRules.canChooseJob(classes(player)) || definition.isEmpty() || !definition.get().selectable()
-                || !invitedOrTold(player, jobId, definition.get())) {
+                || !invitedOrTold(player, jobId, definition.get()) || ProfessionService.learningBlocked(player, jobId)) {
             return false;
         }
         applyJob(player, jobId, definition.get());
@@ -213,7 +213,7 @@ public final class ClassService {
         Optional<JobDefinition> definition = Definitions.get(player.level(), ModDatapackRegistries.JOB, jobId);
         PlayerClasses before = classes(player);
         if (definition.isEmpty() || !definition.get().selectable() || ClassSlotRules.checkJobChange(before, jobId) != ClassSlotRules.JobChange.OK
-                || !invitedOrTold(player, jobId, definition.get())) {
+                || !invitedOrTold(player, jobId, definition.get()) || ProfessionService.learningBlocked(player, jobId)) {
             return false;
         }
         int gold = ClassSlotRules.jobChangeCost(before, definition.get().changeCost());
@@ -227,6 +227,7 @@ public final class ClassService {
         before.job().flatMap(old -> Definitions.get(player.level(), ModDatapackRegistries.JOB, old)).ifPresent(old ->
                 old.skills().stream().filter(skill -> !keep.contains(skill)).forEach(skill -> SkillService.forget(player, skill)));
         player.setData(ModAttachments.PLAYER_CLASSES, before.withChangedJob(jobId));
+        ProfessionService.learn(player, jobId);
         definition.get().skills().forEach(skill -> SkillService.learn(player, skill));
         ProgressionService.refreshEffects(player);
         player.displayClientMessage(Component.translatable("message.mitofus.job_changed", definition.get().name()), false);
@@ -255,7 +256,7 @@ public final class ClassService {
 
     /**
      * The player's job levels for the grade requirements: the blacksmith's is their blacksmith level without the job bonus (as for any job that adds to it,
-     * like Sancho's successor); the other jobs have no level yet (0).
+     * like Sancho's successor); the other jobs count as 0: their earned level ({@link ProfessionService}) is not part of the grades.
      */
     public static Map<ResourceLocation, Integer> jobLevels(Player player) {
         Map<ResourceLocation, Integer> levels = new HashMap<>();
@@ -341,6 +342,7 @@ public final class ClassService {
 
     private static void applyJob(ServerPlayer player, ResourceLocation jobId, JobDefinition definition) {
         player.setData(ModAttachments.PLAYER_CLASSES, classes(player).withJob(jobId));
+        ProfessionService.learn(player, jobId);
         definition.skills().forEach(skill -> SkillService.learn(player, skill));
         ProgressionService.refreshEffects(player);
         player.displayClientMessage(Component.translatable("message.mitofus.job_granted", definition.name()), false);

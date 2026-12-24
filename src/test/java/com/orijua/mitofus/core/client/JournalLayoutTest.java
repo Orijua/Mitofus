@@ -9,12 +9,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JournalLayoutTest {
     @Test
-    void groupsHoldTheNineViewsInOrder() {
-        int[] expected = {0, 0, 1, 1, 1, 2, 3, 3, 3};
+    void groupsHoldTheTenViewsInOrder() {
+        int[] expected = {0, 0, 0, 1, 1, 1, 2, 3, 3, 3};
         for (int view = 0; view < JournalLayout.VIEW_COUNT; view++) {
             assertEquals(expected[view], JournalLayout.groupOf(view), "view " + view);
         }
-        assertArrayEquals(new int[]{0, 2, 5, 6}, new int[]{JournalLayout.firstView(0), JournalLayout.firstView(1),
+        assertArrayEquals(new int[]{0, 3, 6, 7}, new int[]{JournalLayout.firstView(0), JournalLayout.firstView(1),
                 JournalLayout.firstView(2), JournalLayout.firstView(3)});
         int total = 0;
         for (int group = 0; group < JournalLayout.GROUP_NAMES.length; group++) {
@@ -27,8 +27,8 @@ class JournalLayoutTest {
     @Test
     void ctrlTabWalksEveryViewAndWraps() {
         assertEquals(1, JournalLayout.step(0, 1));
-        assertEquals(0, JournalLayout.step(8, 1));
-        assertEquals(8, JournalLayout.step(0, -1));
+        assertEquals(0, JournalLayout.step(9, 1));
+        assertEquals(9, JournalLayout.step(0, -1));
         int view = 0;
         boolean[] seen = new boolean[JournalLayout.VIEW_COUNT];
         for (int i = 0; i < JournalLayout.VIEW_COUNT; i++) {

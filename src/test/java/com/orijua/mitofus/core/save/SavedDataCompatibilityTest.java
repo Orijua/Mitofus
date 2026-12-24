@@ -64,6 +64,8 @@ class SavedDataCompatibilityTest {
             Map.entry("trade_saturation", TradeSaturation.CODEC),
             Map.entry("player_identity", PlayerIdentity.CODEC),
             Map.entry("player_classes", PlayerClasses.CODEC),
+            Map.entry("player_professions", com.orijua.mitofus.feature.progression.PlayerProfessions.CODEC),
+            Map.entry("catch_log", com.orijua.mitofus.feature.fishing.PlayerCatchLog.CODEC),
             Map.entry("player_counters", PlayerCounters.CODEC),
             Map.entry("player_quests", PlayerQuests.CODEC),
             Map.entry("apprentices", UUIDUtil.CODEC.listOf()),
