@@ -88,6 +88,11 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<PlayerProfessions>> PLAYER_PROFESSIONS =
             playerData("player_professions", () -> PlayerProfessions.EMPTY, PlayerProfessions.CODEC, PlayerProfessions.STREAM_CODEC, true);
 
+    /** The fish the player has caught with a rod and where (see fishing.FishingService). Synced to its owner, kept on death, cleared by {@link #resetAll}. */
+    public static final Supplier<AttachmentType<com.orijua.mitofus.feature.fishing.PlayerCatchLog>> CATCH_LOG =
+            playerData("catch_log", () -> com.orijua.mitofus.feature.fishing.PlayerCatchLog.EMPTY,
+                    com.orijua.mitofus.feature.fishing.PlayerCatchLog.CODEC, com.orijua.mitofus.feature.fishing.PlayerCatchLog.STREAM_CODEC, true);
+
     /** The uses of each form, the grade-quest forms granted and the one equipped form (see form.FormService). Synced to its owner, kept on death, cleared by {@link #resetAll}. */
     public static final Supplier<AttachmentType<PlayerForms>> PLAYER_FORMS =
             playerData("player_forms", () -> PlayerForms.EMPTY, PlayerForms.CODEC, PlayerForms.STREAM_CODEC, true);

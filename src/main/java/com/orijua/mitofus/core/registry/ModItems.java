@@ -1,6 +1,8 @@
 package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.FishingBalance;
+import com.orijua.mitofus.feature.fishing.TroutItem;
 import com.orijua.mitofus.feature.vrhelmet.EnderLensItem;
 import com.orijua.mitofus.feature.vrhelmet.HelmetItem;
 import com.orijua.mitofus.feature.equipment.EnhanceMaterial;
@@ -241,6 +243,10 @@ public final class ModItems {
 
     public static final DeferredItem<TalentScrollItem> TALENT_SCROLL = ITEMS.registerItem("talent_scroll",
             TalentScrollItem::new, new Item.Properties().stacksTo(16));
+
+    /** The first rare river fish and its dish (see fishing.FishingService). */
+    public static final DeferredItem<TroutItem> SPOTTED_TROUT = ITEMS.register("spotted_trout", () -> new TroutItem(FishingBalance::rawTrout));
+    public static final DeferredItem<TroutItem> COOKED_SPOTTED_TROUT = ITEMS.register("cooked_spotted_trout", () -> new TroutItem(FishingBalance::cookedTrout));
 
     private ModItems() {
     }

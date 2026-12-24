@@ -10,6 +10,7 @@
         job: "mitofus:legendary_blacksmith"
     },
     player_professions: {xp: {"mitofus:farmer": 640}},
+    catch_log: {species: {"minecraft:cod": {areas: [{dimension: "minecraft:overworld", biome: "minecraft:river"}, {dimension: "mitofus:mitofus", biome: "minecraft:ocean"}]}, "mitofus:spotted_trout": {areas: [{dimension: "minecraft:overworld", biome: "minecraft:river"}], bonus_earned: 1b}}},
     player_forms: {xp: {"mitofus:ember_blade": 420}, granted: ["mitofus:tidebreaker"], equipped: "mitofus:ember_blade"},
     player_counters: {"kills/minecraft:zombie": 17},
     player_quests: {
