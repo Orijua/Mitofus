@@ -8,7 +8,7 @@ import net.minecraft.util.Mth;
 /** Moves Conde Nuno and his knights: vanilla's humanoid with the shield arm held up and a cape that trails behind. */
 public final class MesnadaModel<T extends Mesnada> extends HumanoidModel<T> {
     /** The angle at which the shield stands upright: ARM in the art generator. */
-    private static final float SHIELD_ARM_X = -0.62f;
+    private static final float SHIELD_ARM_X = -1.05f;
     private static final float SHIELD_ARM_Y = 0.2f;
 
     /** The cape's panels from the shoulders down: three for Nuno, two for a knight. */
