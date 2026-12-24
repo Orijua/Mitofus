@@ -4,6 +4,7 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModItems;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.neoforged.neoforge.client.model.generators.ItemModelProvider;
@@ -35,9 +36,9 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.HELMET.get());
         basicItem(ModItems.SPOTTED_TROUT.get());
         basicItem(ModItems.COOKED_SPOTTED_TROUT.get());
-        // Two layers, tinted by wood and grade (woodcutting.client.GradedPlanksColors).
-        basicItem(ModItems.GRADED_PLANKS.get()).texture("layer1", modLoc("item/graded_planks_band"));
-        ModItems.GRADED_POTATOES.forEach(potato -> gradedPotato(potato.getId().getPath(), BuiltInRegistries.ITEM.getKey(potato.get().ordinary()).getPath()));
+        select("select_plank", modLoc("item/select_plank"));
+        select("select_potato", mcLoc("item/potato"));
+        select("select_baked_potato", mcLoc("item/baked_potato"));
         basicItem(ModItems.ATTUNED_HELMET.get());
         basicItem(ModItems.ENDER_LENS.get());
         hammer3d(ModItems.IRON_SMITHING_HAMMER.get());
@@ -147,16 +148,16 @@ final class ModItemModelProvider extends ItemModelProvider {
     }
 
     /**
-     * The game's own potato, with layer 1 tinted by grade (farming.client.GradedPotatoColors): a mark on the icon, and
-     * everywhere else (hands, ground, frames) a glowing outline instead.
+     * The one look of Select materials: {@code texture} with layer 1 tinted by core.client.SelectColors, a star on the icon, and
+     * everywhere else (hands, ground, frames) a glowing outline instead ({@code <texture>_aura}).
      */
-    private void gradedPotato(String id, String potato) {
+    private void select(String id, ResourceLocation texture) {
         ModelFile flat = new ModelFile.UncheckedModelFile("minecraft:item/generated");
         SeparateTransformsModelBuilder<ItemModelBuilder> loader = getBuilder(id).parent(flat).customLoader(SeparateTransformsModelBuilder::begin);
-        loader.base(nested().parent(flat).texture("layer0", mcLoc("item/" + potato)).texture("layer1", modLoc("item/" + potato + "_aura"))
+        loader.base(nested().parent(flat).texture("layer0", texture).texture("layer1", modLoc(texture.getPath() + "_aura"))
                 .customLoader(ItemLayerModelBuilder::begin).emissive(15, 15, 1).end());
-        loader.perspective(ItemDisplayContext.GUI, nested().parent(flat).texture("layer0", mcLoc("item/" + potato))
-                .texture("layer1", modLoc("item/produce_grade_mark")));
+        loader.perspective(ItemDisplayContext.GUI, nested().parent(flat).texture("layer0", texture)
+                .texture("layer1", modLoc("item/select_mark")));
     }
 
     /**

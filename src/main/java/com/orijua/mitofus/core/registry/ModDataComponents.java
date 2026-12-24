@@ -90,12 +90,6 @@ public final class ModDataComponents {
                     .persistent(net.minecraft.util.Unit.CODEC)
                     .networkSynchronized(net.minecraft.network.codec.StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)));
 
-    /** On graded planks: their wood and grade. It is not {@link #ITEM_RATING}, so nothing takes them for rated gear. */
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.orijua.mitofus.feature.woodcutting.GradedPlanks>> GRADED_PLANKS =
-            DATA_COMPONENTS.registerComponentType("graded_planks", builder -> builder
-                    .persistent(com.orijua.mitofus.feature.woodcutting.GradedPlanks.CODEC)
-                    .networkSynchronized(com.orijua.mitofus.feature.woodcutting.GradedPlanks.STREAM_CODEC));
-
     private ModDataComponents() {
     }
 }

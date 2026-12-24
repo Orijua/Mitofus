@@ -4,10 +4,10 @@
   "cookingtime": 600,
   "experience": 0.35,
   "ingredient": {
-    "item": "mitofus:rare_potato"
+    "item": "mitofus:select_potato"
   },
   "result": {
     "count": 1,
-    "id": "mitofus:rare_baked_potato"
+    "id": "mitofus:select_baked_potato"
   }
 }

@@ -1,7 +1,6 @@
 package com.orijua.mitofus.feature.farming;
 
 import com.orijua.mitofus.core.config.FarmingBalance;
-import com.orijua.mitofus.feature.equipment.ItemRating;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -17,26 +16,15 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * A potato above Common, raw or baked. Each grade is an item of its own: that is what keeps grades apart in every stack, slot, hopper and
- * furnace, and lets the game's own cooking recipes keep the grade. Common ones are the game's potatoes. It uses the names of the ratings
- * but is not equipment, and it cannot be planted.
+ * A Select potato, raw or baked. Each is an item of its own: that is what keeps it apart from the ordinary ones in every stack, slot,
+ * hopper and furnace, and lets the game's own cooking recipes keep the quality. It is not equipment, and it cannot be planted.
  */
-public final class GradedPotatoItem extends Item {
-    private final ItemRating grade;
+public final class SelectPotatoItem extends Item {
     private final boolean baked;
 
-    public GradedPotatoItem(ItemRating grade, boolean baked) {
+    public SelectPotatoItem(boolean baked) {
         super(new Properties().food(ordinaryFood(baked)));
-        this.grade = grade;
         this.baked = baked;
-    }
-
-    public ItemRating grade() {
-        return grade;
-    }
-
-    public boolean baked() {
-        return baked;
     }
 
     /** The game's own potato that this one is a better version of. */
@@ -64,12 +52,7 @@ public final class GradedPotatoItem extends Item {
     }
 
     private double extraSaturation() {
-        return FarmingBalance.current().potato().bakedExtraSaturation().of(grade);
-    }
-
-    @Override
-    public Component getName(ItemStack stack) {
-        return Component.translatable("item.mitofus.graded_potato.of", ordinary().getDescription(), grade.displayName());
+        return FarmingBalance.current().potato().bakedExtraSaturation();
     }
 
     @Override
@@ -84,7 +67,7 @@ public final class GradedPotatoItem extends Item {
     }
 
     private static Component line(String key, Object... args) {
-        return Component.translatable("tooltip.mitofus.graded_potato." + key, args).withStyle(ChatFormatting.GRAY);
+        return Component.translatable("tooltip.mitofus.select_potato." + key, args).withStyle(ChatFormatting.GRAY);
     }
 
     /** 0.1 as "10", 0.125 as "12.5". */

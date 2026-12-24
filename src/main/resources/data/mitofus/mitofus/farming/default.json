@@ -1,17 +1,13 @@
 {
   "potato": {
     "bands": [
-      {"level": 0, "common": 100, "rare": 0, "epic": 0, "exceptional": 0},
-      {"level": 1, "common": 92, "rare": 8, "epic": 0, "exceptional": 0},
-      {"level": 25, "common": 82, "rare": 16, "epic": 2, "exceptional": 0},
-      {"level": 50, "common": 72, "rare": 23, "epic": 5, "exceptional": 0},
-      {"level": 75, "common": 62, "rare": 29, "epic": 8, "exceptional": 1},
-      {"level": 100, "common": 55, "rare": 32, "epic": 11, "exceptional": 2}
+      {"level": 0, "select": 0},
+      {"level": 1, "select": 8},
+      {"level": 25, "select": 18},
+      {"level": 50, "select": 28},
+      {"level": 75, "select": 38},
+      {"level": 100, "select": 45}
     ],
-    "baked_extra_saturation": {
-      "rare": 0.1,
-      "epic": 0.2,
-      "exceptional": 0.3
-    }
+    "baked_extra_saturation": 0.2
   }
 }

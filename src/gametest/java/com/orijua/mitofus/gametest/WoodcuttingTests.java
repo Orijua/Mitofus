@@ -3,7 +3,6 @@ package com.orijua.mitofus.gametest;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.mojang.serialization.JsonOps;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.BalanceData;
 import com.orijua.mitofus.core.config.WoodcuttingBalance;
@@ -30,15 +29,13 @@ import com.orijua.mitofus.feature.smithing.SmithingAnvilMenu;
 import com.orijua.mitofus.feature.woodcutting.ActiveCuts;
 import com.orijua.mitofus.feature.woodcutting.CutStrikePayload;
 import com.orijua.mitofus.feature.woodcutting.CuttingBlockEntity;
-import com.orijua.mitofus.feature.woodcutting.GradedPlanks;
-import io.netty.buffer.Unpooled;
+import com.orijua.mitofus.feature.woodcutting.SelectPlankItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -75,8 +72,8 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * The cutting block: one log in, four planks of one grade out, once; who may cut and when a strike counts; the woodcutter's earned level;
- * and what graded planks are good for. The block's ticks are run by hand, so a whole cut fits in one game tick.
+ * The cutting block: one log in, four planks out, once; who may cut and when a strike counts; the woodcutter's earned level;
+ * and what Select planks are good for. The block's ticks are run by hand, so a whole cut fits in one game tick.
  */
 @GameTestHolder(Mitofus.MODID)
 @PrefixGameTestTemplate(false)
@@ -164,8 +161,8 @@ public final class WoodcuttingTests {
         return player.getInventory().countItem(item);
     }
 
-    private static ItemStack graded(ServerPlayer player) {
-        return player.getInventory().items.stream().filter(stack -> stack.is(ModItems.GRADED_PLANKS)).findFirst().orElse(ItemStack.EMPTY);
+    private static ItemStack select(ServerPlayer player) {
+        return player.getInventory().items.stream().filter(stack -> stack.is(ModItems.SELECT_PLANK)).findFirst().orElse(ItemStack.EMPTY);
     }
 
     private static int dropped(ServerLevel level, BlockPos pos, Item item) {
@@ -198,12 +195,10 @@ public final class WoodcuttingTests {
         ReloadableDefinitions.apply(files, helper.getLevel().registryAccess());
     }
 
-    /** From level 1 on, every cut gives {@code grade}. */
-    private static Consumer<JsonObject> always(ItemRating grade) {
-        return json -> json.getAsJsonObject("quality").add("bands", JsonParser.parseString("""
-                [{"level": 0, "common": 100, "rare": 0, "epic": 0, "exceptional": 0},
-                 {"level": 1, "common": 0, "rare": %d, "epic": %d, "exceptional": %d}]""".formatted(
-                grade == ItemRating.RARE ? 100 : 0, grade == ItemRating.EPIC ? 100 : 0, grade == ItemRating.EXCEPTIONAL ? 100 : 0)));
+    /** From level 1 on, every cut is Select. */
+    private static Consumer<JsonObject> always() {
+        return json -> json.getAsJsonObject("quality").add("bands",
+                JsonParser.parseString("[{\"level\": 0, \"select\": 0}, {\"level\": 1, \"select\": 100}]"));
     }
 
     // ---- The log on the block ----
@@ -370,7 +365,7 @@ public final class WoodcuttingTests {
             helper.assertValueEqual(count(player, planks), 4, "planks of " + logId);
             helper.assertTrue(block.log().isEmpty() && block.cut() == null && count(player, log) == 0, "and the log is used up");
         });
-        for (Item other : List.of(Items.STRIPPED_OAK_LOG, Items.OAK_WOOD, Items.BAMBOO_BLOCK, Items.OAK_PLANKS, Items.STONE, ModItems.GRADED_PLANKS.get())) {
+        for (Item other : List.of(Items.STRIPPED_OAK_LOG, Items.OAK_WOOD, Items.BAMBOO_BLOCK, Items.OAK_PLANKS, Items.STONE, ModItems.SELECT_PLANK.get())) {
             helper.assertFalse(block.put(player, new ItemStack(other)), other + " does not go on it");
             helper.assertTrue(block.log().isEmpty(), "still empty");
         }
@@ -644,7 +639,7 @@ public final class WoodcuttingTests {
                     player.getInventory().setItem(20, new ItemStack(Items.OAK_PLANKS, 63));
                 }
                 withData(helper, json -> json.getAsJsonObject("quality").add("bands", JsonParser.parseString(
-                        "[{\"level\": 0, \"common\": 100, \"rare\": 0, \"epic\": 0, \"exceptional\": 0}]")), () -> strikes(helper, player, cutting, 0));
+                        "[{\"level\": 0, \"select\": 0}]")), () -> strikes(helper, player, cutting, 0));
                 helper.assertTrue(block.log().is(Items.OAK_PLANKS) && block.log().getCount() == 4 - room && block.cut() == null,
                         "what did not fit is on the block: " + block.log());
                 helper.assertValueEqual(count(player, Items.OAK_PLANKS), room * 64, "and only that");
@@ -740,12 +735,12 @@ public final class WoodcuttingTests {
         setXp(creative, 100_000);
         block.put(creative, new ItemStack(Items.OAK_LOG));
         hold(creative, new ItemStack(Items.IRON_AXE));
-        withData(helper, always(ItemRating.EPIC), () -> {
+        withData(helper, always(), () -> {
             block.start(creative);
             strikes(helper, creative, block, 0);
         });
         helper.assertValueEqual(xp(creative), 100_000, "Creative gives no XP");
-        helper.assertTrue(graded(creative).isEmpty(), "and no grade");
+        helper.assertTrue(select(creative).isEmpty(), "and nothing Select");
 
         ServerPlayer machine = TestSupport.fakePlayer(helper);
         stand(machine, pos);
@@ -773,74 +768,132 @@ public final class WoodcuttingTests {
         helper.succeed();
     }
 
-    // ---- Grades ----
+    // ---- Select planks ----
 
+    /** Every wood of the list gives the same item, and all of it goes in one stack. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void theFourPlanksShareOneGradeAndStackOnlyWithTheirOwn(GameTestHelper helper) {
+    public static void everyWoodGivesTheSameSelectPlank(GameTestHelper helper) {
         CuttingBlockEntity block = station(helper, spot(helper));
         ServerPlayer player = woodcutter(helper);
-        for (ItemRating grade : List.of(ItemRating.RARE, ItemRating.EPIC, ItemRating.EXCEPTIONAL)) {
-            withData(helper, always(grade), () -> {
-                player.getInventory().clearContent();
-                setXp(player, 0);
-                cut(helper, player, block, Items.OAK_LOG, 0);
-                helper.assertTrue(graded(player).isEmpty() && count(player, Items.OAK_PLANKS) == 4, "level 0 is always Common");
-                cut(helper, player, block, Items.OAK_LOG, 0);
-                cut(helper, player, block, Items.OAK_LOG, 13);
-                ItemStack planks = graded(player);
-                helper.assertValueEqual(planks.getCount(), 8, "two cuts of the same wood and grade are one stack");
-                helper.assertTrue(planks.get(ModDataComponents.GRADED_PLANKS).equals(new GradedPlanks(ResourceLocation.withDefaultNamespace("oak_planks"), grade)),
-                        "oak planks of the grade " + grade);
-                helper.assertValueEqual(xp(player), 3 * LOG_XP, "the grade changes no XP");
-                cut(helper, player, block, Items.BIRCH_LOG, 0);
-                helper.assertValueEqual(player.getInventory().items.stream().filter(stack -> stack.is(ModItems.GRADED_PLANKS)).count(), 2L,
-                        "another wood is another stack");
-            });
-        }
-        ItemStack rare = GradedPlanks.stack(Items.OAK_PLANKS, ItemRating.RARE, 4);
-        helper.assertFalse(ItemStack.isSameItemSameComponents(rare, GradedPlanks.stack(Items.OAK_PLANKS, ItemRating.EPIC, 4)), "another grade is another stack");
-        helper.assertTrue(ItemStack.isSameItemSameComponents(rare, new ItemStack(ModItems.GRADED_PLANKS.get())), "without data it is Rare oak");
-        helper.assertTrue(ItemStack.isSameItemSameComponents(GradedPlanks.stack(Items.OAK_PLANKS, ItemRating.COMMON, 4), new ItemStack(Items.OAK_PLANKS)),
-                "Common planks are the game's own");
-        ItemStack saved = ItemStack.parseOptional(helper.getLevel().registryAccess(), (CompoundTag) GradedPlanks.stack(Items.WARPED_PLANKS, ItemRating.EPIC, 7)
-                .save(helper.getLevel().registryAccess()));
-        helper.assertTrue(ItemStack.matches(saved, GradedPlanks.stack(Items.WARPED_PLANKS, ItemRating.EPIC, 7)), "kept when saved");
-        for (String bad : List.of("common", "unique", "mythic", "shiny")) {
-            helper.assertTrue(GradedPlanks.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"planks\": \"minecraft:oak_planks\", \"grade\": \"" + bad + "\"}"))
-                    .error().isPresent(), "planks have no grade " + bad);
-        }
+        withData(helper, always(), () -> {
+            cut(helper, player, block, Items.OAK_LOG, 0);
+            helper.assertTrue(select(player).isEmpty() && count(player, Items.OAK_PLANKS) == 4, "level 0 is always ordinary");
+            int cuts = 0;
+            for (ResourceLocation log : WoodcuttingBalance.current().woods().keySet()) {
+                cut(helper, player, block, BuiltInRegistries.ITEM.get(log), cuts % 2 == 0 ? 0 : 13);
+                cuts++;
+                helper.assertValueEqual(count(player, ModItems.SELECT_PLANK.get()), 4 * cuts, "four more from " + log);
+                helper.assertValueEqual(xp(player), (1 + cuts) * LOG_XP, "the quality changes no XP");
+            }
+            helper.assertValueEqual(player.getInventory().items.stream().filter(stack -> stack.is(ItemTags.PLANKS)).count(), 2L,
+                    "one stack of Select planks and the four ordinary ones");
+        });
+        ItemStack stack = select(player);
+        helper.assertTrue(stack.getCount() == 40 && stack.getComponentsPatch().isEmpty() && stack.getMaxStackSize() == 64, "nothing tells the woods apart: " + stack);
+        ItemStack saved = ItemStack.parseOptional(helper.getLevel().registryAccess(), (CompoundTag) stack.save(helper.getLevel().registryAccess()));
+        helper.assertTrue(ItemStack.matches(saved, stack), "kept when saved");
         helper.succeed();
     }
 
-    /** Not a block, not planks for any recipe or tag, not gear; and one ordinary plank each, one way. */
+    /** What did not fit waits on the block and comes back whole, also when it is Select. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void gradedPlanksAreAMaterialAndConvertOneToOne(GameTestHelper helper) {
+    public static void selectPlanksWaitOnTheBlockToo(GameTestHelper helper) {
+        ServerPlayer player = woodcutter(helper);
+        setXp(player, LOG_XP);
+        CuttingBlockEntity block = station(helper, spot(helper));
+        AABB here = new AABB(spot(helper)).inflate(4);
+        Consumer<EntityJoinLevelEvent> refuse = event -> {
+            if (event.getEntity() instanceof ItemEntity item && here.contains(item.position())) {
+                event.setCanceled(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(refuse);
+        try {
+            begin(helper, player, block, Items.OAK_LOG);
+            fill(player);
+            withData(helper, always(), () -> strikes(helper, player, block, 0));
+        } finally {
+            NeoForge.EVENT_BUS.unregister(refuse);
+        }
+        helper.assertTrue(block.log().is(ModItems.SELECT_PLANK) && block.log().getCount() == 4, "all four are on the block: " + block.log());
+        helper.assertFalse(block.start(player), "and are not cut again");
+        player.getInventory().setItem(21, ItemStack.EMPTY);
+        CuttingBlockEntity rested = copy(helper.getLevel(), block);
+        helper.getLevel().setBlockEntity(rested);
+        helper.assertTrue(rested.takeBack(player) && rested.log().isEmpty() && select(player).getCount() == 4, "with room they come");
+        helper.succeed();
+    }
+
+    /** Not a block and not gear, but planks for every recipe that takes any plank, alone or with ordinary ones. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void selectPlanksWorkWhereAnyPlankDoes(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        ItemStack epic = GradedPlanks.stack(Items.SPRUCE_PLANKS, ItemRating.EPIC, 5);
-        helper.assertFalse(epic.getItem() instanceof BlockItem, "it cannot be placed");
-        helper.assertTrue(epic.getTags().noneMatch(tag -> tag.equals(ItemTags.PLANKS)) && !epic.is(ItemTags.LOGS), "and is not in the tag of planks");
-        helper.assertTrue(epic.getBurnTime(RecipeType.SMELTING) <= 0, "nor fuel");
-        ItemStack one = epic.copyWithCount(1);
+        ItemStack select = new ItemStack(ModItems.SELECT_PLANK.get(), 5);
+        helper.assertFalse(select.getItem() instanceof BlockItem, "it cannot be placed");
+        helper.assertTrue(select.is(ItemTags.PLANKS) && !select.is(ItemTags.LOGS), "it is in the tag of planks");
+        helper.assertValueEqual(select.getBurnTime(RecipeType.SMELTING), new ItemStack(Items.OAK_PLANKS).getBurnTime(RecipeType.SMELTING), "and burns as they do");
+        ItemStack one = select.copyWithCount(1);
         helper.assertFalse(EquipmentService.isEquipment(one) || EquipmentService.canEnhance(one) || one.has(ModDataComponents.ITEM_RATING), "nor gear");
         EquipmentService.rateLoot(level, one, 0, ItemRating.COMMON, level.getRandom());
         helper.assertFalse(one.has(ModDataComponents.ITEM_RATING) || one.has(ModDataComponents.APPRAISAL), "nothing rates or hides it");
 
-        ItemStack plank = craft(level, epic).orElse(ItemStack.EMPTY);
-        helper.assertTrue(plank.is(Items.SPRUCE_PLANKS) && plank.getCount() == 1 && plank.getComponentsPatch().isEmpty(), "one gives one ordinary plank: " + plank);
-        helper.assertTrue(craft(level, epic, epic.copy()).isEmpty(), "two together make nothing, not even sticks");
-        helper.assertTrue(craft(level, epic, new ItemStack(Items.SPRUCE_PLANKS)).isEmpty(), "nor mixed with ordinary ones");
-        helper.assertTrue(craft(level, new ItemStack(Items.SPRUCE_PLANKS)).filter(result -> result.is(ModItems.GRADED_PLANKS)).isEmpty(), "there is no way back");
-        ItemStack orphan = new ItemStack(ModItems.GRADED_PLANKS.get());
-        orphan.set(ModDataComponents.GRADED_PLANKS, new GradedPlanks(ResourceLocation.fromNamespaceAndPath("gone", "planks"), ItemRating.RARE));
-        helper.assertTrue(craft(level, orphan).isEmpty() && !orphan.getHoverName().getString().isEmpty(), "planks of a mod that is gone wait for it");
-        ForgingRecipe sword = level.getRecipeManager().getAllRecipesFor(ModRecipes.FORGING.get()).stream()
-                .filter(recipe -> recipe.value().extras().gradedPlanks()).findFirst().orElseThrow().value();
-        for (String id : List.of("minecraft:diamond", "minecraft:air", "minecraft:oak_log", "gone:planks")) {
-            ItemStack wrong = new ItemStack(ModItems.GRADED_PLANKS.get(), 3);
-            wrong.set(ModDataComponents.GRADED_PLANKS, new GradedPlanks(ResourceLocation.parse(id), ItemRating.RARE));
-            helper.assertTrue(craft(level, wrong).isEmpty() && !GradedPlanks.fits(sword, wrong), id + " are not planks to craft or forge with");
-            helper.assertTrue(ItemStack.matches(ItemStack.parseOptional(level.registryAccess(), (CompoundTag) wrong.save(level.registryAccess())), wrong),
-                    "but are kept as they are");
+        ItemStack oak = new ItemStack(Items.OAK_PLANKS);
+        ItemStack stick = new ItemStack(Items.STICK);
+        ItemStack none = ItemStack.EMPTY;
+        for (ItemStack other : List.of(select, oak)) {
+            assertMade(helper, craftGrid(level, 1, 2, select, other), Items.STICK, 4);
+            assertMade(helper, craftGrid(level, 2, 2, select, other, other, select), Items.CRAFTING_TABLE, 1);
+            assertMade(helper, craftGrid(level, 3, 3, select, other, other, select, none, select, select, select, select), Items.CHEST, 1);
+            assertMade(helper, craftGrid(level, 3, 3, select, other, select, none, stick, none, none, stick, none), Items.WOODEN_PICKAXE, 1);
+            assertMade(helper, craftGrid(level, 3, 2, none, new ItemStack(Items.OAK_LOG), none, select, other, select), ModItems.CUTTING_BLOCK.get(), 1);
+        }
+        helper.succeed();
+    }
+
+    private static Optional<ItemStack> craftGrid(ServerLevel level, int width, int height, ItemStack... grid) {
+        CraftingInput input = CraftingInput.of(width, height, List.of(grid));
+        return level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).map(recipe -> recipe.value().assemble(input, level.registryAccess()));
+    }
+
+    private static void assertMade(GameTestHelper helper, Optional<ItemStack> made, Item item, int count) {
+        helper.assertTrue(made.filter(stack -> stack.is(item) && stack.getCount() == count && stack.getComponentsPatch().isEmpty()).isPresent(),
+                "the ordinary " + item + ": " + made);
+    }
+
+    /** No recipe of any kind makes planks, or anything of one wood, from Select planks: one wood never becomes another. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void selectPlanksNeverBecomeTheWoodOfATree(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ItemStack select = new ItemStack(ModItems.SELECT_PLANK.get());
+        helper.assertTrue(craft(level, select).isEmpty(), "alone it makes nothing");
+        for (Item planks : BuiltInRegistries.ITEM.stream().filter(item -> new ItemStack(item).is(ItemTags.PLANKS)).toList()) {
+            helper.assertTrue(craft(level, new ItemStack(planks)).filter(made -> made.is(ItemTags.PLANKS)).isEmpty(), "and none is made from " + planks);
+        }
+        level.getRecipeManager().getRecipes().stream()
+                .filter(recipe -> recipe.value().getIngredients().stream().anyMatch(ingredient -> ingredient.test(select)))
+                .forEach(recipe -> helper.assertFalse(recipe.value().getResultItem(level.registryAccess()).is(ItemTags.PLANKS), recipe.id() + " gives planks"));
+        // Two by three, the shape of a door: each wood has its own, so there is none for these.
+        helper.assertTrue(craftGrid(level, 2, 3, select, select, select, select, select, select).isEmpty(), "no door of any wood");
+        helper.assertTrue(craftGrid(level, 3, 1, select, select, select).isEmpty(), "nor slab");
+        helper.assertTrue(craftGrid(level, 3, 1, new ItemStack(Items.OAK_PLANKS), select, new ItemStack(Items.OAK_PLANKS)).isEmpty(), "not even mixed");
+        helper.succeed();
+    }
+
+    /** The approved chances, in real cuts: at level 0 none, at 100 some and not all. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theShippedChanceDependsOnTheLevel(GameTestHelper helper) {
+        CuttingBlockEntity block = station(helper, spot(helper));
+        ServerPlayer player = woodcutter(helper);
+        player.getRandom().setSeed(833);
+        for (int level : new int[]{0, 100}) {
+            player.getInventory().clearContent();
+            for (int i = 0; i < 40; i++) {
+                setXp(player, 10 * level * level);
+                cut(helper, player, block, Items.OAK_LOG, 0);
+            }
+            int select = count(player, ModItems.SELECT_PLANK.get());
+            helper.assertValueEqual(select + count(player, Items.OAK_PLANKS), 160, "four planks each time");
+            helper.assertTrue(level == 0 ? select == 0 : select > 0 && select < 160, select + " Select planks at level " + level);
         }
         helper.succeed();
     }
@@ -850,11 +903,11 @@ public final class WoodcuttingTests {
         CuttingBlockEntity block = station(helper, spot(helper));
         ServerPlayer player = woodcutter(helper);
         try {
-            reload(helper, always(ItemRating.RARE));
+            reload(helper, always());
             reload(helper, json -> json.getAsJsonObject("quality").addProperty("precision_bonus", 500));
             setXp(player, 10);
             cut(helper, player, block, Items.OAK_LOG, 0);
-            helper.assertValueEqual(graded(player).getCount(), 4, "the last good odds are still in force");
+            helper.assertValueEqual(select(player).getCount(), 4, "the last good odds are still in force");
             begin(helper, player, block, Items.OAK_LOG);
             reload(helper, json -> json.getAsJsonObject("woods").remove("minecraft:oak_log"));
             int round = block.cut().round();
@@ -920,7 +973,7 @@ public final class WoodcuttingTests {
                 ticks(block, i * before.strikeTicks() + before.hitAt() - block.cut().ticks());
                 helper.assertTrue(strike(player, round, i), "and so does the server, strike " + i);
             }
-            helper.assertTrue(count(player, Items.OAK_PLANKS) + graded(player).getCount() == 4 && xp(player) == LOG_XP, "it ends as it started");
+            helper.assertTrue(count(player, Items.OAK_PLANKS) + select(player).getCount() == 4 && xp(player) == LOG_XP, "it ends as it started");
 
             player.getInventory().clearContent();
             begin(helper, player, block, Items.OAK_LOG);
@@ -941,54 +994,47 @@ public final class WoodcuttingTests {
         return menu;
     }
 
-    /** Only the wooden sword takes graded planks, and the others go on taking the ordinary ones. */
+    /** Every recipe that takes any plank takes them and gets their points, and no other does. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void onlyTheWoodenSwordTakesGradedPlanks(GameTestHelper helper) {
+    public static void everyForgingRecipeOfAnyPlankTakesSelectOnes(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        ItemStack rare = GradedPlanks.stack(Items.ACACIA_PLANKS, ItemRating.RARE, 64);
+        ItemStack select = new ItemStack(ModItems.SELECT_PLANK.get(), 64);
+        ItemStack oak = new ItemStack(Items.OAK_PLANKS, 64);
+        ItemStack acacia = new ItemStack(Items.ACACIA_PLANKS, 64);
         List<RecipeHolder<ForgingRecipe>> all = level.getRecipeManager().getAllRecipesFor(ModRecipes.FORGING.get());
-        helper.assertTrue(all.stream().filter(recipe -> recipe.value().extras().gradedPlanks()).map(recipe -> recipe.id().getPath()).toList()
-                .equals(List.of("forging/wooden_sword")), "one recipe says so");
-        for (ItemStack handle : List.of(new ItemStack(Items.STICK), new ItemStack(Items.IRON_INGOT), ItemStack.EMPTY)) {
-            List<String> ids = ForgingRecipe.candidates(level.getRecipeManager(), new ForgingRecipeInput(rare, handle), level).stream()
-                    .map(recipe -> recipe.id().getPath()).toList();
-            helper.assertTrue(ids.equals(handle.is(Items.STICK) ? List.of("forging/wooden_sword") : List.of()), handle + " with Rare planks: " + ids);
-        }
-        helper.assertTrue(ForgingRecipe.candidates(level.getRecipeManager(), new ForgingRecipeInput(rare.copyWithCount(1), new ItemStack(Items.STICK)), level).isEmpty(),
-                "one plank is not enough");
-        List<String> ordinary = ForgingRecipe.candidates(level.getRecipeManager(), new ForgingRecipeInput(new ItemStack(Items.ACACIA_PLANKS, 2),
-                new ItemStack(Items.STICK)), level).stream().map(recipe -> recipe.id().getPath()).toList();
-        helper.assertTrue(ordinary.equals(List.of("forging/wooden_sword", "forging/wooden_hoe")), "ordinary planks as before: " + ordinary);
-
-        // The screen decides with the recipe the server sent it.
-        ForgingRecipe sword = all.stream().filter(recipe -> recipe.value().extras().gradedPlanks()).findFirst().orElseThrow().value();
-        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
-        ForgingRecipe.STREAM_CODEC.encode(buffer, sword);
-        ForgingRecipe sent = ForgingRecipe.STREAM_CODEC.decode(buffer);
-        Map<ItemRating, Integer> skill = Map.of(ItemRating.COMMON, 0, ItemRating.RARE, 2, ItemRating.EPIC, 4, ItemRating.EXCEPTIONAL, 6);
-        skill.forEach((grade, points) -> {
-            for (ForgingRecipe recipe : List.of(sword, sent)) {
-                helper.assertValueEqual(GradedPlanks.forgeSkill(recipe, GradedPlanks.stack(Items.OAK_PLANKS, grade, 2)), points, "skill of " + grade);
+        List<String> taking = all.stream().filter(recipe -> recipe.value().material().test(select)).map(recipe -> recipe.id().getPath()).sorted().toList();
+        helper.assertTrue(taking.equals(List.of("forging/shield", "forging/wooden_axe", "forging/wooden_hoe", "forging/wooden_pickaxe", "forging/wooden_shovel",
+                "forging/wooden_sword")), "these take them: " + taking);
+        all.forEach(recipe -> helper.assertTrue(recipe.value().material().test(select) == (recipe.value().material().test(oak) && recipe.value().material().test(acacia)),
+                recipe.id() + " takes them as it takes any plank"));
+        for (int count = 1; count <= 6; count++) {
+            for (ItemStack handle : List.of(new ItemStack(Items.STICK), new ItemStack(Items.IRON_INGOT), ItemStack.EMPTY)) {
+                List<ResourceLocation> with = ForgingRecipe.candidates(level.getRecipeManager(), new ForgingRecipeInput(select.copyWithCount(count), handle), level)
+                        .stream().map(RecipeHolder::id).toList();
+                List<ResourceLocation> without = ForgingRecipe.candidates(level.getRecipeManager(), new ForgingRecipeInput(oak.copyWithCount(count), handle), level)
+                        .stream().map(RecipeHolder::id).toList();
+                helper.assertTrue(with.equals(without), count + " with " + handle + ": " + with + ", ordinary " + without);
             }
-        });
-        ForgingRecipe iron = all.stream().filter(recipe -> recipe.id().getPath().equals("forging/iron_sword")).findFirst().orElseThrow().value();
-        helper.assertValueEqual(GradedPlanks.forgeSkill(iron, rare), 0, "nothing in a recipe that does not take them");
+        }
+        helper.assertValueEqual(SelectPlankItem.forgeSkill(select), 4, "the shipped points");
+        helper.assertValueEqual(SelectPlankItem.forgeSkill(oak), 0, "ordinary planks add nothing");
+        withData(helper, json -> json.addProperty("forge_skill", 7), () -> helper.assertValueEqual(SelectPlankItem.forgeSkill(select), 7, "a reload changes them"));
         helper.succeed();
     }
 
-    /** The same roll, forged at the anvil with each grade and rated by hand with its points, comes out the same: they are added once. */
+    /** The same roll, forged at the anvil and rated by hand with the points, comes out the same: they are added once. */
     @GameTest(template = TestSupport.EMPTY, timeoutTicks = 200)
-    public static void theGradeAddsItsPointsToTheForgeOnce(GameTestHelper helper) {
+    public static void selectPlanksAddTheirPointsToTheForgeOnce(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ForgingRecipe sword = level.getRecipeManager().getAllRecipesFor(ModRecipes.FORGING.get()).stream()
-                .filter(recipe -> recipe.value().extras().gradedPlanks()).findFirst().orElseThrow().value();
-        Map<ItemRating, Integer> points = Map.of(ItemRating.COMMON, 0, ItemRating.RARE, 2, ItemRating.EPIC, 4, ItemRating.EXCEPTIONAL, 6);
+                .filter(recipe -> recipe.id().getPath().equals("forging/wooden_sword")).findFirst().orElseThrow().value();
+        Map<Item, Integer> points = Map.of(Items.OAK_PLANKS, 0, ModItems.SELECT_PLANK.get(), 4);
         List<Runnable> checks = new java.util.ArrayList<>();
-        points.forEach((grade, skill) -> {
+        points.forEach((planks, skill) -> {
             for (int i = 0; i < 40; i++) {
-                long seed = 1000 + i;
+                long seed = (1000 + i) * 0x9E3779B97F4A7C15L; // seeds in a row would all roll alike
                 ServerPlayer smith = player(helper, GameType.SURVIVAL);
-                SmithingAnvilMenu menu = anvil(helper, smith, GradedPlanks.stack(Items.OAK_PLANKS, grade, 2));
+                SmithingAnvilMenu menu = anvil(helper, smith, new ItemStack(planks, 2));
                 helper.assertTrue(menu.getSlot(SmithingAnvilMenu.RESULT_SLOT).getItem().is(Items.WOODEN_SWORD), "the sword is shown");
                 helper.assertTrue(menu.clickMenuButton(smith, SmithingAnvilMenu.AUTO_FORGE_BUTTON), "forging starts");
                 checks.add(() -> {
@@ -1010,7 +1056,7 @@ public final class WoodcuttingTests {
                             com.orijua.mitofus.feature.smithing.ForgingRules.greatSuccessChance(ProgressionService.effectiveStats(twin).dexterity(),
                                     ProgressionService.effectiveSmithingLevel(twin), -1));
                     helper.assertTrue(forged.get(ModDataComponents.ITEM_RATING) == expected.get(ModDataComponents.ITEM_RATING),
-                            grade + " with seed " + seed + ": " + forged.get(ModDataComponents.ITEM_RATING) + ", expected " + expected.get(ModDataComponents.ITEM_RATING));
+                            planks + " with seed " + seed + ": " + forged.get(ModDataComponents.ITEM_RATING) + ", expected " + expected.get(ModDataComponents.ITEM_RATING));
                 });
             }
         });

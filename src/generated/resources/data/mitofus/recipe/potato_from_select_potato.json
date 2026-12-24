@@ -4,7 +4,7 @@
   "group": "potato",
   "ingredients": [
     {
-      "item": "mitofus:rare_potato"
+      "item": "mitofus:select_potato"
     }
   ],
   "result": {

@@ -13,8 +13,8 @@
     },
     "render_types": {},
     "textures": {
-      "layer0": "minecraft:item/potato",
-      "layer1": "mitofus:item/potato_aura"
+      "layer0": "minecraft:item/baked_potato",
+      "layer1": "mitofus:item/baked_potato_aura"
     }
   },
   "loader": "neoforge:separate_transforms",
@@ -22,8 +22,8 @@
     "gui": {
       "parent": "minecraft:item/generated",
       "textures": {
-        "layer0": "minecraft:item/potato",
-        "layer1": "mitofus:item/produce_grade_mark"
+        "layer0": "minecraft:item/baked_potato",
+        "layer1": "mitofus:item/select_mark"
       }
     }
   }

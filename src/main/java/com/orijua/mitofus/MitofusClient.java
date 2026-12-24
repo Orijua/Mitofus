@@ -100,10 +100,8 @@ public class MitofusClient {
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.vfx.client.VfxCameraSequence::onMovementInput);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.feature.vfx.client.VfxTimelines.clear());
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) -> event.register(
-                com.orijua.mitofus.feature.woodcutting.client.GradedPlanksColors::color, com.orijua.mitofus.core.registry.ModItems.GRADED_PLANKS.get()));
-        modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) ->
-                com.orijua.mitofus.core.registry.ModItems.GRADED_POTATOES.forEach(potato ->
-                        event.register(com.orijua.mitofus.feature.farming.client.GradedPotatoColors::color, potato.get())));
+                com.orijua.mitofus.core.client.SelectColors::color, com.orijua.mitofus.core.registry.ModItems.SELECT_PLANK.get(),
+                com.orijua.mitofus.core.registry.ModItems.SELECT_POTATO.get(), com.orijua.mitofus.core.registry.ModItems.SELECT_BAKED_POTATO.get()));
         modEventBus.addListener(MitofusClient::onRegisterKeys);
         modEventBus.addListener(MitofusClient::onRegisterScreens);
         modEventBus.addListener(MitofusClient::onRegisterGuiLayers);

@@ -3,8 +3,7 @@ package com.orijua.mitofus.core.registry;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.FishingBalance;
 import com.orijua.mitofus.core.config.TailoringBalance;
-import com.orijua.mitofus.feature.equipment.ItemRating;
-import com.orijua.mitofus.feature.farming.GradedPotatoItem;
+import com.orijua.mitofus.feature.farming.SelectPotatoItem;
 import com.orijua.mitofus.feature.fishing.TroutItem;
 import com.orijua.mitofus.feature.vrhelmet.EnderLensItem;
 import com.orijua.mitofus.feature.vrhelmet.HelmetItem;
@@ -24,8 +23,7 @@ import com.orijua.mitofus.feature.smithing.SmithingHammerItem;
 import com.orijua.mitofus.feature.eibar.TransferContractItem;
 import net.minecraft.core.component.DataComponents;
 import com.orijua.mitofus.feature.tailoring.ClothGarmentItem;
-import com.orijua.mitofus.feature.woodcutting.GradedPlanks;
-import com.orijua.mitofus.feature.woodcutting.GradedPlanksItem;
+import com.orijua.mitofus.feature.woodcutting.SelectPlankItem;
 import com.orijua.mitofus.feature.weapon.AgingArmorItem;
 import com.orijua.mitofus.feature.weapon.AgingSwordItem;
 import com.orijua.mitofus.feature.weapon.PaviseItem;
@@ -42,7 +40,6 @@ import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-import java.util.List;
 
 public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Mitofus.MODID);
@@ -173,9 +170,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> SMITHING_ANVIL = ITEMS.registerSimpleBlockItem(ModBlocks.SMITHING_ANVIL);
     public static final DeferredItem<BlockItem> SMELTER = ITEMS.registerSimpleBlockItem(ModBlocks.SMELTER);
     public static final DeferredItem<BlockItem> CUTTING_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.CUTTING_BLOCK);
-    // Planks above Common, one item for every wood and grade (feature/woodcutting): a material, not a block.
-    public static final DeferredItem<GradedPlanksItem> GRADED_PLANKS = ITEMS.register("graded_planks",
-            () -> new GradedPlanksItem(new Item.Properties().component(ModDataComponents.GRADED_PLANKS.get(), GradedPlanks.PLAIN)));
+    // The better plank, the same from every wood (feature/woodcutting): a material, not a block.
+    public static final DeferredItem<SelectPlankItem> SELECT_PLANK = ITEMS.registerItem("select_plank", SelectPlankItem::new);
     // The helmet, the door to Mitofus (feature/vrhelmet): right-click to go in or out. The attuned helmet (smithing table,
     // Ender Lens template) also connects from the Nether and the End (Mitofus-docs#331).
     public static final DeferredItem<HelmetItem> HELMET = ITEMS.registerItem("helmet",
@@ -260,19 +256,9 @@ public final class ModItems {
     public static final DeferredItem<TroutItem> SPOTTED_TROUT = ITEMS.register("spotted_trout", () -> new TroutItem(FishingBalance::rawTrout));
     public static final DeferredItem<TroutItem> COOKED_SPOTTED_TROUT = ITEMS.register("cooked_spotted_trout", () -> new TroutItem(FishingBalance::cookedTrout));
 
-    /** Potatoes above Common (see farming.CropQuality), raw and baked: one item per grade, so vanilla cooking keeps the grade. */
-    public static final DeferredItem<GradedPotatoItem> RARE_POTATO = potato(ItemRating.RARE, false);
-    public static final DeferredItem<GradedPotatoItem> EPIC_POTATO = potato(ItemRating.EPIC, false);
-    public static final DeferredItem<GradedPotatoItem> EXCEPTIONAL_POTATO = potato(ItemRating.EXCEPTIONAL, false);
-    public static final DeferredItem<GradedPotatoItem> RARE_BAKED_POTATO = potato(ItemRating.RARE, true);
-    public static final DeferredItem<GradedPotatoItem> EPIC_BAKED_POTATO = potato(ItemRating.EPIC, true);
-    public static final DeferredItem<GradedPotatoItem> EXCEPTIONAL_BAKED_POTATO = potato(ItemRating.EXCEPTIONAL, true);
-    public static final List<DeferredItem<GradedPotatoItem>> GRADED_POTATOES = List.of(RARE_POTATO, EPIC_POTATO, EXCEPTIONAL_POTATO,
-            RARE_BAKED_POTATO, EPIC_BAKED_POTATO, EXCEPTIONAL_BAKED_POTATO);
-
-    private static DeferredItem<GradedPotatoItem> potato(ItemRating grade, boolean baked) {
-        return ITEMS.register(grade.getSerializedName() + (baked ? "_baked_potato" : "_potato"), () -> new GradedPotatoItem(grade, baked));
-    }
+    /** The better potatoes (see farming.CropQuality): items of their own, so vanilla cooking keeps the quality. */
+    public static final DeferredItem<SelectPotatoItem> SELECT_POTATO = ITEMS.register("select_potato", () -> new SelectPotatoItem(false));
+    public static final DeferredItem<SelectPotatoItem> SELECT_BAKED_POTATO = ITEMS.register("select_baked_potato", () -> new SelectPotatoItem(true));
 
     /** The tailor's first ordinary garment (see tailoring.ClothGarmentItem): no requirements, for everyone. */
     public static final DeferredItem<ClothGarmentItem> CLOTH_TUNIC = ITEMS.register("cloth_tunic",

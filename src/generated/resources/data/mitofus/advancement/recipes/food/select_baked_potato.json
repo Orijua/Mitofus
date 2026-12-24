@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_exceptional_potato": {
+    "has_select_potato": {
       "conditions": {
         "items": [
           {
-            "items": "mitofus:exceptional_potato"
+            "items": "mitofus:select_potato"
           }
         ]
       },
@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "mitofus:exceptional_baked_potato_from_campfire_cooking"
+        "recipe": "mitofus:select_baked_potato"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -21,12 +21,12 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_exceptional_potato"
+      "has_select_potato"
     ]
   ],
   "rewards": {
     "recipes": [
-      "mitofus:exceptional_baked_potato_from_campfire_cooking"
+      "mitofus:select_baked_potato"
     ]
   }
 }

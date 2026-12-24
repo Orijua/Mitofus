@@ -40,7 +40,7 @@ public record JobXpBalance(int xpPerLevelSquared, List<Integer> milestones, Map<
         FISH_CAUGHT("fish_caught", true),
         /** The first catch of a rare species, once per species and player. Only the fisher is paid for it. */
         RARE_FISH_DISCOVERED("rare_fish_discovered", true),
-        /** A log cut into planks by hand at the cutting block: one per finished cut, whatever the grade. */
+        /** A log cut into planks by hand at the cutting block: one per finished cut, whatever the quality. */
         LOG_CUT("log_cut", true),
         /** A garment made by a player at a crafting table or in their own grid: one per garment, whatever it turns out like. */
         GARMENT_CRAFTED("garment_crafted", true),

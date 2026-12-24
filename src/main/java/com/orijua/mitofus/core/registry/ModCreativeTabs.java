@@ -25,7 +25,7 @@ public final class ModCreativeTabs {
             // Ores and materials
             ModItems.WOLFRAM_ORE, ModItems.DEEPSLATE_WOLFRAM_ORE, ModItems.RAW_WOLFRAM, ModItems.WOLFRAM_INGOT,
             ModItems.AZURITE_ORE, ModItems.DEEPSLATE_AZURITE_ORE, ModItems.RAW_AZURITE, ModItems.AZURITE_INGOT,
-            ModItems.MITHRIL_ORE, ModItems.DEEPSLATE_MITHRIL_ORE, ModItems.RAW_MITHRIL, ModItems.MITHRIL_INGOT, ModItems.GRADED_PLANKS,
+            ModItems.MITHRIL_ORE, ModItems.DEEPSLATE_MITHRIL_ORE, ModItems.RAW_MITHRIL, ModItems.MITHRIL_INGOT, ModItems.SELECT_PLANK,
             // Smithing tools
             ModItems.IRON_SMITHING_HAMMER, ModItems.WOLFRAM_SMITHING_HAMMER, ModItems.MITHRIL_SMITHING_HAMMER,
             // Weapons and blueprints
@@ -52,8 +52,7 @@ public final class ModCreativeTabs {
             ModItems.TALENT_SCROLL, ModItems.TRANSFER_CONTRACT, ModItems.APPRENTICE_CONTRACT, ModItems.WORKSHOP_LEDGER,
             // Food
             ModItems.SPOTTED_TROUT, ModItems.COOKED_SPOTTED_TROUT,
-            ModItems.RARE_POTATO, ModItems.EPIC_POTATO, ModItems.EXCEPTIONAL_POTATO,
-            ModItems.RARE_BAKED_POTATO, ModItems.EPIC_BAKED_POTATO, ModItems.EXCEPTIONAL_BAKED_POTATO,
+            ModItems.SELECT_POTATO, ModItems.SELECT_BAKED_POTATO,
             // Coins
             ModItems.COPPER_COIN, ModItems.IRON_COIN, ModItems.GOLD_COIN, ModItems.DIAMOND_COIN,
             // Spawn eggs
@@ -124,7 +123,7 @@ public final class ModCreativeTabs {
             event.accept(ModItems.AZURITE_INGOT);
             event.accept(ModItems.RAW_MITHRIL);
             event.accept(ModItems.MITHRIL_INGOT);
-            event.accept(ModItems.GRADED_PLANKS);
+            event.accept(ModItems.SELECT_PLANK);
         }
         if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(ModItems.WOLFRAM_ORE);
@@ -148,7 +147,8 @@ public final class ModCreativeTabs {
         if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
             event.accept(ModItems.SPOTTED_TROUT);
             event.accept(ModItems.COOKED_SPOTTED_TROUT);
-            ModItems.GRADED_POTATOES.forEach(event::accept);
+            event.accept(ModItems.SELECT_POTATO);
+            event.accept(ModItems.SELECT_BAKED_POTATO);
         }
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(ModItems.SMITHING_ANVIL);
