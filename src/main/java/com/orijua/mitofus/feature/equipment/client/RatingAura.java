@@ -43,12 +43,12 @@ final class RatingAura {
                     .createCompositeState(false));
 
     /** Where the pixels of a flat picture are in the model: its top left corner, the size of a pixel, and its two sides. */
-    private record Grid(float left, float top, float pixel, float back, float front) {
+    private record PixelArea(float left, float top, float pixel, float back, float front) {
     }
 
-    private static final Grid ITEM_GRID = new Grid(0, 1, 1f / AuraPattern.ITEM, 7.5f / 16, 8.5f / 16);
+    private static final PixelArea ITEM_PIXELS = new PixelArea(0, 1, 1f / AuraPattern.ITEM, 7.5f / 16, 8.5f / 16);
     /** The plate of the shield model, 12x22 pixels in the middle of the picture; the first one is at (1, 1) of its texture. */
-    private static final Grid PLATE_GRID = new Grid(-1, 1, 1f / 16, 1f / 16, 2f / 16);
+    private static final PixelArea PLATE_PIXELS = new PixelArea(-1, 1, 1f / 16, 1f / 16, 2f / 16);
     private static final int PLATE_WIDTH = 12;
     private static final int PLATE_HEIGHT = 22;
     private static final int PLATE_X = (AuraPattern.ITEM - PLATE_WIDTH) / 2;
@@ -89,7 +89,7 @@ final class RatingAura {
     }
 
     static void drawPlate(RatingGlints.Drawing item, PoseStack.Pose pose, int[] rings) {
-        drawPixels(item, pose, rings, PLATE_GRID);
+        drawPixels(item, pose, rings, PLATE_PIXELS);
     }
 
     /** Takes the vertices of a custom renderer and draws the light of its model, and its outline if {@code outlined}. */
@@ -127,7 +127,7 @@ final class RatingAura {
         }
     }
 
-    private static void drawPixels(RatingGlints.Drawing item, PoseStack.Pose pose, int[] rings, Grid grid) {
+    private static void drawPixels(RatingGlints.Drawing item, PoseStack.Pose pose, int[] rings, PixelArea area) {
         int size = AuraPattern.SIZE;
         int[] picture = AuraPattern.paint(rings, item.rating(), RatingGlints.millis() / AuraPattern.STEP_MILLIS % AuraPattern.LOOP_STEPS);
         VertexConsumer to = item.buffers().getBuffer(FLAT);
@@ -137,13 +137,13 @@ final class RatingAura {
                 continue;
             }
             int color = dim(picture[i], item.firstPerson() ? 0.625f : 1);
-            float x0 = grid.left + (i % size - AuraPattern.BORDER) * grid.pixel;
-            float x1 = x0 + grid.pixel;
-            float y1 = grid.top - (i / size - AuraPattern.BORDER) * grid.pixel;
-            float y0 = y1 - grid.pixel;
+            float x0 = area.left + (i % size - AuraPattern.BORDER) * area.pixel;
+            float x1 = x0 + area.pixel;
+            float y1 = area.top - (i / size - AuraPattern.BORDER) * area.pixel;
+            float y0 = y1 - area.pixel;
             float over = rings[i] == 0 ? ABOVE : 0;
-            float front = grid.front + over;
-            float back = grid.back - over;
+            float front = area.front + over;
+            float back = area.back - over;
             quad(to, pose, color, x0, y0, front, x1, y0, front, x1, y1, front, x0, y1, front);
             quad(to, pose, color, x1, y0, back, x0, y0, back, x0, y1, back, x1, y1, back);
             if (rings[i] == 0) {
@@ -211,7 +211,7 @@ final class RatingAura {
                 min.min(corner);
                 max.max(corner);
             }
-            return max.x - min.x > 0.99f && max.y - min.y > 0.99f && Math.abs(min.z - ITEM_GRID.front) < 0.01f && Math.abs(max.z - ITEM_GRID.front) < 0.01f;
+            return max.x - min.x > 0.99f && max.y - min.y > 0.99f && Math.abs(min.z - ITEM_PIXELS.front) < 0.01f && Math.abs(max.z - ITEM_PIXELS.front) < 0.01f;
         }
 
         private static boolean solid(SpriteContents sprite, int x, int y) {
@@ -220,7 +220,7 @@ final class RatingAura {
 
         void draw(RatingGlints.Drawing item, PoseStack.Pose pose) {
             if (rings != null) {
-                drawPixels(item, pose, rings, ITEM_GRID);
+                drawPixels(item, pose, rings, ITEM_PIXELS);
                 return;
             }
             VertexConsumer to = item.buffers().getBuffer(SOLID);
