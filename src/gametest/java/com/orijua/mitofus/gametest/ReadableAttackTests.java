@@ -26,6 +26,7 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -56,9 +57,13 @@ public final class ReadableAttackTests {
     private ReadableAttackTests() {
     }
 
-    /** A stone floor at y 0 with air above it. */
+    /** A stone floor at y 0 with air above it, in chunks whose entities tick: it is wider than the template, which keeps only its own ready. */
     private static void floor(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
+        ChunkPos.rangeClosed(new ChunkPos(helper.absolutePos(BlockPos.ZERO)), new ChunkPos(helper.absolutePos(new BlockPos(AREA, 0, AREA + 1)))).forEach(chunk -> {
+            level.setChunkForced(chunk.x, chunk.z, true);
+            BoardTestSupport.waitUntilTicking(helper, chunk);
+        });
         for (int x = 0; x <= AREA; x++) {
             for (int z = 0; z <= AREA + 1; z++) {
                 level.setBlockAndUpdate(helper.absolutePos(new BlockPos(x, 0, z)), Blocks.STONE.defaultBlockState());
