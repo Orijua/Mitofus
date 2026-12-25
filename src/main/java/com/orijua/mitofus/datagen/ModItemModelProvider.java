@@ -149,11 +149,13 @@ final class ModItemModelProvider extends ItemModelProvider {
 
     /**
      * The one look of Select materials: {@code texture} with layer 1 tinted by core.client.SelectColors, a star on the icon, and
-     * everywhere else (hands, ground, frames) a glowing outline instead ({@code <texture>_aura}).
+     * everywhere else (hands, ground, frames) a glowing outline instead ({@code <texture>_aura}). The loader takes the
+     * crumbs of eating it only from the outer model's {@code particle}.
      */
     private void select(String id, ResourceLocation texture) {
         ModelFile flat = new ModelFile.UncheckedModelFile("minecraft:item/generated");
-        SeparateTransformsModelBuilder<ItemModelBuilder> loader = getBuilder(id).parent(flat).customLoader(SeparateTransformsModelBuilder::begin);
+        SeparateTransformsModelBuilder<ItemModelBuilder> loader = getBuilder(id).parent(flat).texture("particle", texture)
+                .customLoader(SeparateTransformsModelBuilder::begin);
         loader.base(nested().parent(flat).texture("layer0", texture).texture("layer1", modLoc(texture.getPath() + "_aura"))
                 .customLoader(ItemLayerModelBuilder::begin).emissive(15, 15, 1).end());
         loader.perspective(ItemDisplayContext.GUI, nested().parent(flat).texture("layer0", texture)

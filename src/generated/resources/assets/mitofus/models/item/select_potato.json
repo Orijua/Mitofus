@@ -26,5 +26,8 @@
         "layer1": "mitofus:item/select_mark"
       }
     }
+  },
+  "textures": {
+    "particle": "minecraft:item/potato"
   }
 }
