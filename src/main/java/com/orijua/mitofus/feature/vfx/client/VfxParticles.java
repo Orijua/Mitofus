@@ -35,6 +35,7 @@ public final class VfxParticles {
     public static void register(RegisterParticleProvidersEvent event) {
         // Brightness follows the art rules: sparks, fire, lightning, light and magic glow; drops and earth take world light.
         sprite(event, ModParticles.STEEL_SPARK.get(), VfxSpriteParticle.Motion.SPARK, true);
+        sprite(event, ModParticles.CLAW_MARKS.get(), VfxSpriteParticle.Motion.CLAWS, true);
         sprite(event, ModParticles.FIRE_EMBER.get(), VfxSpriteParticle.Motion.EMBER, true);
         sprite(event, ModParticles.WATER_DROP.get(), VfxSpriteParticle.Motion.DROP, false);
         sprite(event, ModParticles.LIGHTNING_SPARK.get(), VfxSpriteParticle.Motion.SPARK, true);

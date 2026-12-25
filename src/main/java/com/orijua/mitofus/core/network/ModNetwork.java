@@ -60,6 +60,8 @@ public final class ModNetwork {
         registrar.playToServer(ChangeBranchPayload.TYPE, ChangeBranchPayload.STREAM_CODEC, ServerPayloadHandler::changeBranch);
         registrar.playToServer(ChooseJobPayload.TYPE, ChooseJobPayload.STREAM_CODEC, ServerPayloadHandler::chooseJob);
         registrar.playToServer(ChangeJobPayload.TYPE, ChangeJobPayload.STREAM_CODEC, ServerPayloadHandler::changeJob);
+        registrar.playToServer(com.orijua.mitofus.feature.progression.LearnJobPayload.TYPE,
+                com.orijua.mitofus.feature.progression.LearnJobPayload.STREAM_CODEC, ServerPayloadHandler::learnJob);
         registrar.playToServer(StatusOpenedPayload.TYPE, StatusOpenedPayload.STREAM_CODEC, ServerPayloadHandler::statusOpened);
         registrar.playToServer(QuestActionPayload.TYPE, QuestActionPayload.STREAM_CODEC, ServerPayloadHandler::questAction);
         registrar.playToServer(CoachTripPayload.TYPE, CoachTripPayload.STREAM_CODEC, ServerPayloadHandler::coachTrip);

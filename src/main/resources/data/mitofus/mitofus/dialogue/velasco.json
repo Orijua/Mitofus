@@ -1,0 +1,10 @@
+{
+  "npc": "mitofus:velasco",
+  "greeting": "dialogue.mitofus.velasco.greeting",
+  "variants": [
+    { "when": "quest_completed", "quest": "mitofus:velascos_contest", "text": "dialogue.mitofus.velasco.contest_done" },
+    { "when": "quest_active", "quest": "mitofus:velascos_contest", "text": "dialogue.mitofus.velasco.contest_active" },
+    { "when": "quest_completed", "quest": "mitofus:velascos_rage", "text": "dialogue.mitofus.velasco.rage_done" },
+    { "when": "quest_active", "quest": "mitofus:velascos_rage", "text": "dialogue.mitofus.velasco.rage_active" }
+  ]
+}

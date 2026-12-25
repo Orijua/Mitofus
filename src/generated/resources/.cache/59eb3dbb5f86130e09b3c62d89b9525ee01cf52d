@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-13T21:37:30.988864194	Loot Tables
+// 1.21.1	2026-12-21T21:17:45.108633973	Loot Tables
 2f20f4ed62c0df3a1908cc0ebfaf3c0a6ec660a1 data/mitofus/loot_table/blocks/azurite_ore.json
 03bd9c9995ff42fb684fe74a9fcd4e97a3880172 data/mitofus/loot_table/blocks/commission_board.json
 da71e6df40a3ac5511a515e595698ab62d7de12a data/mitofus/loot_table/blocks/deepslate_azurite_ore.json
@@ -8,7 +8,7 @@ d15be50edb8aca61fd5ec42eed7ed6ba056d4cba data/mitofus/loot_table/blocks/mithril_
 0278850a1b0c5a301bab376c24fd3c03b65eb362 data/mitofus/loot_table/blocks/smelter.json
 209bea9d42a3ce1f5b3ba38a0db0a4a72ccfef13 data/mitofus/loot_table/blocks/smithing_anvil.json
 4b1749418eba88bb5e3c40326bd91763f68e4002 data/mitofus/loot_table/blocks/wolfram_ore.json
-c0aa2cec4cc9f3c81b57b594e1c21f7b9680f576 data/mitofus/loot_table/entities/bone_lord.json
+a508f5b696180037e6bedb8f2294e2b4efa2cfaf data/mitofus/loot_table/entities/bone_lord.json
 87cdc54ff6ba53f850a38761c1c49cf44e3df506 data/mitofus/loot_table/entities/guestia_wanderer.json
 9047ee90d45577fee3d9e28a81b30c056c8f2f68 data/mitofus/loot_table/entities/lobishome.json
-b5ad86e5f09d4c11b9b7c8901d810f5d525f3f61 data/mitofus/loot_table/entities/tarasca.json
+7745705b4713900c2e337228fb67e1d7ae5867c0 data/mitofus/loot_table/entities/tarasca.json

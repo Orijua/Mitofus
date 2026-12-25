@@ -26,6 +26,8 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
         EMBER,
         /** Stays where it appears: a short flash. */
         IMPACT,
+        /** An impact as wide as the claws of a big creature: the claw marks. */
+        CLAWS,
         /** Falls like a drop or a chip of stone. */
         DROP,
         /** Falls like {@link #DROP}, keeping one frame picked at random: grains of sand. */
@@ -128,11 +130,11 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
                 this.zd = 0;
                 hasPhysics = false;
             }
-            case IMPACT -> {
-                lifetime = 6;
+            case IMPACT, CLAWS -> {
+                lifetime = motion == Motion.CLAWS ? 7 : 6;
                 gravity = 0f;
                 friction = 1f;
-                quadSize = 0.3f;
+                quadSize = motion == Motion.CLAWS ? 0.7f : 0.3f;
                 this.xd = 0;
                 this.yd = 0;
                 this.zd = 0;

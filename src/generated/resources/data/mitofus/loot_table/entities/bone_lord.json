@@ -93,6 +93,43 @@
         }
       ],
       "rolls": 1.0
+    },
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:killed_by_player"
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "dimension": "mitofus:mitofus"
+          }
+        },
+        {
+          "chance": 0.5,
+          "condition": "minecraft:random_chance"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "mitofus:black_heather_steel"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mitofus:taifa_sword"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mitofus:taifa_rodela"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "mitofus:mesnadero_greatsword"
+        }
+      ],
+      "rolls": 1.0
     }
   ],
   "random_sequence": "mitofus:entities/bone_lord"

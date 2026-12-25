@@ -190,10 +190,14 @@ public final class ClassService {
         return classes(player).slots().stream().filter(s -> s.classId().equals(classId)).map(ClassSlot::slot).findFirst();
     }
 
-    /** Like {@link #chooseClass} for the job: once, only selectable ones, only in Mitofus. */
+    /**
+     * Like {@link #chooseClass} for the job: once, only selectable ones, in any world. A job taught by an artisan's trial needs the
+     * trial completed first ({@link JobInvitations}).
+     */
     public static boolean chooseJob(ServerPlayer player, ResourceLocation jobId) {
         Optional<JobDefinition> definition = Definitions.get(player.level(), ModDatapackRegistries.JOB, jobId);
-        if (!ClassSlotRules.canChooseJob(classes(player)) || definition.isEmpty() || !definition.get().selectable()) {
+        if (!ClassSlotRules.canChooseJob(classes(player)) || definition.isEmpty() || !definition.get().selectable()
+                || !invitedOrTold(player, jobId, definition.get()) || ProfessionService.learningBlocked(player, jobId)) {
             return false;
         }
         applyJob(player, jobId, definition.get());
@@ -202,12 +206,14 @@ public final class ClassService {
 
     /**
      * Changes the player's job to {@code jobId} from the Profile: the first change is free, later ones cost the new job's
-     * {@code change_cost} in gold. Skills only the old job gave are forgotten. @return false (the player is told why) if refused.
+     * {@code change_cost} in gold. Skills only the old job gave are forgotten. A job taught by an artisan's trial needs the trial
+     * completed first ({@link JobInvitations}). @return false (the player is told why) if refused.
      */
     public static boolean changeJob(ServerPlayer player, ResourceLocation jobId) {
         Optional<JobDefinition> definition = Definitions.get(player.level(), ModDatapackRegistries.JOB, jobId);
         PlayerClasses before = classes(player);
-        if (definition.isEmpty() || !definition.get().selectable() || ClassSlotRules.checkJobChange(before, jobId) != ClassSlotRules.JobChange.OK) {
+        if (definition.isEmpty() || !definition.get().selectable() || ClassSlotRules.checkJobChange(before, jobId) != ClassSlotRules.JobChange.OK
+                || !invitedOrTold(player, jobId, definition.get()) || ProfessionService.learningBlocked(player, jobId)) {
             return false;
         }
         int gold = ClassSlotRules.jobChangeCost(before, definition.get().changeCost());
@@ -221,11 +227,21 @@ public final class ClassService {
         before.job().flatMap(old -> Definitions.get(player.level(), ModDatapackRegistries.JOB, old)).ifPresent(old ->
                 old.skills().stream().filter(skill -> !keep.contains(skill)).forEach(skill -> SkillService.forget(player, skill)));
         player.setData(ModAttachments.PLAYER_CLASSES, before.withChangedJob(jobId));
+        ProfessionService.learn(player, jobId);
         definition.get().skills().forEach(skill -> SkillService.learn(player, skill));
         ProgressionService.refreshEffects(player);
         player.displayClientMessage(Component.translatable("message.mitofus.job_changed", definition.get().name()), false);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 0.8f);
         return true;
+    }
+
+    /** Whether the player has the artisan's invitation the job needs; if not, they are told where to learn it. */
+    private static boolean invitedOrTold(ServerPlayer player, ResourceLocation jobId, JobDefinition definition) {
+        if (JobInvitations.invited(player, definition)) {
+            return true;
+        }
+        player.displayClientMessage(JobInvitations.hint(jobId), false);
+        return false;
     }
 
     /** Sets the job regardless of how it is obtained (a quest's job_reward), replacing the current one. Skills already learned are kept. */
@@ -240,7 +256,7 @@ public final class ClassService {
 
     /**
      * The player's job levels for the grade requirements: the blacksmith's is their blacksmith level without the job bonus (as for any job that adds to it,
-     * like Sancho's successor); the other jobs have no level yet (0).
+     * like Sancho's successor); the other jobs count as 0: their earned level ({@link ProfessionService}) is not part of the grades.
      */
     public static Map<ResourceLocation, Integer> jobLevels(Player player) {
         Map<ResourceLocation, Integer> levels = new HashMap<>();
@@ -326,6 +342,7 @@ public final class ClassService {
 
     private static void applyJob(ServerPlayer player, ResourceLocation jobId, JobDefinition definition) {
         player.setData(ModAttachments.PLAYER_CLASSES, classes(player).withJob(jobId));
+        ProfessionService.learn(player, jobId);
         definition.skills().forEach(skill -> SkillService.learn(player, skill));
         ProgressionService.refreshEffects(player);
         player.displayClientMessage(Component.translatable("message.mitofus.job_granted", definition.name()), false);

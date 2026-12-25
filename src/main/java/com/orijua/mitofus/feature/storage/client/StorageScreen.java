@@ -1,6 +1,10 @@
 package com.orijua.mitofus.feature.storage.client;
 
 import com.orijua.mitofus.core.client.MitofusButton;
+import com.orijua.mitofus.core.registry.ModEntities;
+import com.orijua.mitofus.feature.dialogue.NpcDialogue;
+import com.orijua.mitofus.feature.dialogue.client.NpcGreetings;
+import com.orijua.mitofus.feature.dialogue.client.ServiceDialogue;
 import com.orijua.mitofus.core.client.MitofusStyledScreen;
 import com.orijua.mitofus.core.client.UiStyle;
 import com.orijua.mitofus.feature.economy.MoneyText;
@@ -30,6 +34,8 @@ public final class StorageScreen extends Screen implements MitofusStyledScreen {
 
     private StorageInfoPayload info;
     private List<FormattedCharSequence> lines = List.of();
+    /** What the storekeeper says to the player (#457), above the service text; empty when there is no dialogue data. */
+    private List<FormattedCharSequence> dialogue = List.of();
     private int left;
     private int top;
     private int height;
@@ -46,7 +52,7 @@ public final class StorageScreen extends Screen implements MitofusStyledScreen {
             open.info = info;
             open.rebuildWidgets();
         } else {
-            minecraft.setScreen(new StorageScreen(info));
+            NpcGreetings.openService(new StorageScreen(info), info.npc());
         }
     }
 
@@ -74,8 +80,10 @@ public final class StorageScreen extends Screen implements MitofusStyledScreen {
     @Override
     protected void init() {
         lines = font.split(text(), WIDTH - 2 * PADDING);
+        dialogue = ServiceDialogue.lines(font, NpcDialogue.line(Minecraft.getInstance().player, ModEntities.STOREKEEPER.get(),
+                info.dialogueFacts(Minecraft.getInstance().player)), WIDTH - 2 * PADDING);
         int buttons = canExpand() ? 2 : 1;
-        height = PADDING + UiStyle.LINE + 4 + lines.size() * UiStyle.LINE + 8 + buttons * (BUTTON_HEIGHT + 4) + PADDING;
+        height = PADDING + UiStyle.LINE + 4 + ServiceDialogue.height(dialogue) + lines.size() * UiStyle.LINE + 8 + buttons * (BUTTON_HEIGHT + 4) + PADDING;
         left = (width - WIDTH) / 2;
         top = (super.height - height) / 2;
         int y = top + height - PADDING - buttons * (BUTTON_HEIGHT + 4) + 4;
@@ -119,6 +127,7 @@ public final class StorageScreen extends Screen implements MitofusStyledScreen {
         y += UiStyle.LINE;
         graphics.fill(left + PADDING, y, left + WIDTH - PADDING, y + 1, UiStyle.LINE_SOFT);
         y += 4;
+        y = ServiceDialogue.render(graphics, font, dialogue, centerX, y);
         for (FormattedCharSequence line : lines) {
             graphics.drawCenteredString(font, line, centerX, y, UiStyle.TEXT);
             y += UiStyle.LINE;

@@ -99,6 +99,7 @@ public final class ClassSlotTests {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         MitofusOnlyTests.realWorld(helper, () -> {
             helper.assertTrue(ClassService.chooseClass(player, 0, SWORD), "chosen in the real world");
+            TestSupport.passBlacksmithTrial(player);
             helper.assertTrue(ClassService.chooseJob(player, BLACKSMITH), "the job too");
         });
         helper.assertTrue(classes(player).slots().size() == 1 && classes(player).job().isPresent(), "both were set");
@@ -136,6 +137,7 @@ public final class ClassSlotTests {
         helper.assertTrue(ProgressionService.effectiveStats(player).strength() == 6 + 3, "swordsman +3 STR");
         helper.assertTrue(ProgressionService.effectiveStats(player).intelligence() == 5 + 5, "mage +5 INT");
         int dexterity = ProgressionService.effectiveStats(player).dexterity();
+        TestSupport.passBlacksmithTrial(player);
         ClassService.chooseJob(player, BLACKSMITH);
         helper.assertTrue(ProgressionService.effectiveStats(player).dexterity() == dexterity + 3, "the blacksmith's +3 DEX adds on top");
         helper.assertTrue(ProgressionService.effectiveStats(player).strength() == 6 + 3, "and the classes' bonuses are still there");
@@ -146,6 +148,7 @@ public final class ClassSlotTests {
     public static void theJobIsChosenOnceAndTheBlacksmithAddsSmithing(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         int before = ProgressionService.effectiveSmithingLevel(player);
+        TestSupport.passBlacksmithTrial(player);
         helper.assertTrue(ClassService.chooseJob(player, BLACKSMITH), "the blacksmith job is selectable");
         helper.assertFalse(ClassService.chooseJob(player, Mitofus.id("tailor")), "a second job is refused");
         helper.assertTrue(ClassService.currentJob(player).filter(BLACKSMITH::equals).isPresent(), "still the blacksmith");
@@ -156,6 +159,7 @@ public final class ClassSlotTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void sanchosLegacyGivesTheLegendaryJobAndGuadaleteStillComesOut(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
+        TestSupport.passBlacksmithTrial(player);
         ClassService.chooseJob(player, BLACKSMITH);
         helper.assertTrue(ClassService.grantJob(player, GuadaleteTests.SUCCESSOR), "the quest's job_reward replaces the job");
         helper.assertTrue(ClassService.currentJob(player).filter(GuadaleteTests.SUCCESSOR::equals).isPresent(), "the legendary job");
@@ -227,6 +231,7 @@ public final class ClassSlotTests {
         setLevel(old, 20);
         ClassService.chooseClass(old, 0, SWORD);
         ClassService.chooseClass(old, 1, MAGE);
+        TestSupport.passBlacksmithTrial(old);
         ClassService.chooseJob(old, BLACKSMITH);
         PlayerClasses expected = classes(old);
         ServerPlayer fresh = TestSupport.fakePlayer(helper);
