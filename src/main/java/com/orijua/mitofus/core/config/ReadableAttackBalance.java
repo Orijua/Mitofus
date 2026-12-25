@@ -26,6 +26,8 @@ public record ReadableAttackBalance(List<ResourceLocation> dimensions, List<Mele
     public static final int MAX_RECOVERY = 60;
     public static final double MAX_START_DISTANCE = 4.0;
     public static final double MAX_LUNGE = 3.0;
+    public static final double MIN_ADVANCE_SPEED = 0.5;
+    public static final double MAX_ADVANCE_SPEED = 2.0;
     public static final int MAX_STRIKE_TICKS = 10;
     public static final int MIN_ARC = 10;
     public static final int ALL_ROUND = 360;
@@ -34,9 +36,9 @@ public record ReadableAttackBalance(List<ResourceLocation> dimensions, List<Mele
     public static final float MAX_PITCH = 2.0f;
 
     public static final ReadableAttackBalance DEFAULT = new ReadableAttackBalance(List.of(),
-            List.of(new Melee(List.of(mc("zombie"), mc("husk"), mc("zombie_villager")), 15, 10, mc("entity.zombie.ambient"), 0.8f, 0.7f,
-                            2.4, 8, 1.2, 3, 70, 1.0),
-                    new Melee(List.of(mc("wolf")), 14, 8, mc("entity.wolf.growl"), 0.8f, 1.0f, 0, 4, 0, 1, 60, 0)),
+            List.of(new Melee(List.of(mc("zombie"), mc("husk"), mc("zombie_villager")), 13, 10, mc("entity.zombie.ambient"), 0.8f, 0.7f,
+                            2.6, 9, 2.5, 4, 50, 1.0, 1.4, 1.0),
+                    new Melee(List.of(mc("wolf")), 13, 8, mc("entity.wolf.growl"), 0.8f, 1.0f, 0, 8, 0, 1, 50, 0, 1.3, 1.0)),
             new Draw(List.of(mc("skeleton"), mc("stray")), mc("item.crossbow.loading_start"), 0.6f, 1.2f));
 
     public ReadableAttackBalance {
@@ -96,14 +98,17 @@ public record ReadableAttackBalance(List<ResourceLocation> dimensions, List<Mele
      * @param startDistance       how near the target must be for the warning to start, in blocks between centres; its vanilla reach
      *                            is always near enough (0 = only that), and a wolf also warns from where it can leap
      * @param advanceTicks        how much of the warning the mob keeps walking and turning
-     * @param lungeBlocks         the push at the end of the warning, in blocks on flat ground (0 = none; a wolf leaps instead)
+     * @param lungeBlocks         the longest push at the end of the warning, in blocks on flat ground (0 = none; a wolf leaps instead)
      * @param strikeTicks         for how many ticks from the end of the warning the hit can land
      * @param arcDegrees          the front the hit covers (360 = all round)
      * @param knockbackResistance the share of the knockback ignored from the warning until the strike ends (1 = all)
+     * @param advanceSpeed        the mob's pace while it advances, against its walking pace (1 = the same; ground speed grows with its square)
+     * @param lead                how much of the target's movement it aims ahead of (0 = strikes where the target is when it stops
+     *                            turning; 1 = where it will be if it keeps walking the same way, so only a change of direction dodges)
      */
     public record Melee(List<ResourceLocation> entities, int windupTicks, int recoveryTicks, ResourceLocation sound,
                         float volume, float pitch, double startDistance, int advanceTicks, double lungeBlocks, int strikeTicks,
-                        int arcDegrees, double knockbackResistance) {
+                        int arcDegrees, double knockbackResistance, double advanceSpeed, double lead) {
         public Melee {
             if (entities == null || sound == null) {
                 throw new IllegalArgumentException("entities and sound are required");
@@ -117,6 +122,8 @@ public record ReadableAttackBalance(List<ResourceLocation> dimensions, List<Mele
             checkRange("strike_ticks", strikeTicks, 1, MAX_STRIKE_TICKS);
             checkRange("arc_degrees", arcDegrees, MIN_ARC, ALL_ROUND);
             checkRange("knockback_resistance", knockbackResistance, 0, 1);
+            checkRange("advance_speed", advanceSpeed, MIN_ADVANCE_SPEED, MAX_ADVANCE_SPEED);
+            checkRange("lead", lead, 0, 1);
             checkSound(volume, pitch);
         }
 
@@ -137,7 +144,9 @@ public record ReadableAttackBalance(List<ResourceLocation> dimensions, List<Mele
                 Codec.DOUBLE.optionalFieldOf("lunge_blocks", 0.0).forGetter(Melee::lungeBlocks),
                 BalanceData.WHOLE.optionalFieldOf("strike_ticks", 1).forGetter(Melee::strikeTicks),
                 BalanceData.WHOLE.optionalFieldOf("arc_degrees", ALL_ROUND).forGetter(Melee::arcDegrees),
-                Codec.DOUBLE.optionalFieldOf("knockback_resistance", 0.0).forGetter(Melee::knockbackResistance)
+                Codec.DOUBLE.optionalFieldOf("knockback_resistance", 0.0).forGetter(Melee::knockbackResistance),
+                Codec.DOUBLE.optionalFieldOf("advance_speed", 1.0).forGetter(Melee::advanceSpeed),
+                Codec.DOUBLE.optionalFieldOf("lead", 0.0).forGetter(Melee::lead)
         ).apply(instance, Melee::new)));
     }
 

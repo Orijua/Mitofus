@@ -58,18 +58,22 @@ class ReadableAttackBalanceTest {
         ReadableAttackBalance.Melee zombie = profile(D, "zombie");
         ReadableAttackBalance.Melee wolf = profile(D, "wolf");
         assertAll(
-                () -> assertEquals(15, zombie.windupTicks(), "zombie: 0.75 s of warning"),
+                () -> assertEquals(13, zombie.windupTicks(), "zombie: 0.65 s of warning"),
                 () -> assertEquals(10, zombie.recoveryTicks()),
-                () -> assertEquals(2.4, zombie.startDistance()),
-                () -> assertEquals(8, zombie.advanceTicks()),
-                () -> assertEquals(1.2, zombie.lungeBlocks()),
-                () -> assertEquals(3, zombie.strikeTicks()),
-                () -> assertEquals(70, zombie.arcDegrees()),
+                () -> assertEquals(2.6, zombie.startDistance()),
+                () -> assertEquals(9, zombie.advanceTicks()),
+                () -> assertEquals(2.5, zombie.lungeBlocks()),
+                () -> assertEquals(4, zombie.strikeTicks()),
+                () -> assertEquals(50, zombie.arcDegrees()),
                 () -> assertEquals(1.0, zombie.knockbackResistance()),
-                () -> assertEquals(14, wolf.windupTicks(), "wolf: 0.7 s of warning"),
+                () -> assertEquals(13, wolf.windupTicks(), "wolf: 0.65 s of warning"),
                 () -> assertEquals(8, wolf.recoveryTicks()),
-                () -> assertEquals(4, wolf.advanceTicks()),
-                () -> assertEquals(60, wolf.arcDegrees()),
+                () -> assertEquals(8, wolf.advanceTicks()),
+                () -> assertEquals(1.4, zombie.advanceSpeed()),
+                () -> assertEquals(1.0, zombie.lead()),
+                () -> assertEquals(1.3, wolf.advanceSpeed()),
+                () -> assertEquals(1.0, wolf.lead()),
+                () -> assertEquals(50, wolf.arcDegrees()),
                 () -> assertEquals(0, wolf.knockbackResistance(), "a wolf is light"),
                 () -> assertEquals(List.of("minecraft:zombie", "minecraft:husk", "minecraft:zombie_villager"),
                         zombie.entities().stream().map(ResourceLocation::toString).toList()),
@@ -83,12 +87,12 @@ class ReadableAttackBalanceTest {
     @Test
     void aProfileWithoutTheOptionalFieldsStandsStill() throws IOException {
         JsonObject json = shipped();
-        for (String field : List.of("start_distance", "advance_ticks", "lunge_blocks", "strike_ticks", "arc_degrees", "knockback_resistance")) {
+        for (String field : List.of("start_distance", "advance_ticks", "lunge_blocks", "strike_ticks", "arc_degrees", "knockback_resistance", "advance_speed", "lead")) {
             melee(json, 0).remove(field);
         }
         ReadableAttackBalance.Melee plain = profile(ReadableAttackBalance.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(), "zombie");
         ReadableAttackBalance.Melee zombie = profile(D, "zombie");
-        assertEquals(new ReadableAttackBalance.Melee(zombie.entities(), 15, 10, zombie.sound(), zombie.volume(), zombie.pitch(), 0, 0, 0, 1, 360, 0), plain);
+        assertEquals(new ReadableAttackBalance.Melee(zombie.entities(), 13, 10, zombie.sound(), zombie.volume(), zombie.pitch(), 0, 0, 0, 1, 360, 0, 1, 0), plain);
         assertFalse(plain.fixesDirection(), "it keeps turning to its target");
     }
 
@@ -124,6 +128,8 @@ class ReadableAttackBalanceTest {
         assertRefused("a front too narrow", json -> melee(json, 1).addProperty("arc_degrees", 9));
         assertRefused("a front of more than a turn", json -> melee(json, 1).addProperty("arc_degrees", 361));
         assertRefused("more than all the knockback", json -> melee(json, 0).addProperty("knockback_resistance", 1.1));
+        assertRefused("an advance too fast", json -> melee(json, 0).addProperty("advance_speed", 2.1));
+        assertRefused("an aim beyond the target's path", json -> melee(json, 0).addProperty("lead", 1.1));
         assertRefused("a mob in two profiles", json -> melee(json, 1).getAsJsonArray("entities").add("minecraft:husk"));
         assertRefused("no melee", json -> json.remove("melee"));
         assertRefused("no sound", json -> json.getAsJsonObject("archer").remove("sound"));

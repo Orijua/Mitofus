@@ -6,6 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -26,6 +27,8 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -40,18 +43,20 @@ import java.util.function.Supplier;
  * <p>
  * Only the entity types listed in {@link ReadableAttackBalance} are changed, and only while their attack goal is the vanilla
  * one: a mob whose goal another mod replaced keeps its behaviour. The Keeper of Altamira and every Mitofus mob stay as they
- * are. A profile of the balance can also make the mob press its target: it walks up for the first part of the warning, then
- * fixes its direction (the moment to step aside), lunges, and is not pushed back meanwhile. Goals are not saved, so they are set again on every join: nothing is migrated and nothing of an attack in progress is
+ * are. A profile of the balance can also make the mob press its target: it closes in for the first part of the warning, then
+ * fixes its direction ahead of whoever keeps walking (the moment to change direction), lunges, and is not pushed back meanwhile. Goals are not saved, so they are set again on every join: nothing is migrated and nothing of an attack in progress is
  * saved, and an unload, a dimension change or a lost target drops the warning without a hit.
  */
 public final class ReadableAttacks {
     /** The vanilla wolf's leap: its push, sideways and up, and how far its target may be (2 to 4 blocks). */
     private static final float LEAP_SPEED = 0.4f;
-    /** The vanilla push carries a wolf 2 blocks, short of the farthest targets: a longer leap pushes this much per block, up to 4 blocks away. */
-    private static final double LEAP_SPEED_PER_BLOCK = 0.21;
-    private static final double LONGEST_LEAP_SPEED = 3 * LEAP_SPEED_PER_BLOCK;
+    /** The vanilla push carries a wolf 2 blocks, short of the farthest targets: a longer leap pushes this much per block, up to a 5-block way. */
+    private static final double LEAP_SPEED_PER_BLOCK = 0.25;
+    private static final double LONGEST_LEAP_SPEED = 4 * LEAP_SPEED_PER_BLOCK;
     private static final double LEAP_FROM_SQR = 4.0;
     private static final double LEAP_TO_SQR = 16.0;
+    /** While it warns, a wolf comes no nearer than 2.5 blocks: its last steps still carry it on, and it needs room to leap. */
+    private static final double LEAP_ROOM_SQR = 6.25;
     /** A leap that lands nowhere (water, a web) ends after this many ticks. */
     private static final int LONGEST_LEAP = 20;
 
@@ -169,6 +174,15 @@ public final class ReadableAttacks {
         private static final double TOUCHING = 0.3;
         /** How often the mob looks for its way again while it advances. */
         private static final int ADVANCE_REPATH = 4;
+        /** Over how many ticks it reads the target's movement: short, so a player who turns in time is not followed. */
+        private static final int READ_TICKS = 3;
+        /** About how long a lunge and a leap take to reach the target. */
+        private static final int LUNGE_TRAVEL = 2;
+        private static final int LEAP_TRAVEL = 7;
+        /** A lunge stops this short of the spot it aims at, face to face. */
+        private static final double FACE_TO_FACE = 0.8;
+        /** Even at a target that walks into it, a lunge is seen. */
+        private static final double SHORTEST_LUNGE = 1.2;
 
         private final PathfinderMob attacker;
         private final Family family;
@@ -179,6 +193,8 @@ public final class ReadableAttacks {
         /** Where the strike goes (horizontal, length 1) and the spot it aims at, once the mob has stopped turning. */
         private @Nullable Vec3 direction;
         private @Nullable Vec3 aim;
+        /** Where the target stood at the start of each of the last ticks of the warning, newest first. */
+        private final Deque<Vec3> seen = new ArrayDeque<>();
         private int ticks;
         private @Nullable LivingEntity armed;
         private int strikes;
@@ -250,6 +266,7 @@ public final class ReadableAttacks {
             numbers = null;
             direction = null;
             aim = null;
+            seen.clear();
         }
 
         @Override
@@ -258,6 +275,7 @@ public final class ReadableAttacks {
                 case APPROACH -> super.tick();
                 case WINDUP -> {
                     ticks--;
+                    watch();
                     if (numbers.windupTicks() - ticks <= numbers.advanceTicks()) {
                         advance();
                     } else {
@@ -312,17 +330,32 @@ public final class ReadableAttacks {
             }
         }
 
-        /** Keeps walking up to its target and turning to it, warning all the while. */
+        /** Keeps closing in on its target and turning to it, warning all the while. A wolf keeps the room it needs to leap. */
         private void advance() {
             attacker.getLookControl().setLookAt(armed, 30.0f, 30.0f);
-            if (ticks % ADVANCE_REPATH == 0 || attacker.getNavigation().isDone()) {
-                attacker.getNavigation().moveTo(armed, speed);
+            if (family == Family.WOLF && attacker.distanceToSqr(armed) < LEAP_ROOM_SQR) {
+                attacker.getNavigation().stop();
+            } else if (ticks % ADVANCE_REPATH == 0 || attacker.getNavigation().isDone()) {
+                attacker.getNavigation().moveTo(armed, speed * numbers.advanceSpeed());
             }
         }
 
-        /** Stops turning: from here on the strike goes to where the target is now. */
+        private void watch() {
+            seen.addFirst(armed.position());
+            if (seen.size() > READ_TICKS + 1) {
+                seen.removeLast();
+            }
+        }
+
+        /** How far the target moves in a tick, going by its last steps (a player's own speed is not known to the server). */
+        private Vec3 pace() {
+            return seen.size() < 2 ? Vec3.ZERO : seen.getFirst().subtract(seen.getLast()).multiply(1, 0, 1).scale(1.0 / (seen.size() - 1));
+        }
+
+        /** Stops turning: from here on the strike goes to where the target will be if it keeps walking as it does now. */
         private void commit() {
-            aim = armed.position();
+            int travel = family == Family.WOLF ? LEAP_TRAVEL : LUNGE_TRAVEL;
+            aim = armed.position().add(pace().scale(numbers.lead() * (Math.max(ticks, 0) + travel)));
             Vec3 way = new Vec3(aim.x - attacker.getX(), 0, aim.z - attacker.getZ());
             direction = way.lengthSqr() > 1.0E-4 ? way.normalize() : Vec3.directionFromRotation(0, attacker.getYRot());
         }
@@ -376,7 +409,9 @@ public final class ReadableAttacks {
             phase = Phase.LUNGE;
             ticks = numbers.strikeTicks();
             if (family == Family.ZOMBIE && numbers.lungeBlocks() > 0 && attacker.onGround()) {
-                Vec3 lunge = direction.scale(numbers.lungeBlocks() * (1 - groundDrag()));
+                double way = Math.sqrt(Mth.square(aim.x - attacker.getX()) + Mth.square(aim.z - attacker.getZ()));
+                double blocks = Math.clamp(way - FACE_TO_FACE, Math.min(SHORTEST_LUNGE, numbers.lungeBlocks()), numbers.lungeBlocks());
+                Vec3 lunge = direction.scale(blocks * (1 - groundDrag()));
                 push(new Vec3(lunge.x, attacker.getDeltaMovement().y, lunge.z));
             }
             if (reaches(armed) || --ticks <= 0) {

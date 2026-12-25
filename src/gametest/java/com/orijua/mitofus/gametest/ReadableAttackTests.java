@@ -218,7 +218,7 @@ public final class ReadableAttackTests {
         boolean[] stepped = {false};
         helper.onEachTick(() -> {
             hits.tick();
-            if (!stepped[0] && goal.phase() == WarnedStrikeGoal.Phase.WINDUP) {
+            if (!stepped[0] && goal.committed()) {
                 stepped[0] = true;
                 moveTo(helper, player, OUT_OF_REACH);
             }
@@ -470,6 +470,7 @@ public final class ReadableAttackTests {
     private static final Vec3 PRESSED = new Vec3(3.5, 1, 4.8);
     /** What a walking player covers in a tick. */
     private static final double WALK = 0.216;
+    private static final double SPRINT = 0.281;
 
     /** Follows one strike from its warning: when it warned, fixed its direction and landed, and lets the target answer it. */
     private static final class Fight {
@@ -544,7 +545,7 @@ public final class ReadableAttackTests {
 
     /**
      * From out of its reach a zombie warns, walks up for the first part and fixes its direction; its lunge catches a player who
-     * took only a short step back, with one vanilla hit.
+     * keeps walking back, with one vanilla hit.
      */
     @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_11")
     public static void theZombieClosesInFixesItsDirectionAndLunges(GameTestHelper helper) {
@@ -558,7 +559,7 @@ public final class ReadableAttackTests {
         helper.onEachTick(() -> {
             fight.tick();
             lunged[0] |= zombie.getDeltaMovement().horizontalDistance() > 0.2;
-            if (fight.committed >= 0 && helper.getTick() - fight.committed < 4) {
+            if (fight.since() >= 3 && !fight.over()) {
                 fight.walk(0, 1);
             }
             if (fight.warned >= 0 && fight.since() == 0) {
@@ -581,15 +582,15 @@ public final class ReadableAttackTests {
         });
     }
 
-    /** A player who starts walking back 0.45 s after the warning is out of the lunge's reach. */
+    /** A player who runs away soon after the warning is out of the lunge's reach. */
     @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_12")
-    public static void walkingBackInTimeAvoidsTheZombie(GameTestHelper helper) {
+    public static void runningAwayInTimeAvoidsTheZombie(GameTestHelper helper) {
         Zombie zombie = zombie(helper);
         Fight fight = new Fight(helper, zombie, PRESSED);
         helper.onEachTick(() -> {
             fight.tick();
-            if (fight.since() >= 9 && !fight.over()) {
-                fight.walk(0, 1);
+            if (fight.since() >= 2 && !fight.over()) {
+                fight.walk(0, SPRINT / WALK);
             }
         });
         fight.whenOver(() -> {
@@ -618,7 +619,7 @@ public final class ReadableAttackTests {
         });
     }
 
-    /** A wolf's leap goes to where the player stood when it stopped turning: walking aside from then on is enough. */
+    /** A wolf's leap goes to where the player was heading when it stopped turning: walking aside from then on is enough. */
     @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_14")
     public static void walkingAsideAvoidsTheWolfsLeap(GameTestHelper helper) {
         Wolf wolf = wolf(helper);
@@ -640,15 +641,15 @@ public final class ReadableAttackTests {
         });
     }
 
-    /** A player who starts walking back 0.45 s after a wolf's warning is out of its bite. */
+    /** A player who runs away soon after a wolf's warning is out of its bite. */
     @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_15")
-    public static void walkingBackInTimeAvoidsTheWolf(GameTestHelper helper) {
+    public static void runningAwayInTimeAvoidsTheWolf(GameTestHelper helper) {
         Wolf wolf = wolf(helper);
-        Fight fight = new Fight(helper, wolf, new Vec3(3.5, 1, 5.0));
+        Fight fight = new Fight(helper, wolf, LEAP_AWAY);
         helper.onEachTick(() -> {
             fight.tick();
-            if (fight.since() >= 9 && !fight.over()) {
-                fight.walk(0, 1);
+            if (fight.since() >= 2 && !fight.over()) {
+                fight.walk(0, SPRINT / WALK);
             }
         });
         fight.whenOver(() -> {
@@ -795,6 +796,7 @@ public final class ReadableAttackTests {
                     }
                 }
                 wall[0] = front.getZ();
+                fight.player.setPos(fight.player.getX(), fight.player.getY(), wall[0] + 1.5); // on the other side
             }
             if (wall[0] != 0) {
                 helper.assertTrue(helper.getLevel().noCollision(mob), "never inside a block" + state(mob, fight.goal));
@@ -833,7 +835,7 @@ public final class ReadableAttackTests {
         zombie.setNoAi(true);
         ReadableAttackBalance.Melee now = profile(zombie);
         ReadableAttackBalance before = new ReadableAttackBalance(List.of(), List.of(new ReadableAttackBalance.Melee(now.entities(), 20, 16,
-                now.sound(), now.volume(), now.pitch(), 0, 0, 0, 1, ReadableAttackBalance.ALL_ROUND, 0)), ReadableAttackBalance.current().archer());
+                now.sound(), now.volume(), now.pitch(), 0, 0, 0, 1, ReadableAttackBalance.ALL_ROUND, 0, 1, 0)), ReadableAttackBalance.current().archer());
         Player player = player(helper, PRESSED);
         zombie.setTarget(player);
         WarnedStrikeGoal goal = strike(helper, zombie);
