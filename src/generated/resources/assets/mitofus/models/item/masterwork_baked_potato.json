@@ -26,5 +26,8 @@
         "layer1": "mitofus:item/rank_mark_masterwork"
       }
     }
+  },
+  "textures": {
+    "particle": "minecraft:item/baked_potato"
   }
 }

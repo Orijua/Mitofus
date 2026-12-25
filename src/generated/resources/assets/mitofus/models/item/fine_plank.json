@@ -26,5 +26,8 @@
         "layer1": "mitofus:item/rank_mark_fine"
       }
     }
+  },
+  "textures": {
+    "particle": "mitofus:item/ranked_plank"
   }
 }
