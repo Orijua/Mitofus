@@ -92,6 +92,8 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
     private static final ResourceLocation ENRAGED_SPEED = Mitofus.id("bone_lord_enraged");
     /** Tag of a raised guard, so the guards can be told apart from the phase two skeletons. */
     public static final String GUARD_TAG = "mitofus.bone_lord_guard";
+    /** Tag of every skeleton it raises, guards included: they drop their bow as it is (equipment.FoundBows). */
+    public static final String RAISED_TAG = "mitofus.bone_lord_raised";
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(barName(), BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.NOTCHED_10);
     /** 1, 2 or 3; only goes up during a fight and back to 1 once fully healed. Saved. */
@@ -237,9 +239,12 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
             }
             double angle = Math.PI * 2 * i / count;
             skeleton.moveTo(getX() + Math.cos(angle) * 2.0, getY(), getZ() + Math.sin(angle) * 2.0, getYRot(), 0.0f);
-            // Through the event hook so they get a mob level like any other spawn.
+            // Levelled from the nearest player as before; the biome table is for ordinary spawns, not this encounter.
+            MobLevelEvents.levelByNearestPlayer(skeleton);
+            // Then through the event hook like any other spawn.
             EventHooks.finalizeMobSpawn(skeleton, level, level.getCurrentDifficultyAt(BlockPos.containing(skeleton.position())),
                     MobSpawnType.MOB_SUMMONED, null);
+            skeleton.addTag(RAISED_TAG);
             if (guard) {
                 skeleton.addTag(GUARD_TAG);
                 skeleton.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));

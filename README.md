@@ -34,6 +34,10 @@ and release notes remain the references for what a particular version contains.
 2. Put it in the `mods` folder of a NeoForge 1.21.1 instance.
 3. Start a **new world**: the Mitofus dimension and its places are only generated in new worlds.
 
+### Optional: livelier villagers and animals
+
+The mod's own characters bring their animations with them. For vanilla villagers and animals we recommend [Fresh Animations](https://modrinth.com/resourcepack/fresh-animations) by FreshLX, a resource pack that is not part of this mod. It needs two client mods, [Entity Model Features](https://modrinth.com/mod/entity-model-features) and [Entity Texture Features](https://modrinth.com/mod/entitytexturefeatures). Each player can install it or not; servers do not need it.
+
 ## Building and testing
 
 - `./gradlew build`: compiles and runs the unit tests.

@@ -1,6 +1,8 @@
 package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.FishingBalance;
+import com.orijua.mitofus.feature.fishing.TroutItem;
 import com.orijua.mitofus.feature.vrhelmet.EnderLensItem;
 import com.orijua.mitofus.feature.vrhelmet.HelmetItem;
 import com.orijua.mitofus.feature.equipment.EnhanceMaterial;
@@ -20,6 +22,7 @@ import com.orijua.mitofus.feature.eibar.TransferContractItem;
 import net.minecraft.core.component.DataComponents;
 import com.orijua.mitofus.feature.weapon.AgingArmorItem;
 import com.orijua.mitofus.feature.weapon.AgingSwordItem;
+import com.orijua.mitofus.feature.weapon.FlaskStaffItem;
 import com.orijua.mitofus.feature.weapon.PaviseItem;
 import com.orijua.mitofus.feature.weapon.SignatureBowItem;
 import com.orijua.mitofus.feature.weapon.SignatureCrossbowItem;
@@ -131,6 +134,9 @@ public final class ModItems {
     // The Almond Staff (#237 item 13): a mage's staff that hits as softly as the wand; its Earth spells root (signature spell_status).
     public static final DeferredItem<SwordItem> ALMOND_STAFF = ITEMS.register("almond_staff",
             () -> new SwordItem(Tiers.IRON, namedWeapon().attributes(SwordItem.createAttributes(Tiers.IRON, 0, -2.0f))));
+    // The Alchemist's Staff (#237 item 14): as soft as the other staff; the liquid in its flask gives Flame Bolt its element (signature flask).
+    public static final DeferredItem<FlaskStaffItem> ALCHEMISTS_STAFF = ITEMS.register("alchemists_staff",
+            () -> new FlaskStaffItem(Tiers.IRON, namedWeapon().attributes(SwordItem.createAttributes(Tiers.IRON, 0, -2.0f))));
     public static final DeferredItem<SignatureBowItem> GREEN_WICKER_BOW = namedBow("green_wicker_bow");
     public static final DeferredItem<SignatureBowItem> FALCONERS_BOW = namedBow("falconers_bow");
     public static final DeferredItem<ArmorItem> PILGRIMS_GAMBESON_HELMET = gambeson("helmet", ArmorItem.Type.HELMET);
@@ -241,6 +247,10 @@ public final class ModItems {
 
     public static final DeferredItem<TalentScrollItem> TALENT_SCROLL = ITEMS.registerItem("talent_scroll",
             TalentScrollItem::new, new Item.Properties().stacksTo(16));
+
+    /** The first rare river fish and its dish (see fishing.FishingService). */
+    public static final DeferredItem<TroutItem> SPOTTED_TROUT = ITEMS.register("spotted_trout", () -> new TroutItem(FishingBalance::rawTrout));
+    public static final DeferredItem<TroutItem> COOKED_SPOTTED_TROUT = ITEMS.register("cooked_spotted_trout", () -> new TroutItem(FishingBalance::cookedTrout));
 
     private ModItems() {
     }

@@ -117,6 +117,7 @@ public class Mitofus {
         SaveMigrations.register(NeoForge.EVENT_BUS);
         EquipmentEvents.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.weapon.Aging.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.effect.ProjectileElement.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.weapon.HomingArrows.register(NeoForge.EVENT_BUS);
         ProgressionEvents.register(NeoForge.EVENT_BUS);
         XpRateService.register(NeoForge.EVENT_BUS);
@@ -155,6 +156,7 @@ public class Mitofus {
         ApprenticeRoster.register(NeoForge.EVENT_BUS);
         Illumination.register(NeoForge.EVENT_BUS);
         Observation.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.fishing.FishingService.register(NeoForge.EVENT_BUS);
         NunoBetrayal.register(NeoForge.EVENT_BUS);
         EibarStory.register(NeoForge.EVENT_BUS);
         VelascoContest.register(NeoForge.EVENT_BUS);

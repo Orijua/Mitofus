@@ -48,7 +48,7 @@ public final class TradeRules {
         }
     }
 
-    /** A price multiplier of a single object, as the config writes it: {@code ns:path=N}. */
+    /** A price multiplier of a single object, as text: {@code ns:path=N}. */
     public record ItemMultiplier(ResourceLocation id, double multiplier) {
         public String asString() {
             return id + "=" + multiplier;

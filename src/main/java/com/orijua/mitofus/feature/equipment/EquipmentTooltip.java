@@ -78,11 +78,11 @@ public final class EquipmentTooltip {
         }
 
         // The rating's damage is an effect like any other: its own line, formatted as a rolled bonus, only once it is in force.
-        Optional<Component> ratingDamage = Optional.ofNullable(AppraisalService.activeRating(stack))
-                .filter(active -> EquipmentBonuses.isWeapon(stack) && active.attackDamageBonus() > 0)
-                .map(active -> appendEffect(Component.literal("  "), Component.translatable("tooltip.mitofus.rating_damage"),
-                        com.orijua.mitofus.feature.equipment.option.AttributeOptionEffect.flat(active.attackDamageBonus()))
-                        .withStyle(ChatFormatting.GREEN));
+        Optional<Component> ratingDamage = BowRarity.appliesTo(stack)
+                ? damageLine("tooltip.mitofus.rating_arrow_damage", BowRarity.arrowDamage(stack))
+                : Optional.ofNullable(AppraisalService.activeRating(stack))
+                        .filter(active -> EquipmentBonuses.isWeapon(stack))
+                        .flatMap(active -> damageLine("tooltip.mitofus.rating_damage", active.attackDamageBonus()));
         if (registries == null) {
             ratingDamage.ifPresent(lines::add);
         }
@@ -111,9 +111,17 @@ public final class EquipmentTooltip {
                 });
                 def.flatMap(d -> weaponSkillCostLine(registries, d.effect(), unappraised)).ifPresent(lines::add);
             }
-            // Item state after the effects: worn (only the look changes), the aging stage and the wax.
+            // Item state after the effects: worn (only the look changes), what the flask holds, the aging stage and the wax.
             if (SignatureDefinition.isWorn(stack)) {
                 lines.add(Component.translatable("tooltip.mitofus.worn").withStyle(ChatFormatting.GRAY));
+            }
+            if (SignatureDefinition.of(stack.getItem()).flatMap(SignatureDefinition::flask).isPresent()) {
+                lines.add(Component.translatable("tooltip.mitofus.flask", SignatureDefinition.flaskFill(stack)
+                        .map(fill -> Component.translatable("element." + fill.element().getNamespace() + "." + fill.element().getPath()))
+                        .orElse(Component.translatable("tooltip.mitofus.flask.empty"))).withStyle(ChatFormatting.GRAY));
+                SignatureDefinition.flaskFill(stack).filter(fill -> fill.burnSeconds() > 0).ifPresent(fill ->
+                        lines.add(Component.translatable("tooltip.mitofus.flask.burn", fill.burnSeconds()).withStyle(ChatFormatting.GRAY)));
+                lines.add(Component.translatable("tooltip.mitofus.flask.how").withStyle(ChatFormatting.DARK_GRAY));
             }
             SignatureDefinition.of(stack.getItem()).flatMap(SignatureDefinition::aging).ifPresent(aging -> {
                 com.orijua.mitofus.feature.weapon.AgingState state =
@@ -145,6 +153,11 @@ public final class EquipmentTooltip {
         if (TradeGoods.apprenticeMade(stack)) {
             lines.add(Component.translatable("tooltip.mitofus.apprentice_made").withStyle(ChatFormatting.GRAY));
         }
+        if (registries != null && stack.has(ModDataComponents.MAKER)) {
+            // Not a datum to appraise: it is the smith's mark on the piece, in sight from the start.
+            Definitions.get(registries, ModDatapackRegistries.MAKER, stack.get(ModDataComponents.MAKER)).ifPresent(maker ->
+                    lines.add(Component.translatable("tooltip.mitofus.made_by", maker.name()).withStyle(ChatFormatting.GRAY)));
+        }
         if (rating != null && TradeGoods.refusal(stack).isEmpty() && AppraisalService.isRevealed(stack, AppraisalRules.VALUE)) {
             TradeBalance trade = TradeBalance.current();
             long value = TradeRules.sellPriceIron(TradeGoods.trueReference(stack, trade), TradeGoods.share(stack, trade), 0, trade);
@@ -152,6 +165,12 @@ public final class EquipmentTooltip {
                     MoneyText.iron(value)).withStyle(ChatFormatting.GOLD));
         }
         return lines;
+    }
+
+    /** The green line of a rating's damage bonus; empty if it gives none. */
+    private static Optional<Component> damageLine(String key, double bonus) {
+        return bonus <= 0 ? Optional.empty() : Optional.of(appendEffect(Component.literal("  "), Component.translatable(key),
+                com.orijua.mitofus.feature.equipment.option.AttributeOptionEffect.flat(bonus)).withStyle(ChatFormatting.GREEN));
     }
 
     /** A line of something revealed but not yet in force: dimmed, never green or red. */
@@ -236,7 +255,7 @@ public final class EquipmentTooltip {
                 .append(effect.copy().withStyle(ChatFormatting.GREEN));
     }
 
-    /** The signature rules that are not item options: crossbow piercing and load time, a wider sweep, bow draw, marked and homing arrows, spell statuses. */
+    /** The signature rules that are not item options: crossbow piercing and load time, a wider sweep, bow draw, marked and homing arrows, spell statuses, a flask. */
     static List<Component> signatureRuleLines(SignatureDefinition signature) {
         List<Component> rules = new ArrayList<>();
         if (signature.piercing() > 0) {
@@ -274,6 +293,7 @@ public final class EquipmentTooltip {
                     : Component.translatable("tooltip.mitofus.signature_spell_status.chance", element,
                     EquipmentRules.formatPercent((float) spell.chance()), status, seconds));
         });
+        signature.flask().ifPresent(flask -> rules.add(Component.translatable("tooltip.mitofus.signature_flask")));
         return rules;
     }
 }

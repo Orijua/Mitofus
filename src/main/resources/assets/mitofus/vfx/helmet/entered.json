@@ -1,0 +1,5 @@
+{
+  "sound": [
+    { "event": "minecraft:block.conduit.activate", "volume": 0.5, "pitch": [1.15, 1.25] }
+  ]
+}

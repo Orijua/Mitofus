@@ -56,10 +56,12 @@ class BalanceDataTest {
         assertShippedIsDefault("guide", GuideBalance.CODEC, GuideBalance.DEFAULT);
         assertShippedIsDefault("enhancement", EnhanceBalance.CODEC, EnhanceBalance.DEFAULT);
         assertShippedIsDefault("rarity", RarityBalance.CODEC, RarityBalance.DEFAULT);
+        assertShippedIsDefault("bow_rarity", BowRarityBalance.CODEC, BowRarityBalance.DEFAULT);
         assertShippedIsDefault("equip_level", EquipLevelBalance.CODEC, EquipLevelBalance.DEFAULT);
         assertShippedIsDefault("appraisal", AppraisalBalance.CODEC, AppraisalBalance.DEFAULT);
         assertShippedIsDefault("mob", MobBalance.CODEC, MobBalance.DEFAULT);
         assertShippedIsDefault("stun", StunBalance.CODEC, StunBalance.DEFAULT);
+        assertShippedIsDefault("fishing", FishingBalance.CODEC, FishingBalance.DEFAULT);
         assertShippedIsDefault("outside", OutsideBalance.CODEC, OutsideBalance.DEFAULT);
         assertShippedIsDefault("region_mob", RegionMobBalance.CODEC, RegionMobBalance.DEFAULT);
         assertShippedIsDefault("tarasca", TarascaBalance.CODEC, TarascaBalance.DEFAULT);
@@ -70,6 +72,35 @@ class BalanceDataTest {
         assertShippedIsDefault("progression", Balance.CODEC, Balance.DEFAULT);
         assertShippedIsDefault("passive_xp", PassiveXpBalance.CODEC, PassiveXpBalance.DEFAULT);
         assertShippedIsDefault("skill_cast", SkillBalance.CODEC, SkillBalance.DEFAULT);
+    }
+
+    @Test
+    void theTroutsOddsGrowWithTheLevelUpToTheirLimit() {
+        FishingBalance.RareFish trout = FishingBalance.DEFAULT.spottedTrout();
+        double[][] approved = {{0, 0.01}, {25, 0.02}, {50, 0.03}, {75, 0.04}, {100, 0.05}, {1000, 0.05}, {-1, 0.01}};
+        for (double[] point : approved) {
+            assertEquals(point[1], trout.chance((int) point[0]), 1e-12, "level " + point[0]);
+        }
+        for (int level = 1; level <= 200; level++) {
+            assertTrue(trout.chance(level) >= trout.chance(level - 1), "never worse at level " + level);
+        }
+    }
+
+    @Test
+    void fishingRefusesBadNumbers() throws IOException {
+        Codec<FishingBalance> f = FishingBalance.CODEC;
+        for (String share : new String[]{"base_chance", "chance_per_level", "max_chance"}) {
+            assertRefused("fishing", f, "a negative " + share, j -> j.getAsJsonObject("spotted_trout").addProperty(share, -0.01));
+            assertRefused("fishing", f, share + " over 1", j -> j.getAsJsonObject("spotted_trout").addProperty(share, 1.01));
+            assertRefused("fishing", f, share + " that is no number", j -> j.getAsJsonObject("spotted_trout").addProperty(share, Double.NaN));
+            assertRefused("fishing", f, "no " + share, j -> j.getAsJsonObject("spotted_trout").remove(share));
+        }
+        assertRefused("fishing", f, "a limit under the start", j -> j.getAsJsonObject("spotted_trout").addProperty("max_chance", 0.005));
+        assertRefused("fishing", f, "a biome that is not a tag", j -> j.getAsJsonObject("spotted_trout").addProperty("biomes", "minecraft:river"));
+        assertRefused("fishing", f, "food that feeds nothing", j -> j.getAsJsonObject("cooked_trout").addProperty("nutrition", 0));
+        assertRefused("fishing", f, "food over the whole bar", j -> j.getAsJsonObject("cooked_trout").addProperty("nutrition", 21));
+        assertRefused("fishing", f, "negative saturation", j -> j.getAsJsonObject("raw_trout").addProperty("saturation_modifier", -0.1));
+        assertRefused("fishing", f, "an endless effect", j -> j.getAsJsonObject("cooked_trout").addProperty("water_breathing_seconds", 601));
     }
 
     @Test
@@ -277,6 +308,15 @@ class BalanceDataTest {
     }
 
     @Test
+    void bowRarityRefusesBadNumbers() throws IOException {
+        Codec<BowRarityBalance> c = BowRarityBalance.CODEC;
+        assertRefused("bow_rarity", c, "a negative arrow damage", j -> j.getAsJsonObject("arrow_damage").addProperty("rare", -1));
+        assertRefused("bow_rarity", c, "a rating without arrow damage", j -> j.getAsJsonObject("arrow_damage").remove("mythic"));
+        assertRefused("bow_rarity", c, "a fractional option count", j -> j.getAsJsonObject("option_count").addProperty("unique", 1.5));
+        assertRefused("bow_rarity", c, "too many options", j -> j.getAsJsonObject("option_count").addProperty("mythic", 6));
+    }
+
+    @Test
     void equipLevelRefusesBadLevelsAndIds() throws IOException {
         Codec<EquipLevelBalance> c = EquipLevelBalance.CODEC;
         assertRefused("equip_level", c, "a material level of 0", j -> j.getAsJsonObject("material_level").addProperty("iron", 0));
@@ -336,6 +376,8 @@ class BalanceDataTest {
         assertRefused("storage", StorageBalance.CODEC, "a negative cost", j -> j.addProperty("row3_iron", -1));
         assertRefused("storage", StorageBalance.CODEC, "a cost above the limit", j -> j.addProperty("open_iron", StorageBalance.MAX_IRON + 1));
         assertRefused("smith_shop", SmithShopBalance.CODEC, "a price of 0", j -> j.addProperty("stone_price", 0));
+        assertRefused("smith_shop", SmithShopBalance.CODEC, "a free bow", j -> j.addProperty("bow_price", 0));
+        assertRefused("smith_shop", SmithShopBalance.CODEC, "an unknown bow rating", j -> j.addProperty("bow_rating", "shiny"));
         assertRefused("smith_shop", SmithShopBalance.CODEC, "a stock above the limit", j -> j.addProperty("stone_stock", SmithShopBalance.MAX_STOCK + 1));
         assertRefused("smith_shop", SmithShopBalance.CODEC, "a mithril sale above a stack", j -> j.addProperty("mithril_sale_gold", 65));
         assertRefused("coach", CoachBalance.CODEC, "a trip longer than a minute", j -> j.addProperty("travel_seconds", 61));
