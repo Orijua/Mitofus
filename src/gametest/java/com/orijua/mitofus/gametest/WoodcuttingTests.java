@@ -362,6 +362,7 @@ public final class WoodcuttingTests {
             ItemStack vanilla = craft(level, new ItemStack(log)).orElse(ItemStack.EMPTY);
             helper.assertTrue(vanilla.is(planks) && vanilla.getCount() == WoodcuttingBalance.PLANKS_PER_LOG, logId + " in the grid gives " + vanilla);
             player.getInventory().clearContent();
+            setXp(player, 0); // from level 1 on, some would have a rank
             cut(helper, player, block, log, 0);
             helper.assertValueEqual(count(player, planks), 4, "planks of " + logId);
             helper.assertTrue(block.log().isEmpty() && block.cut() == null && count(player, log) == 0, "and the log is used up");
