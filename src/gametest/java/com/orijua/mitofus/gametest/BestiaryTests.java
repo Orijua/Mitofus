@@ -353,6 +353,51 @@ public final class BestiaryTests {
         helper.succeed();
     }
 
+    /** What cannot be seen teaches no species, element or hint, and the time spent aiming at it does not count once it shows. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void anInvisibleCreatureTeachesOnlyViewUntilItShows(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Mob cow = mob(helper, EntityType.COW);
+        cow.setInvisible(true);
+        helper.assertTrue(!Bestiary.hint(player, cow), "no hint for a cow nobody sees");
+        cow.setInvisible(false);
+        helper.assertTrue(Bestiary.hint(player, cow), "the hint comes with one in sight");
+        cow.discard();
+
+        Zombie zombie = zombie(helper, 5, false, EARTH);
+        zombie.setInvisible(true);
+        int view = 0;
+        for (int i = 0; i < 2 * ViewRules.OBSERVE_TICKS; i++) {
+            view += Observation.observe(player, zombie, TIME) ? 1 : 0;
+        }
+        helper.assertValueEqual(view, 1, "View works as before");
+        helper.assertValueEqual(Bestiary.get(player).count(), 0, "no species from an invisible one");
+        zombie.setInvisible(false);
+        int needed = Observation.observeTicks(player); // the point of View just gained shortens it a little
+        for (int i = 0; i < needed - 1; i++) {
+            view += Observation.observe(player, zombie, TIME) ? 1 : 0;
+        }
+        helper.assertValueEqual(Bestiary.get(player).count(), 0, "it needs a whole study in sight");
+        view += Observation.observe(player, zombie, TIME) ? 1 : 0;
+        helper.assertTrue(Bestiary.get(player).count() == 1 && Bestiary.get(player).hasSeen(Bestiary.speciesOf(zombie), EARTH), "then the species and its element");
+        study(player, zombie, TIME);
+        helper.assertTrue(view == 1 && Bestiary.get(player).count() == 1, "once, with no second View point today");
+
+        // Shown just before the end of the study that gives View: that one does not count for the bestiary either.
+        Zombie late = zombie(helper, 5, false, FIRE);
+        late.setInvisible(true);
+        Observation.stop(player);
+        for (int i = 0; i < needed - 1; i++) {
+            Observation.observe(player, late, TIME);
+        }
+        late.setInvisible(false);
+        helper.assertTrue(Observation.observe(player, late, TIME), "the View point comes on time");
+        helper.assertTrue(!Bestiary.get(player).hasSeen(Bestiary.speciesOf(late), FIRE), "one visible tick is not a study");
+        zombie.discard();
+        late.discard();
+        helper.succeed();
+    }
+
     /** The threshold is data: a reload applies it to what was already studied, on both sides, and a bad file changes nothing. */
     @GameTest(template = TestSupport.EMPTY)
     public static void aReloadMovesTheThreshold(GameTestHelper helper) {

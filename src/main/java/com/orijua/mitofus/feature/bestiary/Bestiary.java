@@ -66,9 +66,9 @@ public final class Bestiary {
         return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
     }
 
-    /** Whether studying {@code target} would add a species or an element. Never while a saved bestiary waits to be recovered. */
+    /** Whether studying {@code target} would add a species or an element. Never one the player cannot see, nor while a saved bestiary waits to be recovered. */
     public static boolean teaches(ServerPlayer player, Entity target) {
-        return isCreature(target) && after(player, (Mob) target) != get(player)
+        return isCreature(target) && !target.isInvisibleTo(player) && after(player, (Mob) target) != get(player)
                 && !PreservedAttachments.unresolved(player, ModAttachments.BESTIARY_NAME);
     }
 
@@ -109,7 +109,7 @@ public final class Bestiary {
 
     /** The first time a player who has studied nothing aims at an animal, says once how to study it. Returns whether it did. */
     public static boolean hint(ServerPlayer player, Entity target) {
-        if (target == null || !hintPending(player) || !isCreature(target) || !target.getType().getCategory().isFriendly()) {
+        if (target == null || !hintPending(player) || !isCreature(target) || target.isInvisibleTo(player) || !target.getType().getCategory().isFriendly()) {
             return false;
         }
         player.setData(ModAttachments.BESTIARY, get(player).withHint());

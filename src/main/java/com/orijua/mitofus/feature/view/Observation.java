@@ -43,8 +43,11 @@ public final class Observation {
     public static final ResourceLocation OBSERVED = Mitofus.id("observed");
     private static final int BAR_SEGMENTS = 10;
 
-    /** Who a player is studying, for how long, ticks in a row without seeing it, and the grace allowed (from its speed). */
-    private record Study(UUID target, int ticks, int missed, int grace) {
+    /**
+     * Who a player is studying, for how long, how much of it the target was not invisible to them (all the {@link Bestiary}
+     * counts), ticks in a row without seeing it, and the grace allowed (from its speed).
+     */
+    private record Study(UUID target, int ticks, int visible, int missed, int grace) {
     }
 
     private static final Map<UUID, Study> STUDYING = new HashMap<>();
@@ -163,7 +166,7 @@ public final class Observation {
             if (study != null) {
                 int missed = study.missed() + 1;
                 if (ViewRules.keepsProgress(missed, study.grace())) {
-                    STUDYING.put(player.getUUID(), new Study(study.target(), study.ticks(), missed, study.grace()));
+                    STUDYING.put(player.getUUID(), new Study(study.target(), study.ticks(), study.visible(), missed, study.grace()));
                 } else {
                     stop(player);
                 }
@@ -171,9 +174,11 @@ public final class Observation {
             return false;
         }
         long today = ViewRules.day(gameTime);
-        int ticks = study != null && study.target().equals(target.getUUID()) ? study.ticks() + 1 : 1;
+        boolean same = study != null && study.target().equals(target.getUUID());
+        int ticks = same ? study.ticks() + 1 : 1;
+        int visible = (same ? study.visible() : 0) + (target.isInvisibleTo(player) ? 0 : 1);
         int grace = ViewRules.lookGraceTicks(horizontalSpeed(target));
-        STUDYING.put(player.getUUID(), new Study(target.getUUID(), ticks, 0, grace));
+        STUDYING.put(player.getUUID(), new Study(target.getUUID(), ticks, visible, 0, grace));
         boolean teachesView = !player.getData(ModAttachments.VIEW_LEARNED).has(target.getUUID(), today);
         if (!teachesView && !Bestiary.teaches(player, target)) {
             if (ticks == 1) {
@@ -182,9 +187,10 @@ public final class Observation {
             return false;
         }
         int needed = observeTicks(player);
-        if (ticks < needed) {
-            if (ticks % 10 == 1) {
-                double fraction = ticks / (double) needed;
+        int done = teachesView ? ticks : visible;
+        if (done < needed) {
+            if (done % 10 == 1) {
+                double fraction = done / (double) needed;
                 player.displayClientMessage(Component.translatable("message.mitofus.observing", target.getDisplayName(),
                         bar(fraction)), true);
                 // A soft tick that rises as the bar fills.
@@ -192,7 +198,9 @@ public final class Observation {
             }
             return false;
         }
-        Bestiary.record(player, target);
+        if (visible >= needed) {
+            Bestiary.record(player, target);
+        }
         if (!teachesView) {
             // Only the bestiary learned: the full bar and a soft sound, with no notice for each discovery.
             player.displayClientMessage(Component.translatable("message.mitofus.observing", target.getDisplayName(), bar(1.0)), true);
@@ -201,7 +209,7 @@ public final class Observation {
         }
         player.setData(ModAttachments.VIEW_LEARNED, player.getData(ModAttachments.VIEW_LEARNED).with(target.getUUID(), today));
         // Still studying the same target: looking on doesn't replace the "gained" message with "already observed today".
-        STUDYING.put(player.getUUID(), new Study(target.getUUID(), ticks, 0, grace));
+        STUDYING.put(player.getUUID(), new Study(target.getUUID(), ticks, visible, 0, grace));
         gain(player, target);
         return true;
     }
