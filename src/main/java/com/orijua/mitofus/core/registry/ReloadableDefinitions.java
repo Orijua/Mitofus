@@ -16,6 +16,7 @@ import com.orijua.mitofus.core.config.StunBalance;
 import com.orijua.mitofus.core.config.CoachBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
+import com.orijua.mitofus.core.config.BowRarityBalance;
 import com.orijua.mitofus.core.config.RarityBalance;
 import com.orijua.mitofus.core.config.OfferBalance;
 import com.orijua.mitofus.core.config.SmithShopBalance;
@@ -82,6 +83,7 @@ public final class ReloadableDefinitions {
     private static final List<Kind<?>> KINDS = List.of(
             new Kind<>(ModDatapackRegistries.SKILL, SkillDefinition.CODEC),
             new Kind<>(ModDatapackRegistries.PASSIVE, PassiveDefinition.CODEC),
+            new Kind<>(ModDatapackRegistries.JOB_XP, com.orijua.mitofus.core.config.JobXpBalance.CODEC),
             new Kind<>(ModDatapackRegistries.TRADE, TradeBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.OFFER, OfferBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.STORAGE, StorageBalance.CODEC, true),
@@ -90,11 +92,13 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.GUIDE, GuideBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.ENHANCEMENT, EnhanceBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.RARITY, RarityBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.BOW_RARITY, BowRarityBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.EQUIP_LEVEL, EquipLevelBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.APPRAISAL, AppraisalBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.MOB, MobBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.STUN, StunBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.OUTSIDE, OutsideBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.FISHING, com.orijua.mitofus.core.config.FishingBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.MOB_TYPE, com.orijua.mitofus.core.config.MobElementBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.BIOME_LEVEL, com.orijua.mitofus.core.config.BiomeLevelBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.DANGER_NOTICE, com.orijua.mitofus.core.config.DangerNoticeBalance.CODEC, true),

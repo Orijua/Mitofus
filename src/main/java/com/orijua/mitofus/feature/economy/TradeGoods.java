@@ -42,8 +42,8 @@ public final class TradeGoods {
     }
 
     /**
-     * The material multiplier: the one the config gives to this very item (it replaces the material's), else the vanilla tier
-     * of a tool or the material of an armor, else the config's other material.
+     * The material multiplier: the one the trade data gives to this very item (it replaces the material's), else the vanilla tier
+     * of a tool or the material of an armor, else the data's other material.
      */
     public static double material(ItemStack stack, TradeBalance balance) {
         Double own = balance.itemMultiplier().get(BuiltInRegistries.ITEM.getKey(stack.getItem()));
