@@ -5,49 +5,44 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 /**
- * What a farmer's crops are like: the chance of a Select one and what it adds as food. Each crop has its own entry; the potato is the
+ * What a farmer's crops are like: the chance of a better one and what it adds as food. Each crop has its own entry; the potato is the
  * only one so far. The XP of a harvest is not here but in {@code job_xp/farmer.json} ({@link JobXpBalance}).
  */
 public record FarmingBalance(Potato potato) {
     /**
-     * @param bands                the chance of Select by the farmer's earned level (see {@link SelectBand})
-     * @param bakedExtraSaturation the share of an ordinary baked potato's saturation that a Select one adds: 0.2 is 20% more
+     * @param bands                the rank that comes out and its chance by the farmer's earned level (see {@link RankBand})
+     * @param bakedExtraSaturation the share of an ordinary baked potato's saturation that each rank adds: 0.2 is 20% more
      */
-    public record Potato(List<SelectBand> bands, double bakedExtraSaturation) {
+    public record Potato(List<RankBand> bands, Map<MaterialRank, Double> bakedExtraSaturation) {
         static final Codec<Potato> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                SelectBand.CODEC.listOf().fieldOf("bands").forGetter(Potato::bands),
-                Codec.DOUBLE.fieldOf("baked_extra_saturation").forGetter(Potato::bakedExtraSaturation)
+                RankBand.CODEC.listOf().fieldOf("bands").forGetter(Potato::bands),
+                Codec.unboundedMap(MaterialRank.CODEC, Codec.DOUBLE).fieldOf("baked_extra_saturation").forGetter(Potato::bakedExtraSaturation)
         ).apply(instance, Potato::new));
 
         public Potato {
-            bands = SelectBand.checked(bands);
-            // Written so that NaN is refused too.
-            if (!(bakedExtraSaturation >= 0 && bakedExtraSaturation <= 1)) {
-                throw new IllegalArgumentException("baked_extra_saturation must be between 0 and 1: " + bakedExtraSaturation);
+            bands = RankBand.checked(bands);
+            bakedExtraSaturation = RankBand.ascending("baked_extra_saturation", bakedExtraSaturation);
+            if (bakedExtraSaturation.get(MaterialRank.MASTERWORK) > 1) {
+                throw new IllegalArgumentException("baked_extra_saturation must be 1 at most: " + bakedExtraSaturation);
             }
         }
 
-        /** The chance of Select, in percent, of a plant harvested by a farmer of this earned level (0 without the job). */
-        public double chance(int level) {
-            return SelectBand.at(bands, level);
-        }
-
-        /** Whether the potatoes of a plant are Select, from one {@code roll} in [0, 1). */
-        public boolean select(int level, double roll) {
-            return SelectBand.hit(chance(level), roll);
+        /**
+         * The rank of the potatoes of a plant, from one {@code roll} in [0, 1), or empty if they are ordinary.
+         *
+         * @param level the earned farmer level, 0 without the job
+         */
+        public Optional<MaterialRank> rank(int level, double roll) {
+            return RankBand.roll(bands, level, 0, roll);
         }
     }
 
-    public static final FarmingBalance DEFAULT = new FarmingBalance(new Potato(List.of(
-            new SelectBand(0, 0),
-            new SelectBand(1, 8),
-            new SelectBand(25, 18),
-            new SelectBand(50, 28),
-            new SelectBand(75, 38),
-            new SelectBand(100, 45)),
-            0.2));
+    public static final FarmingBalance DEFAULT = new FarmingBalance(new Potato(RankBand.DEFAULT, Map.of(
+            MaterialRank.FINE, 0.1, MaterialRank.SELECT, 0.2, MaterialRank.SUPERIOR, 0.3, MaterialRank.MASTERWORK, 0.4)));
 
     /** The shape of {@code data/mitofus/mitofus/farming/default.json}. */
     public static final Codec<FarmingBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(

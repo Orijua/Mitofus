@@ -8,16 +8,17 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
- * The cutting block: which logs it takes, the rhythm of a cut, the chance of Select planks and what they add at the forge. The XP of a
+ * The cutting block: which logs it takes, the rhythm of a cut, the chance of better planks and what they add at the forge. The XP of a
  * cut is not here but in {@code job_xp/woodcutter.json} ({@link JobXpBalance}).
  *
  * @param woods each log it takes and the planks it gives, by item id; a pair that is not a log and the four ordinary planks it gives in the
  *              crafting grid is simply never offered
- * @param forgeSkill the skill points Select planks add, once per piece, to what is forged from them
+ * @param forgeSkill the skill points the planks of each rank add, once per piece, to what is forged from them
  */
-public record WoodcuttingBalance(Map<ResourceLocation, ResourceLocation> woods, Cutting cutting, Quality quality, int forgeSkill) {
+public record WoodcuttingBalance(Map<ResourceLocation, ResourceLocation> woods, Cutting cutting, Quality quality, Map<MaterialRank, Integer> forgeSkill) {
     /** The planks of one log, the same as in the crafting grid. It is not data: a cut never gives more wood. */
     public static final int PLANKS_PER_LOG = 4;
 
@@ -60,57 +61,51 @@ public record WoodcuttingBalance(Map<ResourceLocation, ResourceLocation> woods, 
     }
 
     /**
-     * The chance of Select by earned level.
+     * What comes out by earned level.
      *
      * @param precisionBonus the points a perfect cut adds to the chance, from the first level that has one
-     * @param bands          see {@link SelectBand}
+     * @param bands          see {@link RankBand}
      */
-    public record Quality(double precisionBonus, List<SelectBand> bands) {
+    public record Quality(double precisionBonus, List<RankBand> bands) {
         static final Codec<Quality> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.DOUBLE.fieldOf("precision_bonus").forGetter(Quality::precisionBonus),
-                SelectBand.CODEC.listOf().fieldOf("bands").forGetter(Quality::bands)
+                RankBand.CODEC.listOf().fieldOf("bands").forGetter(Quality::bands)
         ).apply(instance, Quality::new));
 
         public Quality {
             if (!(precisionBonus >= 0 && precisionBonus <= 20)) {
                 throw new IllegalArgumentException("precision_bonus must be between 0 and 20: " + precisionBonus);
             }
-            bands = SelectBand.checked(bands);
+            bands = RankBand.checked(bands);
         }
 
-        /** The chance of Select, in percent, of a cut of this precision (0-1) by a woodcutter of this earned level (0 without the job). */
-        public double chance(int level, double precision) {
-            double chance = SelectBand.at(bands, level);
-            return chance <= 0 ? 0 : Math.min(100, chance + precisionBonus * Math.clamp(precision, 0, 1));
-        }
-
-        /** Whether the four planks are Select, from one {@code roll} in [0, 1). */
-        public boolean select(int level, double precision, double roll) {
-            return SelectBand.hit(chance(level, precision), roll);
+        /**
+         * The rank of the four planks of a cut, from one {@code roll} in [0, 1), or empty if they are ordinary.
+         *
+         * @param level     the earned woodcutter level, 0 without the job
+         * @param precision how good the cut was, 0-1
+         */
+        public Optional<MaterialRank> rank(int level, double precision, double roll) {
+            return RankBand.roll(bands, level, precisionBonus * Math.clamp(precision, 0, 1), roll);
         }
     }
 
     public WoodcuttingBalance {
         woods = Map.copyOf(woods);
+        forgeSkill = RankBand.ascending("forge_skill", forgeSkill);
     }
 
     public static final WoodcuttingBalance DEFAULT = new WoodcuttingBalance(vanillaWoods(),
             new Cutting(3, 40, 10, 26, 3, 14, 6, 64),
-            new Quality(5, List.of(
-                    new SelectBand(0, 0),
-                    new SelectBand(1, 8),
-                    new SelectBand(25, 18),
-                    new SelectBand(50, 28),
-                    new SelectBand(75, 38),
-                    new SelectBand(100, 45))),
-            4);
+            new Quality(5, RankBand.DEFAULT),
+            Map.of(MaterialRank.FINE, 2, MaterialRank.SELECT, 4, MaterialRank.SUPERIOR, 6, MaterialRank.MASTERWORK, 8));
 
     /** The shape of {@code data/mitofus/mitofus/woodcutting/default.json}. */
     public static final Codec<WoodcuttingBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
             Codec.unboundedMap(ResourceLocation.CODEC, ResourceLocation.CODEC).fieldOf("woods").forGetter(WoodcuttingBalance::woods),
             Cutting.CODEC.fieldOf("cutting").forGetter(WoodcuttingBalance::cutting),
             Quality.CODEC.fieldOf("quality").forGetter(WoodcuttingBalance::quality),
-            BalanceData.whole(0, 100).fieldOf("forge_skill").forGetter(WoodcuttingBalance::forgeSkill)
+            Codec.unboundedMap(MaterialRank.CODEC, BalanceData.whole(0, 100)).fieldOf("forge_skill").forGetter(WoodcuttingBalance::forgeSkill)
     ).apply(instance, WoodcuttingBalance::new)));
 
     private static Map<ResourceLocation, ResourceLocation> vanillaWoods() {

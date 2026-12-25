@@ -13,8 +13,8 @@
     },
     "render_types": {},
     "textures": {
-      "layer0": "mitofus:item/select_plank",
-      "layer1": "mitofus:item/select_plank_aura"
+      "layer0": "mitofus:item/ranked_plank",
+      "layer1": "mitofus:item/ranked_plank_aura"
     }
   },
   "loader": "neoforge:separate_transforms",
@@ -22,8 +22,8 @@
     "gui": {
       "parent": "minecraft:item/generated",
       "textures": {
-        "layer0": "mitofus:item/select_plank",
-        "layer1": "mitofus:item/select_mark"
+        "layer0": "mitofus:item/ranked_plank",
+        "layer1": "mitofus:item/rank_mark_select"
       }
     }
   }

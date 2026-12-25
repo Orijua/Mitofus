@@ -1,5 +1,8 @@
 {
   "values": [
-    "mitofus:select_plank"
+    "mitofus:fine_plank",
+    "mitofus:select_plank",
+    "mitofus:superior_plank",
+    "mitofus:masterwork_plank"
   ]
 }

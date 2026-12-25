@@ -1,0 +1,30 @@
+{
+  "parent": "minecraft:item/generated",
+  "base": {
+    "parent": "minecraft:item/generated",
+    "loader": "neoforge:item_layers",
+    "neoforge_data": {
+      "layers": {
+        "1": {
+          "block_light": 15,
+          "sky_light": 15
+        }
+      }
+    },
+    "render_types": {},
+    "textures": {
+      "layer0": "minecraft:item/baked_potato",
+      "layer1": "mitofus:item/baked_potato_aura"
+    }
+  },
+  "loader": "neoforge:separate_transforms",
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "minecraft:item/baked_potato",
+        "layer1": "mitofus:item/rank_mark_masterwork"
+      }
+    }
+  }
+}

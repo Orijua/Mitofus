@@ -24,13 +24,12 @@
   "quality": {
     "precision_bonus": 5,
     "bands": [
-      {"level": 0, "select": 0},
-      {"level": 1, "select": 8},
-      {"level": 25, "select": 18},
-      {"level": 50, "select": 28},
-      {"level": 75, "select": 38},
-      {"level": 100, "select": 45}
+      {"level": 1, "rank": "fine", "chance": 8},
+      {"level": 25, "rank": "select", "chance": 18},
+      {"level": 50, "rank": "superior", "chance": 28},
+      {"level": 75, "rank": "superior", "chance": 38},
+      {"level": 100, "rank": "masterwork", "chance": 45}
     ]
   },
-  "forge_skill": 4
+  "forge_skill": {"fine": 2, "select": 4, "superior": 6, "masterwork": 8}
 }
