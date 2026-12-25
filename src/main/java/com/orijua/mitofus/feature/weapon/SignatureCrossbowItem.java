@@ -46,6 +46,7 @@ public class SignatureCrossbowItem extends CrossbowItem {
     protected Projectile createProjectile(Level level, LivingEntity shooter, ItemStack weapon, ItemStack ammo, boolean isCrit) {
         Projectile projectile = super.createProjectile(level, shooter, weapon, ammo, isCrit);
         if (projectile instanceof AbstractArrow arrow) {
+            ArrowLooks.mark(arrow, weapon, ammo);
             int piercing = SignatureDefinition.of(weapon.getItem()).map(SignatureDefinition::piercing).orElse(0);
             if (piercing > 0) {
                 arrow.setPierceLevel((byte) Math.min(Byte.MAX_VALUE, arrow.getPierceLevel() + piercing));

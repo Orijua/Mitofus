@@ -94,6 +94,8 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.MobElementBalance>> MOB_TYPE = key("mob_type");
     /** The level range of hostile mobs inside Mitofus by biome ({@code biome_level/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.BiomeLevelBalance>> BIOME_LEVEL = key("biome_level");
+    /** When a player is warned about land above their level ({@code danger_notice/default.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.DangerNoticeBalance>> DANGER_NOTICE = key("danger_notice");
     /** The numbers of the region mobs ({@code region_mob/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.RegionMobBalance>> REGION_MOB = key("region_mob");
     /** La Tarasca's numbers ({@code tarasca/default.json}): its mechanic has its own fields, so it is not in {@code boss/}. */
@@ -154,6 +156,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(FISHING, com.orijua.mitofus.core.config.FishingBalance.CODEC, com.orijua.mitofus.core.config.FishingBalance.CODEC);
         event.dataPackRegistry(MOB_TYPE, com.orijua.mitofus.core.config.MobElementBalance.CODEC, com.orijua.mitofus.core.config.MobElementBalance.CODEC);
         event.dataPackRegistry(BIOME_LEVEL, com.orijua.mitofus.core.config.BiomeLevelBalance.CODEC, com.orijua.mitofus.core.config.BiomeLevelBalance.CODEC);
+        event.dataPackRegistry(DANGER_NOTICE, com.orijua.mitofus.core.config.DangerNoticeBalance.CODEC, com.orijua.mitofus.core.config.DangerNoticeBalance.CODEC);
         event.dataPackRegistry(REGION_MOB, com.orijua.mitofus.core.config.RegionMobBalance.CODEC, com.orijua.mitofus.core.config.RegionMobBalance.CODEC);
         event.dataPackRegistry(TARASCA, com.orijua.mitofus.core.config.TarascaBalance.CODEC, com.orijua.mitofus.core.config.TarascaBalance.CODEC);
         event.dataPackRegistry(TRAINING_DUMMY, com.orijua.mitofus.core.config.TrainingBalance.CODEC, com.orijua.mitofus.core.config.TrainingBalance.CODEC);

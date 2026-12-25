@@ -4,5 +4,5 @@
   "min": 0.05,
   "max": 0.5,
   "families": { "ranged": { "weight": 10, "min": 0.05, "max": 0.20 } },
-  "effect": { "type": "apply_effect", "effect": "mitofus:burning", "duration": 60 }
+  "effect": { "type": "apply_effect", "effect": "mitofus:burning", "duration": 60, "vfx": { "hit": "mitofus:heather_ember" } }
 }

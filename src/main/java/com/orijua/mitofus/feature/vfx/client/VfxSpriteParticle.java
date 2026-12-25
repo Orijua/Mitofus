@@ -30,6 +30,8 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
         CLAWS,
         /** Falls like a drop or a chip of stone. */
         DROP,
+        /** Falls like {@link #DROP}, keeping one frame picked at random: grains of sand. */
+        GRAIN,
         /** Floats slowly upwards and lingers: rocks and smoke of the form auras. */
         HOVER,
         /** A very short flash in place, smaller than an impact: arcs and glints of the form auras. */
@@ -40,6 +42,8 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
         RISE,
         /** A mark that sinks slowly and lingers: the weak-hit chevron. */
         SINK,
+        /** A larger flash that stays a little longer than an impact, so a stun reads at a glance: the bell ring. */
+        RING,
         /** Falls slowly and drifts, keeping one sprite picked at random: the almond petals. */
         DRIFT
     }
@@ -55,7 +59,7 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
         super(level, x, y, z);
         this.sprites = sprites;
         this.bright = bright;
-        this.xd = xd;
+                this.xd = xd;
         this.yd = yd;
         this.zd = zd;
         switch (motion) {
@@ -72,7 +76,7 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
                 quadSize = 0.1f;
                 this.yd += 0.02;
             }
-            case DROP -> {
+            case DROP, GRAIN -> {
                 lifetime = 10 + random.nextInt(5);
                 gravity = 1.0f;
                 friction = 0.95f;
@@ -116,6 +120,16 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
                 friction = 0.92f;
                 quadSize = 0.1f;
             }
+            case RING -> {
+                lifetime = 10;
+                gravity = 0f;
+                friction = 1f;
+                quadSize = 0.6f;
+                this.xd = 0;
+                this.yd = 0;
+                this.zd = 0;
+                hasPhysics = false;
+            }
             case IMPACT, CLAWS -> {
                 lifetime = motion == Motion.CLAWS ? 7 : 6;
                 gravity = 0f;
@@ -127,7 +141,7 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
                 hasPhysics = false;
             }
         }
-        randomSprite = motion == Motion.DRIFT;
+        randomSprite = motion == Motion.DRIFT || motion == Motion.GRAIN;
         if (randomSprite) {
             pickSprite(sprites);
         } else {
