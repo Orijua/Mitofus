@@ -77,6 +77,10 @@ final class ModItemTagsProvider extends ItemTagsProvider {
         copy(Tags.Blocks.ORES, Tags.Items.ORES);
         tag(Tags.Items.INGOTS).add(ModItems.MITHRIL_INGOT.get(), ModItems.WOLFRAM_INGOT.get(), ModItems.AZURITE_INGOT.get());
         tag(Tags.Items.RAW_MATERIALS).add(ModItems.RAW_MITHRIL.get(), ModItems.RAW_WOLFRAM.get(), ModItems.RAW_AZURITE.get());
+        // The vanilla tag holds raw and cooked fish; it also counts for the "fish caught" statistic.
+        tag(ItemTags.FISHES).add(ModItems.SPOTTED_TROUT.get(), ModItems.COOKED_SPOTTED_TROUT.get());
+        tag(Tags.Items.FOODS_RAW_FISH).add(ModItems.SPOTTED_TROUT.get());
+        tag(Tags.Items.FOODS_COOKED_FISH).add(ModItems.COOKED_SPOTTED_TROUT.get());
         tag(SMITH_IRON).add(Items.RAW_IRON, Items.IRON_ORE, Items.DEEPSLATE_IRON_ORE);
 
         tag(SmithingHammers.TAG).add(ModItems.IRON_SMITHING_HAMMER.get(), ModItems.WOLFRAM_SMITHING_HAMMER.get(), ModItems.MITHRIL_SMITHING_HAMMER.get());

@@ -99,6 +99,10 @@ final class ModRecipeProvider extends RecipeProvider {
      */
     private void smelting(RecipeOutput output) {
         ingot(output, ModItems.WOLFRAM_INGOT.get(), 0.7f, ModItems.RAW_WOLFRAM.get(), ModItems.WOLFRAM_ORE.get(), ModItems.DEEPSLATE_WOLFRAM_ORE.get());
+        // Like vanilla's cooked salmon.
+        SimpleCookingRecipeBuilder.smelting(Ingredient.of(ModItems.SPOTTED_TROUT.get()), RecipeCategory.FOOD, ModItems.COOKED_SPOTTED_TROUT.get(), 0.35f, 200)
+                .unlockedBy("has_spotted_trout", has(ModItems.SPOTTED_TROUT.get()))
+                .save(output, Mitofus.id("cooked_spotted_trout"));
     }
 
     /** Smelting (10 s) and blasting (5 s) recipes from each source into the ingot, like vanilla's iron. */

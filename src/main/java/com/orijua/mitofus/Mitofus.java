@@ -156,6 +156,7 @@ public class Mitofus {
         ApprenticeRoster.register(NeoForge.EVENT_BUS);
         Illumination.register(NeoForge.EVENT_BUS);
         Observation.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.fishing.FishingService.register(NeoForge.EVENT_BUS);
         NunoBetrayal.register(NeoForge.EVENT_BUS);
         EibarStory.register(NeoForge.EVENT_BUS);
         VelascoContest.register(NeoForge.EVENT_BUS);

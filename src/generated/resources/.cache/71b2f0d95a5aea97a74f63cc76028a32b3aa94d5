@@ -1,4 +1,6 @@
-// 1.21.1	2026-12-15T15:10:30.028134361	Tags for minecraft:item mod id mitofus
+// 1.21.1	2026-12-22T14:45:41.576472169	Tags for minecraft:item mod id mitofus
+bc8c92b3b8ca1a1e6f39e54a166bdfb4ad8a89b0 data/c/tags/item/foods/cooked_fish.json
+8553e62f034e85404bf6b7d5b9981a3c13d5c427 data/c/tags/item/foods/raw_fish.json
 b5f3629262c182c8e52aee5b0ef34cd2481afe87 data/c/tags/item/ingots.json
 343883839111b3669a4dc3fcae03ef6359d8ed0e data/c/tags/item/ores.json
 626819647fa9e2d015c699f3a3b3535187303438 data/c/tags/item/raw_materials.json
@@ -10,6 +12,7 @@ f027a4f7d75a1c60a9066c8160d935d08484bb4b data/minecraft/tags/item/enchantable/bo
 5eedf84e10125da49d2dc6e819a624de6dcc6d59 data/minecraft/tags/item/enchantable/crossbow.json
 e46c8a1c8e70245815228cf48cd94fa4c417ca77 data/minecraft/tags/item/enchantable/durability.json
 921856660657f5a83d866ad8f15e47a9937d31aa data/minecraft/tags/item/enchantable/weapon.json
+fd051decd526da23d96e2273cc0cd266d716d2e3 data/minecraft/tags/item/fishes.json
 5fa6d120d61a5743b571f4188bb74319ed337297 data/minecraft/tags/item/foot_armor.json
 208b728d348db650134e13402a3ed38f111ceab3 data/minecraft/tags/item/head_armor.json
 96df09de33eb193fc248a0b4d14c6f8f72f99548 data/minecraft/tags/item/leg_armor.json

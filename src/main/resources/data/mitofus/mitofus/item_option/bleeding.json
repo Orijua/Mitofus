@@ -4,5 +4,6 @@
   "min": 0.05,
   "max": 0.20,
   "applies_to": "mitofus:weapons",
+  "families": { "ranged": {} },
   "effect": { "type": "apply_effect", "effect": "mitofus:bleeding", "duration": 100 }
 }

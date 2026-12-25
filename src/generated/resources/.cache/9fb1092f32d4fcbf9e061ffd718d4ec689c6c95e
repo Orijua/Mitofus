@@ -1,5 +1,5 @@
-// 1.21.1	2026-12-22T11:39:14.841463638	Recipes
-08b5a49fff74d204dcbfa3818d7f42c7a6e5c906 data/mitofus/advancement/recipes/combat/training_dummy.json
+// 1.21.1	2026-12-22T14:45:41.57286962	Recipes
+18572d6bc3832f15fdad0668d8b6638afe919997 data/mitofus/advancement/recipes/food/cooked_spotted_trout.json
 bd9111c4d92a1ad21d81454dc856c8eb913b6de4 data/mitofus/advancement/recipes/misc/attuned_helmet.json
 6801c67dc9467ca321a4b837ec98ba8c9633ed7e data/mitofus/advancement/recipes/misc/enhancement_stone.json
 d5a42bb8290387014fad330c8ffb44a03f71687e data/mitofus/advancement/recipes/misc/helmet.json
@@ -15,6 +15,7 @@ c14c34a58c8def349ea2c647fcb6d813c7a0b532 data/mitofus/advancement/recipes/misc/w
 202f7ef66daf83459144139c0ce351d0be96b845 data/mitofus/advancement/recipes/misc/wolfram_ingot_from_smelting_wolfram_ore.json
 2b45eda9a589d90c57ebc2b14c71a1100b9a84cc data/mitofus/advancement/recipes/misc/workshop_ledger.json
 6d0b43c0c7820d3f95a75da0f93c6541d5c7ec65 data/mitofus/recipe/attuned_helmet.json
+8e4f497d20d60cabd1e53e6984c44ee64f8da42b data/mitofus/recipe/cooked_spotted_trout.json
 25dbbe787b4f6e275b870e57e9d5a08986ca9683 data/mitofus/recipe/enhancement_stone.json
 64a9201948cd20edca9c29bf8f7ddeb158a10031 data/mitofus/recipe/forging/diamond_axe.json
 19fbf57e1136011425cb9962975abc284146bd52 data/mitofus/recipe/forging/diamond_boots.json
@@ -77,7 +78,6 @@ b195b4fef161eb0c8ddea061998a76c21b2f7cd6 data/mitofus/recipe/melting/wolfram_ing
 2c08b1c26e15ca504cea45b3fc3e20ebab7d383d data/mitofus/recipe/smelter.json
 be37bd88a8d7d3e1bc96b6126c9874891e9b8d69 data/mitofus/recipe/smithing_anvil.json
 746126c93af3df0e31f085590664fce9165ae392 data/mitofus/recipe/talent_scroll.json
-045553d7b6858668a05ea73dcf3c08678ca982aa data/mitofus/recipe/training_dummy.json
 191354ad58c09b151cec6820508333cab7d31b55 data/mitofus/recipe/wolfram_ingot_from_blasting_deepslate_wolfram_ore.json
 170b16aaff155788d4f3d668000fc57a1e4d3531 data/mitofus/recipe/wolfram_ingot_from_blasting_raw_wolfram.json
 f58dcf16ca38f1cd920ea7db9e078c51310a812f data/mitofus/recipe/wolfram_ingot_from_blasting_wolfram_ore.json

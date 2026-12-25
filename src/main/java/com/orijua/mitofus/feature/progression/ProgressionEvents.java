@@ -102,6 +102,7 @@ public final class ProgressionEvents {
     private static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             ProgressionService.refreshEffects(player);
+            ProfessionService.learnCurrentJob(player);
             // A form the player no longer has access to (e.g. after a rule change) comes off on login.
             com.orijua.mitofus.feature.form.FormService.equipped(player);
         }

@@ -1,6 +1,7 @@
 package com.orijua.mitofus.feature.mob.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.feature.mob.CovadongaBandit;
 import net.minecraft.client.model.IllagerModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -12,11 +13,11 @@ import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * The camp bandit: the vanilla vindicator's model, texture and axe, with one change: while he winds up a strike, both arms
+ * The camp bandit: the vanilla vindicator's model and axe with his own texture. While he winds up a strike, both arms
  * hold the axe high over his head, so the warning reads from the pose alone (#437).
  */
 public final class CovadongaBanditRenderer extends IllagerRenderer<CovadongaBandit> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/illager/vindicator.png");
+    private static final ResourceLocation TEXTURE = Mitofus.id("textures/entity/covadonga_bandit.png");
 
     public CovadongaBanditRenderer(EntityRendererProvider.Context context) {
         super(context, new Model(context.bakeLayer(ModelLayers.VINDICATOR)), 0.5f);
