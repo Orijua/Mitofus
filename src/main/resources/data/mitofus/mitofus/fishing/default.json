@@ -1,0 +1,18 @@
+{
+  "spotted_trout": {
+    "replaces": "#mitofus:spotted_trout_replaces",
+    "biomes": "#mitofus:spotted_trout_rivers",
+    "base_chance": 0.01,
+    "chance_per_level": 0.0004,
+    "max_chance": 0.05
+  },
+  "raw_trout": {
+    "nutrition": 2,
+    "saturation_modifier": 0.1
+  },
+  "cooked_trout": {
+    "nutrition": 6,
+    "saturation_modifier": 1.0,
+    "water_breathing_seconds": 15
+  }
+}

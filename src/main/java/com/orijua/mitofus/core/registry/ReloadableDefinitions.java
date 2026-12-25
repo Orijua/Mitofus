@@ -82,6 +82,7 @@ public final class ReloadableDefinitions {
     private static final List<Kind<?>> KINDS = List.of(
             new Kind<>(ModDatapackRegistries.SKILL, SkillDefinition.CODEC),
             new Kind<>(ModDatapackRegistries.PASSIVE, PassiveDefinition.CODEC),
+            new Kind<>(ModDatapackRegistries.JOB_XP, com.orijua.mitofus.core.config.JobXpBalance.CODEC),
             new Kind<>(ModDatapackRegistries.TRADE, TradeBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.OFFER, OfferBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.STORAGE, StorageBalance.CODEC, true),
@@ -95,6 +96,7 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.MOB, MobBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.STUN, StunBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.OUTSIDE, OutsideBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.FISHING, com.orijua.mitofus.core.config.FishingBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.MOB_TYPE, com.orijua.mitofus.core.config.MobElementBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.REGION_MOB, com.orijua.mitofus.core.config.RegionMobBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.TARASCA, com.orijua.mitofus.core.config.TarascaBalance.CODEC, true),
