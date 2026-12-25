@@ -119,6 +119,7 @@ public class Mitofus {
         com.orijua.mitofus.feature.weapon.Aging.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.effect.ProjectileElement.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.weapon.HomingArrows.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.weapon.ArrowLooks.register(NeoForge.EVENT_BUS);
         ProgressionEvents.register(NeoForge.EVENT_BUS);
         XpRateService.register(NeoForge.EVENT_BUS);
         SkillEvents.register(NeoForge.EVENT_BUS);
@@ -146,6 +147,7 @@ public class Mitofus {
         CoachService.register(NeoForge.EVENT_BUS);
         ContentValidationEvents.register(NeoForge.EVENT_BUS);
         NotificationEvents.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.danger.DangerNotices.register(NeoForge.EVENT_BUS);
         DebugCommands.register(NeoForge.EVENT_BUS);
         StartingVillage.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.board.CommissionBoards.register(NeoForge.EVENT_BUS);

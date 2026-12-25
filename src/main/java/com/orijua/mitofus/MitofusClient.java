@@ -81,7 +81,9 @@ public class MitofusClient {
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.orijua.mitofus.feature.quest.client.QuestTrackerPosition.SPEC);
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.orijua.mitofus.feature.vfx.client.VfxSettings.SPEC,
                 "mitofus-vfx-client.toml");
-        // Mods list > Mitofus > Config: the client settings (visual effects, quest panel position) can be changed in game.
+        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.orijua.mitofus.feature.notification.client.NoticeSettings.SPEC,
+                "mitofus-notices-client.toml");
+        // Mods list > Mitofus > Config: the client settings (visual effects, notices, quest panel position) can be changed in game.
         modContainer.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
                 net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
@@ -161,6 +163,8 @@ public class MitofusClient {
     }
 
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        // Arrows from named bows and crossbows show the weapon's look; every other arrow draws as vanilla.
+        event.registerEntityRenderer(net.minecraft.world.entity.EntityType.ARROW, com.orijua.mitofus.feature.weapon.client.SignatureArrowRenderer::new);
         event.registerEntityRenderer(ModEntities.BLACKSMITH.get(), context -> new NpcRenderer<>(context, NpcRenderer.BLACKSMITH, NpcModel.Manner.BLACKSMITH));
         event.registerEntityRenderer(ModEntities.VILLAGE_CHIEF.get(), context -> new NpcRenderer<>(context, NpcRenderer.VILLAGE_CHIEF, NpcModel.Manner.CHIEF));
         event.registerEntityRenderer(ModEntities.COACHMAN.get(), context -> new NpcRenderer<>(context, NpcRenderer.COACHMAN, NpcModel.Manner.COACHMAN));

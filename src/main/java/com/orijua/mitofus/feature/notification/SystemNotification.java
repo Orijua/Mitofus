@@ -38,6 +38,10 @@ public record SystemNotification(Kind kind, List<Component> lines, Optional<Item
         TRADE("trade", false),
         /** A named trio formed: not a window but the full-screen reveal (lines: the final class, then its branches in slot order). */
         FINAL_CLASS("final_class", true),
+        /** The player entered land whose enemies are above them (amber, one chevron)... */
+        DANGEROUS_LAND("dangerous_land", false),
+        /** ...or far above them (red, two chevrons). */
+        VERY_DANGEROUS_LAND("very_dangerous_land", false),
         BESTIARY("bestiary", false);
 
         // CLAMP: a bogus id can never index outside the enum.
@@ -54,6 +58,11 @@ public record SystemNotification(Kind kind, List<Component> lines, Optional<Item
 
         public Component heading() {
             return Component.translatable("notification.mitofus." + name);
+        }
+
+        /** A warning about the land: the client can turn it off, and it plays a low sound when it shows. */
+        public boolean danger() {
+            return this == DANGEROUS_LAND || this == VERY_DANGEROUS_LAND;
         }
 
         /** A big moment: its own larger, longer window. */

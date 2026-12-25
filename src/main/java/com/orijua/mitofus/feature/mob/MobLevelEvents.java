@@ -61,11 +61,14 @@ public final class MobLevelEvents {
 
     /** The level of a fresh ordinary hostile mob at {@code pos} in Mitofus, from the tier of the biome there. */
     public static MobLevel rollInMitofus(ServerLevel level, BlockPos pos, RandomSource random) {
-        BiomeLevelBalance levels = BiomeLevelBalance.current();
+        return MobLevelRules.rollInMitofus(MobBalance.current(), BiomeLevelBalance.current(), tierAt(level, pos), random);
+    }
+
+    /** The tier of the biome at {@code pos}, as Mitofus counts it. */
+    public static BiomeLevelBalance.Tier tierAt(ServerLevel level, BlockPos pos) {
         Holder<Biome> biome = level.getBiome(pos);
-        BiomeLevelBalance.Tier tier = levels.tier(biome.unwrapKey().map(ResourceKey::location),
+        return BiomeLevelBalance.current().tier(biome.unwrapKey().map(ResourceKey::location),
                 tag -> biome.is(TagKey.create(Registries.BIOME, tag)));
-        return MobLevelRules.rollInMitofus(MobBalance.current(), levels, tier, random);
     }
 
     /**
