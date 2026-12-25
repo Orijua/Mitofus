@@ -5,6 +5,7 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.feature.equipment.FoundBowFunction;
 import com.orijua.mitofus.feature.equipment.RateEquipmentFunction;
 import com.orijua.mitofus.feature.equipment.RateEquipmentModifier;
+import com.orijua.mitofus.feature.fishing.SpottedTroutModifier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
@@ -30,6 +31,9 @@ public final class ModLoot {
 
     public static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<RateEquipmentModifier>> RATE_EQUIPMENT_MODIFIER =
             LOOT_MODIFIERS.register("rate_equipment", () -> RateEquipmentModifier.CODEC);
+
+    public static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<SpottedTroutModifier>> SPOTTED_TROUT_MODIFIER =
+            LOOT_MODIFIERS.register("spotted_trout", () -> SpottedTroutModifier.CODEC);
 
     private ModLoot() {
     }

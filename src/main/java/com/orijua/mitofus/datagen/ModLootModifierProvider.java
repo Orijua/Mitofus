@@ -4,11 +4,13 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.feature.equipment.FoundBows;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.equipment.RateEquipmentModifier;
+import com.orijua.mitofus.feature.fishing.SpottedTroutModifier;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.data.PackOutput;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.neoforged.neoforge.common.data.GlobalLootModifierProvider;
 import net.neoforged.neoforge.common.loot.AddTableLootModifier;
@@ -32,5 +34,7 @@ final class ModLootModifierProvider extends GlobalLootModifierProvider {
         add("end_city_ender_lens", new AddTableLootModifier(new LootItemCondition[]{
                 LootTableIdCondition.builder(ResourceLocation.withDefaultNamespace("chests/end_city_treasure")).build()},
                 ResourceKey.create(Registries.LOOT_TABLE, Mitofus.id("chests/end_city_ender_lens"))));
+        // A fish from a river may be a spotted trout; where and how often is in fishing/default.json.
+        add("spotted_trout", new SpottedTroutModifier(new LootItemCondition[]{LootTableIdCondition.builder(BuiltInLootTables.FISHING.location()).build()}));
     }
 }

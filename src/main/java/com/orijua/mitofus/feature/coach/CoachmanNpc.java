@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.coach;
 
+import com.orijua.mitofus.feature.dialogue.client.NpcGreetings;
 import com.orijua.mitofus.feature.npc.NpcRules;
 import com.orijua.mitofus.feature.npc.PeacefulNpc;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,6 +46,9 @@ public class CoachmanNpc extends PathfinderMob implements PeacefulNpc {
         if (player instanceof ServerPlayer serverPlayer) {
             // The window opens when the fares arrive (the client does not know the roads).
             CoachService.sendInfo(serverPlayer, this);
+        } else if (level().isClientSide) {
+            // Only runs on the client, so the client-only class is never loaded on a server.
+            NpcGreetings.clicked(this);
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
