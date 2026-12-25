@@ -7,6 +7,7 @@ import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.equipment.option.RolledOption;
+import com.orijua.mitofus.feature.vfx.Vfx;
 import com.orijua.mitofus.feature.weapon.AgingState;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -14,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,11 +39,13 @@ import java.util.Optional;
  * for {@code textures/entity/projectiles/watchtower_bolt.png}; see {@code ArrowLooks}. Only the look changes.</li>
  * <li>{@code spell_status}: what the weapon adds, in the main hand, to the damaging spells of one element (the Almond
  * Staff); see {@link SpellStatus}.</li>
+ * <li>{@code flask}: the liquids the weapon's flask takes (the Alchemist's Staff); see {@link Flask}.</li>
  * </ul>
  */
 public record SignatureDefinition(List<RolledOption> options, int piercing, int extraChargeTicks, Optional<Aging> aging,
                                   Optional<Bow> bow, int sweepExtraDegrees, float wornAt,
-                                  Optional<ResourceLocation> arrowLook, Optional<SpellStatus> spellStatus) {
+                                  Optional<ResourceLocation> arrowLook, Optional<SpellStatus> spellStatus,
+                                  Optional<Flask> flask) {
     public static final Codec<SignatureDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             RolledOption.CODEC.listOf().optionalFieldOf("options", List.of()).forGetter(SignatureDefinition::options),
             Codec.intRange(0, 5).optionalFieldOf("piercing", 0).forGetter(SignatureDefinition::piercing),
@@ -51,7 +55,8 @@ public record SignatureDefinition(List<RolledOption> options, int piercing, int 
             Codec.intRange(0, 90).optionalFieldOf("sweep_extra_degrees", 0).forGetter(SignatureDefinition::sweepExtraDegrees),
             Codec.floatRange(0, 1).optionalFieldOf("worn_at", 0f).forGetter(SignatureDefinition::wornAt),
             ResourceLocation.CODEC.optionalFieldOf("arrow_look").forGetter(SignatureDefinition::arrowLook),
-            SpellStatus.CODEC.optionalFieldOf("spell_status").forGetter(SignatureDefinition::spellStatus)
+            SpellStatus.CODEC.optionalFieldOf("spell_status").forGetter(SignatureDefinition::spellStatus),
+            Flask.CODEC.optionalFieldOf("flask").forGetter(SignatureDefinition::flask)
     ).apply(instance, SignatureDefinition::new));
 
     /**
@@ -117,6 +122,52 @@ public record SignatureDefinition(List<RolledOption> options, int piercing, int 
                 ResourceLocation.CODEC.optionalFieldOf("cast_cue").forGetter(SpellStatus::castCue),
                 ResourceLocation.CODEC.optionalFieldOf("hit_cue").forGetter(SpellStatus::hitCue)
         ).apply(instance, SpellStatus::new));
+    }
+
+    /**
+     * A flask filled from a bucket ({@code feature.weapon.FlaskStaffItem}). The liquid gives its element to the neutral spells
+     * that take it ({@code takes_weapon_element}), cast with this weapon in the main hand. Casting does not use it up.
+     */
+    public record Flask(List<Fill> fills) {
+        public static final Codec<Flask> CODEC = RecordCodecBuilder.<Flask>create(instance -> instance.group(
+                Fill.CODEC.listOf().fieldOf("fills").forGetter(Flask::fills)
+        ).apply(instance, Flask::new)).validate(Flask::validate);
+
+        private static DataResult<Flask> validate(Flask flask) {
+            if (flask.fills.stream().anyMatch(fill -> fill.bucket() == Items.BUCKET)) {
+                return DataResult.error(() -> "minecraft:bucket empties the flask, it cannot fill it");
+            }
+            return flask.fills.stream().map(Fill::bucket).distinct().count() == flask.fills.size() ? DataResult.success(flask)
+                    : DataResult.error(() -> "each bucket can fill the flask with one liquid only");
+        }
+    }
+
+    /**
+     * One liquid: the {@code bucket} it comes in and the {@code element} it gives. {@code ignites} false: the spell's bolts are
+     * not fire and set nothing on fire. {@code burn_seconds} above 0: a creature its bolts hurt burns at least that long, instead of
+     * the 5 seconds of a plain fire bolt. {@code vfx} replaces the spell's own cues.
+     */
+    public record Fill(Item bucket, ResourceLocation element, boolean ignites, int burnSeconds, Optional<Vfx> vfx) {
+        public static final Codec<Fill> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                BuiltInRegistries.ITEM.byNameCodec().fieldOf("bucket").forGetter(Fill::bucket),
+                ResourceLocation.CODEC.fieldOf("element").forGetter(Fill::element),
+                Codec.BOOL.optionalFieldOf("ignites", true).forGetter(Fill::ignites),
+                Codec.intRange(0, 60).optionalFieldOf("burn_seconds", 0).forGetter(Fill::burnSeconds),
+                Vfx.CODEC.optionalFieldOf("vfx").forGetter(Fill::vfx)
+        ).apply(instance, Fill::new));
+    }
+
+    /** What the flask of {@code stack} holds; empty for an empty flask, a liquid its signature does not list, or no flask. */
+    public static Optional<Fill> flaskFill(ItemStack stack) {
+        ResourceLocation element = stack.get(ModDataComponents.FLASK);
+        return element == null ? Optional.empty() : of(stack.getItem()).flatMap(SignatureDefinition::flask)
+                .flatMap(flask -> flask.fills().stream().filter(fill -> fill.element().equals(element)).findFirst());
+    }
+
+    /** The liquid {@code bucket} would put in the flask of {@code stack}, if it takes it. */
+    public static Optional<Fill> flaskFillFrom(ItemStack stack, ItemStack bucket) {
+        return of(stack.getItem()).flatMap(SignatureDefinition::flask)
+                .flatMap(flask -> flask.fills().stream().filter(fill -> bucket.is(fill.bucket())).findFirst());
     }
 
     /** The {@code spell_status} rule of {@code stack} for spells of {@code element}; empty for any other weapon or element. */

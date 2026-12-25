@@ -117,6 +117,7 @@ public class Mitofus {
         SaveMigrations.register(NeoForge.EVENT_BUS);
         EquipmentEvents.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.weapon.Aging.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.effect.ProjectileElement.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.weapon.HomingArrows.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.weapon.ArrowLooks.register(NeoForge.EVENT_BUS);
         ProgressionEvents.register(NeoForge.EVENT_BUS);
