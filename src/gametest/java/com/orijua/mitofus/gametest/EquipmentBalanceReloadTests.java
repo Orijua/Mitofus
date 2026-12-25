@@ -6,6 +6,7 @@ import com.orijua.mitofus.core.config.AppraisalBalance;
 import com.orijua.mitofus.core.config.BalanceData;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
+import com.orijua.mitofus.core.config.BowRarityBalance;
 import com.orijua.mitofus.core.config.RarityBalance;
 import com.orijua.mitofus.core.config.TradeBalance;
 import com.orijua.mitofus.core.registry.DefinitionOverlay;
@@ -54,7 +55,7 @@ import static com.orijua.mitofus.gametest.BalanceReloadTests.shipped;
 @PrefixGameTestTemplate(false)
 public final class EquipmentBalanceReloadTests {
     private static final List<ResourceKey<?>> EQUIPMENT = List.of(ModDatapackRegistries.ENHANCEMENT, ModDatapackRegistries.RARITY,
-            ModDatapackRegistries.EQUIP_LEVEL, ModDatapackRegistries.APPRAISAL);
+            ModDatapackRegistries.EQUIP_LEVEL, ModDatapackRegistries.APPRAISAL, ModDatapackRegistries.BOW_RARITY);
 
     private EquipmentBalanceReloadTests() {
     }
@@ -70,6 +71,7 @@ public final class EquipmentBalanceReloadTests {
         });
         edit(files, ModDatapackRegistries.EQUIP_LEVEL, json -> json.getAsJsonObject("material_level").addProperty("iron", 7));
         edit(files, ModDatapackRegistries.APPRAISAL, json -> json.addProperty("min_data", 4));
+        edit(files, ModDatapackRegistries.BOW_RARITY, json -> json.getAsJsonObject("arrow_damage").addProperty("rare", 1.5));
         return files;
     }
 
@@ -83,6 +85,7 @@ public final class EquipmentBalanceReloadTests {
                 "the hammer bonus is data " + when);
         helper.assertTrue(EquipLevelBalance.current().materialLevel().get("iron") == 7, "equip level " + when);
         helper.assertTrue(AppraisalBalance.current().minData() == 4, "appraisal " + when);
+        helper.assertTrue(BowRarityBalance.current().arrowDamage().get(com.orijua.mitofus.feature.equipment.ItemRating.RARE) == 1.5, "bow rarity " + when);
     }
 
     @GameTest(template = TestSupport.EMPTY)
@@ -113,6 +116,7 @@ public final class EquipmentBalanceReloadTests {
             Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> bad = shipped(helper);
             edit(bad, ModDatapackRegistries.ENHANCEMENT, json -> json.getAsJsonObject("chance_factors").remove("rare"));
             edit(bad, ModDatapackRegistries.RARITY, json -> json.addProperty("pity_start", 2.5));
+            edit(bad, ModDatapackRegistries.BOW_RARITY, json -> json.getAsJsonObject("option_count").remove("mythic"));
             edit(bad, ModDatapackRegistries.EQUIP_LEVEL, json -> json.getAsJsonObject("item_level").addProperty("Not An Id", 3));
             edit(bad, ModDatapackRegistries.APPRAISAL, json -> {
                 json.addProperty("min_data", 9);

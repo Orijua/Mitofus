@@ -1,0 +1,22 @@
+{
+  "arrow_damage": {
+    "common": 0.0,
+    "rare": 1.0,
+    "epic": 2.0,
+    "exceptional": 2.0,
+    "unique": 2.0,
+    "legendary": 2.0,
+    "ancestral": 2.0,
+    "mythic": 2.0
+  },
+  "option_count": {
+    "common": 0,
+    "rare": 0,
+    "epic": 0,
+    "exceptional": 2,
+    "unique": 2,
+    "legendary": 3,
+    "ancestral": 3,
+    "mythic": 3
+  }
+}

@@ -78,11 +78,11 @@ public final class EquipmentTooltip {
         }
 
         // The rating's damage is an effect like any other: its own line, formatted as a rolled bonus, only once it is in force.
-        Optional<Component> ratingDamage = Optional.ofNullable(AppraisalService.activeRating(stack))
-                .filter(active -> EquipmentBonuses.isWeapon(stack) && active.attackDamageBonus() > 0)
-                .map(active -> appendEffect(Component.literal("  "), Component.translatable("tooltip.mitofus.rating_damage"),
-                        com.orijua.mitofus.feature.equipment.option.AttributeOptionEffect.flat(active.attackDamageBonus()))
-                        .withStyle(ChatFormatting.GREEN));
+        Optional<Component> ratingDamage = BowRarity.appliesTo(stack)
+                ? damageLine("tooltip.mitofus.rating_arrow_damage", BowRarity.arrowDamage(stack))
+                : Optional.ofNullable(AppraisalService.activeRating(stack))
+                        .filter(active -> EquipmentBonuses.isWeapon(stack))
+                        .flatMap(active -> damageLine("tooltip.mitofus.rating_damage", active.attackDamageBonus()));
         if (registries == null) {
             ratingDamage.ifPresent(lines::add);
         }
@@ -152,6 +152,12 @@ public final class EquipmentTooltip {
                     MoneyText.iron(value)).withStyle(ChatFormatting.GOLD));
         }
         return lines;
+    }
+
+    /** The green line of a rating's damage bonus; empty if it gives none. */
+    private static Optional<Component> damageLine(String key, double bonus) {
+        return bonus <= 0 ? Optional.empty() : Optional.of(appendEffect(Component.literal("  "), Component.translatable(key),
+                com.orijua.mitofus.feature.equipment.option.AttributeOptionEffect.flat(bonus)).withStyle(ChatFormatting.GREEN));
     }
 
     /** A line of something revealed but not yet in force: dimmed, never green or red. */

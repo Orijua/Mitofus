@@ -56,6 +56,7 @@ class BalanceDataTest {
         assertShippedIsDefault("guide", GuideBalance.CODEC, GuideBalance.DEFAULT);
         assertShippedIsDefault("enhancement", EnhanceBalance.CODEC, EnhanceBalance.DEFAULT);
         assertShippedIsDefault("rarity", RarityBalance.CODEC, RarityBalance.DEFAULT);
+        assertShippedIsDefault("bow_rarity", BowRarityBalance.CODEC, BowRarityBalance.DEFAULT);
         assertShippedIsDefault("equip_level", EquipLevelBalance.CODEC, EquipLevelBalance.DEFAULT);
         assertShippedIsDefault("appraisal", AppraisalBalance.CODEC, AppraisalBalance.DEFAULT);
         assertShippedIsDefault("mob", MobBalance.CODEC, MobBalance.DEFAULT);
@@ -304,6 +305,15 @@ class BalanceDataTest {
         assertRefused("rarity", c, "a pity start out of range", j -> j.addProperty("pity_start", 10_001));
         assertRefused("rarity", c, "a pity switch that is not true or false", j -> j.addProperty("pity_enabled", "yes"));
         assertRefused("rarity", c, "a pity cap out of range", j -> j.addProperty("pity_cap", 10_001));
+    }
+
+    @Test
+    void bowRarityRefusesBadNumbers() throws IOException {
+        Codec<BowRarityBalance> c = BowRarityBalance.CODEC;
+        assertRefused("bow_rarity", c, "a negative arrow damage", j -> j.getAsJsonObject("arrow_damage").addProperty("rare", -1));
+        assertRefused("bow_rarity", c, "a rating without arrow damage", j -> j.getAsJsonObject("arrow_damage").remove("mythic"));
+        assertRefused("bow_rarity", c, "a fractional option count", j -> j.getAsJsonObject("option_count").addProperty("unique", 1.5));
+        assertRefused("bow_rarity", c, "too many options", j -> j.getAsJsonObject("option_count").addProperty("mythic", 6));
     }
 
     @Test
