@@ -69,6 +69,12 @@ final class ModRecipeProvider extends RecipeProvider {
                 .define('W', ItemTags.WOOL).define('S', Items.STRING)
                 .unlockedBy("has_wool", has(ItemTags.WOOL))
                 .save(output, Mitofus.id("cloth_tunic"));
+        // One more wool than the tunic, so making bags is no cheaper way to earn the same tailor XP.
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.MATERIALS_BAG.get())
+                .pattern("SWS").pattern("W W").pattern("WWW")
+                .define('W', ItemTags.WOOL).define('S', Items.STRING)
+                .unlockedBy("has_wool", has(ItemTags.WOOL))
+                .save(output, Mitofus.id("materials_bag"));
         // The basic helmet (own design): glass for the visor, a bed to lie on, iron and redstone for the circuits.
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.HELMET.get())
                 .pattern("GGG").pattern("IBI").pattern("IRI")

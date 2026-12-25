@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-25T00:47:39.833875476	Recipes
+// 1.21.1	2026-12-25T02:34:44.341053313	Recipes
 6fe98931c7cac69f28c82ed7c386078b0307a001 data/mitofus/advancement/recipes/combat/cloth_tunic.json
 86790140ff51a9ec5aee995c46275306f9369c59 data/mitofus/advancement/recipes/decorations/cutting_block.json
 ef5cb78555630cbe27c21a0ec6d891a03ce4c2dd data/mitofus/advancement/recipes/food/baked_potato_from_fine_baked_potato.json
@@ -36,6 +36,7 @@ d1448d602605c92fda28a2e476bf242887d8fc44 data/mitofus/advancement/recipes/misc/w
 c14c34a58c8def349ea2c647fcb6d813c7a0b532 data/mitofus/advancement/recipes/misc/wolfram_ingot_from_smelting_raw_wolfram.json
 202f7ef66daf83459144139c0ce351d0be96b845 data/mitofus/advancement/recipes/misc/wolfram_ingot_from_smelting_wolfram_ore.json
 2b45eda9a589d90c57ebc2b14c71a1100b9a84cc data/mitofus/advancement/recipes/misc/workshop_ledger.json
+16fd13163fe9904ed4a7fa96d508b4e083dc96bd data/mitofus/advancement/recipes/tools/materials_bag.json
 6d0b43c0c7820d3f95a75da0f93c6541d5c7ec65 data/mitofus/recipe/attuned_helmet.json
 f9d829eec42e3c95cbc54cf82dc4499ae017b268 data/mitofus/recipe/baked_potato_from_fine_baked_potato.json
 bb2fabaed7d190a08a25413013faf9c057665802 data/mitofus/recipe/baked_potato_from_masterwork_baked_potato.json
@@ -96,6 +97,7 @@ c7504609d96bdd32aa70691b1677d8f04ad25e0d data/mitofus/recipe/forging/stone_shove
 227290486f4d7197b762146f7ff3ff6bbd3ca0c5 data/mitofus/recipe/masterwork_baked_potato.json
 f59326a89ad2582888366b8555b1b81d529d7346 data/mitofus/recipe/masterwork_baked_potato_from_campfire_cooking.json
 25a2ef51a0e0b22600be494b64af500b94f3c234 data/mitofus/recipe/masterwork_baked_potato_from_smoking.json
+28227b2744c3acb13d8a669985433a42f083230e data/mitofus/recipe/materials_bag.json
 647aa5d57e3f59f9c244b02877093d59f74d467d data/mitofus/recipe/melting/azurite_ingot_from_azurite_ore.json
 0d4809dbf2fe9abaf7da8a7d065054585c89a562 data/mitofus/recipe/melting/azurite_ingot_from_deepslate_azurite_ore.json
 53a2be50dd159314918b996bf4d521c574228463 data/mitofus/recipe/melting/azurite_ingot_from_raw_azurite.json

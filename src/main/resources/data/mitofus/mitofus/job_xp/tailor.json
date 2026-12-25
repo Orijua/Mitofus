@@ -3,7 +3,7 @@
   "milestones": [25, 50, 100],
   "activities": {
     "garment_crafted": {
-      "items": "#mitofus:cloth_garments",
+      "items": "#mitofus:tailor_products",
       "xp": 10
     },
     "garment_mended": {

@@ -91,6 +91,8 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.FarmingBalance>> FARMING = key("farming");
     /** What the ordinary cloth garments give when worn ({@code tailoring/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.TailoringBalance>> TAILORING = key("tailoring");
+    /** How big the materials bag is ({@code materials_bag/default.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.MaterialsBagBalance>> MATERIALS_BAG = key("materials_bag");
     /** Which element a hostile mob takes, by its biome or its type ({@code mob_type/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.MobElementBalance>> MOB_TYPE = key("mob_type");
     /** The numbers of the region mobs ({@code region_mob/default.json}). */
@@ -149,6 +151,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(WOODCUTTING, com.orijua.mitofus.core.config.WoodcuttingBalance.CODEC, com.orijua.mitofus.core.config.WoodcuttingBalance.CODEC);
         event.dataPackRegistry(FARMING, com.orijua.mitofus.core.config.FarmingBalance.CODEC, com.orijua.mitofus.core.config.FarmingBalance.CODEC);
         event.dataPackRegistry(TAILORING, com.orijua.mitofus.core.config.TailoringBalance.CODEC, com.orijua.mitofus.core.config.TailoringBalance.CODEC);
+        event.dataPackRegistry(MATERIALS_BAG, com.orijua.mitofus.core.config.MaterialsBagBalance.CODEC, com.orijua.mitofus.core.config.MaterialsBagBalance.CODEC);
         event.dataPackRegistry(MOB_TYPE, com.orijua.mitofus.core.config.MobElementBalance.CODEC, com.orijua.mitofus.core.config.MobElementBalance.CODEC);
         event.dataPackRegistry(REGION_MOB, com.orijua.mitofus.core.config.RegionMobBalance.CODEC, com.orijua.mitofus.core.config.RegionMobBalance.CODEC);
         event.dataPackRegistry(TARASCA, com.orijua.mitofus.core.config.TarascaBalance.CODEC, com.orijua.mitofus.core.config.TarascaBalance.CODEC);

@@ -107,6 +107,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.PILGRIMS_GAMBESON_LEGGINGS.get());
         basicItem(ModItems.PILGRIMS_GAMBESON_BOOTS.get());
         basicItem(ModItems.CLOTH_TUNIC.get());
+        basicItem(ModItems.MATERIALS_BAG.get());
         agingIcon(ModItems.RIVERBANK_HARNESS_HELMET.get());
         agingIcon(ModItems.RIVERBANK_HARNESS_CHESTPLATE.get());
         agingIcon(ModItems.RIVERBANK_HARNESS_LEGGINGS.get());

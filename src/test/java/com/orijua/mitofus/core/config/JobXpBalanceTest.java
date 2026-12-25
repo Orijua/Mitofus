@@ -85,8 +85,8 @@ class JobXpBalanceTest {
         JobXpBalance.Reward crafted = tailor.activities().get(JobXpBalance.Activity.GARMENT_CRAFTED);
         JobXpBalance.Reward mended = tailor.activities().get(JobXpBalance.Activity.GARMENT_MENDED);
         assertEquals(List.of(10, 1, 1, 10), List.of(crafted.xp(), crafted.per(), mended.xp(), mended.per()));
-        assertEquals("mitofus:cloth_garments", crafted.items().orElseThrow().location().toString());
-        assertEquals(crafted.items(), mended.items());
+        assertEquals("mitofus:tailor_products", crafted.items().orElseThrow().location().toString(), "garments and the materials bag");
+        assertEquals("mitofus:cloth_garments", mended.items().orElseThrow().location().toString());
         int wear = TailoringBalance.DEFAULT.clothTunic().durability();
         assertTrue(mended.xpFor(wear) < crafted.xpFor(1), "a full mend is worth less than a new garment");
         assertEquals(tailor, JobXpBalance.CODEC.parse(JsonOps.INSTANCE, JobXpBalance.CODEC.encodeStart(JsonOps.INSTANCE, tailor).getOrThrow()).getOrThrow());

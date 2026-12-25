@@ -1,5 +1,6 @@
 package com.orijua.mitofus.core.registry;
 
+import com.orijua.mitofus.feature.bag.MaterialsBag;
 import com.orijua.mitofus.feature.guide.GuideState;
 import com.mojang.serialization.Codec;
 import com.orijua.mitofus.Mitofus;
@@ -173,6 +174,10 @@ public final class ModAttachments {
     /** The character's storage (opened with the storekeeper): rows, registration number and items. Server-only. */
     public static final Supplier<AttachmentType<Storage>> STORAGE =
             serverData("storage", () -> Storage.NONE, Storage.CODEC);
+
+    /** What the character keeps in the materials bag, whichever bag item opens it (see bag.SavedBag). Server-only, kept on death. */
+    public static final Supplier<AttachmentType<MaterialsBag>> MATERIALS_BAG =
+            serverData("materials_bag", () -> MaterialsBag.EMPTY, MaterialsBag.CODEC);
 
     /** How many forges and finds in a row gave less than Epic (the anti-bad-luck bonus, see equipment.RarityPity). Saved and kept on death, never synced. */
     public static final Supplier<AttachmentType<RarityPity>> RARITY_PITY =

@@ -79,6 +79,7 @@ class SavedDataCompatibilityTest {
             Map.entry("velasco_contest", ContestState.CODEC),
             Map.entry("vrhelmet", VrHelmetState.CODEC),
             Map.entry("storage", Storage.CODEC),
+            Map.entry("materials_bag", com.orijua.mitofus.feature.bag.MaterialsBag.CODEC),
             Map.entry("purse", Purse.CODEC),
             Map.entry("rarity_pity", RarityPity.CODEC),
             Map.entry("unreadable_attachments", CompoundTag.CODEC),

@@ -65,6 +65,7 @@ class BalanceDataTest {
         assertShippedIsDefault("woodcutting", WoodcuttingBalance.CODEC, WoodcuttingBalance.DEFAULT);
         assertShippedIsDefault("farming", FarmingBalance.CODEC, FarmingBalance.DEFAULT);
         assertShippedIsDefault("tailoring", TailoringBalance.CODEC, TailoringBalance.DEFAULT);
+        assertShippedIsDefault("materials_bag", MaterialsBagBalance.CODEC, MaterialsBagBalance.DEFAULT);
         assertShippedIsDefault("outside", OutsideBalance.CODEC, OutsideBalance.DEFAULT);
         assertShippedIsDefault("region_mob", RegionMobBalance.CODEC, RegionMobBalance.DEFAULT);
         assertShippedIsDefault("tarasca", TarascaBalance.CODEC, TarascaBalance.DEFAULT);
@@ -193,6 +194,15 @@ class BalanceDataTest {
         assertRefused("tailoring", t, "a garment that breaks at once", j -> j.getAsJsonObject("cloth_tunic").addProperty("durability", 0));
         assertRefused("tailoring", t, "negative enchantability", j -> j.getAsJsonObject("cloth_tunic").addProperty("enchantability", -1));
         assertRefused("tailoring", t, "no tunic", j -> j.remove("cloth_tunic"));
+    }
+
+    @Test
+    void theBagRefusesBadSizes() throws IOException {
+        Codec<MaterialsBagBalance> b = MaterialsBagBalance.CODEC;
+        assertRefused("materials_bag", b, "no rows", j -> j.addProperty("rows", 0));
+        assertRefused("materials_bag", b, "more rows than a window shows", j -> j.addProperty("rows", 7));
+        assertRefused("materials_bag", b, "half a row", j -> j.addProperty("rows", 1.5));
+        assertRefused("materials_bag", b, "no size", j -> j.remove("rows"));
     }
 
     private static JsonObject band(JsonObject woodcutting, int index) {
