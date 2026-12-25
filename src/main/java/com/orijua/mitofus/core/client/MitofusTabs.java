@@ -3,6 +3,7 @@ package com.orijua.mitofus.core.client;
 import com.orijua.mitofus.feature.bestiary.client.BestiaryTab;
 import com.orijua.mitofus.feature.economy.client.ShopTab;
 import com.orijua.mitofus.feature.economy.client.TradeTab;
+import com.orijua.mitofus.feature.fishing.client.CatchLogTab;
 import com.orijua.mitofus.feature.form.client.FormsTab;
 import com.orijua.mitofus.feature.npc.client.WorkshopTab;
 import com.orijua.mitofus.feature.progression.client.ProfileTab;
@@ -16,7 +17,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * The views of the character journal, in order: Character (Status, Profile, Bestiary), Power (Skills, Talents, Forms), Quests
+ * The views of the character journal, in order: Character (Status, Profile, Bestiary, Catch log), Power (Skills, Talents, Forms), Quests
  * and Economy (Trade, Shop, Workshop). The group sizes are in {@link JournalLayout}; keep both in step.
  */
 public final class MitofusTabs {
@@ -24,6 +25,7 @@ public final class MitofusTabs {
             StatusTab::new,
             ProfileTab::new,
             BestiaryTab::new,
+            CatchLogTab::new,
             SkillsTab::new,
             TalentsTab::new,
             FormsTab::new,

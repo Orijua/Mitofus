@@ -1,0 +1,5 @@
+{
+  "sound": [
+    { "event": "minecraft:entity.mule.ambient", "volume": 0.6, "pitch": [0.95, 1.05] }
+  ]
+}

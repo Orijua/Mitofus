@@ -41,7 +41,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The bandit of Covadonga's smoke camp (#437): the vindicator's look and iron axe, but one deliberate strike instead of its
+ * The bandit of Covadonga's smoke camp (#437): the vindicator's body and iron axe, but one deliberate strike instead of its
  * own attack. He walks up to his target, stops, holds the axe up for the wind-up (synced, so the model shows it with sound
  * and effects off), then brings it down once: whoever is still in reach is hit unless a shield takes the blow. After the
  * strike he stands for a short recovery, longer after a blocked one, which is the window to answer. No fake-outs: a wind-up

@@ -48,6 +48,8 @@ public final class ModCreativeTabs {
             // Appraisal, progression and workshop items
             ModItems.UNAPPRAISED_BOOK, ModItems.APPRAISER_EYE, ModItems.ORBE_AURIFERO, ModItems.RESPEC_SCROLL,
             ModItems.TALENT_SCROLL, ModItems.TRANSFER_CONTRACT, ModItems.APPRENTICE_CONTRACT, ModItems.WORKSHOP_LEDGER, ModItems.FIELD_BOOK,
+            // Food
+            ModItems.SPOTTED_TROUT, ModItems.COOKED_SPOTTED_TROUT,
             // Coins
             ModItems.COPPER_COIN, ModItems.IRON_COIN, ModItems.GOLD_COIN, ModItems.DIAMOND_COIN,
             // Spawn eggs
@@ -136,6 +138,10 @@ public final class ModCreativeTabs {
             event.accept(ModItems.GUESTIA_WANDERER_SPAWN_EGG);
             event.accept(ModItems.LOBISHOME_SPAWN_EGG);
             event.accept(ModItems.TARASCA_SPAWN_EGG);
+        }
+        if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
+            event.accept(ModItems.SPOTTED_TROUT);
+            event.accept(ModItems.COOKED_SPOTTED_TROUT);
         }
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(ModItems.SMITHING_ANVIL);

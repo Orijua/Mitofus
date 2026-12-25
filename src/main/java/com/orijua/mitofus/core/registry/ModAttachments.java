@@ -18,6 +18,7 @@ import com.orijua.mitofus.feature.mob.MobLevel;
 import com.orijua.mitofus.feature.npc.WorkshopEntry;
 import com.orijua.mitofus.feature.progression.PlayerClasses;
 import com.orijua.mitofus.feature.progression.PlayerIdentity;
+import com.orijua.mitofus.feature.progression.PlayerProfessions;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.XpRate;
 import com.orijua.mitofus.feature.quest.PlayerQuests;
@@ -79,6 +80,18 @@ public final class ModAttachments {
     /** The classes in the player's slots (each with its level and grade) and their job. Synced to its owner, kept on death, cleared by {@link #resetAll}. */
     public static final Supplier<AttachmentType<PlayerClasses>> PLAYER_CLASSES =
             playerData("player_classes", () -> PlayerClasses.DEFAULT, PlayerClasses.CODEC, PlayerClasses.STREAM_CODEC, true);
+
+    /**
+     * The jobs the player has learned for good and the XP earned in each (see progression.ProfessionService). Synced to its owner,
+     * kept on death, cleared by {@link #resetAll}.
+     */
+    public static final Supplier<AttachmentType<PlayerProfessions>> PLAYER_PROFESSIONS =
+            playerData("player_professions", () -> PlayerProfessions.EMPTY, PlayerProfessions.CODEC, PlayerProfessions.STREAM_CODEC, true);
+
+    /** The fish the player has caught with a rod and where (see fishing.FishingService). Synced to its owner, kept on death, cleared by {@link #resetAll}. */
+    public static final Supplier<AttachmentType<com.orijua.mitofus.feature.fishing.PlayerCatchLog>> CATCH_LOG =
+            playerData("catch_log", () -> com.orijua.mitofus.feature.fishing.PlayerCatchLog.EMPTY,
+                    com.orijua.mitofus.feature.fishing.PlayerCatchLog.CODEC, com.orijua.mitofus.feature.fishing.PlayerCatchLog.STREAM_CODEC, true);
 
     /** The uses of each form, the grade-quest forms granted and the one equipped form (see form.FormService). Synced to its owner, kept on death, cleared by {@link #resetAll}. */
     public static final Supplier<AttachmentType<PlayerForms>> PLAYER_FORMS =

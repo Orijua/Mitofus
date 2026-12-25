@@ -4,15 +4,15 @@ package com.orijua.mitofus.core.client;
  * The character journal (key K): which views each of its four groups holds and where its parts sit. Kept apart from
  * the screen, with no game classes, so it can be tested.
  * <p>
- * The views are numbered in the order of {@link MitofusTabs}: Character (Status, Profile, Bestiary), Power (Skills, Talents,
+ * The views are numbered in the order of {@link MitofusTabs}: Character (Status, Profile, Bestiary, Catch log), Power (Skills, Talents,
  * Forms), Quests (Quests) and Economy (Trade, Shop, Workshop). Ctrl+Tab walks them in that order.
  */
 public final class JournalLayout {
     /** Translation key suffixes of the groups: {@code journal.mitofus.<name>}. */
     public static final String[] GROUP_NAMES = {"character", "power", "quests", "economy"};
     /** How many views each group holds, in the order of {@link MitofusTabs}. */
-    private static final int[] GROUP_SIZES = {3, 3, 1, 3};
-    public static final int VIEW_COUNT = 10;
+    private static final int[] GROUP_SIZES = {4, 3, 1, 3};
+    public static final int VIEW_COUNT = 11;
 
     public static final int WANTED_WIDTH = 448;
     public static final int WANTED_HEIGHT = 248;
