@@ -119,6 +119,8 @@ public final class EquipmentTooltip {
                 lines.add(Component.translatable("tooltip.mitofus.flask", SignatureDefinition.flaskFill(stack)
                         .map(fill -> Component.translatable("element." + fill.element().getNamespace() + "." + fill.element().getPath()))
                         .orElse(Component.translatable("tooltip.mitofus.flask.empty"))).withStyle(ChatFormatting.GRAY));
+                SignatureDefinition.flaskFill(stack).filter(fill -> fill.burnSeconds() > 0).ifPresent(fill ->
+                        lines.add(Component.translatable("tooltip.mitofus.flask.burn", fill.burnSeconds()).withStyle(ChatFormatting.GRAY)));
                 lines.add(Component.translatable("tooltip.mitofus.flask.how").withStyle(ChatFormatting.DARK_GRAY));
             }
             SignatureDefinition.of(stack.getItem()).flatMap(SignatureDefinition::aging).ifPresent(aging -> {

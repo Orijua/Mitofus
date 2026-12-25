@@ -294,6 +294,7 @@
   "tooltip.mitofus.signature_spell_status.chance": "Hechizos de %s lanzados con esta arma: %s de probabilidad de %s durante %s s a cada objetivo alcanzado",
   "tooltip.mitofus.signature_flask": "Los hechizos neutros lanzados con esta arma toman el elemento de su frasco",
   "tooltip.mitofus.flask": "  Frasco: %s",
+  "tooltip.mitofus.flask.burn": "  Sus saetas queman %s s",
   "tooltip.mitofus.flask.empty": "Vacío",
   "tooltip.mitofus.flask.how": "  Agáchate y úsalo con un cubo en la otra mano para llenarlo o vaciarlo",
   "tooltip.mitofus.aging": "  %s (%s golpes)",

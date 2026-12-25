@@ -233,6 +233,7 @@ public final class AlchemistsStaffTests {
             String expected = element == null ? "tooltip.mitofus.flask.empty" : "element.mitofus." + element.getPath();
             helper.assertTrue(lines.contains("tooltip.mitofus.signature_flask") && lines.contains("'tooltip.mitofus.flask'")
                     && lines.contains(expected), expected + " in " + lines);
+            helper.assertTrue(lines.contains("tooltip.mitofus.flask.burn") == FIRE.equals(element), "only lava names its burn: " + lines);
         }
         helper.succeed();
     }
@@ -308,6 +309,11 @@ public final class AlchemistsStaffTests {
         return Definitions.get(helper.getLevel(), ModDatapackRegistries.ELEMENT_TYPE, element).orElseThrow().advantage();
     }
 
+    /** How long the lava flask's bolts burn what they hurt, from the shipped signature. */
+    private static int lavaBurnTicks() {
+        return SignatureDefinition.flaskFill(staff(FIRE)).orElseThrow().burnSeconds() * 20;
+    }
+
     private static double disadvantage(GameTestHelper helper, ResourceLocation element) {
         return Definitions.get(helper.getLevel(), ModDatapackRegistries.ELEMENT_TYPE, element).orElseThrow().disadvantage();
     }
@@ -333,6 +339,7 @@ public final class AlchemistsStaffTests {
             double lost = target.getMaxHealth() - target.getHealth();
             helper.assertTrue(Math.abs(lost - 5.0 * c.multiplier()) < 0.001, c + ": expected " + 5.0 * c.multiplier() + ", lost " + lost);
             helper.assertTrue(target.isOnFire() == c.flask().equals(FIRE), c + ": on fire " + target.isOnFire());
+            helper.assertTrue(!c.flask().equals(FIRE) || target.getRemainingFireTicks() == lavaBurnTicks(), c + ": burns " + target.getRemainingFireTicks());
             helper.assertTrue(cues.contains(Mitofus.id(c.flask().getPath() + "_impact")), c + ": hit cue in " + cues);
             helper.assertTrue(cues.stream().filter(cue -> cue.getPath().startsWith("matchup/")).toList()
                     .equals(c.cue() == null ? List.of() : List.of(c.cue())), c + ": matchup cue once in " + cues);
@@ -419,6 +426,7 @@ public final class AlchemistsStaffTests {
             Mob target = target(helper, EntityType.ZOMBIE, WATER);
             List<ResourceLocation> hit = fly(helper, bolt(helper, player));
             helper.assertTrue(Math.abs(target.getMaxHealth() - target.getHealth() - 5.0) < 0.001 && target.isOnFire(), c.name() + ": 5 damage and fire");
+            helper.assertTrue(target.getRemainingFireTicks() < lavaBurnTicks(), c.name() + ": burns less than with lava");
             helper.assertTrue(hit.equals(List.of(Mitofus.id("fire_impact"))), c.name() + ": hit cues " + hit);
             target.discard();
         }

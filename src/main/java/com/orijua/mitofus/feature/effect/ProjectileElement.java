@@ -19,6 +19,7 @@ import java.util.Optional;
  */
 public final class ProjectileElement {
     private static final String TAG = Mitofus.MODID + ".element=";
+    private static final String BURN_TAG = Mitofus.MODID + ".burn_seconds=";
 
     private ProjectileElement() {
     }
@@ -28,8 +29,17 @@ public final class ProjectileElement {
         gameBus.addListener(ProjectileElement::onDamaged);
     }
 
-    public static void set(Entity projectile, ResourceLocation element) {
+    /** {@code burnSeconds} above 0: what the projectile hurts burns at least that long. */
+    public static void set(Entity projectile, ResourceLocation element, int burnSeconds) {
         projectile.addTag(TAG + element);
+        if (burnSeconds > 0) {
+            projectile.addTag(BURN_TAG + burnSeconds);
+        }
+    }
+
+    private static int burnSeconds(Entity projectile) {
+        return projectile.getTags().stream().filter(tag -> tag.startsWith(BURN_TAG)).findFirst()
+                .map(tag -> Integer.parseInt(tag.substring(BURN_TAG.length()))).orElse(0);
     }
 
     /** The element {@code projectile} carries; empty for any other projectile or none. */
@@ -50,6 +60,10 @@ public final class ProjectileElement {
         Optional<ResourceLocation> element = of(source.getDirectEntity());
         if (element.isPresent() && source.getEntity() != null && event.getNewDamage() > 0
                 && event.getEntity().level() instanceof ServerLevel level) {
+            int burnSeconds = burnSeconds(source.getDirectEntity());
+            if (burnSeconds > 0) {
+                event.getEntity().igniteForSeconds(burnSeconds); // never shortens a longer burn
+            }
             MatchupCues.hit(level, source.getEntity(), event.getEntity(), element, MobElements.matchup(level, element, event.getEntity()));
         }
     }

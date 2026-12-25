@@ -13,7 +13,8 @@
       },
       {
         "bucket": "minecraft:lava_bucket",
-        "element": "mitofus:fire"
+        "element": "mitofus:fire",
+        "burn_seconds": 10
       }
     ]
   }

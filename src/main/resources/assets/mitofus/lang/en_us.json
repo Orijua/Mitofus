@@ -294,6 +294,7 @@
   "tooltip.mitofus.signature_spell_status.chance": "%s spells cast with this weapon: %s chance of %s for %s s on each target hit",
   "tooltip.mitofus.signature_flask": "Neutral spells cast with this weapon take the element in its flask",
   "tooltip.mitofus.flask": "  Flask: %s",
+  "tooltip.mitofus.flask.burn": "  Its bolts burn for %s s",
   "tooltip.mitofus.flask.empty": "Empty",
   "tooltip.mitofus.flask.how": "  Sneak and use with a bucket in the off hand to fill or empty it",
   "tooltip.mitofus.aging": "  %s (%s blows)",

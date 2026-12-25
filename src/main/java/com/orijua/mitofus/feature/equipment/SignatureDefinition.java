@@ -140,13 +140,15 @@ public record SignatureDefinition(List<RolledOption> options, int piercing, int 
 
     /**
      * One liquid: the {@code bucket} it comes in and the {@code element} it gives. {@code ignites} false: the spell's bolts are
-     * not fire and set nothing on fire. {@code vfx} replaces the spell's own cues.
+     * not fire and set nothing on fire. {@code burn_seconds} above 0: a creature its bolts hurt burns at least that long, instead of
+     * the 5 seconds of a plain fire bolt. {@code vfx} replaces the spell's own cues.
      */
-    public record Fill(Item bucket, ResourceLocation element, boolean ignites, Optional<Vfx> vfx) {
+    public record Fill(Item bucket, ResourceLocation element, boolean ignites, int burnSeconds, Optional<Vfx> vfx) {
         public static final Codec<Fill> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 BuiltInRegistries.ITEM.byNameCodec().fieldOf("bucket").forGetter(Fill::bucket),
                 ResourceLocation.CODEC.fieldOf("element").forGetter(Fill::element),
                 Codec.BOOL.optionalFieldOf("ignites", true).forGetter(Fill::ignites),
+                Codec.intRange(0, 60).optionalFieldOf("burn_seconds", 0).forGetter(Fill::burnSeconds),
                 Vfx.CODEC.optionalFieldOf("vfx").forGetter(Fill::vfx)
         ).apply(instance, Fill::new));
     }
