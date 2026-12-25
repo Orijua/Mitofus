@@ -319,7 +319,39 @@ public final class ExplorerTrailTests {
     }
 
     /**
-     * The quest: it starts only at the explorer. The trail clears when the clearing has had no pack wolf for the clear time
+     * Killing a wolf of the pack starts the explorer's quest for a player who has not talked to them, and the clear then counts.
+     * A hit alone starts nothing, and a player who already did the quest does not get it again.
+     */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 500, batch = "explorer_trail_8")
+    public static void killingAPackWolfStartsTheQuest(GameTestHelper helper) {
+        withTrail(helper, trail -> {
+            ServerLevel level = helper.getLevel();
+            List<ServerPlayer> seen = new ArrayList<>();
+            ServerPlayer killer = player(helper, seen, 15.5, 22.5);
+            ServerPlayer hitter = player(helper, seen, 15.5, 23.5);
+            ServerPlayer veteran = player(helper, seen, 16.5, 22.5);
+            TestSupport.completed(veteran, "explorer_trail");
+            List<Wolf> pack = trail.livePack(level);
+            pack.get(0).hurt(level.damageSources().playerAttack(hitter), 1.0f);
+            pack.get(0).hurt(level.damageSources().playerAttack(veteran), 1000.0f);
+            helper.assertFalse(QuestService.get(hitter).isActive(ExplorerTrail.QUEST), "a hit alone starts nothing");
+            helper.assertFalse(QuestService.get(veteran).isActive(ExplorerTrail.QUEST), "not twice");
+            helper.assertFalse(QuestService.get(killer).isActive(ExplorerTrail.QUEST), "not by another player's kill");
+            pack.subList(1, pack.size()).forEach(wolf -> wolf.hurt(level.damageSources().playerAttack(killer), 1000.0f));
+            helper.assertTrue(QuestService.get(killer).isActive(ExplorerTrail.QUEST), "the kill starts the quest");
+            helper.assertFalse(QuestService.progressDone(killer, ExplorerTrail.QUEST), "the clearing must still stay empty for a moment");
+            ExplorerTrail.tick(level);
+            helper.runAfterDelay(CovadongaBalance.current().explorer().clearTicks() + 5, () -> {
+                ExplorerTrail.tick(level);
+                helper.assertTrue(trail.cleared() && QuestService.progressDone(killer, ExplorerTrail.QUEST), "this clear counts");
+                leave(helper);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * The quest, taken at the explorer (it cannot be accepted from afar). The trail clears when the clearing has had no pack wolf for the clear time
      * (here two are killed and two lured away); each participant with the quest active is credited, by being in the clearing
      * then or coming into it later; one who accepted after the clear, a bystander and one who already completed it get
      * nothing. The explorer climbs down only after the clear and cannot be hurt.

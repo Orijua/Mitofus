@@ -529,11 +529,15 @@ public final class ExplorerTrail extends SavedData {
         }
     }
 
+    /** A player who kills a wolf of the pack without the explorer's quest starts it there and then. */
     private static void onDeath(LivingDeathEvent event) {
         if (packWolf(event.getEntity())) {
             ExplorerTrail data = get(((ServerLevel) event.getEntity().level()).getServer());
             if (data.wolves.remove(event.getEntity().getUUID()) != null) {
                 data.setDirty();
+                if (event.getSource().getEntity() instanceof ServerPlayer player) {
+                    QuestService.startByDeed(player, QUEST);
+                }
             }
         }
     }
