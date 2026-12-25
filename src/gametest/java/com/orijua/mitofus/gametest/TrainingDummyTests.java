@@ -10,6 +10,8 @@ import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.effect.EffectTargets;
 import com.orijua.mitofus.feature.effect.MirrorArrow;
+import com.orijua.mitofus.feature.effect.ProjectileElement;
+import com.orijua.mitofus.feature.effect.SpellBolt;
 import com.orijua.mitofus.feature.equipment.option.RolledOption;
 import com.orijua.mitofus.feature.form.FormService;
 import com.orijua.mitofus.feature.mob.MobElements;
@@ -718,6 +720,21 @@ public final class TrainingDummyTests {
             dummy.discard();
             helper.succeed();
         });
+    }
+
+    /** An elemental bolt (the Alchemist's Staff) is measured as its element, and the burn it lights is its player's. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void anElementalBoltIsMeasuredAsItsElement(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        TrainingDummy dummy = dummy(helper, player);
+        SpellBolt bolt = new SpellBolt(helper.getLevel(), player, Vec3.ZERO);
+        ProjectileElement.set(bolt, FIRE, 3);
+        helper.getLevel().addFreshEntity(bolt);
+        helper.assertTrue(hit(dummy, helper.getLevel().damageSources().thrown(bolt, player), 5), "the bolt lands");
+        helper.assertTrue(now(helper, player).byElement().keySet().equals(java.util.Set.of(FIRE)) && dummy.getRemainingFireTicks() > 0, "as fire: " + now(helper, player));
+        bolt.discard();
+        dummy.discard();
+        helper.succeed();
     }
 
     /** The Mirror Arrow's double strikes a creature for a blow on a creature and straw for a blow on straw, never across. */

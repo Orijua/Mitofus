@@ -38,6 +38,7 @@ public final class EquipmentEvents {
         gameBus.addListener(EquipmentEvents::onEquipmentChange);
         gameBus.addListener(EquipmentEvents::onTooltip);
         gameBus.addListener(Makers::onGrindstone);
+        gameBus.addListener(FoundBows::onLivingDrops);
         gameBus.addListener(EquipmentEvents::onDamageDealt);
         gameBus.addListener(EquipmentEvents::onAttack);
         gameBus.addListener(EquipmentEvents::onIncomingDamage);

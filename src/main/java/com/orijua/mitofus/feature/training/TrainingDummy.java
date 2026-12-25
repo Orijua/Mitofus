@@ -2,6 +2,7 @@ package com.orijua.mitofus.feature.training;
 
 import com.orijua.mitofus.core.config.TrainingBalance;
 import com.orijua.mitofus.core.registry.ModItems;
+import com.orijua.mitofus.feature.effect.ProjectileElement;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -287,7 +288,7 @@ public class TrainingDummy extends LivingEntity {
             crit = arrow.isCritArrow();
             shotFrom = arrow.getWeaponItem() == null ? ItemStack.EMPTY : arrow.getWeaponItem();
         }
-        return new Blow(player, false, element, shotFrom, TrainingTargets.launchedWith(direct), crit);
+        return new Blow(player, false, element.or(() -> ProjectileElement.of(direct)), shotFrom, TrainingTargets.launchedWith(direct), crit);
     }
 
     @Override

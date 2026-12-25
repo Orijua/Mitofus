@@ -169,6 +169,8 @@ public class MitofusClient {
         event.registerEntityRenderer(ModEntities.CONDE_NUNO.get(), NunoRenderer::nuno);
         event.registerEntityRenderer(ModEntities.MESNADERO.get(), NunoRenderer::knight);
         event.registerEntityRenderer(ModEntities.DUEL_CHAMPION.get(), com.orijua.mitofus.feature.trial.client.DuelChampionRenderer::new);
+        event.registerEntityRenderer(ModEntities.SPELL_BOLT.get(),
+                context -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context, 0.75f, true));
         event.registerEntityRenderer(ModEntities.VELASCO.get(), context -> new NpcRenderer<>(context, NpcRenderer.VELASCO));
         event.registerEntityRenderer(ModEntities.LEVANTE_THUG.get(), LevanteThugRenderer::new);
         event.registerEntityRenderer(ModEntities.MENCIA.get(), MenciaRenderer::new);
