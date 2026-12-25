@@ -40,6 +40,8 @@ public final class TrainingRounds {
     }
 
     public static void register(IEventBus gameBus) {
+        Shots.register(gameBus);
+        TrainingTargets.register(gameBus);
         gameBus.addListener(EventPriority.LOWEST, TrainingRounds::onCriticalHit);
         gameBus.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> forget(event.getEntity().getUUID()));
         gameBus.addListener((ServerStartingEvent event) -> clear());
@@ -76,12 +78,24 @@ public final class TrainingRounds {
         ServerPlayer player = blow.player;
         long now = dummy.level().getGameTime();
         Active active = ACTIVE.get(player.getUUID());
-        if (active != null && active.dummy() == dummy && active.round().over(now)) {
-            finish(active);
-            active = null;
+        if (active != null && active.dummy() != dummy) {
+            return; // the player is measuring on another dummy
         }
-        if (!blow.current || active != null && active.dummy() != dummy) {
-            return; // a shot from before this round, or the player is measuring on another dummy
+        if (!fighting(player, dummy) || active != null && !fighting(active.player(), dummy)) {
+            if (active != null) {
+                dummy.ready();
+            }
+            return; // a shot that lands after its player died or left
+        }
+        if (active != null) {
+            // Here and not only once a tick: a weapon may be swapped, used and swapped back between two ticks.
+            if (!active.loadout().matches(player)) {
+                active.round().notComparable();
+            }
+            if (active.round().over(now)) {
+                finish(active);
+                active = null;
+            }
         }
         if (active == null) {
             if (blow.overTime) {
@@ -104,10 +118,16 @@ public final class TrainingRounds {
             active.round().tick(damage);
             return;
         }
-        if (!blow.shotFrom.isEmpty() && !active.loadout().holds(blow.shotFrom)) {
+        Loadout loadout = active.loadout();
+        if (!blow.shotFrom.isEmpty() && !loadout.holds(blow.shotFrom) || blow.launchedWith.filter(shot -> !shot.sameAs(loadout)).isPresent()) {
             active.round().notComparable();
         }
         active.round().hit(damage, blow.element, blow.critical);
+    }
+
+    /** Whether {@code player} is still there to train on {@code dummy}. */
+    private static boolean fighting(ServerPlayer player, TrainingDummy dummy) {
+        return !player.isRemoved() && player.isAlive() && player.level() == dummy.level();
     }
 
     /** Once a tick for each loaded dummy: ends or drops its round. */
@@ -117,7 +137,7 @@ public final class TrainingRounds {
             return;
         }
         ServerPlayer player = active.player();
-        if (player.isRemoved() || !player.isAlive() || player.level() != dummy.level()) {
+        if (!fighting(player, dummy)) {
             dummy.ready();
             return;
         }

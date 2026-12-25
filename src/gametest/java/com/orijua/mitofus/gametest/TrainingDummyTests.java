@@ -9,6 +9,7 @@ import com.orijua.mitofus.core.registry.ModEffects;
 import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.effect.EffectTargets;
+import com.orijua.mitofus.feature.effect.MirrorArrow;
 import com.orijua.mitofus.feature.equipment.option.RolledOption;
 import com.orijua.mitofus.feature.form.FormService;
 import com.orijua.mitofus.feature.mob.MobElements;
@@ -19,7 +20,8 @@ import com.orijua.mitofus.feature.skill.SkillService;
 import com.orijua.mitofus.feature.training.TrainingDummy;
 import com.orijua.mitofus.feature.training.TrainingRound;
 import com.orijua.mitofus.feature.training.TrainingRounds;
-import com.orijua.mitofus.feature.training.TrainingTargets;
+import com.orijua.mitofus.feature.view.Observation;
+import com.orijua.mitofus.feature.view.ViewRules;
 import com.orijua.mitofus.feature.weapon.AgingState;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
@@ -34,15 +36,21 @@ import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -84,6 +92,14 @@ public final class TrainingDummyTests {
 
     private static boolean hit(LivingEntity target, ServerPlayer player, float amount) {
         return hit(target, EffectTargets.attackSource(player), amount);
+    }
+
+    /** {@code arrow} is shot now and reaches {@code target} at once. */
+    private static boolean land(LivingEntity target, Arrow arrow, ServerPlayer player, float amount) {
+        target.level().addFreshEntity(arrow);
+        boolean landed = hit(target, target.level().damageSources().arrow(arrow, player), amount);
+        arrow.discard();
+        return landed;
     }
 
     private static TrainingRound.Result now(GameTestHelper helper, ServerPlayer player) {
@@ -239,7 +255,7 @@ public final class TrainingDummyTests {
         for (boolean crit : new boolean[]{true, false}) {
             Arrow arrow = new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), null);
             arrow.setCritArrow(crit);
-            hit(dummy, helper.getLevel().damageSources().arrow(arrow, player), 5);
+            land(dummy, arrow, player, 5);
             helper.assertTrue(now(helper, player).criticals() == 2, "only a fully drawn arrow does");
         }
         helper.assertTrue(now(helper, player).hits() == 6, "six hits in all");
@@ -282,27 +298,125 @@ public final class TrainingDummyTests {
         TestSupport.assertClose(helper, 10 + result.overTime(), result.damage(), "on top of the blow");
     }
 
-    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 60)
-    public static void aShotFromBeforeTheRoundDoesNotCount(GameTestHelper helper) {
+    /** A flaming poisoned arrow of {@code player} that hangs in the air right before the dummy until it is sent on. */
+    private static Arrow hanging(GameTestHelper helper, ServerPlayer player) {
+        Arrow arrow = new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), null);
+        arrow.addEffect(new MobEffectInstance(MobEffects.POISON, 200));
+        arrow.igniteForSeconds(100);
+        hang(helper, arrow);
+        return arrow;
+    }
+
+    private static void hang(GameTestHelper helper, Projectile shot) {
+        shot.setNoGravity(true);
+        shot.setPos(helper.absoluteVec(new Vec3(0.5, 2, 1.5)));
+        helper.getLevel().addFreshEntity(shot);
+    }
+
+    private static void send(Projectile shot) {
+        shot.setDeltaMovement(0, 0, 1.5);
+    }
+
+    /** Not the blow, nor its fire or poison: neither before nor after the first blow of the round, nor after being saved and loaded. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 160)
+    public static void aShotFromBeforeTheRoundLeavesNothingInIt(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         TrainingDummy dummy = dummy(helper, player);
-        Arrow late = new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), null);
+        Arrow early = hanging(helper, player);
+        Arrow late = hanging(helper, player);
+        Arrow unloaded = hanging(helper, player);
+        ThrownPotion potion = new ThrownPotion(helper.getLevel(), player);
+        potion.setItem(PotionContents.createItemStack(Items.SPLASH_POTION, Potions.POISON));
+        hang(helper, potion);
         helper.runAfterDelay(5, () -> {
-            late.tickCount = 20; // in the air since before the dummy was there
-            helper.assertTrue(hit(dummy, helper.getLevel().damageSources().arrow(late, player), 5), "it lands");
-            helper.assertTrue(TrainingRounds.current(player).isEmpty(), "and opens no round");
-            Arrow bowShot = new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), new ItemStack(Items.BOW));
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOW));
-            hit(dummy, helper.getLevel().damageSources().arrow(bowShot, player), 5);
-            helper.assertTrue(now(helper, player).comparable() && now(helper, player).hits() == 1, "one shot now does");
-            hit(dummy, helper.getLevel().damageSources().arrow(late, player), 5);
-            helper.assertTrue(now(helper, player).hits() == 1, "the old one still does not");
-            Arrow crossbowShot = new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), new ItemStack(Items.CROSSBOW));
-            hit(dummy, helper.getLevel().damageSources().arrow(crossbowShot, player), 5);
-            helper.assertFalse(now(helper, player).comparable(), "a shot from another weapon makes the round not comparable");
-            dummy.discard();
-            helper.succeed();
+            CompoundTag saved = new CompoundTag();
+            helper.assertTrue(unloaded.save(saved), "the arrow is saved (setup)");
+            unloaded.discard();
+            dummy.ready();
+            send(early);
+            helper.runAfterDelay(5, () -> {
+                clean(helper, dummy, "an old arrow");
+                helper.assertTrue(TrainingRounds.current(player).isEmpty(), "and it opens no round");
+                hit(dummy, player, 10);
+                send(late);
+                send(potion);
+                saved.remove("UUID");
+                Entity loaded = EntityType.loadEntityRecursive(saved, helper.getLevel(), entity -> entity);
+                helper.getLevel().addFreshEntity(loaded);
+                send((Projectile) loaded);
+                helper.runAfterDelay(30, () -> {
+                    helper.assertTrue(potion.isRemoved(), "the potion broke (setup)");
+                    clean(helper, dummy, "what was in the air");
+                    TrainingRound.Result result = now(helper, player);
+                    helper.assertTrue(result.hits() == 1 && result.overTime() == 0, "only the blow of this round counts: " + result);
+                    List.of(early, late, loaded).forEach(Entity::discard);
+                    send(hanging(helper, player));
+                    helper.runAfterDelay(40, () -> {
+                        TrainingRound.Result mine = now(helper, player);
+                        helper.assertTrue(mine.hits() == 2 && mine.overTime() > 0 && dummy.hasEffect(MobEffects.POISON), "the same arrow shot now does all of it: " + mine);
+                        dummy.discard();
+                        helper.succeed();
+                    });
+                });
+            });
         });
+    }
+
+    private static void clean(GameTestHelper helper, TrainingDummy dummy, String what) {
+        helper.assertTrue(dummy.getActiveEffects().isEmpty() && dummy.getRemainingFireTicks() <= 0, what + " leaves neither fire nor poison");
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aShotFromAnotherWeaponIsNotComparable(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        TrainingDummy dummy = dummy(helper, player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOW));
+        land(dummy, new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), new ItemStack(Items.BOW)), player, 5);
+        helper.assertTrue(now(helper, player).comparable() && now(helper, player).hits() == 1, "a shot of the bow in hand counts");
+        land(dummy, new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), new ItemStack(Items.CROSSBOW)), player, 5);
+        helper.assertFalse(now(helper, player).comparable(), "one from a crossbow makes the round not comparable");
+        dummy.discard();
+        helper.succeed();
+    }
+
+    /** Swapped, used and swapped back between two ticks. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aSwapInsideOneTickMakesTheRoundNotComparable(GameTestHelper helper) {
+        ServerPlayer player = duelist(helper);
+        TrainingDummy dummy = dummy(helper, player);
+        ItemStack sword = player.getMainHandItem();
+        hit(dummy, player, 5);
+        hit(dummy, player, 5);
+        helper.assertTrue(now(helper, player).comparable(), "the same sword and form");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
+        hit(dummy, player, 5);
+        player.setItemInHand(InteractionHand.MAIN_HAND, sword);
+        helper.assertFalse(now(helper, player).comparable(), "one blow with another sword");
+        dummy.ready();
+        hit(dummy, player, 5);
+        var forms = player.getData(ModAttachments.PLAYER_FORMS);
+        FormService.forceUnequip(player);
+        hit(dummy, player, 5);
+        player.setData(ModAttachments.PLAYER_FORMS, forms);
+        helper.assertFalse(now(helper, player).comparable(), "or without the form");
+        dummy.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aShotThatOutlivesItsPlayerMeasuresNothing(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        TrainingDummy dummy = dummy(helper, player);
+        hit(dummy, player, 5);
+        player.setHealth(0);
+        land(dummy, new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), null), player, 5);
+        helper.assertTrue(TrainingRounds.current(player).isEmpty(), "dead: the round is dropped and none is opened");
+        ServerPlayer away = TestSupport.fakePlayerIn(helper.getLevel().getServer().getLevel(Level.NETHER));
+        dummy.setOwner(away.getUUID());
+        land(dummy, new Arrow(helper.getLevel(), away, new ItemStack(Items.ARROW), null), away, 5);
+        helper.assertTrue(TrainingRounds.current(away).isEmpty(), "in another dimension: neither");
+        dummy.discard();
+        helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY, timeoutTicks = 80)
@@ -484,15 +598,177 @@ public final class TrainingDummyTests {
         helper.succeed();
     }
 
-    @GameTest(template = TestSupport.EMPTY)
-    public static void aSkillShotAtADummyIsTrainingAndOneIntoTheAirIsNot(GameTestHelper helper) {
+    private static final ResourceLocation PIERCING_SHOT = Mitofus.id("piercing_shot");
+    private static final ResourceLocation AIMED_SHOT = Mitofus.id("aimed_shot");
+    private static final ResourceLocation FLAME_BOLT = Mitofus.id("flame_bolt");
+
+    /** An archer with a bow, looking at a wall two blocks away that stops every shot. */
+    private static ServerPlayer archer(GameTestHelper helper, ResourceLocation skill) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        helper.assertFalse(TrainingTargets.cast(player, true, () -> true).onlyTraining(), "nothing ahead: as always");
+        for (int y = 1; y <= 2; y++) {
+            for (int x = 0; x <= 2; x++) {
+                helper.setBlock(x, y, 2, Blocks.STONE);
+            }
+        }
+        SkillService.learn(player, skill);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOW));
+        return player;
+    }
+
+    private static void shoot(GameTestHelper helper, ServerPlayer player, ResourceLocation skill) {
+        player.setData(ModAttachments.MANA, 100f);
+        PlayerSkills skills = SkillService.get(player);
+        player.setData(ModAttachments.PLAYER_SKILLS, skills.withCooldown(skill, player.level().getGameTime()));
+        SkillService.Result[] result = new SkillService.Result[1];
+        SkillBalance.withOverride(new SkillBalance(0), () -> result[0] = SkillService.use(player, skills.slots().indexOf(Optional.of(skill))));
+        helper.assertTrue(result[0] == SkillService.Result.SUCCESS, skill + " goes off: " + result[0]);
+        helper.assertTrue(player.getData(ModAttachments.MANA) < 100f, "and costs its mana");
+    }
+
+    private static TrainingDummy straw(GameTestHelper helper, ServerPlayer player) {
+        TrainingDummy dummy = helper.spawn(ModEntities.TRAINING_DUMMY.get(), new Vec3(0.5, 1, 1.3));
+        dummy.setOwner(player.getUUID());
+        return dummy;
+    }
+
+    private static Zombie enemy(GameTestHelper helper) {
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, new Vec3(0.5, 1, 1.7));
+        zombie.setNoAi(true);
+        return zombie;
+    }
+
+    /** What counts is what the shot hits, not where the player looked when they cast it. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 60)
+    public static void aSkillShotPaysOnceForWhatItHits(GameTestHelper helper) {
+        ServerPlayer player = archer(helper, AIMED_SHOT);
+        shoot(helper, player, AIMED_SHOT);
+        TrainingDummy unaimed = straw(helper, player);
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(now(helper, player).hits() == 1, "a dummy that got in the way is hit");
+            helper.assertTrue(mastery(player, AIMED_SHOT) == 0, "and pays nothing");
+            shoot(helper, player, AIMED_SHOT);
+            unaimed.discard();
+            Zombie zombie = enemy(helper);
+            helper.runAfterDelay(5, () -> {
+                helper.assertTrue(zombie.getHealth() < zombie.getMaxHealth() && mastery(player, AIMED_SHOT) == 1, "aimed at straw, it hits a zombie: that pays");
+                zombie.discard();
+                shoot(helper, player, AIMED_SHOT);
+                helper.runAfterDelay(5, () -> {
+                    helper.assertTrue(mastery(player, AIMED_SHOT) == 2, "a plain miss pays as always, once the arrow is in the wall");
+                    helper.killAllEntitiesOfClass(Arrow.class);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 60)
+    public static void aPiercingShotPaysOnlyForARealWound(GameTestHelper helper) {
+        ServerPlayer player = archer(helper, PIERCING_SHOT);
+        TrainingDummy first = straw(helper, player);
+        Zombie zombie = enemy(helper);
+        zombie.setInvulnerable(true);
+        shoot(helper, player, PIERCING_SHOT);
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(now(helper, player).hits() == 1 && mastery(player, PIERCING_SHOT) == 0, "a zombie that takes no damage does not make it a fight");
+            first.discard();
+            zombie.setInvulnerable(false);
+            TrainingDummy second = straw(helper, player);
+            helper.killAllEntitiesOfClass(Arrow.class);
+            shoot(helper, player, PIERCING_SHOT);
+            helper.runAfterDelay(5, () -> {
+                helper.assertTrue(now(helper, player).hits() == 1 && zombie.getHealth() < zombie.getMaxHealth(), "both are hit");
+                helper.assertTrue(mastery(player, PIERCING_SHOT) == 1, "the zombie pays, once: " + mastery(player, PIERCING_SHOT));
+                second.discard();
+                zombie.discard();
+                helper.killAllEntitiesOfClass(Arrow.class);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Three fireballs in a row: the hurt cooldown refuses the last ones, which are training all the same. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 60)
+    public static void aSpreadOfFireballsAtADummyPaysNothing(GameTestHelper helper) {
+        ServerPlayer player = archer(helper, FLAME_BOLT);
+        player.moveTo(helper.absoluteVec(new Vec3(0.5, 1, -0.5))); // the bolts start a block ahead
+        TrainingDummy dummy = straw(helper, player);
+        shoot(helper, player, FLAME_BOLT);
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(now(helper, player).hits() >= 1 && mastery(player, FLAME_BOLT) == 0, "measured, not paid");
+            dummy.discard();
+            Zombie zombie = enemy(helper);
+            shoot(helper, player, FLAME_BOLT);
+            helper.runAfterDelay(10, () -> {
+                helper.assertTrue(mastery(player, FLAME_BOLT) == 1, "the same bolts at a zombie pay once");
+                zombie.discard();
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 40)
+    public static void aSkillShotKeepsTheWeaponItWasCastWith(GameTestHelper helper) {
+        ServerPlayer player = archer(helper, AIMED_SHOT);
+        TrainingDummy dummy = straw(helper, player);
+        shoot(helper, player, AIMED_SHOT);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(now(helper, player).hits() == 1 && !now(helper, player).comparable(), "shot with the bow, landed with the sword in hand");
+            dummy.discard();
+            helper.succeed();
+        });
+    }
+
+    /** The Mirror Arrow's double strikes a creature for a blow on a creature and straw for a blow on straw, never across. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theMirrorArrowNeverTurnsTrainingIntoRealDamage(GameTestHelper helper) {
+        ServerPlayer player = duelist(helper);
         TrainingDummy dummy = dummy(helper, player);
-        helper.assertTrue(TrainingTargets.cast(player, true, () -> true).onlyTraining(), "a shot aimed at the dummy is training");
-        helper.assertFalse(TrainingTargets.cast(player, false, () -> true).onlyTraining(), "a skill that hurts nobody is not");
-        dummy.discard();
+        Zombie marked = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 2, 1, 2);
+        Zombie other = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 2, 1, 0);
+        MirrorArrow.mark(player, marked, 6, 1.0);
+        hit(dummy, player, 5);
+        helper.assertTrue(marked.getHealth() == marked.getMaxHealth() && player.getHealth() == 5 && formXp(player) == 0, "a blow on straw wounds and pays nothing");
+        helper.assertTrue(MirrorArrow.mark(player, false).isPresent(), "and does not use the mark up");
+        MirrorArrow.mark(player, dummy, 6, 1.0);
+        helper.assertTrue(MirrorArrow.mark(player, false).isPresent(), "nor does marking the dummy");
+        hit(other, player, 2);
+        helper.assertTrue(marked.getHealth() < marked.getMaxHealth() && MirrorArrow.mark(player, false).isEmpty(), "a real blow is repeated on the real one");
+        helper.assertTrue(now(helper, player).hits() == 1 && MirrorArrow.mark(player, true).isPresent(), "and not on the dummy");
+        hit(dummy, player, 5);
+        helper.assertTrue(now(helper, player).hits() == 3 && MirrorArrow.mark(player, true).isEmpty(), "a blow on straw is repeated on straw, once");
+        List.of(dummy, marked, other).forEach(Entity::discard);
         helper.succeed();
+    }
+
+    /** Each new dummy would be another individual to study: none gives View or the milestone of the observation quests. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void studyingADummyTeachesNothing(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Observation.forget(player);
+        player.setData(ModAttachments.VIEW, 0);
+        player.setShiftKeyDown(true);
+        var counters = GoalTracker.counters(player);
+        for (int i = 0; i < 2; i++) {
+            TrainingDummy dummy = dummy(helper, player);
+            study(player);
+            dummy.discard();
+        }
+        helper.assertTrue(Observation.view(player) == 0 && GoalTracker.counters(player).equals(counters), "neither the first nor the next one");
+        LivingEntity smith = helper.spawn(ModEntities.BLACKSMITH.get(), new Vec3(0.5, 1, 2.5));
+        study(player);
+        helper.assertTrue(Observation.view(player) == 1, "a character in the same place still does");
+        smith.discard();
+        player.setShiftKeyDown(false);
+        helper.succeed();
+    }
+
+    private static void study(ServerPlayer player) {
+        Observation.stop(player);
+        for (int i = 0; i < ViewRules.OBSERVE_TICKS; i++) {
+            Observation.observe(player, Observation.target(player));
+        }
     }
 
     /** The Riverbank Falcata bleeds more as it ages, so straw must not age it. */
@@ -524,7 +800,7 @@ public final class TrainingDummyTests {
         AdvancementHolder takeAim = helper.getLevel().getServer().getAdvancements().get(ResourceLocation.withDefaultNamespace("adventure/shoot_arrow"));
         for (LivingEntity target : List.of(dummy, helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 2, 1, 2))) {
             Arrow arrow = new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), null);
-            helper.assertTrue(hit(target, helper.getLevel().damageSources().arrow(arrow, player), 3), "the arrow lands");
+            helper.assertTrue(land(target, arrow, player, 3), "the arrow lands");
             helper.assertTrue(player.getAdvancements().getOrStartProgress(takeAim).isDone() == (target != dummy), "Take Aim only from the zombie");
             target.discard();
         }

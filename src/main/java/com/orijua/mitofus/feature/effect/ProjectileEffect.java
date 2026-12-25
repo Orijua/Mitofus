@@ -44,6 +44,7 @@ public record ProjectileEffect(int count, double speed, double speedPerLevel, Op
             Vec3 direction = look.add(-look.z * spread, 0, look.x * spread).normalize().scale(speed + speedPerLevel * (context.skillLevel() - 1));
             SmallFireball fireball = new SmallFireball(context.level(), context.caster(), direction);
             fireball.setPos(start);
+            com.orijua.mitofus.feature.training.TrainingTargets.launched(fireball);
             context.level().addFreshEntity(fireball);
             VfxEvents.launch(fireball, context.caster(), vfx, direction, context.skillLevel());
         }

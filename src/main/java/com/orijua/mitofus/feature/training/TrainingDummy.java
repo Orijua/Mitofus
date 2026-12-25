@@ -65,19 +65,20 @@ public class TrainingDummy extends LivingEntity {
         final ServerPlayer player;
         /** A tick of a status or of fire, not a hit. */
         final boolean overTime;
-        /** False for a shot fired before the dummy was made ready: it lands but belongs to no round. */
-        final boolean current;
         final Optional<ResourceLocation> element;
         /** The weapon that fired it, empty when it was not shot or is not known. */
         final ItemStack shotFrom;
+        /** What its player fought with when a skill shot it; empty for any other blow. */
+        final Optional<Loadout> launchedWith;
         boolean critical;
 
-        private Blow(ServerPlayer player, boolean overTime, boolean current, Optional<ResourceLocation> element, ItemStack shotFrom, boolean critical) {
+        private Blow(ServerPlayer player, boolean overTime, Optional<ResourceLocation> element, ItemStack shotFrom, Optional<Loadout> launchedWith,
+                     boolean critical) {
             this.player = player;
             this.overTime = overTime;
-            this.current = current;
             this.element = element;
             this.shotFrom = shotFrom;
+            this.launchedWith = launchedWith;
             this.critical = critical;
         }
     }
@@ -114,7 +115,7 @@ public class TrainingDummy extends LivingEntity {
     private long litAt = -1;
     private long hitAt = -1;
     private boolean fireIsTheirs;
-    /** Shots fired before this game time do not count. */
+    /** Shots launched before this game time do nothing to the dummy. */
     private long readySince;
     /** Who has finished a round here and has not asked for another. */
     private @Nullable UUID finishedBy;
@@ -205,7 +206,7 @@ public class TrainingDummy extends LivingEntity {
         return player.equals(finishedBy);
     }
 
-    /** Takes the statuses and the fire off and stops counting shots already in the air. */
+    /** Takes the statuses and the fire off and shuts out the shots already in the air. */
     private void settle() {
         if (!level().isClientSide) {
             removeAllEffects();
@@ -247,6 +248,7 @@ public class TrainingDummy extends LivingEntity {
         if (level().isClientSide || isRemoved()) {
             return false;
         }
+        TrainingTargets.reachedDummy(source);
         Blow next = blowOf(source, element);
         if (next == null) {
             return false;
@@ -266,13 +268,16 @@ public class TrainingDummy extends LivingEntity {
             boolean theirs = tickingEffects || source.is(DamageTypes.ON_FIRE) && fireIsTheirs;
             ServerPlayer player = theirs && afflictedBy != null && level().getPlayerByUUID(afflictedBy) instanceof ServerPlayer found ? found
                     : TrainingRounds.player(this).filter(p -> theirs && p.getUUID().equals(afflictedBy)).orElse(null);
-            return player == null ? null : new Blow(player, true, true, Optional.empty(), ItemStack.EMPTY, false);
+            return player == null ? null : new Blow(player, true, Optional.empty(), ItemStack.EMPTY, Optional.empty(), false);
         }
         if (!(source.getEntity() instanceof ServerPlayer player) || !canTrain(player)) {
             return null;
         }
         Entity direct = source.getDirectEntity();
         boolean own = direct == player;
+        if (!own && direct != null && Shots.before(readySince, direct)) {
+            return null;
+        }
         boolean crit = own && source.is(DamageTypes.PLAYER_ATTACK) && player.getUUID().equals(critical) && criticalAt == level().getGameTime();
         if (own) {
             critical = null;
@@ -282,8 +287,7 @@ public class TrainingDummy extends LivingEntity {
             crit = arrow.isCritArrow();
             shotFrom = arrow.getWeaponItem() == null ? ItemStack.EMPTY : arrow.getWeaponItem();
         }
-        boolean current = own || direct == null || level().getGameTime() - direct.tickCount >= readySince;
-        return new Blow(player, false, current, element, shotFrom, crit);
+        return new Blow(player, false, element, shotFrom, TrainingTargets.launchedWith(direct), crit);
     }
 
     @Override
@@ -324,6 +328,9 @@ public class TrainingDummy extends LivingEntity {
     @Override
     public void setRemainingFireTicks(int ticks) {
         if (ticks > getRemainingFireTicks()) {
+            if (!level().isClientSide && Shots.actingBefore(readySince)) {
+                return; // a flaming arrow from before
+            }
             // Fire does not say who lit it: it is the player's when one of their blows lands in the same tick.
             litAt = level().getGameTime();
             fireIsTheirs = litAt == hitAt;
@@ -354,7 +361,7 @@ public class TrainingDummy extends LivingEntity {
      */
     @Override
     public boolean addEffect(MobEffectInstance effect, @Nullable Entity source) {
-        if (level().isClientSide || !(source instanceof ServerPlayer player) || !canTrain(player)) {
+        if (level().isClientSide || !(source instanceof ServerPlayer player) || !canTrain(player) || Shots.actingBefore(readySince)) {
             return false;
         }
         afflictedBy(player);
