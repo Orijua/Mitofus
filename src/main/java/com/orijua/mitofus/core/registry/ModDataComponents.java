@@ -90,6 +90,12 @@ public final class ModDataComponents {
                     .persistent(net.minecraft.util.Unit.CODEC)
                     .networkSynchronized(net.minecraft.network.codec.StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)));
 
+    /** On a bow: who made it (a maker definition, see equipment.Makers). No component means nobody signed it. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceLocation>> MAKER =
+            DATA_COMPONENTS.registerComponentType("maker", builder -> builder
+                    .persistent(ResourceLocation.CODEC)
+                    .networkSynchronized(ResourceLocation.STREAM_CODEC));
+
     private ModDataComponents() {
     }
 }

@@ -145,6 +145,11 @@ public final class EquipmentTooltip {
         if (TradeGoods.apprenticeMade(stack)) {
             lines.add(Component.translatable("tooltip.mitofus.apprentice_made").withStyle(ChatFormatting.GRAY));
         }
+        if (registries != null && stack.has(ModDataComponents.MAKER)) {
+            // Not a datum to appraise: it is the smith's mark on the piece, in sight from the start.
+            Definitions.get(registries, ModDatapackRegistries.MAKER, stack.get(ModDataComponents.MAKER)).ifPresent(maker ->
+                    lines.add(Component.translatable("tooltip.mitofus.made_by", maker.name()).withStyle(ChatFormatting.GRAY)));
+        }
         if (rating != null && TradeGoods.refusal(stack).isEmpty() && AppraisalService.isRevealed(stack, AppraisalRules.VALUE)) {
             TradeBalance trade = TradeBalance.current();
             long value = TradeRules.sellPriceIron(TradeGoods.trueReference(stack, trade), TradeGoods.share(stack, trade), 0, trade);
