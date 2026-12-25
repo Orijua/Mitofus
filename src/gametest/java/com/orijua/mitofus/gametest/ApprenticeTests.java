@@ -1,6 +1,7 @@
 package com.orijua.mitofus.gametest;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.MaterialRank;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModDataComponents;
@@ -328,7 +329,7 @@ public final class ApprenticeTests {
         helper.succeed();
     }
 
-    /** Select planks add their skill to his pieces too, but not mixed with ordinary ones. */
+    /** Ranked planks add their skill to his pieces too; in a mix, the worst of them counts. */
     @GameTest(template = TestSupport.EMPTY)
     public static void selectPlanksHelpTheApprenticeToo(GameTestHelper helper) {
         helper.setBlock(ANVIL, ModBlocks.SMITHING_ANVIL.get());
@@ -340,13 +341,14 @@ public final class ApprenticeTests {
         apprentice.takeOrder(player, Items.WOODEN_SWORD);
         Container chest = helper.getBlockEntity(CHEST);
         Container barrel = helper.getBlockEntity(BARREL);
-        ItemStack select = new ItemStack(ModItems.SELECT_PLANK.get());
+        ItemStack select = new ItemStack(ModItems.RANKED_PLANKS.get(MaterialRank.SELECT).get());
+        ItemStack best = new ItemStack(ModItems.RANKED_PLANKS.get(MaterialRank.MASTERWORK).get());
         ItemStack oak = new ItemStack(Items.OAK_PLANKS);
         CompoundTag asHired = new CompoundTag();
         apprentice.addAdditionalSaveData(asHired);
-        int[] total = new int[3];
+        int[] total = new int[4];
         for (int seed = 0; seed < 1000; seed++) {
-            List<List<ItemStack>> materials = List.of(List.of(oak, oak), List.of(select, oak), List.of(select, select));
+            List<List<ItemStack>> materials = List.of(List.of(oak, oak), List.of(select, oak), List.of(select, select), List.of(best, select));
             for (int i = 0; i < materials.size(); i++) {
                 apprentice.readAdditionalSaveData(asHired); // with no more practice than the others had
                 chest.setItem(0, materials.get(i).get(0).copy());
@@ -359,6 +361,7 @@ public final class ApprenticeTests {
             }
         }
         helper.assertValueEqual(total[1], total[0], "a mix is worth the same as ordinary planks");
+        helper.assertValueEqual(total[3], total[2], "Masterwork with Select is worth the same as Select");
         helper.assertTrue(total[2] > total[0], "Select planks come out better: " + total[2] + " against " + total[0]);
         apprentice.discard();
         helper.succeed();

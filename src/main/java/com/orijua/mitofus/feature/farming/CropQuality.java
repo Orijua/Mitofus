@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.level.BlockDropsEvent;
 
 import java.util.List;
 
-/** Whether what a learned farmer harvests is Select: one roll per plant, by the earned farmer level. Only potatoes so far. */
+/** The rank of what a learned farmer harvests: one roll per plant, by the earned farmer level. Only potatoes so far. */
 public final class CropQuality {
     public static final ResourceLocation FARMER = Mitofus.id("farmer");
 
@@ -23,7 +23,7 @@ public final class CropQuality {
     }
 
     /**
-     * Makes all the potatoes of one ripe plant Select, or none of them. It changes neither how many there are nor any other drop, and
+     * Gives all the potatoes of one ripe plant the same rank, or none. It changes neither how many there are nor any other drop, and
      * leaves alone a potato that another mod has marked with data of its own. Call it before the harvest is paid, so that the level is
      * the one the farmer had.
      */
@@ -36,9 +36,8 @@ public final class CropQuality {
         if (potatoes.isEmpty() || level <= 0) {
             return;
         }
-        if (FarmingBalance.current().potato().select(level, player.getRandom().nextDouble())) {
-            potatoes.forEach(drop -> drop.setItem(new ItemStack(ModItems.SELECT_POTATO.get(), drop.getItem().getCount())));
-        }
+        FarmingBalance.current().potato().rank(level, player.getRandom().nextDouble()).ifPresent(rank ->
+                potatoes.forEach(drop -> drop.setItem(new ItemStack(ModItems.RANKED_POTATOES.get(rank).get(), drop.getItem().getCount()))));
     }
 
     private static boolean ordinaryPotato(ItemStack stack) {

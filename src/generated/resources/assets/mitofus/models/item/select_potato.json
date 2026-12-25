@@ -23,8 +23,11 @@
       "parent": "minecraft:item/generated",
       "textures": {
         "layer0": "minecraft:item/potato",
-        "layer1": "mitofus:item/select_mark"
+        "layer1": "mitofus:item/rank_mark_select"
       }
     }
+  },
+  "textures": {
+    "particle": "minecraft:item/potato"
   }
 }

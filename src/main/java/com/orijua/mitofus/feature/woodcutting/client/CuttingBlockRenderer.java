@@ -43,7 +43,7 @@ public final class CuttingBlockRenderer implements BlockEntityRenderer<CuttingBl
         }
     }
 
-    /** Select planks that could not be handed over are no block: they stand there as the item they are. */
+    /** Ranked planks that could not be handed over are no block: they stand there as the item they are. */
     private void leftOver(CuttingBlockEntity block, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         pose.pushPose();
         pose.translate(0.5f, 0.5f + SIZE / 2, 0.5f);

@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.BalanceData;
+import com.orijua.mitofus.core.config.MaterialRank;
 import com.orijua.mitofus.core.config.WoodcuttingBalance;
 import com.orijua.mitofus.core.registry.DefinitionOverlay;
 import com.orijua.mitofus.core.registry.ModAttachments;
@@ -27,7 +28,7 @@ import com.orijua.mitofus.feature.smithing.SmithingAnvilMenu;
 import com.orijua.mitofus.feature.woodcutting.ActiveCuts;
 import com.orijua.mitofus.feature.woodcutting.CutStrikePayload;
 import com.orijua.mitofus.feature.woodcutting.CuttingBlockEntity;
-import com.orijua.mitofus.feature.woodcutting.SelectPlankItem;
+import com.orijua.mitofus.feature.woodcutting.RankedPlankItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -62,6 +63,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.registries.DeferredItem;
 
 import java.util.HashMap;
 import java.util.List;
@@ -76,6 +78,8 @@ import java.util.function.Consumer;
 @GameTestHolder(Mitofus.MODID)
 @PrefixGameTestTemplate(false)
 public final class WoodcuttingTests {
+    /** The rank most tests cut; the others behave alike. */
+    private static final DeferredItem<RankedPlankItem> SELECT = ModItems.RANKED_PLANKS.get(MaterialRank.SELECT);
     private static final ResourceLocation WOODCUTTER = Mitofus.id("woodcutter");
     private static final int LOG_XP = 10;
 
@@ -159,7 +163,7 @@ public final class WoodcuttingTests {
     }
 
     private static ItemStack select(ServerPlayer player) {
-        return player.getInventory().items.stream().filter(stack -> stack.is(ModItems.SELECT_PLANK)).findFirst().orElse(ItemStack.EMPTY);
+        return player.getInventory().items.stream().filter(stack -> stack.is(SELECT)).findFirst().orElse(ItemStack.EMPTY);
     }
 
     private static int dropped(ServerLevel level, BlockPos pos, Item item) {
@@ -195,7 +199,7 @@ public final class WoodcuttingTests {
     /** From level 1 on, every cut is Select. */
     private static Consumer<JsonObject> always() {
         return json -> json.getAsJsonObject("quality").add("bands",
-                JsonParser.parseString("[{\"level\": 0, \"select\": 0}, {\"level\": 1, \"select\": 100}]"));
+                JsonParser.parseString("[{\"level\": 1, \"rank\": \"select\", \"chance\": 100}]"));
     }
 
     // ---- The log on the block ----
@@ -362,7 +366,7 @@ public final class WoodcuttingTests {
             helper.assertValueEqual(count(player, planks), 4, "planks of " + logId);
             helper.assertTrue(block.log().isEmpty() && block.cut() == null && count(player, log) == 0, "and the log is used up");
         });
-        for (Item other : List.of(Items.STRIPPED_OAK_LOG, Items.OAK_WOOD, Items.BAMBOO_BLOCK, Items.OAK_PLANKS, Items.STONE, ModItems.SELECT_PLANK.get())) {
+        for (Item other : List.of(Items.STRIPPED_OAK_LOG, Items.OAK_WOOD, Items.BAMBOO_BLOCK, Items.OAK_PLANKS, Items.STONE, SELECT.get())) {
             helper.assertFalse(block.put(player, new ItemStack(other)), other + " does not go on it");
             helper.assertTrue(block.log().isEmpty(), "still empty");
         }
@@ -636,7 +640,7 @@ public final class WoodcuttingTests {
                     player.getInventory().setItem(20, new ItemStack(Items.OAK_PLANKS, 63));
                 }
                 withData(helper, json -> json.getAsJsonObject("quality").add("bands", JsonParser.parseString(
-                        "[{\"level\": 0, \"select\": 0}]")), () -> strikes(helper, player, cutting, 0));
+                        "[]")), () -> strikes(helper, player, cutting, 0));
                 helper.assertTrue(block.log().is(Items.OAK_PLANKS) && block.log().getCount() == 4 - room && block.cut() == null,
                         "what did not fit is on the block: " + block.log());
                 helper.assertValueEqual(count(player, Items.OAK_PLANKS), room * 64, "and only that");
@@ -768,7 +772,7 @@ public final class WoodcuttingTests {
             for (ResourceLocation log : WoodcuttingBalance.current().woods().keySet()) {
                 cut(helper, player, block, BuiltInRegistries.ITEM.get(log), cuts % 2 == 0 ? 0 : 13);
                 cuts++;
-                helper.assertValueEqual(count(player, ModItems.SELECT_PLANK.get()), 4 * cuts, "four more from " + log);
+                helper.assertValueEqual(count(player, SELECT.get()), 4 * cuts, "four more from " + log);
                 helper.assertValueEqual(xp(player), (1 + cuts) * LOG_XP, "the quality changes no XP");
             }
             helper.assertValueEqual(player.getInventory().items.stream().filter(stack -> stack.is(ItemTags.PLANKS)).count(), 2L,
@@ -801,7 +805,7 @@ public final class WoodcuttingTests {
         } finally {
             NeoForge.EVENT_BUS.unregister(refuse);
         }
-        helper.assertTrue(block.log().is(ModItems.SELECT_PLANK) && block.log().getCount() == 4, "all four are on the block: " + block.log());
+        helper.assertTrue(block.log().is(SELECT) && block.log().getCount() == 4, "all four are on the block: " + block.log());
         helper.assertFalse(block.start(player), "and are not cut again");
         player.getInventory().setItem(21, ItemStack.EMPTY);
         CuttingBlockEntity rested = copy(helper.getLevel(), block);
@@ -814,7 +818,7 @@ public final class WoodcuttingTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void selectPlanksWorkWhereAnyPlankDoes(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        ItemStack select = new ItemStack(ModItems.SELECT_PLANK.get(), 5);
+        ItemStack select = new ItemStack(SELECT.get(), 5);
         helper.assertFalse(select.getItem() instanceof BlockItem, "it cannot be placed");
         helper.assertTrue(select.is(ItemTags.PLANKS) && !select.is(ItemTags.LOGS), "it is in the tag of planks");
         helper.assertValueEqual(select.getBurnTime(RecipeType.SMELTING), new ItemStack(Items.OAK_PLANKS).getBurnTime(RecipeType.SMELTING), "and burns as they do");
@@ -850,7 +854,7 @@ public final class WoodcuttingTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void selectPlanksNeverBecomeTheWoodOfATree(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        ItemStack select = new ItemStack(ModItems.SELECT_PLANK.get());
+        ItemStack select = new ItemStack(SELECT.get());
         helper.assertTrue(craft(level, select).isEmpty(), "alone it makes nothing");
         for (Item planks : BuiltInRegistries.ITEM.stream().filter(item -> new ItemStack(item).is(ItemTags.PLANKS)).toList()) {
             helper.assertTrue(craft(level, new ItemStack(planks)).filter(made -> made.is(ItemTags.PLANKS)).isEmpty(), "and none is made from " + planks);
@@ -877,9 +881,9 @@ public final class WoodcuttingTests {
                 setXp(player, 10 * level * level);
                 cut(helper, player, block, Items.OAK_LOG, 0);
             }
-            int select = count(player, ModItems.SELECT_PLANK.get());
+            int select = count(player, ModItems.RANKED_PLANKS.get(MaterialRank.MASTERWORK).get());
             helper.assertValueEqual(select + count(player, Items.OAK_PLANKS), 160, "four planks each time");
-            helper.assertTrue(level == 0 ? select == 0 : select > 0 && select < 160, select + " Select planks at level " + level);
+            helper.assertTrue(level == 0 ? select == 0 : select > 0 && select < 160, select + " Masterwork planks at level " + level);
         }
         helper.succeed();
     }
@@ -984,7 +988,7 @@ public final class WoodcuttingTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void everyForgingRecipeOfAnyPlankTakesSelectOnes(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        ItemStack select = new ItemStack(ModItems.SELECT_PLANK.get(), 64);
+        ItemStack select = new ItemStack(SELECT.get(), 64);
         ItemStack oak = new ItemStack(Items.OAK_PLANKS, 64);
         ItemStack acacia = new ItemStack(Items.ACACIA_PLANKS, 64);
         List<RecipeHolder<ForgingRecipe>> all = level.getRecipeManager().getAllRecipesFor(ModRecipes.FORGING.get());
@@ -1002,9 +1006,14 @@ public final class WoodcuttingTests {
                 helper.assertTrue(with.equals(without), count + " with " + handle + ": " + with + ", ordinary " + without);
             }
         }
-        helper.assertValueEqual(SelectPlankItem.forgeSkill(select), 4, "the shipped points");
-        helper.assertValueEqual(SelectPlankItem.forgeSkill(oak), 0, "ordinary planks add nothing");
-        withData(helper, json -> json.addProperty("forge_skill", 7), () -> helper.assertValueEqual(SelectPlankItem.forgeSkill(select), 7, "a reload changes them"));
+        helper.assertValueEqual(RankedPlankItem.forgeSkill(select), 4, "the shipped points");
+        helper.assertValueEqual(RankedPlankItem.forgeSkill(oak), 0, "ordinary planks add nothing");
+        ModItems.RANKED_PLANKS.forEach((rank, plank) -> {
+            ItemStack stack = new ItemStack(plank.get());
+            helper.assertTrue(stack.is(ItemTags.PLANKS), rank + " planks are planks");
+            helper.assertValueEqual(RankedPlankItem.forgeSkill(stack), 2 * (rank.ordinal() + 1), "the shipped points of " + rank);
+        });
+        withData(helper, json -> json.getAsJsonObject("forge_skill").addProperty("select", 5), () -> helper.assertValueEqual(RankedPlankItem.forgeSkill(select), 5, "a reload changes them"));
         helper.succeed();
     }
 
@@ -1014,7 +1023,7 @@ public final class WoodcuttingTests {
         ServerLevel level = helper.getLevel();
         ForgingRecipe sword = level.getRecipeManager().getAllRecipesFor(ModRecipes.FORGING.get()).stream()
                 .filter(recipe -> recipe.id().getPath().equals("forging/wooden_sword")).findFirst().orElseThrow().value();
-        Map<Item, Integer> points = Map.of(Items.OAK_PLANKS, 0, ModItems.SELECT_PLANK.get(), 4);
+        Map<Item, Integer> points = Map.of(Items.OAK_PLANKS, 0, SELECT.get(), 4, ModItems.RANKED_PLANKS.get(MaterialRank.MASTERWORK).get(), 8);
         List<Runnable> checks = new java.util.ArrayList<>();
         points.forEach((planks, skill) -> {
             for (int i = 0; i < 40; i++) {

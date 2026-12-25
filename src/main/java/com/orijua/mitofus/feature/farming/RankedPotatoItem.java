@@ -1,6 +1,7 @@
 package com.orijua.mitofus.feature.farming;
 
 import com.orijua.mitofus.core.config.FarmingBalance;
+import com.orijua.mitofus.core.config.MaterialRank;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -16,14 +17,16 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * A Select potato, raw or baked. Each is an item of its own: that is what keeps it apart from the ordinary ones in every stack, slot,
- * hopper and furnace, and lets the game's own cooking recipes keep the quality. It is not equipment, and it cannot be planted.
+ * A potato of one rank, raw or baked. Each is an item of its own: that is what keeps it apart from the ordinary ones in every stack, slot,
+ * hopper and furnace, and lets the game's own cooking recipes keep the rank. It is not equipment, and it cannot be planted.
  */
-public final class SelectPotatoItem extends Item {
+public final class RankedPotatoItem extends Item {
+    private final MaterialRank rank;
     private final boolean baked;
 
-    public SelectPotatoItem(boolean baked) {
+    public RankedPotatoItem(MaterialRank rank, boolean baked) {
         super(new Properties().food(ordinaryFood(baked)));
+        this.rank = rank;
         this.baked = baked;
     }
 
@@ -52,7 +55,7 @@ public final class SelectPotatoItem extends Item {
     }
 
     private double extraSaturation() {
-        return FarmingBalance.current().potato().bakedExtraSaturation();
+        return FarmingBalance.current().potato().bakedExtraSaturation().get(rank);
     }
 
     @Override
@@ -67,7 +70,7 @@ public final class SelectPotatoItem extends Item {
     }
 
     private static Component line(String key, Object... args) {
-        return Component.translatable("tooltip.mitofus.select_potato." + key, args).withStyle(ChatFormatting.GRAY);
+        return Component.translatable("tooltip.mitofus.ranked_potato." + key, args).withStyle(ChatFormatting.GRAY);
     }
 
     /** 0.1 as "10", 0.125 as "12.5". */

@@ -1,6 +1,7 @@
 package com.orijua.mitofus.datagen;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.MaterialRank;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.equipment.EquipRequirements;
 import com.orijua.mitofus.feature.equipment.ItemRating;
@@ -43,7 +44,9 @@ final class ModRecipeProvider extends RecipeProvider {
     protected void buildRecipes(RecipeOutput output) {
         crafting(output);
         smelting(output);
-        potatoes(output);
+        for (MaterialRank rank : MaterialRank.values()) {
+            potatoes(output, rank);
+        }
         melting(output);
         forging(output);
     }
@@ -112,10 +115,10 @@ final class ModRecipeProvider extends RecipeProvider {
                 .save(output, Mitofus.id("cooked_spotted_trout"));
     }
 
-    /** Select potatoes cook like vanilla's (same times and XP) into Select ones, and each one can be made ordinary again. */
-    private static void potatoes(RecipeOutput output) {
-        Item raw = ModItems.SELECT_POTATO.get();
-        Item baked = ModItems.SELECT_BAKED_POTATO.get();
+    /** The potatoes of a rank cook like vanilla's (same times and XP) into those of the same rank, and each one can be made ordinary again. */
+    private static void potatoes(RecipeOutput output, MaterialRank rank) {
+        Item raw = ModItems.RANKED_POTATOES.get(rank).get();
+        Item baked = ModItems.RANKED_BAKED_POTATOES.get(rank).get();
         String name = getItemName(baked);
         SimpleCookingRecipeBuilder.smelting(Ingredient.of(raw), RecipeCategory.FOOD, baked, 0.35f, 200)
                 .unlockedBy(getHasName(raw), has(raw)).save(output, Mitofus.id(name));
@@ -127,10 +130,10 @@ final class ModRecipeProvider extends RecipeProvider {
         ordinary(output, baked, Items.BAKED_POTATO);
     }
 
-    private static void ordinary(RecipeOutput output, Item select, Item ordinary) {
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.FOOD, ordinary).requires(select).group(getItemName(ordinary))
-                .unlockedBy(getHasName(select), has(select))
-                .save(output, Mitofus.id(getItemName(ordinary) + "_from_" + getItemName(select)));
+    private static void ordinary(RecipeOutput output, Item ranked, Item ordinary) {
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.FOOD, ordinary).requires(ranked).group(getItemName(ordinary))
+                .unlockedBy(getHasName(ranked), has(ranked))
+                .save(output, Mitofus.id(getItemName(ordinary) + "_from_" + getItemName(ranked)));
     }
 
     /** Smelting (10 s) and blasting (5 s) recipes from each source into the ingot, like vanilla's iron. */

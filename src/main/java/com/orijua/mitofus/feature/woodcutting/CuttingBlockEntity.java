@@ -330,8 +330,9 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
         touch();
         // Creative and machines get ordinary wood and no XP, like a beginner.
         int level = ProfessionService.earnsXp(player) ? ProfessionService.level(player, ActiveCuts.WOODCUTTER).map(ProfessionLevel::level).orElse(0) : 0;
-        boolean select = WoodcuttingBalance.current().quality().select(level, precision, player.getRandom().nextDouble());
-        ItemStack cutPlanks = new ItemStack(select ? ModItems.SELECT_PLANK.get() : planks.get(), WoodcuttingBalance.PLANKS_PER_LOG);
+        Item product = WoodcuttingBalance.current().quality().rank(level, precision, player.getRandom().nextDouble())
+                .<Item>map(rank -> ModItems.RANKED_PLANKS.get(rank).get()).orElse(planks.get());
+        ItemStack cutPlanks = new ItemStack(product, WoodcuttingBalance.PLANKS_PER_LOG);
         Component name = cutPlanks.getHoverName();
         boolean all = handOver(player, cutPlanks);
         int before = xp(player);

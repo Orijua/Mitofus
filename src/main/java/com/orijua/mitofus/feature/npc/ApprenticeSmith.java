@@ -22,7 +22,7 @@ import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.smithing.ForgingRecipe;
 import com.orijua.mitofus.feature.smithing.HammerRules;
 import com.orijua.mitofus.feature.smithing.SmithingHammers;
-import com.orijua.mitofus.feature.woodcutting.SelectPlankItem;
+import com.orijua.mitofus.feature.woodcutting.RankedPlankItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -693,8 +693,8 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
             return room;
         }
         Container output = output().orElseThrow();
-        // As at the player's anvil, Select planks add their skill; he may have taken a mix, and then they do not.
-        int plankSkill = onAnvil.stream().filter(recipe.material()).mapToInt(SelectPlankItem::forgeSkill).min().orElse(0);
+        // As at the player's anvil, ranked planks add their skill; if he took a mix, the worst of them counts.
+        int plankSkill = onAnvil.stream().filter(recipe.material()).mapToInt(RankedPlankItem::forgeSkill).min().orElse(0);
         onAnvil.clear();
         reservedRecipe = null;
         workTicks = 0;
