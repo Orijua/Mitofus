@@ -109,6 +109,7 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.REGION_MOB, com.orijua.mitofus.core.config.RegionMobBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.TARASCA, com.orijua.mitofus.core.config.TarascaBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.ALTAMIRA, AltamiraBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.READABLE_ATTACK, com.orijua.mitofus.core.config.ReadableAttackBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.COVADONGA, com.orijua.mitofus.core.config.CovadongaBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.BOSS, BossBalance.CODEC),
             new Kind<>(ModDatapackRegistries.APPRENTICE, ApprenticeBalance.CODEC, true),
