@@ -76,6 +76,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.WORKSHOP_LEDGER.get());
         basicItem(ModItems.RESPEC_SCROLL.get());
         basicItem(ModItems.TALENT_SCROLL.get());
+        basicItem(ModItems.EXPLORER_WRISTBAND.get());
 
         // Batch 7 and 8 (#237): named weapons with a 3D model in hand, the crossbow's draw states and the armor icons.
         hammer3d(ModItems.DRY_AMBER_SWORD.get());

@@ -4,6 +4,7 @@ import com.orijua.mitofus.core.config.RegionMobBalance;
 import com.orijua.mitofus.core.registry.ModEffects;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -28,6 +29,10 @@ import org.jetbrains.annotations.Nullable;
  * at dawn, leaving nothing. Its hit slows ({@link RegionMobBalance#guestiaSlowSeconds()}).
  */
 public class GuestiaWanderer extends Zombie {
+    // Client only: how far it is into its hunting stance, from 0 to 1, now and one tick ago.
+    private float hunt;
+    private float oldHunt;
+
     public GuestiaWanderer(EntityType<? extends Zombie> type, Level level) {
         super(type, level);
     }
@@ -62,6 +67,20 @@ public class GuestiaWanderer extends Zombie {
     @Override
     protected boolean convertsInWater() {
         return false;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) {
+            oldHunt = hunt;
+            hunt = Mth.clamp(hunt + (isAggressive() ? 0.12f : -0.12f), 0.0f, 1.0f);
+        }
+    }
+
+    /** For its model: 0 calm, 1 after a prey. */
+    public float huntAmount(float partialTick) {
+        return Mth.lerp(partialTick, oldHunt, hunt);
     }
 
     @Override

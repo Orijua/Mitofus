@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-26T11:29:36.310635254	Item Models: mitofus
+// 1.21.1	2026-12-26T11:21:28.988046396	Item Models: mitofus
 d211e5bf563d882ab320a134e7fd58be7b8bd7a8 assets/mitofus/models/item/alchemists_staff.json
 8b154cc4a14da49f00ef58af438aed26d8742838 assets/mitofus/models/item/alchemists_staff_fire.json
 e533b73fff069f21748e986a30a45cba6b12727a assets/mitofus/models/item/alchemists_staff_fire_3d.json
@@ -30,6 +30,7 @@ b8a6749a61e234a19ae1c519bbd70e44f8b0ba88 assets/mitofus/models/item/cooked_spott
 0e533ad0445b8a3c68cee68a99661362f4b80875 assets/mitofus/models/item/durandarte.json
 f5dac0d1f68fd420df2e68fddf37d8cf5bb7ea2e assets/mitofus/models/item/ender_lens.json
 aed3e0b357f6657ad717fbe66973ef8da4f4d78b assets/mitofus/models/item/enhancement_stone.json
+2f1c0cbfbb53ff7203c83fadf3fc62d7453107aa assets/mitofus/models/item/explorer_wristband.json
 99d521b7b58f1b19eaf3212ed2da5b56cc49d9ff assets/mitofus/models/item/falconers_bow.json
 951ec5e039841e960999043854e4ac463604627b assets/mitofus/models/item/falconers_bow_pulling_0.json
 3544e74d343ee0c0eae9137cfec2ac98e66f13f8 assets/mitofus/models/item/falconers_bow_pulling_1.json
@@ -61,7 +62,6 @@ b3375b061894f35f2d927575972ea824514560ac assets/mitofus/models/item/lobishome_sp
 17465c858bf30b3aa90e0128f222cbcd4e019c75 assets/mitofus/models/item/masterwork_baked_potato.json
 eb97754fedd8a74c842d23830e50e49828bbba64 assets/mitofus/models/item/masterwork_plank.json
 a5984c3553d12b736bcb33d23c3103ff86341049 assets/mitofus/models/item/masterwork_potato.json
-483274868b85b63f0ab11c63796719309a0ac499 assets/mitofus/models/item/materials_bag.json
 cea8701619c00d41a0ea0c9ac80122f8ea05da3f assets/mitofus/models/item/mesnadero_greatsword.json
 a7252638303f5a830668f47793e3fbba0a43cbd5 assets/mitofus/models/item/mithril_ingot.json
 4bed058a321c0276fb25a663849a505c1e97a30e assets/mitofus/models/item/mithril_smithing_hammer.json

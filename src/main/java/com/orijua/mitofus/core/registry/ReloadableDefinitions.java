@@ -115,11 +115,13 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.READABLE_ATTACK, com.orijua.mitofus.core.config.ReadableAttackBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.COVADONGA, com.orijua.mitofus.core.config.CovadongaBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.BOSS, BossBalance.CODEC),
+            new Kind<>(ModDatapackRegistries.ACCESSORY, com.orijua.mitofus.core.config.ExplorerWristbandBalance.CODEC),
             new Kind<>(ModDatapackRegistries.APPRENTICE, ApprenticeBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.STORY, ContestBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.PROGRESSION, Balance.CODEC, true),
             new Kind<>(ModDatapackRegistries.PASSIVE_XP, PassiveXpBalance.CODEC, true),
-            new Kind<>(ModDatapackRegistries.SKILL_CAST, SkillBalance.CODEC, true));
+            new Kind<>(ModDatapackRegistries.SKILL_CAST, SkillBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.JOB_PERK, com.orijua.mitofus.core.config.JobPerkBalance.CODEC));
 
     private ReloadableDefinitions() {
     }

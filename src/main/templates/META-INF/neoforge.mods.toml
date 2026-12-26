@@ -34,7 +34,7 @@ authors = "${mod_authors}" #optional
 # The description text for the mod (multi line!) (#mandatory)
 description = '''${mod_description}'''
 
-# Client only (rating frames, glints and the critical text); the file lists every mixin under "client".
+# Rating frames, glints and the critical text ("client" in the file) and how fast gear wears ("mixins").
 [[mixins]]
 config="${mod_id}.mixins.json"
 
@@ -79,6 +79,13 @@ side = "BOTH"
 #openGLVersion="[3.2,)"
 
 # Optional integrations: the mod works without them; with them, a version outside the range is refused at startup.
+[[dependencies."${mod_id}"]]
+modId = "curios"
+type = "required"
+versionRange = "${curios_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
 [[dependencies."${mod_id}"]]
 modId = "jei"
 type = "optional"
