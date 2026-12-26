@@ -37,7 +37,11 @@ public record SystemNotification(Kind kind, List<Component> lines, Optional<Item
         // New kinds go at the end: the stream codec goes by ordinal.
         TRADE("trade", false),
         /** A named trio formed: not a window but the full-screen reveal (lines: the final class, then its branches in slot order). */
-        FINAL_CLASS("final_class", true);
+        FINAL_CLASS("final_class", true),
+        /** The player entered land whose enemies are above them (amber, one chevron)... */
+        DANGEROUS_LAND("dangerous_land", false),
+        /** ...or far above them (red, two chevrons). */
+        VERY_DANGEROUS_LAND("very_dangerous_land", false);
 
         // CLAMP: a bogus id can never index outside the enum.
         public static final StreamCodec<ByteBuf, Kind> STREAM_CODEC = ByteBufCodecs.idMapper(
@@ -53,6 +57,11 @@ public record SystemNotification(Kind kind, List<Component> lines, Optional<Item
 
         public Component heading() {
             return Component.translatable("notification.mitofus." + name);
+        }
+
+        /** A warning about the land: the client can turn it off, and it plays a low sound when it shows. */
+        public boolean danger() {
+            return this == DANGEROUS_LAND || this == VERY_DANGEROUS_LAND;
         }
 
         /** A big moment: its own larger, longer window. */
