@@ -86,6 +86,31 @@ class BalanceDataTest {
         assertShippedIsDefault("skill_cast", SkillBalance.CODEC, SkillBalance.DEFAULT);
     }
 
+    private static JsonObject anchor(JsonObject mob, int index) {
+        return mob.getAsJsonObject("elite_gear").getAsJsonArray("materials").get(index).getAsJsonObject();
+    }
+
+    @Test
+    void eliteGearRefusesBadNumbers() throws IOException {
+        Codec<MobBalance> m = MobBalance.CODEC;
+        assertRefused("mob", m, "Epic before Rare", j -> j.getAsJsonObject("elite_gear").addProperty("epic_from_level", 34));
+        assertRefused("mob", m, "half a level", j -> j.getAsJsonObject("elite_gear").addProperty("rare_from_level", 35.5));
+        assertRefused("mob", m, "negative luck", j -> j.getAsJsonObject("elite_gear").addProperty("max_luck", -1));
+        assertRefused("mob", m, "no materials", j -> j.getAsJsonObject("elite_gear").add("materials", new com.google.gson.JsonArray()));
+        assertRefused("mob", m, "levels out of order", j -> anchor(j, 1).addProperty("level", 5));
+        assertRefused("mob", m, "a missing material", j -> anchor(j, 0).getAsJsonObject("weights").remove("netherite"));
+        assertRefused("mob", m, "an unknown material", j -> anchor(j, 0).getAsJsonObject("weights").addProperty("mithril", 1));
+        assertRefused("mob", m, "a negative weight", j -> anchor(j, 0).getAsJsonObject("weights").addProperty("iron", -1));
+        assertRefused("mob", m, "a weight that is no number", j -> anchor(j, 0).getAsJsonObject("weights").addProperty("iron", Double.NaN));
+        assertRefused("mob", m, "a level with no weight at all", j -> {
+            JsonObject weights = anchor(j, 0).getAsJsonObject("weights");
+            List.copyOf(weights.keySet()).forEach(material -> weights.addProperty(material, 0));
+        });
+        JsonObject older = shipped("mob");
+        older.remove("elite_gear");
+        assertEquals(MobBalance.DEFAULT, parse(m, older).getOrThrow(), "a file from before the group still loads");
+    }
+
     @Test
     void bestiaryRefusesBadNumbers() throws IOException {
         Codec<BestiaryBalance> b = BestiaryBalance.CODEC;

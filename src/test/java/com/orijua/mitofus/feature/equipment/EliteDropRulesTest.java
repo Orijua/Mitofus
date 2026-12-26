@@ -74,7 +74,7 @@ class EliteDropRulesTest {
     void theLuckIsTheLevelWithinBounds() {
         assertEquals(0, EliteDropRules.luck(-3));
         assertEquals(30, EliteDropRules.luck(30));
-        assertEquals(EliteDropRules.MAX_LUCK, EliteDropRules.luck(500));
+        assertEquals(100, EliteDropRules.luck(500));
     }
 
     @Test

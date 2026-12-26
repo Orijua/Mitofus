@@ -11,5 +11,17 @@
   "smith_level": 15,
   "chief_level": 30,
   "velasco_level": 25,
-  "mencia_level": 50
+  "mencia_level": 50,
+  "elite_gear": {
+    "rare_from_level": 35,
+    "epic_from_level": 50,
+    "max_luck": 100,
+    "materials": [
+      { "level": 5, "weights": { "wood_leather": 59.5, "stone_chain": 30.0, "iron": 9.0, "gold": 1.0, "diamond": 0.5, "netherite": 0.0 } },
+      { "level": 15, "weights": { "wood_leather": 30.0, "stone_chain": 35.0, "iron": 28.0, "gold": 5.0, "diamond": 2.0, "netherite": 0.0 } },
+      { "level": 27, "weights": { "wood_leather": 10.0, "stone_chain": 20.0, "iron": 40.0, "gold": 12.0, "diamond": 15.0, "netherite": 3.0 } },
+      { "level": 42, "weights": { "wood_leather": 3.0, "stone_chain": 7.0, "iron": 25.0, "gold": 10.0, "diamond": 40.0, "netherite": 15.0 } },
+      { "level": 55, "weights": { "wood_leather": 1.0, "stone_chain": 2.0, "iron": 10.0, "gold": 5.0, "diamond": 40.0, "netherite": 42.0 } }
+    ]
+  }
 }
