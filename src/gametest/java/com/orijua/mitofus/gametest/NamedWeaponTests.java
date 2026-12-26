@@ -96,7 +96,6 @@ public final class NamedWeaponTests {
         expected.put(ModItems.JET_WAND.get(), new RolledOption(Mitofus.id("cleanse"), 30f));
         expected.put(ModItems.TAIFA_RODELA.get(), new RolledOption(Mitofus.id("night_reflect"), 0.2f));
         expected.put(ModItems.WALL_PAVISE.get(), new RolledOption(Mitofus.id("block_all_sides"), 1f));
-        expected.put(ModItems.LEATHER_ADARGA.get(), new RolledOption(Mitofus.id("quick_raise"), 2f));
         expected.forEach((item, option) -> {
             List<RolledOption> options = SignatureDefinition.optionsOf(new ItemStack(item));
             helper.assertTrue(options.equals(List.of(option)), item + " signature: " + options);
@@ -559,36 +558,29 @@ public final class NamedWeaponTests {
         return CommonHooks.onDamageBlock(player, new DamageContainer(source, 4f), player.isDamageSourceBlocked(source)).getBlocked();
     }
 
-    /**
-     * The Leather Adarga blocks after 3 ticks raised, a plain shield after 5: before both, in the 2-tick window only the
-     * Adarga, after both, both. It keeps the plain shield's front-only coverage and stops blocking once lowered.
-     */
+    /** Any shield blocks from the tick it is raised, in either hand, only from the front and only while raised. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void leatherAdargaBlocksTwoTicksSooner(GameTestHelper helper) {
+    public static void everyShieldBlocksAsSoonAsItIsRaised(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         net.minecraft.world.phys.Vec3 at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 2.5));
         player.moveTo(at.x, at.y, at.z, 0.0f, 0.0f);
         player.setYHeadRot(0.0f);
         Zombie front = helper.spawn(EntityType.ZOMBIE, 2, 1, 4);
         Zombie behind = helper.spawn(EntityType.ZOMBIE, 2, 1, 0);
-        Item adarga = ModItems.LEATHER_ADARGA.get();
-        for (int ticks = 0; ticks <= 6; ticks++) {
-            raiseFor(player, adarga, ticks);
-            helper.assertTrue(blocks(player, front) == ticks >= 3, "adarga after " + ticks + " ticks: " + blocks(player, front));
-            raiseFor(player, Items.SHIELD, ticks);
-            helper.assertTrue(blocks(player, front) == ticks >= 5, "shield after " + ticks + " ticks: " + blocks(player, front));
+        for (Item shield : List.of(Items.SHIELD, ModItems.LEATHER_ADARGA.get(), ModItems.TAIFA_RODELA.get())) {
+            for (int ticks : new int[]{0, 1, 4, 10}) {
+                raiseFor(player, shield, ticks);
+                helper.assertTrue(blocks(player, front), shield + " blocks after " + ticks + " ticks");
+                helper.assertFalse(blocks(player, behind), shield + " covers only the front");
+            }
+            player.stopUsingItem();
+            helper.assertFalse(blocks(player, front), shield + " lowered no longer blocks");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(shield));
+            player.startUsingItem(InteractionHand.MAIN_HAND);
+            helper.assertTrue(blocks(player, front), shield + " in the main hand blocks at once");
+            player.stopUsingItem();
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         }
-        raiseFor(player, adarga, 10);
-        helper.assertFalse(blocks(player, behind), "the adarga covers only the front, like a plain shield");
-        player.stopUsingItem();
-        helper.assertFalse(blocks(player, front), "lowered, it no longer blocks");
-        raiseFor(player, adarga, 10);
-        player.setItemInHand(InteractionHand.MAIN_HAND, player.getItemInHand(InteractionHand.OFF_HAND));
-        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-        player.stopUsingItem();
-        player.startUsingItem(InteractionHand.MAIN_HAND);
-        helper.assertTrue(player.getTicksUsingItem() == 2, "the head start applies in the main hand too: " + player.getTicksUsingItem());
-        player.stopUsingItem();
         helper.succeed();
     }
 

@@ -61,6 +61,7 @@ class BalanceDataTest {
         assertShippedIsDefault("appraisal", AppraisalBalance.CODEC, AppraisalBalance.DEFAULT);
         assertShippedIsDefault("mob", MobBalance.CODEC, MobBalance.DEFAULT);
         assertShippedIsDefault("stun", StunBalance.CODEC, StunBalance.DEFAULT);
+        assertShippedIsDefault("shield", ShieldBalance.CODEC, ShieldBalance.DEFAULT);
         assertShippedIsDefault("fishing", FishingBalance.CODEC, FishingBalance.DEFAULT);
         assertShippedIsDefault("outside", OutsideBalance.CODEC, OutsideBalance.DEFAULT);
         assertShippedIsDefault("region_mob", RegionMobBalance.CODEC, RegionMobBalance.DEFAULT);
@@ -239,7 +240,9 @@ class BalanceDataTest {
     }
 
     @Test
-    void stunApprenticeAndStoryRefuseBadNumbers() throws IOException {
+    void stunShieldApprenticeAndStoryRefuseBadNumbers() throws IOException {
+        assertRefused("shield", ShieldBalance.CODEC, "a delay below 0", j -> j.addProperty("raise_ticks", -1));
+        assertRefused("shield", ShieldBalance.CODEC, "a delay over the vanilla one", j -> j.addProperty("raise_ticks", 6));
         assertRefused("stun", StunBalance.CODEC, "a life fraction below 0.01", j -> j.addProperty("life_fraction", 0.005));
         assertRefused("stun", StunBalance.CODEC, "a stun over a minute", j -> j.addProperty("duration_seconds", StunBalance.MAX_SECONDS + 1));
         assertRefused("stun", StunBalance.CODEC, "a fractional immunity", j -> j.addProperty("immunity_seconds", 10.5));

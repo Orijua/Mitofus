@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.equipment;
 
+import com.orijua.mitofus.core.config.ShieldBalance;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.equipment.option.OptionEffect;
@@ -146,21 +147,12 @@ public final class EquipmentEvents {
     }
 
     /**
-     * A quick-raise shield (the Leather Adarga) starts its use countdown a few ticks in, so the vanilla rule "blocking
-     * after 5 ticks of use" is met sooner for that item only. Direction and coverage stay the vanilla shield check.
+     * Every shield starts its use countdown some ticks in, so the vanilla rule "blocking after 5 ticks of use" is met as
+     * soon as {@link ShieldBalance} says. Direction and coverage stay the vanilla shield check.
      */
     private static void onUseStart(LivingEntityUseItemEvent.Start event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !event.getItem().canPerformAction(ItemAbilities.SHIELD_BLOCK)
-                || !meetsRequirements(player, event.getItem())) {
-            return;
-        }
-        int headStart = 0;
-        for (RolledOption rolled : AppraisalService.activeOptions(event.getItem())) {
-            headStart += Definitions.get(player.level(), ModDatapackRegistries.ITEM_OPTION, rolled.option())
-                    .map(def -> def.effect().raiseHeadStart(rolled.value())).orElse(0);
-        }
-        if (headStart > 0) {
-            event.setDuration(Math.max(1, event.getDuration() - headStart));
+        if (event.getEntity() instanceof ServerPlayer && event.getItem().canPerformAction(ItemAbilities.SHIELD_BLOCK)) {
+            event.setDuration(Math.max(1, event.getDuration() - ShieldBalance.current().headStart()));
         }
     }
 
