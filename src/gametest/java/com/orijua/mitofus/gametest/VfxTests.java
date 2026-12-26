@@ -384,7 +384,9 @@ public final class VfxTests {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         AreaDamageEffect sweep = (AreaDamageEffect) Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, Mitofus.id("heavy_strike_sweep"))
                 .orElseThrow().effects().get(0);
-        Zombie zombie = still(helper, 0.5, 2.5);
+        // A husk, not a zombie: the sun burns a zombie, and a blow right after a burn is turned away.
+        Zombie zombie = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(0.5, 1, 2.5));
+        zombie.setNoAi(true);
         zombie.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
         zombie.startUsingItem(InteractionHand.OFF_HAND);
         helper.runAfterDelay(10, () -> {
