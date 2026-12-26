@@ -1,0 +1,366 @@
+package com.orijua.mitofus.gametest;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.registry.DefinitionOverlay;
+import com.orijua.mitofus.core.registry.ModAttachments;
+import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import com.orijua.mitofus.core.registry.ReloadableDefinitions;
+import com.orijua.mitofus.core.save.PreservedAttachments;
+import com.orijua.mitofus.feature.economy.Money;
+import com.orijua.mitofus.feature.economy.Wallet;
+import com.orijua.mitofus.feature.progression.ClassService;
+import com.orijua.mitofus.feature.progression.PlayerProfessions;
+import com.orijua.mitofus.feature.progression.PlayerStats;
+import com.orijua.mitofus.feature.progression.ProfessionLevel;
+import com.orijua.mitofus.feature.progression.ProfessionService;
+import com.orijua.mitofus.feature.progression.ProgressionService;
+import com.orijua.mitofus.feature.quest.goal.JobActivity;
+import com.orijua.mitofus.feature.quest.goal.MilestoneGoal;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.attachment.AttachmentHolder;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.BlockDropsEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Consumer;
+
+/**
+ * Professions with a level of their own, with the farmer as the first one: what gives XP and what does not, and that nothing else of the character changes. Harvests are real block breaks by a player that is not a fake one.
+ */
+@GameTestHolder(Mitofus.MODID)
+@PrefixGameTestTemplate(false)
+public final class ProfessionTests {
+    private static final ResourceLocation FARMER = Mitofus.id("farmer");
+    private static final int CROP_XP = 10;
+
+    private ProfessionTests() {
+    }
+
+    private static ServerPlayer player(GameTestHelper helper) {
+        return TestSupport.realPlayer(helper.getLevel(), GameType.SURVIVAL);
+    }
+
+    /** The farmer as a mastery, so that every level works. */
+    private static PlayerProfessions mastered(int xp) {
+        return new PlayerProfessions(Map.of(FARMER, xp), List.of(FARMER), List.of(), 0);
+    }
+
+    private static BlockState ripe(Block crop) {
+        return ((CropBlock) crop).getStateForAge(((CropBlock) crop).getMaxAge());
+    }
+
+    private static BlockPos field(GameTestHelper helper) {
+        return helper.absolutePos(new BlockPos(1, 2, 1));
+    }
+
+    /** Puts {@code state} on farmland and has {@code player} break it. */
+    private static boolean harvest(ServerPlayer player, BlockPos pos, BlockState state) {
+        ServerLevel level = player.serverLevel();
+        level.setBlock(pos.below(), Blocks.FARMLAND.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+        return player.gameMode.destroyBlock(pos);
+    }
+
+    private static boolean harvestWheat(GameTestHelper helper, ServerPlayer player) {
+        return harvest(player, field(helper), ripe(Blocks.WHEAT));
+    }
+
+    private static int xp(ServerPlayer player) {
+        return ProfessionService.get(player).xp(FARMER);
+    }
+
+    private static int level(ServerPlayer player) {
+        return ProfessionService.level(player, FARMER).map(ProfessionLevel::level).orElse(-1);
+    }
+
+    private static int cropCount(ServerPlayer player) {
+        return player.getData(ModAttachments.PLAYER_COUNTERS).get(MilestoneGoal.counterKey(JobActivity.CROPS_HARVESTED));
+    }
+
+    private static void login(ServerPlayer player) {
+        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(player));
+    }
+
+    private static void load(ServerPlayer player, CompoundTag attachments) {
+        CompoundTag file = player.saveWithoutId(new CompoundTag());
+        file.put(AttachmentHolder.ATTACHMENTS_NBT_KEY, attachments);
+        player.load(file);
+    }
+
+    private static CompoundTag save(ServerPlayer player) {
+        return player.saveWithoutId(new CompoundTag()).getCompound(AttachmentHolder.ATTACHMENTS_NBT_KEY);
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void everyoneEarnsFromTheFirstHarvest(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        helper.assertTrue(ProfessionService.get(player).equals(PlayerProfessions.EMPTY) && level(player) == 0, "level 0 from the start");
+        helper.assertTrue(harvestWheat(helper, player), "harvested");
+        helper.assertValueEqual(xp(player), CROP_XP, "a ripe crop gives XP");
+        helper.assertValueEqual(cropCount(player), 1, "and the quest count moves as before");
+        helper.assertTrue(ProfessionService.get(player).masteries().isEmpty(), "no mastery is assigned");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void everyBasicRipeCropGivesTheSameWhateverItDrops(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        var fortune = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FORTUNE);
+        ItemStack hoe = new ItemStack(Items.DIAMOND_HOE);
+        hoe.enchant(fortune, 3);
+        int expected = 0;
+        for (Block crop : List.of(Blocks.WHEAT, Blocks.CARROTS, Blocks.POTATOES, Blocks.BEETROOTS)) {
+            for (ItemStack tool : List.of(ItemStack.EMPTY, hoe)) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, tool.copy());
+                helper.assertTrue(harvest(player, field(helper), ripe(crop)), "harvested");
+                helper.assertValueEqual(xp(player), expected += CROP_XP, crop + " with " + tool);
+            }
+            for (int age = 0; age < ((CropBlock) crop).getMaxAge(); age++) {
+                harvest(player, field(helper), ((CropBlock) crop).getStateForAge(age));
+            }
+            helper.assertValueEqual(xp(player), expected, "an unripe " + crop + " gives nothing");
+        }
+        harvest(player, field(helper), Blocks.OAK_LOG.defaultBlockState());
+        harvest(player, field(helper), Blocks.TORCHFLOWER_CROP.defaultBlockState());
+        helper.assertValueEqual(xp(player), expected, "nor does anything outside the tag");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void onlyARealFinishedHarvestCounts(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        BlockPos pos = field(helper);
+        ServerLevel level = helper.getLevel();
+
+        Consumer<BlockEvent.BreakEvent> refuse = event -> {
+            if (event.getPlayer() == player) {
+                event.setCanceled(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, BlockEvent.BreakEvent.class, refuse);
+        try {
+            helper.assertFalse(harvestWheat(helper, player), "a protection refuses the break at the last moment");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(refuse);
+        }
+        helper.assertValueEqual(xp(player), 0, "a refused break gives nothing");
+
+        for (GameType mode : List.of(GameType.CREATIVE, GameType.SPECTATOR)) {
+            player.gameMode.changeGameModeForPlayer(mode);
+            harvestWheat(helper, player);
+            helper.assertValueEqual(xp(player), 0, mode + " gives nothing");
+        }
+        player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+
+        level.setBlock(pos, ripe(Blocks.WHEAT), Block.UPDATE_CLIENTS);
+        level.destroyBlock(pos, true);
+        level.setBlock(pos, ripe(Blocks.WHEAT), Block.UPDATE_CLIENTS);
+        Block.dropResources(ripe(Blocks.WHEAT), level, pos);
+        helper.assertValueEqual(xp(player), 0, "a crop broken by the world gives nothing");
+
+        ServerPlayer machine = TestSupport.fakePlayer(helper);
+        harvestWheat(helper, machine);
+        helper.assertValueEqual(xp(machine), 0, "a machine acting as a player gives nothing");
+
+        Consumer<BlockDropsEvent> takeDrops = event -> {
+            if (event.getBreaker() == player) {
+                event.setCanceled(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, BlockDropsEvent.class, takeDrops);
+        try {
+            harvestWheat(helper, player);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(takeDrops);
+        }
+        helper.assertValueEqual(xp(player), CROP_XP, "a harvest whose drops another mod takes over still counts, once");
+        helper.succeed();
+    }
+
+    /** The other XP has a share per dimension; this one is the same in all of them. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theXpIsTheSameInEveryWorld(GameTestHelper helper) {
+        for (boolean mitofus : new boolean[]{true, false}) {
+            TestSupport.inWorld(helper, mitofus, () -> {
+                ServerPlayer player = player(helper);
+                harvestWheat(helper, player);
+                helper.assertValueEqual(xp(player), CROP_XP, mitofus ? "in Mitofus" : "outside Mitofus");
+            });
+        }
+        for (ResourceKey<Level> world : List.of(Level.NETHER, Level.END)) {
+            ServerPlayer player = TestSupport.realPlayer(helper.getLevel().getServer().getLevel(world), GameType.SURVIVAL);
+            BlockPos pos = player.blockPosition().atY(100);
+            harvest(player, pos, ripe(Blocks.WHEAT));
+            helper.assertValueEqual(xp(player), CROP_XP, "in " + world.location());
+        }
+        helper.succeed();
+    }
+
+    /** The shipped curve at its edges, past the cap, and through good, broken and missing data after a reload. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theLevelFollowsTheDataSafely(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        int[][] edges = {{0, 0}, {9, 0}, {10, 1}, {6249, 24}, {6250, 25}, {24_999, 49}, {25_000, 50}, {99_999, 99}, {100_000, 100}, {500_000, 100}};
+        for (int[] edge : edges) {
+            player.setData(ModAttachments.PLAYER_PROFESSIONS, mastered(edge[0]));
+            helper.assertValueEqual(level(player), edge[1], "level at " + edge[0] + " XP");
+        }
+        harvestWheat(helper, player);
+        helper.assertValueEqual(xp(player), 500_000 + CROP_XP, "XP past the cap is kept");
+        player.setData(ModAttachments.PLAYER_PROFESSIONS, mastered(Integer.MAX_VALUE - 1));
+        harvestWheat(helper, player);
+        helper.assertValueEqual(xp(player), Integer.MAX_VALUE, "and never wraps around");
+
+        player.setData(ModAttachments.PLAYER_PROFESSIONS, mastered(100));
+        PlayerStats stats = ProgressionService.effectiveStats(player);
+        try {
+            reload(helper, "{\"xp_per_level_squared\": 1, \"activities\": {\"mature_crop\": {\"blocks\": \"#mitofus:farmer_crops\", \"xp\": 44}}}");
+            helper.assertValueEqual(level(player), 10, "the new curve is in force");
+            harvestWheat(helper, player);
+            helper.assertValueEqual(xp(player), 144, "and the new XP");
+            reload(helper, "{\"xp_per_level_squared\": 0, \"activities\": {}}");
+            helper.assertValueEqual(level(player), 12, "a broken file leaves the last good one");
+            reload(helper, null);
+            helper.assertValueEqual(level(player), -1, "without the file the farmer has no level");
+            harvestWheat(helper, player);
+            helper.assertValueEqual(xp(player), 144, "but what was earned stays");
+        } finally {
+            DefinitionOverlay.clearServer();
+        }
+        helper.assertValueEqual(level(player), 3, "the shipped data is back");
+        player.setData(ModAttachments.PLAYER_PROFESSIONS, mastered(100_000));
+        ProgressionService.refreshEffects(player);
+        helper.assertTrue(ProgressionService.effectiveStats(player).equals(stats), "a milestone changes no stat");
+        helper.succeed();
+    }
+
+    /** A profession the data no longer has keeps its XP as it was, even if its XP file is still there. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aJobThatNoLongerExistsEarnsNothing(GameTestHelper helper) {
+        ResourceLocation gone = Mitofus.id("no_such_job");
+        ServerPlayer player = player(helper);
+        player.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(FARMER, 0, gone, 70)));
+        try {
+            reload(helper, gone, "{\"xp_per_level_squared\": 10, \"activities\": {\"mature_crop\": {\"blocks\": \"#mitofus:farmer_crops\", \"xp\": 10}}}");
+            harvestWheat(helper, player);
+        } finally {
+            DefinitionOverlay.clearServer();
+        }
+        helper.assertValueEqual(xp(player), CROP_XP, "the farmer earns as usual");
+        helper.assertValueEqual(ProfessionService.get(player).xp().get(gone), 70, "the other keeps its XP, with nothing hidden added");
+        helper.succeed();
+    }
+
+    /** Swaps the server's {@code job_xp/farmer.json} as a reload would; null removes it. */
+    private static void reload(GameTestHelper helper, String json) {
+        reload(helper, FARMER, json);
+    }
+
+    private static void reload(GameTestHelper helper, ResourceLocation job, String json) {
+        Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files = new HashMap<>();
+        ReloadableDefinitions.read(helper.getLevel().getServer().getResourceManager()).forEach((key, map) -> files.put(key, new HashMap<>(map)));
+        if (json == null) {
+            files.get(ModDatapackRegistries.JOB_XP).remove(job);
+        } else {
+            files.get(ModDatapackRegistries.JOB_XP).put(job, JsonParser.parseString(json));
+        }
+        ReloadableDefinitions.apply(files, helper.getLevel().registryAccess());
+    }
+
+    /** Farming touches nothing else of the character, and all of it survives death, a save and another world. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theRestOfTheCharacterIsUntouchedAndEverythingIsKept(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        ClassService.chooseClass(player, 0, Mitofus.id("swordsman"));
+        TestSupport.heir(player);
+        ProgressionService.set(player, ProgressionService.get(player).withSmithingXp(1500));
+        Wallet.add(player, Money.iron(2));
+        PlayerStats stats = ProgressionService.get(player);
+        var blacksmith = ProgressionService.blacksmith(player);
+        long money = Wallet.totalCopper(player);
+        var slots = ClassService.classes(player).slots();
+        PlayerProfessions heir = ProfessionService.get(player);
+
+        harvestWheat(helper, player);
+        helper.assertValueEqual(xp(player), CROP_XP, "a legendary blacksmith trains farming too");
+        helper.assertTrue(ProgressionService.get(player).equals(stats), "the character's stats and smithing XP are the same");
+        helper.assertTrue(ProgressionService.blacksmith(player).equals(blacksmith), "and the blacksmith level");
+        helper.assertValueEqual(Wallet.totalCopper(player), money, "and the purse");
+        helper.assertTrue(ClassService.classes(player).slots().equals(slots)
+                && ProfessionService.get(player).withXp(FARMER, 0).equals(heir.withXp(FARMER, 0)), "and the branches and masteries");
+
+        PlayerProfessions earned = ProfessionService.get(player);
+        ServerPlayer respawned = player(helper);
+        respawned.restoreFrom(player, false);
+        helper.assertTrue(ProfessionService.get(respawned).equals(earned), "kept after dying");
+        ServerPlayer travelled = TestSupport.realPlayer(helper.getLevel().getServer().getLevel(Level.NETHER), GameType.SURVIVAL);
+        travelled.restoreFrom(respawned, true);
+        helper.assertTrue(ProfessionService.get(travelled).equals(earned), "kept in another world");
+        ServerPlayer rejoined = player(helper);
+        load(rejoined, save(travelled));
+        login(rejoined);
+        helper.assertTrue(ProfessionService.get(rejoined).equals(earned), "kept after saving and joining again");
+        helper.assertTrue(ProgressionService.get(rejoined).equals(stats), "with the rest");
+        ModAttachments.resetAll(rejoined);
+        helper.assertTrue(ProfessionService.get(rejoined).equals(PlayerProfessions.EMPTY), "reset all empties it");
+        helper.succeed();
+    }
+
+    /** Professions this build cannot read are kept as they were: no XP is written over them and no mastery is paid for or lost. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void unreadableProfessionsWaitForTheirOriginal(GameTestHelper helper) throws Exception {
+        ServerPlayer player = player(helper);
+        load(player, TagParser.parseTag("{\"mitofus:player_professions\": {xp: {\"mitofus:farmer\": \"many\"}}}"));
+        player.setData(ModAttachments.PLAYER_CLASSES, TestSupport.oldJob(Mitofus.id("legendary_blacksmith")));
+        ProgressionService.set(player, ProgressionService.get(player).withSmithingXp(25_000));
+        Wallet.add(player, Money.iron(60));
+        long money = Wallet.totalCopper(player);
+        helper.assertFalse(ProfessionService.master(player, ClassService.BLACKSMITH, Optional.empty()), "the mastery waits");
+        helper.assertFalse(ProfessionService.grantLegendary(player, Mitofus.id("legendary_blacksmith")), "and so does the legendary form");
+        helper.assertValueEqual(Wallet.totalCopper(player), money, "and nothing is paid");
+        harvestWheat(helper, player);
+        login(player);
+        helper.assertTrue(ProfessionService.get(player).equals(PlayerProfessions.EMPTY), "nothing is written beside the original");
+        CompoundTag kept = save(player).getCompound("mitofus:unreadable_attachments").getCompound("player_professions");
+        helper.assertTrue(kept.getCompound("raw").getCompound("xp").getString("mitofus:farmer").equals("many"), "the original is saved: " + kept);
+
+        // A build that can read it again gives it back.
+        ServerPlayer later = player(helper);
+        load(later, TagParser.parseTag("{\"mitofus:unreadable_attachments\": {player_professions: {raw: {xp: {\"mitofus:farmer\": 640}}}}}"));
+        PreservedAttachments.recover(later);
+        helper.assertValueEqual(xp(later), 640, "restored");
+        later.setData(ModAttachments.PLAYER_CLASSES, TestSupport.oldJob(Mitofus.id("legendary_blacksmith")));
+        login(later);
+        helper.assertTrue(ProfessionService.holds(later, Mitofus.id("legendary_blacksmith")) && xp(later) == 640, "and the legendary form comes with that login");
+        helper.succeed();
+    }
+}

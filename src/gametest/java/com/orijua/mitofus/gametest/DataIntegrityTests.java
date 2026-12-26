@@ -135,7 +135,7 @@ public final class DataIntegrityTests {
         player.setData(ModAttachments.UNREADABLE.get(), unreadable);
         player.getInventory().add(new ItemStack(Items.DIAMOND, 3));
         ClassService.chooseClass(player, 0, Mitofus.id("swordsman"));
-        ProgressionService.set(player, new PlayerStats(12, 40, 3, 9, 4, 2, 1, 5, 700));
+        ProgressionService.set(player, new PlayerStats(12, 40, 3, 9, 4, 2, 1, 5, 700, 5));
         player.setData(ModAttachments.PLAYER_QUESTS, PlayerQuests.EMPTY.complete(TEST_QUEST));
         player.setData(ModAttachments.PURSE.get(), new Purse(50L));
         CompoundTag items = new CompoundTag();
@@ -169,7 +169,7 @@ public final class DataIntegrityTests {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         ClassService.chooseClass(player, 0, Mitofus.id("swordsman"));
         SkillService.learn(player, Mitofus.id("rending_slash"));
-        ProgressionService.set(player, new PlayerStats(12, 40, 3, 9, 4, 2, 1, 5, 700));
+        ProgressionService.set(player, new PlayerStats(12, 40, 3, 9, 4, 2, 1, 5, 700, 5));
         player.getInventory().add(new ItemStack(ModItems.ORBE_AURIFERO.get()));
         PlayerStats grown = ProgressionService.get(player);
         var skills = SkillService.get(player);

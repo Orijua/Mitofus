@@ -1,0 +1,16 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:heather_ember"
+      },
+      "count": 6,
+      "spread": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "speed": 0.03
+    }
+  ]
+}

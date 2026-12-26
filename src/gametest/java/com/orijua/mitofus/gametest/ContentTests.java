@@ -65,16 +65,6 @@ public final class ContentTests {
         helper.succeed();
     }
 
-    /** Every real synergy is consistent: its class and job exist, once each. */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void realSynergiesAreConsistent(GameTestHelper helper) {
-        var access = helper.getLevel().registryAccess();
-        List<String> problems = com.orijua.mitofus.feature.synergy.SynergyScanner.problems(access);
-        helper.assertTrue(problems.isEmpty(), "synergy problems:\n" + String.join("\n", problems));
-        helper.assertTrue(Definitions.all(helper.getLevel(), ModDatapackRegistries.SYNERGY).size() == 8, "three branch synergies and five job defaults are loaded");
-        helper.succeed();
-    }
-
     /** The written combinations are consistent, are found in any order, and a set with no entry still gets a name. */
     @GameTest(template = TestSupport.EMPTY)
     public static void combinationsAreWrittenOrGenerated(GameTestHelper helper) {

@@ -1,0 +1,35 @@
+{
+  "parent": "minecraft:item/generated",
+  "base": {
+    "parent": "mitofus:item/alchemists_staff_3d"
+  },
+  "loader": "neoforge:separate_transforms",
+  "overrides": [
+    {
+      "model": "mitofus:item/alchemists_staff_water",
+      "predicate": {
+        "mitofus:flask": 1.0
+      }
+    },
+    {
+      "model": "mitofus:item/alchemists_staff_fire",
+      "predicate": {
+        "mitofus:flask": 2.0
+      }
+    }
+  ],
+  "perspectives": {
+    "fixed": {
+      "parent": "minecraft:item/handheld",
+      "textures": {
+        "layer0": "mitofus:item/alchemists_staff"
+      }
+    },
+    "gui": {
+      "parent": "minecraft:item/handheld",
+      "textures": {
+        "layer0": "mitofus:item/alchemists_staff"
+      }
+    }
+  }
+}

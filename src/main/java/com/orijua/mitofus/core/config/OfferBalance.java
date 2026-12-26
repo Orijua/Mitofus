@@ -13,13 +13,13 @@ import java.util.Objects;
 
 /**
  * The tunable numbers of the daily offer, apart from {@link Balance}. Rules take it as a parameter so they stay pure;
- * the game passes {@link #current()} (the server config), tests pass {@link #DEFAULT}. Every number is the mod's own
+ * the game passes {@link #current()} (the data, see {@link BalanceData}), tests pass {@link #DEFAULT}. Every number is the mod's own
  * design.
  *
  * @param buyMultiplier    how many times its reference a piece of the daily offer costs
  * @param offerPerRank     pieces of the daily offer for each rating, from normal up to {@code offerMaxRating}
  * @param offerMaxRating   the highest rating the daily offer reaches
- * @param offerItems       the item types the daily offer draws from (equipment only; the config does not accept an empty list: to turn the offer off use {@code offerPerRank} 0; the
+ * @param offerItems       the item types the daily offer draws from (equipment only; the data does not accept an empty list: to turn the offer off use {@code offerPerRank} 0; the
  *                         record itself tolerates an empty list, which gives an empty offer)
  */
 public record OfferBalance(double buyMultiplier, int offerPerRank, ItemRating offerMaxRating, List<ResourceLocation> offerItems) {

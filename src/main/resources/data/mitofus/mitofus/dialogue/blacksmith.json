@@ -2,7 +2,6 @@
   "npc": "mitofus:blacksmith",
   "greeting": "dialogue.mitofus.blacksmith.greeting",
   "variants": [
-    { "when": "job_invitation", "text": "dialogue.mitofus.blacksmith.job_invitation" },
     { "when": "quest_ready", "text": "dialogue.mitofus.blacksmith.quest_ready" }
   ]
 }

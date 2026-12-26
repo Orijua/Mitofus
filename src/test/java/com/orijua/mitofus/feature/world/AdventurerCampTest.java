@@ -34,7 +34,7 @@ class AdventurerCampTest {
     }
 
     @Test
-    void theTentChestRollsRatedLoot() {
+    void theTentChestHasItsOwnLootTable() {
         assertTrue(AdventurerCamp.tent().blockAt(2, 1, 1).startsWith("minecraft:chest["));
         String lootTable = null;
         for (Tag tag : AdventurerCamp.tent().build(1).getList("blocks", Tag.TAG_COMPOUND)) {
@@ -44,7 +44,7 @@ class AdventurerCampTest {
                 lootTable = block.getCompound("nbt").getString("LootTable");
             }
         }
-        assertEquals(AdventurerCamp.TENT_LOOT, lootTable, "the tent chest rolls the weaponsmith loot, which the loot modifier rates");
+        assertEquals("mitofus:chests/adventurer_camp_tent", lootTable, "the tent chest has its own table");
         assertTrue(AdventurerCamp.forge().blockAt(2, 1, 1).endsWith(":smithing_anvil"), "the forge has the mod's anvil");
     }
 
