@@ -3,6 +3,7 @@ package com.orijua.mitofus.datagen;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.MaterialRank;
 import com.orijua.mitofus.core.registry.ModItems;
+import com.orijua.mitofus.feature.bag.MaterialsBagItem;
 import com.orijua.mitofus.feature.equipment.EquipRequirements;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.equipment.option.FixedOption;
@@ -25,6 +26,7 @@ import net.minecraft.data.recipes.SmithingTransformRecipeBuilder;
 import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -71,6 +73,17 @@ final class ModRecipeProvider extends RecipeProvider {
                 .define('W', ItemTags.WOOL).define('S', Items.STRING)
                 .unlockedBy("has_wool", has(ItemTags.WOOL))
                 .save(output, Mitofus.id("cloth_tunic"));
+        // The wool gives the color, and one group makes them a single entry of the recipe book. One more wool than the tunic, so making bags is
+        // no cheaper way to earn the same tailor XP.
+        for (DyeColor color : DyeColor.values()) {
+            Item wool = BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(color.getName() + "_wool"));
+            ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, MaterialsBagItem.of(color))
+                    .pattern("SWS").pattern("W W").pattern("WWW")
+                    .define('W', wool).define('S', Items.STRING)
+                    .group("materials_bag")
+                    .unlockedBy("has_wool", has(wool))
+                    .save(output, Mitofus.id(color.getName() + "_materials_bag"));
+        }
         // The basic helmet (own design): glass for the visor, a bed to lie on, iron and redstone for the circuits.
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.HELMET.get())
                 .pattern("GGG").pattern("IBI").pattern("IRI")

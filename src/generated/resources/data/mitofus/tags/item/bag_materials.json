@@ -1,0 +1,27 @@
+{
+  "values": [
+    "#minecraft:logs",
+    "#minecraft:planks",
+    "#c:crops",
+    "#c:seeds",
+    "minecraft:baked_potato",
+    "#minecraft:fishes",
+    "#minecraft:wool",
+    "#c:strings",
+    "#c:leathers",
+    "#c:ores",
+    "#c:raw_materials",
+    "#c:ingots",
+    "#c:nuggets",
+    "#c:gems",
+    "#minecraft:coals",
+    "mitofus:fine_potato",
+    "mitofus:select_potato",
+    "mitofus:superior_potato",
+    "mitofus:masterwork_potato",
+    "mitofus:fine_baked_potato",
+    "mitofus:select_baked_potato",
+    "mitofus:superior_baked_potato",
+    "mitofus:masterwork_baked_potato"
+  ]
+}

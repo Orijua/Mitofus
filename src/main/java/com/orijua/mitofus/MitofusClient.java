@@ -128,6 +128,11 @@ public class MitofusClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.feature.vfx.client.VfxTimelines.clear());
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) ->
                 com.orijua.mitofus.core.client.RankColors.register(event));
+        modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) ->
+                com.orijua.mitofus.feature.bag.client.BagPreview.registerColor(event));
+        modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent event) ->
+                com.orijua.mitofus.feature.bag.client.BagPreview.registerTooltip(event));
+        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.bag.client.BagPreview::onTooltip);
         modEventBus.addListener(MitofusClient::onRegisterKeys);
         modEventBus.addListener(MitofusClient::onRegisterScreens);
         modEventBus.addListener(MitofusClient::onRegisterGuiLayers);
@@ -180,6 +185,7 @@ public class MitofusClient {
         event.register(ModMenus.SMITHING_ANVIL.get(), SmithingAnvilScreen::new);
         event.register(ModMenus.SMELTER.get(), SmelterScreen::new);
         event.register(ModMenus.SMITH_SHOP.get(), com.orijua.mitofus.feature.npc.client.SmithShopScreen::new);
+        event.register(ModMenus.MATERIALS_BAG.get(), net.minecraft.client.gui.screens.inventory.ContainerScreen::new);
         event.register(ModMenus.GENERAL_MERCHANT.get(), com.orijua.mitofus.feature.npc.client.GeneralMerchantScreen::new);
     }
 
