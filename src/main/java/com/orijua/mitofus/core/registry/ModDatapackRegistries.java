@@ -23,6 +23,7 @@ import com.orijua.mitofus.core.config.ApprenticeBalance;
 import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.config.ContestBalance;
 import com.orijua.mitofus.core.config.PassiveXpBalance;
+import com.orijua.mitofus.core.config.FormXpBalance;
 import com.orijua.mitofus.core.config.SkillBalance;
 import com.orijua.mitofus.core.config.MobBalance;
 import com.orijua.mitofus.core.config.AltamiraBalance;
@@ -118,6 +119,10 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.CovadongaBalance>> COVADONGA = key("covadonga");
     /** One file per region boss, named after it ({@code boss/bone_lord.json}). */
     public static final ResourceKey<Registry<BossBalance>> BOSS = key("boss");
+    /** What studying creatures unlocks and the bands of the danger mark ({@code bestiary/default.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.BestiaryBalance>> BESTIARY = key("bestiary");
+    /** What the bestiary tells about a species ({@code bestiary_entry/<id>.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.feature.bestiary.BestiaryEntryDefinition>> BESTIARY_ENTRY = key("bestiary_entry");
     /** One file per accessory, named after it ({@code accessory/explorer_wristband.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.ExplorerWristbandBalance>> ACCESSORY = key("accessory");
     public static final ResourceKey<Registry<ApprenticeBalance>> APPRENTICE = key("apprentice");
@@ -125,6 +130,8 @@ public final class ModDatapackRegistries {
     // The tunable numbers of the RPG core (progression and mana, peaceful-mob XP, casting), in the same way.
     public static final ResourceKey<Registry<Balance>> PROGRESSION = key("progression");
     public static final ResourceKey<Registry<PassiveXpBalance>> PASSIVE_XP = key("passive_xp");
+    /** What a heal, a block or a status is worth in form use XP. */
+    public static final ResourceKey<Registry<FormXpBalance>> FORM_XP = key("form_xp");
     public static final ResourceKey<Registry<SkillBalance>> SKILL_CAST = key("skill_cast");
 
     /** The milestone perks of a job, one file per job ({@code job_perk/blacksmith.json}). */
@@ -189,10 +196,14 @@ public final class ModDatapackRegistries {
                 com.orijua.mitofus.core.config.ReadableAttackBalance.CODEC);
         event.dataPackRegistry(COVADONGA, com.orijua.mitofus.core.config.CovadongaBalance.CODEC, com.orijua.mitofus.core.config.CovadongaBalance.CODEC);
         event.dataPackRegistry(BOSS, BossBalance.CODEC, BossBalance.CODEC);
+        event.dataPackRegistry(BESTIARY, com.orijua.mitofus.core.config.BestiaryBalance.CODEC, com.orijua.mitofus.core.config.BestiaryBalance.CODEC);
+        event.dataPackRegistry(BESTIARY_ENTRY, com.orijua.mitofus.feature.bestiary.BestiaryEntryDefinition.CODEC,
+                com.orijua.mitofus.feature.bestiary.BestiaryEntryDefinition.CODEC);
         event.dataPackRegistry(APPRENTICE, ApprenticeBalance.CODEC, ApprenticeBalance.CODEC);
         event.dataPackRegistry(STORY, ContestBalance.CODEC, ContestBalance.CODEC);
         event.dataPackRegistry(PROGRESSION, Balance.CODEC, Balance.CODEC);
         event.dataPackRegistry(PASSIVE_XP, PassiveXpBalance.CODEC, PassiveXpBalance.CODEC);
+        event.dataPackRegistry(FORM_XP, FormXpBalance.CODEC, FormXpBalance.CODEC);
         event.dataPackRegistry(SKILL_CAST, SkillBalance.CODEC, SkillBalance.CODEC);
         event.dataPackRegistry(JOB_PERK, JobPerkBalance.CODEC, JobPerkBalance.CODEC);
         // The limit is only read by the server: it is not sent to the clients.

@@ -1,0 +1,9 @@
+{
+  "species": "minecraft:wolf",
+  "habitat": {
+    "translate": "bestiary.mitofus.wolf.habitat"
+  },
+  "breeding": {
+    "translate": "bestiary.mitofus.wolf.breeding"
+  }
+}

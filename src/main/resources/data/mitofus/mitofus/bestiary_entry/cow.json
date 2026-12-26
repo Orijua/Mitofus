@@ -1,0 +1,12 @@
+{
+  "species": "minecraft:cow",
+  "habitat": {
+    "translate": "bestiary.mitofus.cow.habitat"
+  },
+  "resources": {
+    "translate": "bestiary.mitofus.cow.resources"
+  },
+  "breeding": {
+    "translate": "bestiary.mitofus.cow.breeding"
+  }
+}

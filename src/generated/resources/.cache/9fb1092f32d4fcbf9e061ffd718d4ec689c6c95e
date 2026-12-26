@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-26T19:28:47.661305321	Recipes
+// 1.21.1	2026-12-26T19:39:50.305169642	Recipes
 6fe98931c7cac69f28c82ed7c386078b0307a001 data/mitofus/advancement/recipes/combat/cloth_tunic.json
 08b5a49fff74d204dcbfa3818d7f42c7a6e5c906 data/mitofus/advancement/recipes/combat/training_dummy.json
 86790140ff51a9ec5aee995c46275306f9369c59 data/mitofus/advancement/recipes/decorations/cutting_block.json
@@ -25,6 +25,7 @@ eb06cedafbf713e90ad28add1ca766099af5f37e data/mitofus/advancement/recipes/food/s
 3f419f4a11867407a635639f0b843bdf8258a40e data/mitofus/advancement/recipes/food/superior_baked_potato_from_smoking.json
 bd9111c4d92a1ad21d81454dc856c8eb913b6de4 data/mitofus/advancement/recipes/misc/attuned_helmet.json
 6801c67dc9467ca321a4b837ec98ba8c9633ed7e data/mitofus/advancement/recipes/misc/enhancement_stone.json
+e8ab2a4c4760f33f241e8c01427adb73d1440e59 data/mitofus/advancement/recipes/misc/field_book.json
 0750e3568e70a75915f65f56e0d9ad218705f949 data/mitofus/advancement/recipes/misc/frontier_castle_banner_pattern.json
 c313177cd3db7c81c2b6abdd05b4013b087e738d data/mitofus/advancement/recipes/misc/frontier_moon_banner_pattern.json
 11ea1698138b4a4e1542ccae7e5b34edeee3567f data/mitofus/advancement/recipes/misc/frontier_tower_banner_pattern.json
@@ -70,6 +71,7 @@ ce2dc1300808779ca5720abd2c00ab992a0ce6b2 data/mitofus/recipe/brown_materials_bag
 e640d018703ef6406b9368b5030234ac8087789f data/mitofus/recipe/cutting_block.json
 322393bbe1c3a483a69c52c6df5123eb35344939 data/mitofus/recipe/cyan_materials_bag.json
 25dbbe787b4f6e275b870e57e9d5a08986ca9683 data/mitofus/recipe/enhancement_stone.json
+579a3cebdecfb5859a9683731d252f0f9fa1d5c9 data/mitofus/recipe/field_book.json
 90aafbac62e2fd6c42753d4a0fd3d8eb2b0e39ab data/mitofus/recipe/fine_baked_potato.json
 d4b3096e3dbe904f9afc37e7e63be080664c469b data/mitofus/recipe/fine_baked_potato_from_campfire_cooking.json
 0e580be72f20d0191c19c8312152dbc3bc98387f data/mitofus/recipe/fine_baked_potato_from_smoking.json

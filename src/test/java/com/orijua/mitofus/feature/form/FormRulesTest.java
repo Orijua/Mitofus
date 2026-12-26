@@ -85,6 +85,31 @@ class FormRulesTest {
     }
 
     @Test
+    void aDamageCreditStaysExactlyTheUseValue() {
+        assertEquals(new FormRules.WeightedGain(2, 0), FormRules.weightedGain(2, 1.0, 0));
+        assertEquals(new FormRules.WeightedGain(1, 0), FormRules.weightedGain(1, 1.0, 0));
+    }
+
+    @Test
+    void weightedCreditsCarryTheirFractionSoTheyStayExact() {
+        // Four credits at 125 %, 100 % and 75 % of a 1 XP damage credit give 5, 4 and 3 XP.
+        for (double[] row : new double[][]{{1.25, 5}, {1.0, 4}, {0.75, 3}}) {
+            double carry = 0;
+            int total = 0;
+            for (int i = 0; i < 4; i++) {
+                FormRules.WeightedGain gain = FormRules.weightedGain(1, row[0], carry);
+                total += gain.xp();
+                carry = gain.carry();
+                assertTrue(carry >= 0 && carry < 1, "the carry stays a fraction");
+            }
+            assertEquals((int) row[1], total, "weight " + row[0]);
+        }
+        assertEquals(new FormRules.WeightedGain(2, 0.5), FormRules.weightedGain(2, 1.25, 0));
+        assertEquals(new FormRules.WeightedGain(3, 0), FormRules.weightedGain(2, 1.25, 0.5));
+        assertEquals(new FormRules.WeightedGain(0, 0), FormRules.weightedGain(2, 0, 0), "weight 0 gives nothing");
+    }
+
+    @Test
     void typeBonusGrowsInAStraightLineUpToTheMaximum() {
         var form = form(SWORD, 50, FormSource.LEVEL);
         assertEquals(0.0, FormRules.typeBonus(form, 0), 1e-9);

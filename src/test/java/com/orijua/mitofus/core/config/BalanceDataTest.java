@@ -76,11 +76,28 @@ class BalanceDataTest {
         assertShippedIsDefault("tarasca", TarascaBalance.CODEC, TarascaBalance.DEFAULT);
         assertShippedIsDefault("altamira", AltamiraBalance.CODEC, AltamiraBalance.DEFAULT);
         assertShippedIsDefault("covadonga", CovadongaBalance.CODEC, CovadongaBalance.DEFAULT);
+        assertShippedIsDefault("bestiary", BestiaryBalance.CODEC, BestiaryBalance.DEFAULT);
         assertShippedIsDefault("apprentice", ApprenticeBalance.CODEC, ApprenticeBalance.DEFAULT);
         assertShippedIsDefault("story", ContestBalance.CODEC, ContestBalance.DEFAULT);
         assertShippedIsDefault("progression", Balance.CODEC, Balance.DEFAULT);
         assertShippedIsDefault("passive_xp", PassiveXpBalance.CODEC, PassiveXpBalance.DEFAULT);
+        assertShippedIsDefault("form_xp", FormXpBalance.CODEC, FormXpBalance.DEFAULT);
         assertShippedIsDefault("skill_cast", SkillBalance.CODEC, SkillBalance.DEFAULT);
+    }
+
+    @Test
+    void bestiaryRefusesBadNumbers() throws IOException {
+        Codec<BestiaryBalance> b = BestiaryBalance.CODEC;
+        assertRefused("bestiary", b, "no species needed", j -> j.addProperty("element_species", 0));
+        assertRefused("bestiary", b, "too many species", j -> j.addProperty("element_species", 101));
+        assertRefused("bestiary", b, "half a species", j -> j.addProperty("element_species", 7.5));
+        assertRefused("bestiary", b, "a negative margin", j -> j.addProperty("even_min", -1));
+        assertRefused("bestiary", b, "an even margin above the hard one", j -> j.addProperty("even_min", 7));
+        assertRefused("bestiary", b, "an even share above the hard one", j -> j.addProperty("even_percent", 21));
+        assertRefused("bestiary", b, "a share above 100", j -> j.addProperty("hard_percent", 101));
+        assertRefused("bestiary", b, "a study of no time", j -> j.addProperty("study_ticks", 0));
+        assertRefused("bestiary", b, "a study over a minute", j -> j.addProperty("study_ticks", 1201));
+        assertRefused("bestiary", b, "a missing number", j -> j.remove("hard_min"));
     }
 
     @Test
@@ -292,6 +309,10 @@ class BalanceDataTest {
         assertRefused("passive_xp", PassiveXpBalance.CODEC, "a level 0 for 1 XP", j -> j.addProperty("one_xp_from_level", 0));
         assertRefused("passive_xp", PassiveXpBalance.CODEC, "a level beyond the limit", j -> j.addProperty("one_xp_from_level", PassiveXpBalance.MAX_LEVEL + 1));
         assertRefused("passive_xp", PassiveXpBalance.CODEC, "a fractional level", j -> j.addProperty("full_xp_until_level", 10.5));
+        assertRefused("form_xp", FormXpBalance.CODEC, "a negative weight", j -> j.addProperty("healing_weight", -0.25));
+        assertRefused("form_xp", FormXpBalance.CODEC, "a weight above the limit", j -> j.addProperty("control_weight", FormXpBalance.MAX_WEIGHT + 0.5));
+        assertRefused("form_xp", FormXpBalance.CODEC, "a missing weight", j -> j.remove("protection_weight"));
+        assertRefused("form_xp", FormXpBalance.CODEC, "a text", j -> j.addProperty("healing_weight", "more"));
         assertRefused("skill_cast", SkillBalance.CODEC, "a pause above the limit", j -> j.addProperty("global_cooldown_ticks", SkillBalance.MAX_TICKS + 1));
         assertRefused("skill_cast", SkillBalance.CODEC, "a negative pause", j -> j.addProperty("global_cooldown_ticks", -1));
         assertRefused("skill_cast", SkillBalance.CODEC, "a fractional pause", j -> j.addProperty("global_cooldown_ticks", 10.5));
