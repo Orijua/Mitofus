@@ -5,6 +5,7 @@ import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.equipment.EquipRequirements;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.equipment.option.FixedOption;
+import com.orijua.mitofus.feature.farming.CropQuality;
 import com.orijua.mitofus.feature.progression.StatType;
 import com.orijua.mitofus.feature.smelting.MeltingRecipe;
 import com.orijua.mitofus.feature.smelting.SmelterRules;
@@ -45,6 +46,7 @@ final class ModRecipeProvider extends RecipeProvider {
     protected void buildRecipes(RecipeOutput output) {
         crafting(output);
         smelting(output);
+        potatoes(output);
         melting(output);
         forging(output);
     }
@@ -112,6 +114,29 @@ final class ModRecipeProvider extends RecipeProvider {
         SimpleCookingRecipeBuilder.smelting(Ingredient.of(ModItems.SPOTTED_TROUT.get()), RecipeCategory.FOOD, ModItems.COOKED_SPOTTED_TROUT.get(), 0.35f, 200)
                 .unlockedBy("has_spotted_trout", has(ModItems.SPOTTED_TROUT.get()))
                 .save(output, Mitofus.id("cooked_spotted_trout"));
+    }
+
+    /** Graded potatoes cook like vanilla's (same times and XP) into the same grade, and each one can be made ordinary again. */
+    private static void potatoes(RecipeOutput output) {
+        for (ItemRating grade : List.of(ItemRating.RARE, ItemRating.EPIC, ItemRating.EXCEPTIONAL)) {
+            Item raw = CropQuality.potato(grade, false);
+            Item baked = CropQuality.potato(grade, true);
+            String name = getItemName(baked);
+            SimpleCookingRecipeBuilder.smelting(Ingredient.of(raw), RecipeCategory.FOOD, baked, 0.35f, 200)
+                    .unlockedBy(getHasName(raw), has(raw)).save(output, Mitofus.id(name));
+            SimpleCookingRecipeBuilder.smoking(Ingredient.of(raw), RecipeCategory.FOOD, baked, 0.35f, 100)
+                    .unlockedBy(getHasName(raw), has(raw)).save(output, Mitofus.id(name + "_from_smoking"));
+            SimpleCookingRecipeBuilder.campfireCooking(Ingredient.of(raw), RecipeCategory.FOOD, baked, 0.35f, 600)
+                    .unlockedBy(getHasName(raw), has(raw)).save(output, Mitofus.id(name + "_from_campfire_cooking"));
+            ordinary(output, raw, Items.POTATO);
+            ordinary(output, baked, Items.BAKED_POTATO);
+        }
+    }
+
+    private static void ordinary(RecipeOutput output, Item graded, Item ordinary) {
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.FOOD, ordinary).requires(graded).group(getItemName(ordinary))
+                .unlockedBy(getHasName(graded), has(graded))
+                .save(output, Mitofus.id(getItemName(ordinary) + "_from_" + getItemName(graded)));
     }
 
     /** Smelting (10 s) and blasting (5 s) recipes from each source into the ingot, like vanilla's iron. */

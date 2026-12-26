@@ -1,6 +1,7 @@
 package com.orijua.mitofus.feature.quest.goal;
 
 import com.orijua.mitofus.core.config.JobXpBalance;
+import com.orijua.mitofus.feature.farming.CropQuality;
 import com.orijua.mitofus.feature.progression.ProfessionService;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -140,10 +141,11 @@ public final class JobActivity {
     /**
      * The game posts this once per block a player really harvested, after it is gone: a refused break, Creative, explosions and pistons
      * never get here as the player's. What it drops does not matter, so a mod that takes the drops over (cancelling the event) or
-     * changes them neither removes nor multiplies the XP.
+     * changes them neither removes nor multiplies the XP. Their grade comes first, so it goes by the level before this harvest.
      */
     private static void onHarvested(BlockDropsEvent event) {
         if (event.getBreaker() instanceof ServerPlayer player && ripeCrop(event.getState())) {
+            CropQuality.gradeHarvest(player, event);
             ProfessionService.worked(player, JobXpBalance.Activity.MATURE_CROP, reward -> reward.counts(event.getState()));
         }
     }

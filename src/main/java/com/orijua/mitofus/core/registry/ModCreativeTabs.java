@@ -53,6 +53,8 @@ public final class ModCreativeTabs {
             ModItems.TALENT_SCROLL, ModItems.TRANSFER_CONTRACT, ModItems.APPRENTICE_CONTRACT, ModItems.WORKSHOP_LEDGER,
             // Food
             ModItems.SPOTTED_TROUT, ModItems.COOKED_SPOTTED_TROUT,
+            ModItems.RARE_POTATO, ModItems.EPIC_POTATO, ModItems.EXCEPTIONAL_POTATO,
+            ModItems.RARE_BAKED_POTATO, ModItems.EPIC_BAKED_POTATO, ModItems.EXCEPTIONAL_BAKED_POTATO,
             // Coins
             ModItems.COPPER_COIN, ModItems.IRON_COIN, ModItems.GOLD_COIN, ModItems.DIAMOND_COIN,
             // Spawn eggs
@@ -148,6 +150,7 @@ public final class ModCreativeTabs {
         if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
             event.accept(ModItems.SPOTTED_TROUT);
             event.accept(ModItems.COOKED_SPOTTED_TROUT);
+            ModItems.GRADED_POTATOES.forEach(event::accept);
         }
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(ModItems.SMITHING_ANVIL);

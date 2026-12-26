@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-26T10:05:50.523311521	Item Models: mitofus
+// 1.21.1	2026-12-26T10:06:23.643541608	Item Models: mitofus
 0be03787b1a9a3a5990a9df8ff9324d3a5375dd2 assets/mitofus/models/item/alchemists_staff.json
 f15e194e1304039f54e25a545a36103fbe276d4b assets/mitofus/models/item/alchemists_staff_fire.json
 e533b73fff069f21748e986a30a45cba6b12727a assets/mitofus/models/item/alchemists_staff_fire_3d.json
@@ -30,6 +30,10 @@ b8a6749a61e234a19ae1c519bbd70e44f8b0ba88 assets/mitofus/models/item/cooked_spott
 0e533ad0445b8a3c68cee68a99661362f4b80875 assets/mitofus/models/item/durandarte.json
 f5dac0d1f68fd420df2e68fddf37d8cf5bb7ea2e assets/mitofus/models/item/ender_lens.json
 aed3e0b357f6657ad717fbe66973ef8da4f4d78b assets/mitofus/models/item/enhancement_stone.json
+b42a93ff94eb22788db43aeb2fae6eda4743a29f assets/mitofus/models/item/epic_baked_potato.json
+eba99336ac86ef7f01336d5d09340fa03261c74a assets/mitofus/models/item/epic_potato.json
+b42a93ff94eb22788db43aeb2fae6eda4743a29f assets/mitofus/models/item/exceptional_baked_potato.json
+eba99336ac86ef7f01336d5d09340fa03261c74a assets/mitofus/models/item/exceptional_potato.json
 99d521b7b58f1b19eaf3212ed2da5b56cc49d9ff assets/mitofus/models/item/falconers_bow.json
 951ec5e039841e960999043854e4ac463604627b assets/mitofus/models/item/falconers_bow_pulling_0.json
 3544e74d343ee0c0eae9137cfec2ac98e66f13f8 assets/mitofus/models/item/falconers_bow_pulling_1.json
@@ -65,6 +69,8 @@ a2c8067bbc9d8bda76b9afa006a3d28a02a6ae0c assets/mitofus/models/item/orbe_aurifer
 07a3dbb0f0ed61f7a2ab61f208e88544786d822d assets/mitofus/models/item/pilgrims_gambeson_chestplate.json
 12cedeb316fbab76721926767024862fc70ca50e assets/mitofus/models/item/pilgrims_gambeson_helmet.json
 fc650c8df24f7abd4417e2c621ac783b9e3b64bf assets/mitofus/models/item/pilgrims_gambeson_leggings.json
+b42a93ff94eb22788db43aeb2fae6eda4743a29f assets/mitofus/models/item/rare_baked_potato.json
+eba99336ac86ef7f01336d5d09340fa03261c74a assets/mitofus/models/item/rare_potato.json
 dc13446f64708c6f3982a2208845e02f84e91742 assets/mitofus/models/item/raw_azurite.json
 16b43a2aaa6ee2dba19b54453f64a007c3fe6da1 assets/mitofus/models/item/raw_mithril.json
 ce83be5312dbf12888e2b89a158bf5b3ef0df507 assets/mitofus/models/item/raw_wolfram.json

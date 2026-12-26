@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.neoforged.neoforge.client.model.generators.ItemModelProvider;
 import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
+import net.neoforged.neoforge.client.model.generators.loaders.ItemLayerModelBuilder;
 import net.neoforged.neoforge.client.model.generators.loaders.SeparateTransformsModelBuilder;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
@@ -36,6 +37,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.COOKED_SPOTTED_TROUT.get());
         // Two layers, tinted by wood and grade (woodcutting.client.GradedPlanksColors).
         basicItem(ModItems.GRADED_PLANKS.get()).texture("layer1", modLoc("item/graded_planks_band"));
+        ModItems.GRADED_POTATOES.forEach(potato -> gradedPotato(potato.getId().getPath(), BuiltInRegistries.ITEM.getKey(potato.get().ordinary()).getPath()));
         basicItem(ModItems.ATTUNED_HELMET.get());
         basicItem(ModItems.ENDER_LENS.get());
         hammer3d(ModItems.IRON_SMITHING_HAMMER.get());
@@ -143,6 +145,19 @@ final class ModItemModelProvider extends ItemModelProvider {
             loader.perspective(context, nested().parent(new ModelFile.UncheckedModelFile(flatParent))
                     .texture("layer0", modLoc("item/" + id)));
         }
+    }
+
+    /**
+     * The game's own potato, with layer 1 tinted by grade (farming.client.GradedPotatoColors): a mark on the icon, and
+     * everywhere else (hands, ground, frames) a glowing outline instead.
+     */
+    private void gradedPotato(String id, String potato) {
+        ModelFile flat = new ModelFile.UncheckedModelFile("minecraft:item/generated");
+        SeparateTransformsModelBuilder<ItemModelBuilder> loader = getBuilder(id).parent(flat).customLoader(SeparateTransformsModelBuilder::begin);
+        loader.base(nested().parent(flat).texture("layer0", mcLoc("item/" + potato)).texture("layer1", modLoc("item/" + potato + "_aura"))
+                .customLoader(ItemLayerModelBuilder::begin).emissive(15, 15, 1).end());
+        loader.perspective(ItemDisplayContext.GUI, nested().parent(flat).texture("layer0", mcLoc("item/" + potato))
+                .texture("layer1", modLoc("item/produce_grade_mark")));
     }
 
     /**
