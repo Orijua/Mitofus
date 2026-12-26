@@ -4,6 +4,7 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.feature.board.BoardGeometry;
 import com.orijua.mitofus.feature.board.CommissionBoardBlock;
+import com.orijua.mitofus.feature.farming.HerbCropBlock;
 import com.orijua.mitofus.feature.sancho.GoldenTableBlock;
 import com.orijua.mitofus.feature.smelting.SmelterBlock;
 import net.minecraft.core.Direction;
@@ -61,6 +62,14 @@ final class ModBlockStateProvider extends BlockStateProvider {
                     }
                 }).end();
         simpleBlockWithItem(ModBlocks.CUTTING_BLOCK.get(), cuttingBlock);
+
+        // The herb: the four stages of the crop, and the wild plant. Both are planted by hand or placed by command, with no block item.
+        getVariantBuilder(ModBlocks.MOUNTAIN_THYME.get()).forAllStates(state -> {
+            String stage = "mountain_thyme_stage" + state.getValue(HerbCropBlock.AGE);
+            return ConfiguredModel.builder().modelFile(models().crop(stage, modLoc("block/" + stage)).renderType("cutout")).build();
+        });
+        simpleBlock(ModBlocks.WILD_MOUNTAIN_THYME.get(),
+                models().cross("wild_mountain_thyme", modLoc("block/wild_mountain_thyme")).renderType("cutout"));
 
         // The golden table: a gold table, with Sancho's book (vanilla's enchanted book) lying on it until taken.
         ModelFile table = goldenTable("golden_table", false);
