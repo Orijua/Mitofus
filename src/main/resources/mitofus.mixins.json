@@ -3,6 +3,9 @@
   "minVersion": "0.8.5",
   "package": "com.orijua.mitofus.mixin",
   "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ItemStackMixin"
+  ],
   "client": [
     "ClientPacketListenerMixin",
     "LocalPlayerMixin",

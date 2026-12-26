@@ -34,7 +34,7 @@ authors = "${mod_authors}" #optional
 # The description text for the mod (multi line!) (#mandatory)
 description = '''${mod_description}'''
 
-# Client only (rating frames, glints and the critical text); the file lists every mixin under "client".
+# Rating frames, glints and the critical text ("client" in the file) and how fast gear wears ("mixins").
 [[mixins]]
 config="${mod_id}.mixins.json"
 

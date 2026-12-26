@@ -7,6 +7,7 @@ import com.orijua.mitofus.core.client.ScrollList;
 import com.orijua.mitofus.core.client.UiStyle;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.config.Balance;
+import com.orijua.mitofus.core.config.JobPerkBalance;
 import com.orijua.mitofus.core.config.MasteryBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
@@ -25,6 +26,7 @@ import com.orijua.mitofus.feature.progression.ProgressionRules;
 import com.orijua.mitofus.feature.progression.ClassSlotRules;
 import com.orijua.mitofus.feature.progression.JobDefinition;
 import com.orijua.mitofus.feature.progression.BlacksmithLevel;
+import com.orijua.mitofus.feature.progression.BlacksmithPerks;
 import com.orijua.mitofus.feature.progression.PlayerClassDefinition;
 import com.orijua.mitofus.feature.progression.PlayerClasses;
 import com.orijua.mitofus.feature.progression.PlayerIdentity;
@@ -171,7 +173,8 @@ public class ProfileTab extends MitofusTab {
         int professionHeading = y + SECTION_GAP;
         y = professionHeading + HEADING;
         int professionRows = y;
-        y += professions().size() * LINE;
+        // The blacksmith has a second line, its perks.
+        y += (professions().size() + (int) professions().stream().filter(job -> job.id().equals(ClassService.BLACKSMITH)).count()) * LINE;
         int masteryHelp = y;
         y += lines(masteryHelp(), width) * LINE + 2;
         int masteryButtons = y;
@@ -512,7 +515,14 @@ public class ProfileTab extends MitofusTab {
             legendary.ifPresent(form -> line.append(form).append(" · "));
             line.append(summary);
             UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), line, width), left, y, mastery ? UiStyle.GOLD : UiStyle.TEXT);
-            if (mouseX >= left && mouseX < left + width && mouseY >= y - 1 && mouseY < y + LINE - 1) {
+            int height = LINE;
+            JobPerkBalance perks = JobPerkBalance.blacksmith();
+            if (smith) {
+                UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), BlacksmithPerks.summary(perks, blacksmith.base()), width), left, y + LINE,
+                        perks.earned(blacksmith.base()) > 0 ? UiStyle.GOOD : UiStyle.MUTED);
+                height += LINE;
+            }
+            if (mouseX >= left && mouseX < left + width && mouseY >= y - 1 && mouseY < y + height - 1) {
                 List<Component> tooltip = new ArrayList<>(smith ? blacksmith.tooltip() : level.map(earned -> earned.tooltip(name)).orElse(List.of(name)));
                 if (mastery) {
                     tooltip.add(Component.translatable("screen.mitofus.mastery.held", legendary.orElse(name)));
@@ -521,9 +531,12 @@ public class ProfileTab extends MitofusTab {
                 }
                 ProfessionService.balance(player(), job.id()).ifPresent(balance -> balance.activities().forEach((activity, reward) ->
                         tooltip.add(Component.translatable("screen.mitofus.profession.activity." + activity.getSerializedName(), reward.xp(), reward.per()))));
+                if (smith) {
+                    tooltip.addAll(BlacksmithPerks.tooltip(perks, blacksmith.base()));
+                }
                 deferTooltip(tooltip.stream().flatMap(text -> font().split(text, 200).stream()).toList());
             }
-            y += LINE;
+            y += height;
         }
     }
 
