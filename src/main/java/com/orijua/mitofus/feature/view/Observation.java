@@ -126,9 +126,10 @@ public final class Observation {
         return best;
     }
 
-    /** Whether an entity can be observed: a living creature that is not a player and is alive. */
+    /** Whether an entity can be observed: a living creature that is not a player and is alive. A training dummy teaches nothing. */
     public static boolean observable(Entity entity) {
-        return entity instanceof LivingEntity && !(entity instanceof Player) && entity.isAlive();
+        return entity instanceof LivingEntity && !(entity instanceof Player) && entity.isAlive()
+                && !com.orijua.mitofus.feature.training.TrainingTargets.is(entity);
     }
 
     /** Blocks the target moved horizontally in the last tick. */

@@ -44,6 +44,11 @@ public record ApplyEffectOptionEffect(Holder<MobEffect> effect, int duration, in
     }
 
     @Override
+    public boolean onlyAffectsTarget() {
+        return true;
+    }
+
+    @Override
     public void onHit(ServerPlayer attacker, LivingEntity target, float damageDealt, float value) {
         if (target.isAlive() && attacker.getRandom().nextFloat() < value) {
             if (StatusService.refresh(target, new MobEffectInstance(effect, duration, amplifier), attacker)) {
