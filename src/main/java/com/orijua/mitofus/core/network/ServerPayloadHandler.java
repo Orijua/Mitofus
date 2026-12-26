@@ -87,6 +87,27 @@ final class ServerPayloadHandler {
         }
     }
 
+    /** K, Profile: the one free attribute respec (ProgressionService checks that it is still available). */
+    static void freeRespec(com.orijua.mitofus.feature.progression.FreeRespecPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            ProgressionService.freeRespec(player);
+        }
+    }
+
+    /** K, Profile: the paid attribute respec (ProgressionService checks the scroll and the invested points). */
+    static void paidRespec(com.orijua.mitofus.feature.progression.PaidRespecPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            ProgressionService.paidRespec(player);
+        }
+    }
+
+    /** The branch confirmed in the Talent Scroll chooser (the scroll item checks the token, the scroll in hand and the branch). */
+    static void talentScrollRefund(com.orijua.mitofus.feature.talent.TalentScrollRefundPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            com.orijua.mitofus.feature.talent.TalentScrollItem.confirm(player, payload.token(), payload.branch());
+        }
+    }
+
     static void chooseClass(ChooseClassPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
             ClassService.chooseClass(player, payload.slot(), payload.playerClass());

@@ -17,7 +17,9 @@
       "damage_multiplier_per_level": 0.02,
       "dexterity_scaling": 0.02,
       "vfx": {
-        "cast": "mitofus:aimed_shot"
+        "cast": "mitofus:aimed_shot",
+        "launch": "mitofus:aimed_shot_flight",
+        "hit": "mitofus:steel_impact"
       }
     }
   ]

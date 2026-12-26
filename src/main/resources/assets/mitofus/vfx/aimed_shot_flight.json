@@ -1,0 +1,30 @@
+{
+  "layers": [
+    {
+      "type": "follow",
+      "particle": {
+        "type": "mitofus:steel_spark"
+      },
+      "points": 1,
+      "count": 2,
+      "spread": [
+        0.12,
+        0.12,
+        0.12
+      ],
+      "speed": 0.03,
+      "offset_y": -0.25,
+      "duration": 12
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:entity.arrow.shoot",
+      "volume": 0.6,
+      "pitch": [
+        0.8,
+        0.9
+      ]
+    }
+  ]
+}

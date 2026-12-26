@@ -1,0 +1,7 @@
+{
+  "slower_wear": [
+    { "level": 25, "percent": 15 },
+    { "level": 50, "percent": 25 },
+    { "level": 100, "percent": 35 }
+  ]
+}

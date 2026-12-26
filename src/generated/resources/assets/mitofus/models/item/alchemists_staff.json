@@ -31,5 +31,8 @@
         "layer0": "mitofus:item/alchemists_staff"
       }
     }
+  },
+  "textures": {
+    "particle": "mitofus:item/alchemists_staff"
   }
 }

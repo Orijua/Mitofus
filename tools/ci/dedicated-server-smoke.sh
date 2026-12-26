@@ -37,6 +37,11 @@ curl -fsSL -o "$INSTALLER" "https://maven.neoforged.net/releases/net/neoforged/n
 }
 
 cp "$JAR" "$SERVER_DIR/mods/"
+# Curios API is a required dependency: without it NeoForge refuses to load the mod.
+CURIOS_VERSION="$(prop curios_version)"
+echo "Adding the required Curios API $CURIOS_VERSION"
+curl -fsSL -o "$SERVER_DIR/mods/curios-neoforge-${CURIOS_VERSION}.jar" \
+  "https://maven.theillusivec4.top/top/theillusivec4/curios/curios-neoforge/${CURIOS_VERSION}/curios-neoforge-${CURIOS_VERSION}.jar"
 echo "eula=true" > "$SERVER_DIR/eula.txt"
 cat > "$SERVER_DIR/server.properties" <<'EOF'
 online-mode=false

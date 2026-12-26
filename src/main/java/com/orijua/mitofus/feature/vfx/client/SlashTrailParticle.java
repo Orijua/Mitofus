@@ -115,7 +115,7 @@ final class SlashTrailParticle extends Particle {
         setBoundingBox(new AABB(origin, origin).inflate(reach + 1));
     }
 
-    private static boolean inSight(ClientLevel level, Entity viewer, Vec3 from, Vec3 to) {
+    static boolean inSight(ClientLevel level, Entity viewer, Vec3 from, Vec3 to) {
         BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, viewer));
         return hit.getType() == HitResult.Type.MISS;
     }
@@ -200,7 +200,7 @@ final class SlashTrailParticle extends Particle {
     }
 
     /** One quad, drawn from both sides so the ribbon shows whichever way it faces. */
-    private static void quad(VertexConsumer buffer, Vec3 camPos, Vec3 outerA, Vec3 outerB, Vec3 innerB, Vec3 innerA,
+    static void quad(VertexConsumer buffer, Vec3 camPos, Vec3 outerA, Vec3 outerB, Vec3 innerB, Vec3 innerA,
                              float uA, float uB, float vOuter, float vInner) {
         vertex(buffer, camPos, outerA, uA, vOuter);
         vertex(buffer, camPos, outerB, uB, vOuter);

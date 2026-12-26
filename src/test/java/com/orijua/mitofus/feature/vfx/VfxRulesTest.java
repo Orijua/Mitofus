@@ -13,6 +13,9 @@ package com.orijua.mitofus.feature.vfx;
 import com.orijua.mitofus.feature.vfx.VfxRules.Intensity;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -28,6 +31,31 @@ class VfxRulesTest {
             for (double random : RANDOMS) {
                 assertEquals(count, VfxRules.scaledCount(count, 0, false, Intensity.MEDIUM, true, random));
             }
+        }
+    }
+
+    @Test
+    void aDrawnSlashWaitsForTheWindUpAndIsGoneAtTwiceItsDuration() {
+        assertEquals(-1, VfxRules.slashFrame(0, 5));
+        assertEquals(-1, VfxRules.slashFrame(0.9, 5));
+        assertEquals(0, VfxRules.slashFrame(1, 5));
+        assertEquals(VfxRules.SLASH_FRAMES - 1, VfxRules.slashFrame(9.9, 5));
+        assertEquals(-1, VfxRules.slashFrame(10, 5));
+        int previous = 0;
+        for (double ticks = 1; ticks < 10; ticks += 0.25) {
+            int frame = VfxRules.slashFrame(ticks, 5);
+            assertTrue(frame == previous || frame == previous + 1, "no frame is skipped at " + ticks);
+            previous = frame;
+        }
+    }
+
+    @Test
+    void aDrawnSlashLeavesTheWeaponTouchesTheReachAndNeverPassesIt() {
+        assertTrue(VfxRules.slashReach(0) < 0.5, "it starts near the weapon");
+        assertEquals(1, VfxRules.slashReach(0.5), 1e-9);
+        assertTrue(VfxRules.slashReach(1) < 1, "it draws back at the end");
+        for (int i = 0; i <= 100; i++) {
+            assertTrue(VfxRules.slashReach(i / 100.0) <= 1 + 1e-9, "the strike reaches no further than this");
         }
     }
 
@@ -69,6 +97,20 @@ class VfxRulesTest {
                 assertEquals(d[i], back[i], 1e-5, "axis " + i + " of " + java.util.Arrays.toString(d));
             }
         }
+    }
+
+    /** A follow layer's points cover the whole step of each tick and join the next one without repeating a point. */
+    @Test
+    void aFastArrowLeavesAnEvenLine() {
+        assertEquals(0, VfxRules.stepBack(0, 1), "one point: where the entity is, as a layer without points");
+        double speed = 3;
+        List<Double> line = new ArrayList<>();
+        for (int tick = 1; tick <= 3; tick++) {
+            for (int point = 2; point >= 0; point--) {
+                line.add(tick * speed - speed * VfxRules.stepBack(point, 3));
+            }
+        }
+        assertEquals(List.of(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0), line);
     }
 
     @Test

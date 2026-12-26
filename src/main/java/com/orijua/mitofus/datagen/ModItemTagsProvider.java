@@ -5,6 +5,7 @@ import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.equipment.LootEvents;
 import com.orijua.mitofus.feature.npc.ApprenticeMaterials;
 import com.orijua.mitofus.feature.smithing.SmithingHammers;
+import com.orijua.mitofus.feature.weapon.NamedShieldDecorationRecipe;
 import com.orijua.mitofus.feature.vfx.HitWeight;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
@@ -65,6 +66,8 @@ final class ModItemTagsProvider extends ItemTagsProvider {
                 ModItems.MESNADERO_GREATSWORD.get());
         tag(Tags.Items.TOOLS_BOW).add(ModItems.GREEN_WICKER_BOW.get(), ModItems.FALCONERS_BOW.get());
         tag(ItemTags.BOW_ENCHANTABLE).add(ModItems.GREEN_WICKER_BOW.get(), ModItems.FALCONERS_BOW.get());
+        // The named shields that take banner patterns (NamedShieldDecorationRecipe); the Tarasca shell keeps its scales bare.
+        tag(NamedShieldDecorationRecipe.DECORATABLE).add(ModItems.TAIFA_RODELA.get(), ModItems.LEATHER_ADARGA.get(), ModItems.WALL_PAVISE.get());
         tag(Tags.Items.TOOLS_SHIELD).add(ModItems.TAIFA_RODELA.get(), ModItems.LEATHER_ADARGA.get(), ModItems.WALL_PAVISE.get(), ModItems.TARASCA_SHELL.get());
         tag(ItemTags.DURABILITY_ENCHANTABLE).add(ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(),
                 ModItems.JET_WAND.get(), ModItems.ALMOND_STAFF.get(), ModItems.ALCHEMISTS_STAFF.get(), ModItems.TAIFA_RODELA.get(), ModItems.LEATHER_ADARGA.get(), ModItems.WALL_PAVISE.get(), ModItems.TARASCA_SHELL.get());

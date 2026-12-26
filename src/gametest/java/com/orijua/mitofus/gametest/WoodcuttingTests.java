@@ -81,7 +81,7 @@ public final class WoodcuttingTests {
     /** The rank most tests cut; the others behave alike. */
     private static final DeferredItem<RankedPlankItem> SELECT = ModItems.RANKED_PLANKS.get(MaterialRank.SELECT);
     private static final ResourceLocation WOODCUTTER = Mitofus.id("woodcutter");
-    private static final int LOG_XP = 10;
+    private static final int LOG_XP = 12;
 
     private WoodcuttingTests() {
     }
@@ -907,7 +907,7 @@ public final class WoodcuttingTests {
                 strike(player, round, i);
             }
             helper.assertTrue(block.log().is(Items.OAK_LOG) && block.cut() == null, "a wood taken off the list in the middle of a cut gives its log back");
-            helper.assertValueEqual(xp(player), 20, "with no XP for it");
+            helper.assertValueEqual(xp(player), 10 + LOG_XP, "with no XP for it");
         } finally {
             DefinitionOverlay.clearServer();
         }

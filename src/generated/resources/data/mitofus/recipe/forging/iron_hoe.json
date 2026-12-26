@@ -10,5 +10,6 @@
   "result": {
     "count": 1,
     "id": "minecraft:iron_hoe"
-  }
+  },
+  "smithing_xp": 20
 }

@@ -19,9 +19,91 @@ import net.minecraft.resources.ResourceLocation;
  * @param posting             the chief bringing the commissions to a board put up again
  * @param boardMarginBlocks   a commission board can be put back anywhere within the village's bounds plus this many blocks
  * @param camp                the smoke camp off the village's main exit and its axe bandit (feature.world.CovadongaCamp)
+ * @param explorer            the wolf-pack trail beyond the camp and its explorer (feature.world.ExplorerTrail)
  */
 public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double walkLeashBlocks, double walkSpeed,
-                               double fixtureRadiusBlocks, Stuck stuck, Posting posting, int boardMarginBlocks, Camp camp) {
+                               double fixtureRadiusBlocks, Stuck stuck, Posting posting, int boardMarginBlocks, Camp camp,
+                               Explorer explorer) {
+    /**
+     * The wolf-pack trail beyond the smoke camp (#563): how the pack notices, calls and lets go, when the trail counts as
+     * clear, and when a new pack comes. Trial values (#559).
+     *
+     * @param noticeRadiusBlocks   a pack wolf with no prey notices a player this close to it
+     * @param callRadiusBlocks     a wolf that notices a player or is hit howls and calls the pack wolves this close to it
+     * @param clearingRadiusBlocks the clearing around its centre: the trail is clear when no pack wolf is in it, players in it
+     *                             keep a new pack away, and a participant must be in it to be credited
+     * @param leashBlocks          a wolf whose prey is farther than this from the wolf's spot (or who is that far itself) lets
+     *                             go and goes back to its spot
+     * @param clearSeconds         the clearing must stay without a pack wolf this long to count as clear
+     * @param respawnQuietSeconds  after a clear, a new pack comes only when nobody has been in the clearing for this long
+     * @param howlIntervalSeconds  about this often, one pack wolf howls while a player is within hearing
+     * @param howlSound            the howl: a called pack, and the occasional howl that leads players to the clearing
+     */
+    public record Explorer(double noticeRadiusBlocks, double callRadiusBlocks, double clearingRadiusBlocks, double leashBlocks,
+                           int clearSeconds, int respawnQuietSeconds, int howlIntervalSeconds, ResourceLocation howlSound) {
+        public static final double MIN_RADIUS = 2.0;
+        public static final double MAX_RADIUS = 24.0;
+        public static final double MIN_CLEARING = 8.0;
+        public static final double MAX_CLEARING = 32.0;
+        public static final double MAX_LEASH = 64.0;
+        public static final int MAX_CLEAR = 30;
+        public static final int MIN_QUIET = 60;
+        public static final int MAX_QUIET = 7200;
+        public static final int MIN_HOWL = 5;
+        public static final int MAX_HOWL = 600;
+        public static final Explorer DEFAULT = new Explorer(6.0, 8.0, 12.0, 24.0, 3, 600, 40,
+                ResourceLocation.withDefaultNamespace("entity.wolf.howl"));
+
+        public Explorer {
+            if (!(noticeRadiusBlocks >= MIN_RADIUS && noticeRadiusBlocks <= MAX_RADIUS)) {
+                throw new IllegalArgumentException("notice_radius_blocks must be between " + MIN_RADIUS + " and " + MAX_RADIUS + ": "
+                        + noticeRadiusBlocks);
+            }
+            if (!(callRadiusBlocks >= MIN_RADIUS && callRadiusBlocks <= MAX_RADIUS)) {
+                throw new IllegalArgumentException("call_radius_blocks must be between " + MIN_RADIUS + " and " + MAX_RADIUS + ": "
+                        + callRadiusBlocks);
+            }
+            if (!(clearingRadiusBlocks >= MIN_CLEARING && clearingRadiusBlocks <= MAX_CLEARING)) {
+                throw new IllegalArgumentException("clearing_radius_blocks must be between " + MIN_CLEARING + " and " + MAX_CLEARING + ": "
+                        + clearingRadiusBlocks);
+            }
+            if (!(leashBlocks > clearingRadiusBlocks && leashBlocks <= MAX_LEASH)) {
+                throw new IllegalArgumentException("leash_blocks must be above clearing_radius_blocks and at most " + MAX_LEASH + ": "
+                        + leashBlocks);
+            }
+            if (clearSeconds < 1 || clearSeconds > MAX_CLEAR) {
+                throw new IllegalArgumentException("clear_seconds must be between 1 and " + MAX_CLEAR + ": " + clearSeconds);
+            }
+            if (respawnQuietSeconds < MIN_QUIET || respawnQuietSeconds > MAX_QUIET) {
+                throw new IllegalArgumentException("respawn_quiet_seconds must be between " + MIN_QUIET + " and " + MAX_QUIET + ": "
+                        + respawnQuietSeconds);
+            }
+            if (howlIntervalSeconds < MIN_HOWL || howlIntervalSeconds > MAX_HOWL) {
+                throw new IllegalArgumentException("howl_interval_seconds must be between " + MIN_HOWL + " and " + MAX_HOWL + ": "
+                        + howlIntervalSeconds);
+            }
+        }
+
+        public int clearTicks() {
+            return clearSeconds * 20;
+        }
+
+        public long respawnQuietTicks() {
+            return respawnQuietSeconds * 20L;
+        }
+
+        static final Codec<Explorer> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.DOUBLE.fieldOf("notice_radius_blocks").forGetter(Explorer::noticeRadiusBlocks),
+                Codec.DOUBLE.fieldOf("call_radius_blocks").forGetter(Explorer::callRadiusBlocks),
+                Codec.DOUBLE.fieldOf("clearing_radius_blocks").forGetter(Explorer::clearingRadiusBlocks),
+                Codec.DOUBLE.fieldOf("leash_blocks").forGetter(Explorer::leashBlocks),
+                BalanceData.WHOLE.fieldOf("clear_seconds").forGetter(Explorer::clearSeconds),
+                BalanceData.WHOLE.fieldOf("respawn_quiet_seconds").forGetter(Explorer::respawnQuietSeconds),
+                BalanceData.WHOLE.fieldOf("howl_interval_seconds").forGetter(Explorer::howlIntervalSeconds),
+                ResourceLocation.CODEC.fieldOf("howl_sound").forGetter(Explorer::howlSound)
+        ).apply(instance, Explorer::new));
+    }
+
     /**
      * The smoke camp's bandit (#437): one readable axe strike, and when he comes back after a defeat.
      *
@@ -179,7 +261,7 @@ public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double 
     public static final int MAX_BOARD_MARGIN = 32;
 
     public static final CovadongaBalance DEFAULT = new CovadongaBalance(4, 240, 48.0, 0.7, 48.0, Stuck.DEFAULT, Posting.DEFAULT, 8,
-            Camp.DEFAULT);
+            Camp.DEFAULT, Explorer.DEFAULT);
 
     public CovadongaBalance {
         if (walkPauseSeconds < 0 || walkPauseSeconds > MAX_PAUSE) {
@@ -221,7 +303,8 @@ public record CovadongaBalance(int walkPauseSeconds, int walkMaxSeconds, double 
             Stuck.CODEC.fieldOf("stuck").forGetter(CovadongaBalance::stuck),
             Posting.CODEC.fieldOf("posting").forGetter(CovadongaBalance::posting),
             BalanceData.WHOLE.fieldOf("board_margin_blocks").forGetter(CovadongaBalance::boardMarginBlocks),
-            Camp.CODEC.fieldOf("camp").forGetter(CovadongaBalance::camp)
+            Camp.CODEC.fieldOf("camp").forGetter(CovadongaBalance::camp),
+            Explorer.CODEC.fieldOf("explorer").forGetter(CovadongaBalance::explorer)
     ).apply(instance, CovadongaBalance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */

@@ -17,5 +17,8 @@
         "layer0": "mitofus:item/hermitage_morning_star"
       }
     }
+  },
+  "textures": {
+    "particle": "mitofus:item/hermitage_morning_star"
   }
 }

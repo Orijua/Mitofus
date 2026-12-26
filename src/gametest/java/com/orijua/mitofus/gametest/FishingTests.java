@@ -85,6 +85,8 @@ public final class FishingTests {
     /** With luck 5 and closed water the game always gives a fish; with luck 100 and open water, always treasure. */
     private static final int ONLY_FISH = 5;
     private static final int ONLY_TREASURE = 100;
+    private static final int FISH_XP = 35;
+    private static final int DISCOVERY_XP = 70;
 
     private FishingTests() {
     }
@@ -256,16 +258,16 @@ public final class FishingTests {
         ServerPlayer player = player(helper);
         inBiome(helper.getLevel(), spot(helper), Biomes.RIVER, () -> withOdds(helper, 1, () -> {
             onlyTrout(helper, fish(helper, player), "from the first cast, one trout in the place of the fish");
-            helper.assertValueEqual(xp(player), 10 + 20, "a fish and the discovery");
+            helper.assertValueEqual(xp(player), FISH_XP + DISCOVERY_XP, "a fish and the discovery");
             helper.assertTrue(FishingService.log(player).species().equals(Map.of(TROUT,
                     new PlayerCatchLog.Entry(List.of(area(Level.OVERWORLD, Biomes.RIVER)), true))), "and it is in the log: " + FishingService.log(player));
 
             onlyTrout(helper, fish(helper, player), "the second trout");
-            helper.assertValueEqual(xp(player), 30 + 10, "from then on only the fish");
+            helper.assertValueEqual(xp(player), 2 * FISH_XP + DISCOVERY_XP, "from then on only the fish");
         }));
         inBiome(helper.getLevel(), spot(helper), Biomes.FROZEN_RIVER, () -> withOdds(helper, 1, () -> {
             onlyTrout(helper, fish(helper, player), "in the frozen river");
-            helper.assertValueEqual(xp(player), 50, "a new area pays no second discovery");
+            helper.assertValueEqual(xp(player), 3 * FISH_XP + DISCOVERY_XP, "a new area pays no second discovery");
             helper.assertTrue(FishingService.log(player).species().equals(Map.of(TROUT, new PlayerCatchLog.Entry(
                     List.of(area(Level.OVERWORLD, Biomes.RIVER), area(Level.OVERWORLD, Biomes.FROZEN_RIVER)), true))), "it is added to the same entry");
         }));
@@ -337,7 +339,7 @@ public final class FishingTests {
             try {
                 reload(helper, odds(0, 1, 1));
                 noTrout(helper, fish(helper, player), "at level 0 the chance is the base one, here none");
-                helper.assertValueEqual(xp(player), 10, "level 1 now");
+                helper.assertValueEqual(xp(player), FISH_XP, "level 1 now");
                 onlyTrout(helper, fish(helper, player), "at level 1 it is certain here");
                 reload(helper, odds(0.5, 0, 0.2));
                 onlyTrout(helper, fish(helper, player), "a limit under the start is refused and the last good file stays");
@@ -391,25 +393,25 @@ public final class FishingTests {
         ServerPlayer player = fisher(helper);
         inBiome(helper.getLevel(), spot(helper), Biomes.PLAINS, () -> {
             ItemFishedEvent event = caught(player, spot(helper), new ItemStack(Items.COD, 5), new ItemStack(Items.PUFFERFISH), new ItemStack(Items.BONE));
-            helper.assertValueEqual(xp(player), 10, "one award for the pull");
+            helper.assertValueEqual(xp(player), FISH_XP, "one award for the pull");
             helper.assertTrue(FishingService.log(player).species().keySet().equals(java.util.Set.of(ResourceLocation.withDefaultNamespace("cod"),
                     ResourceLocation.withDefaultNamespace("pufferfish"))), "each fish has its entry, the bone none");
             PlayerCatchLog log = FishingService.log(player);
             gone(event.getHookEntity());
-            helper.assertValueEqual(xp(player), 10, "a hook that is already gone pays nothing");
+            helper.assertValueEqual(xp(player), FISH_XP, "a hook that is already gone pays nothing");
             helper.assertTrue(FishingService.log(player).equals(log), "and writes nothing");
             NeoForge.EVENT_BUS.post(event);
             gone(event.getHookEntity());
             NeoForge.EVENT_BUS.post(new ItemFishedEvent(List.of(new ItemStack(Items.SALMON)), 1, event.getHookEntity()));
             gone(event.getHookEntity());
-            helper.assertValueEqual(xp(player), 10, "nor does the same hook posted again, with the same catch or another");
+            helper.assertValueEqual(xp(player), FISH_XP, "nor does the same hook posted again, with the same catch or another");
             helper.assertTrue(FishingService.log(player).equals(log), "and it still writes nothing");
 
             ItemFishedEvent twice = new ItemFishedEvent(List.of(new ItemStack(Items.COD)), 1, hook(player, spot(helper), 0, false));
             NeoForge.EVENT_BUS.post(twice);
             NeoForge.EVENT_BUS.post(twice);
             gone(twice.getHookEntity());
-            helper.assertValueEqual(xp(player), 20, "a new hook pays, once even if it is posted twice before it goes");
+            helper.assertValueEqual(xp(player), 2 * FISH_XP, "a new hook pays, once even if it is posted twice before it goes");
         });
         helper.succeed();
     }
@@ -424,9 +426,9 @@ public final class FishingTests {
         NeoForge.EVENT_BUS.post(first);
         NeoForge.EVENT_BUS.post(second);
         gone(first.getHookEntity());
-        helper.assertTrue(xp(one) == 10 && xp(two) == 0, "the first is settled although another came after it");
+        helper.assertTrue(xp(one) == FISH_XP && xp(two) == 0, "the first is settled although another came after it");
         gone(second.getHookEntity());
-        helper.assertTrue(xp(one) == 10 && xp(two) == 10, "and the second on its own");
+        helper.assertTrue(xp(one) == FISH_XP && xp(two) == FISH_XP, "and the second on its own");
 
         ItemFishedEvent cancelled = new ItemFishedEvent(List.of(new ItemStack(Items.COD)), 1, hook(one, spot(helper), 0, false));
         NeoForge.EVENT_BUS.post(cancelled);
@@ -435,19 +437,19 @@ public final class FishingTests {
         cancelled.setCanceled(false);
         NeoForge.EVENT_BUS.post(cancelled);
         gone(cancelled.getHookEntity());
-        helper.assertValueEqual(xp(one), 10, "a cancelled catch is settled too: it cannot come back");
+        helper.assertValueEqual(xp(one), FISH_XP, "a cancelled catch is settled too: it cannot come back");
 
         ItemFishedEvent unloaded = new ItemFishedEvent(List.of(new ItemStack(Items.COD)), 1, hook(one, spot(helper), 0, false));
         NeoForge.EVENT_BUS.post(unloaded);
         unloaded.getHookEntity().setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
         NeoForge.EVENT_BUS.post(new EntityLeaveLevelEvent(unloaded.getHookEntity(), helper.getLevel()));
-        helper.assertValueEqual(xp(one), 10, "a hook that only unloads brings nothing");
+        helper.assertValueEqual(xp(one), FISH_XP, "a hook that only unloads brings nothing");
 
         ItemFishedEvent abandoned = new ItemFishedEvent(List.of(new ItemStack(Items.COD)), 1, hook(one, spot(helper), 0, false));
         NeoForge.EVENT_BUS.post(abandoned);
         helper.runAfterDelay(2, () -> {
             gone(abandoned.getHookEntity());
-            helper.assertValueEqual(xp(one), 10, "a hook left behind settles nothing later");
+            helper.assertValueEqual(xp(one), FISH_XP, "a hook left behind settles nothing later");
             helper.succeed();
         });
     }
@@ -496,7 +498,7 @@ public final class FishingTests {
         BlockPos pos = spot(helper);
         inBiome(helper.getLevel(), pos, Biomes.RIVER, () -> withOdds(helper, 1, () -> {
             player.moveTo(pos.getX() + 3, pos.getY(), pos.getZ());
-            for (int expected : new int[]{30, 40}) {
+            for (int expected : new int[]{FISH_XP + DISCOVERY_XP, 2 * FISH_XP + DISCOVERY_XP}) {
                 FishingHook hook = hook(player, pos, ONLY_FISH, false);
                 helper.getLevel().addFreshEntity(hook);
                 hook.retrieve(player.getMainHandItem());
@@ -504,7 +506,7 @@ public final class FishingTests {
             }
         }));
         helper.runAfterDelay(2, () -> {
-            helper.assertValueEqual(xp(player), 40, "nor later");
+            helper.assertValueEqual(xp(player), 2 * FISH_XP + DISCOVERY_XP, "nor later");
             helper.succeed();
         });
     }
@@ -527,24 +529,24 @@ public final class FishingTests {
                 files.get(ModDatapackRegistries.FISHING).put(BalanceData.ID, certainTrout(files.get(ModDatapackRegistries.FISHING).get(BalanceData.ID)));
                 ReloadableDefinitions.apply(files, helper.getLevel().registryAccess());
                 onlyTrout(helper, fish(helper, player), "a trout");
-                helper.assertValueEqual(ProfessionService.get(player).xp(farmer), 10, "the farmer of this pack is paid for the fish only");
+                helper.assertValueEqual(ProfessionService.get(player).xp(farmer), FISH_XP, "the farmer of this pack is paid for the fish only");
                 helper.assertFalse(FishingService.log(player).species().get(TROUT).bonusEarned(), "and the discovery is still there");
             } finally {
                 DefinitionOverlay.clearServer();
             }
-            limited.setData(ModAttachments.PLAYER_PROFESSIONS, PlayerProfessions.EMPTY.withXp(FISHER, 24_980));
+            limited.setData(ModAttachments.PLAYER_PROFESSIONS, PlayerProfessions.EMPTY.withXp(FISHER, 25_000 - 2 * FISH_XP));
             withOdds(helper, 1, () -> {
                 fish(helper, player);
                 fish(helper, limited);
-                helper.assertTrue(xp(limited) == 24_990 && FishingService.log(limited).bonusPending(TROUT), "a discovery that does not fit whole waits");
+                helper.assertTrue(xp(limited) == 25_000 - FISH_XP && FishingService.log(limited).bonusPending(TROUT), "a discovery that does not fit whole waits");
                 fish(helper, limited);
                 helper.assertTrue(xp(limited) == 25_000 && FishingService.log(limited).bonusPending(TROUT), "nothing is paid at the limit, and the discovery waits");
                 TestSupport.master(limited, FISHER);
                 fish(helper, limited);
             });
         });
-        helper.assertValueEqual(xp(player), 30, "paid with the first one once the file is back");
-        helper.assertValueEqual(xp(limited), 25_030, "and with the first one as a mastery");
+        helper.assertValueEqual(xp(player), FISH_XP + DISCOVERY_XP, "paid with the first one once the file is back");
+        helper.assertValueEqual(xp(limited), 25_000 + FISH_XP + DISCOVERY_XP, "and with the first one as a mastery");
         helper.succeed();
     }
 
@@ -567,7 +569,7 @@ public final class FishingTests {
         login(player);
         helper.assertTrue(FishingService.log(player).equals(PlayerCatchLog.EMPTY), "the game does not load it, so it is not sent either");
         inBiome(helper.getLevel(), spot(helper), Biomes.RIVER, () -> withOdds(helper, 1, () -> fish(helper, player)));
-        helper.assertValueEqual(xp(player), 10, "the fish is paid, the discovery is not paid again");
+        helper.assertValueEqual(xp(player), FISH_XP, "the fish is paid, the discovery is not paid again");
         helper.assertValueEqual(save(player).getCompound("mitofus:unreadable_attachments").getCompound("catch_log").getCompound("raw")
                 .getCompound("species").size(), 4001, "and the original is saved whole");
         helper.succeed();
@@ -594,15 +596,15 @@ public final class FishingTests {
         load(rejoined, save(travelled));
         login(rejoined);
         helper.assertTrue(FishingService.log(rejoined).equals(log), "kept after dying, travelling and joining again");
-        helper.assertValueEqual(xp(rejoined), 30, "with the XP");
+        helper.assertValueEqual(xp(rejoined), FISH_XP + DISCOVERY_XP, "with the XP");
         helper.assertValueEqual(Wallet.totalCopper(rejoined), money, "and fishing paid no money");
         inBiome(helper.getLevel(), spot(helper), Biomes.RIVER, () -> withOdds(helper, 1, () -> fish(helper, rejoined)));
-        helper.assertValueEqual(xp(rejoined), 40, "the discovery is not paid again");
+        helper.assertValueEqual(xp(rejoined), 2 * FISH_XP + DISCOVERY_XP, "the discovery is not paid again");
 
         ServerPlayer damaged = fisher(helper);
         load(damaged, TagParser.parseTag("{\"mitofus:catch_log\": {species: {\"minecraft:cod\": 3}}, \"mitofus:player_professions\": {xp: {\"mitofus:fisher\": 0}}}"));
         inBiome(helper.getLevel(), spot(helper), Biomes.RIVER, () -> withOdds(helper, 1, () -> fish(helper, damaged)));
-        helper.assertValueEqual(xp(damaged), 10, "the fish is paid; its discovery waits, as it could not be marked");
+        helper.assertValueEqual(xp(damaged), FISH_XP, "the fish is paid; its discovery waits, as it could not be marked");
         helper.assertTrue(FishingService.log(damaged).equals(PlayerCatchLog.EMPTY), "nothing is written beside the original");
         helper.assertTrue(save(damaged).getCompound("mitofus:unreadable_attachments").getCompound("catch_log").getCompound("raw")
                 .getCompound("species").getInt("minecraft:cod") == 3, "which is still saved");

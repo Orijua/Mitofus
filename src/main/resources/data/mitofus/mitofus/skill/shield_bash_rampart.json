@@ -39,7 +39,7 @@
         }
       ],
       "vfx": {
-        "cast": "mitofus:counterblow",
+        "cast": "mitofus:shield_bash_rampart",
         "hit": "mitofus:light_impact"
       }
     }

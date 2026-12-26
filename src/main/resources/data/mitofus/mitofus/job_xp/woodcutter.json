@@ -4,7 +4,7 @@
   "activities": {
     "log_cut": {
       "items": "#minecraft:logs",
-      "xp": 10
+      "xp": 12
     }
   }
 }

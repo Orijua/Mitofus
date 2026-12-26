@@ -20,6 +20,11 @@ repositories {
         forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
+    // Curios API (required: the accessory slots, such as the explorer's wristband) from its author's Maven.
+    exclusiveContent {
+        forRepository { maven { name = 'Curios'; url = 'https://maven.theillusivec4.top/' } }
+        filter { includeGroup 'top.theillusivec4.curios' }
+    }
     // Player Animation Library (optional skill poses) from its authors' Maven.
     exclusiveContent {
         forRepository { maven { name = 'Redlance'; url = 'https://repo.redlance.org/public' } }
@@ -165,6 +170,12 @@ dependencies {
     testImplementation "org.junit.jupiter:junit-jupiter"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 
+    // Curios API is required: the mod compiles against its API, and the full mod runs in runClient, the server and the game tests.
+    compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
+    runtimeOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+    gametestCompileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
+    gametestRuntimeOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+
     // Optional integrations: the mod compiles against their API and only loads compat/<mod> when the mod is installed.
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
@@ -216,6 +227,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
                              mod_description        : mod_description,
                              jei_version_range      : jei_version_range,
                              jade_version_range     : jade_version_range,
+                             curios_version_range   : curios_version_range,
                              pal_version_range      : pal_version_range]
     inputs.properties replaceProperties
     expand replaceProperties

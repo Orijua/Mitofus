@@ -17,5 +17,8 @@
         "layer0": "mitofus:item/skill_book"
       }
     }
+  },
+  "textures": {
+    "particle": "mitofus:item/skill_book"
   }
 }

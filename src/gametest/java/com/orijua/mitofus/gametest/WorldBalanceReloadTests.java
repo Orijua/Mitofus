@@ -6,6 +6,7 @@ import com.orijua.mitofus.core.config.ApprenticeBalance;
 import com.orijua.mitofus.core.config.BalanceData;
 import com.orijua.mitofus.core.config.ContestBalance;
 import com.orijua.mitofus.core.config.MobBalance;
+import com.orijua.mitofus.core.config.ShieldBalance;
 import com.orijua.mitofus.core.config.StunBalance;
 import com.orijua.mitofus.core.registry.DefinitionOverlay;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
@@ -44,7 +45,7 @@ import static com.orijua.mitofus.gametest.BalanceReloadTests.shipped;
 @PrefixGameTestTemplate(false)
 public final class WorldBalanceReloadTests {
     private static final List<ResourceKey<?>> WORLD = List.of(ModDatapackRegistries.MOB, ModDatapackRegistries.STUN,
-            ModDatapackRegistries.APPRENTICE, ModDatapackRegistries.STORY);
+            ModDatapackRegistries.SHIELD, ModDatapackRegistries.APPRENTICE, ModDatapackRegistries.STORY);
 
     private WorldBalanceReloadTests() {
     }
@@ -53,6 +54,7 @@ public final class WorldBalanceReloadTests {
         Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files = shipped(helper);
         edit(files, ModDatapackRegistries.MOB, json -> json.addProperty("elite_chance", 0.5));
         edit(files, ModDatapackRegistries.STUN, json -> json.addProperty("duration_seconds", 4));
+        edit(files, ModDatapackRegistries.SHIELD, json -> json.addProperty("raise_ticks", 3));
         edit(files, ModDatapackRegistries.APPRENTICE, json -> json.addProperty("daily_wage", 3));
         edit(files, ModDatapackRegistries.STORY, json -> json.addProperty("contest_minutes", 7));
         return files;
@@ -61,6 +63,7 @@ public final class WorldBalanceReloadTests {
     private static void assertChanged(GameTestHelper helper, String when) {
         helper.assertTrue(MobBalance.current().eliteChance() == 0.5, "mob " + when);
         helper.assertTrue(StunBalance.current().durationSeconds() == 4, "stun " + when);
+        helper.assertTrue(ShieldBalance.current().headStart() == 2, "shield " + when);
         helper.assertTrue(ApprenticeBalance.current().dailyWage() == 3, "apprentice " + when);
         helper.assertTrue(ContestBalance.current().timeLimitMinutes() == 7, "story " + when);
     }
@@ -93,6 +96,7 @@ public final class WorldBalanceReloadTests {
             Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> bad = shipped(helper);
             edit(bad, ModDatapackRegistries.MOB, json -> json.addProperty("level_spread", 2.5));
             edit(bad, ModDatapackRegistries.STUN, json -> json.addProperty("life_fraction", 0.0));
+            edit(bad, ModDatapackRegistries.SHIELD, json -> json.addProperty("raise_ticks", 6));
             edit(bad, ModDatapackRegistries.APPRENTICE, json -> {
                 json.addProperty("slowest_seconds_per_piece", 10);
                 json.addProperty("fastest_seconds_per_piece", 30);

@@ -17,5 +17,8 @@
         "layer0": "mitofus:item/dry_amber_sword"
       }
     }
+  },
+  "textures": {
+    "particle": "mitofus:item/dry_amber_sword"
   }
 }

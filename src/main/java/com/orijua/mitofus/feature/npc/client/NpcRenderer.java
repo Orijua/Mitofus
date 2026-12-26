@@ -20,6 +20,7 @@ public final class NpcRenderer<T extends Mob> extends MobRenderer<T, NpcModel<T>
     public static final ResourceLocation COACHMAN = Mitofus.id("textures/entity/coachman.png");
     public static final ResourceLocation STOREKEEPER = Mitofus.id("textures/entity/storekeeper.png");
     public static final ResourceLocation VELASCO = Mitofus.id("textures/entity/velasco.png");
+    public static final ResourceLocation EXPLORER = Mitofus.id("textures/entity/explorer.png");
 
     private static final Component ALERT = Component.literal("!").withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
     /** How far above the name tag the "!" floats. */

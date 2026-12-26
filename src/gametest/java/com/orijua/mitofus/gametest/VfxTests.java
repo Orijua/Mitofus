@@ -258,11 +258,12 @@ public final class VfxTests {
     /**
      * The pose batch of #458: each of the eight casts sends exactly one cast event, on its own cue, and that cue names the
      * pose of the same name. The look is the one the skill had before (the shared cue it copied), so only the pose is new.
+     * Aimed Shot is no longer here: it has its own bow sound (see eachBowSkillSoundsLikeItsOwnBowShot).
      */
     @GameTest(template = TestSupport.EMPTY)
     public static void thePosedClassSkillsCastTheirOwnCue(GameTestHelper helper) {
         java.util.Map<String, String> copied = java.util.Map.of("shield_bash", "counterblow", "holy_smite", "light_sweep",
-                "healing_light", "light_buff", "sanctuary", "light_buff", "aimed_shot", "default_projectile",
+                "healing_light", "light_buff", "sanctuary", "light_buff",
                 "leap_back", "steel_sweep", "flame_bolt", "default_projectile", "stone_burst", "earth_ring");
         ServerPlayer player = TestSupport.fakePlayer(helper);
         for (var entry : copied.entrySet()) {
@@ -278,6 +279,56 @@ public final class VfxTests {
                     skill + " keeps the look of " + entry.getValue());
             helper.assertTrue(before.pose().isEmpty(), entry.getValue() + " stays without a pose for the skills that share it");
         }
+        helper.succeed();
+    }
+
+    /** One skill of the pose batch of #692: the pose its own cue plays and the cone and range it must keep. */
+    private record PosedCut(String skill, String pose, double cone, double range) {
+        /** Casts it with two enemies in reach: one cast event, on its own cue. Gives that cue. */
+        VfxCue cast(GameTestHelper helper, ServerPlayer player) {
+            List<Effect> effects = Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, Mitofus.id(skill)).orElseThrow().effects();
+            AreaDamageEffect area = (AreaDamageEffect) effects.get(0);
+            helper.assertTrue(effects.size() == 1 && area.coneDegrees() == cone && area.range() == range, skill + " keeps its cone and range");
+            List<VfxPayload> casts = record(() -> area.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT))).stream()
+                    .filter(p -> (p.flags() & VfxPayload.FLAG_HIT) == 0 && p.source() == player.getId()).toList();
+            helper.assertTrue(casts.size() == 1 && casts.get(0).cue().equals(Mitofus.id(skill)), skill + " sends one cast event on its own cue: " + casts);
+            VfxCue own = VfxTests.cue(skill);
+            helper.assertTrue(own.pose().equals(Optional.of(Mitofus.id(pose))), skill + " plays the pose of " + pose);
+            return own;
+        }
+    }
+
+    /** The two counters of #692 borrow the pose of another skill through their own cue and keep the look they had. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theSharedPosesKeepTheLookAndTheHitOfEachSkill(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        still(helper, 0.3, 2.5);
+        still(helper, 0.7, 2.5);
+        VfxCue before = cue("counterblow");
+        helper.assertTrue(before.pose().isEmpty(), "counterblow stays without a pose for the skills that share it");
+        for (PosedCut cut : List.of(new PosedCut("heavy_strike_counter", "flame_bolt", 40, 4.5), new PosedCut("shield_bash_rampart", "shield_bash", 50, 3.0))) {
+            VfxCue own = cut.cast(helper, player);
+            helper.assertTrue(own.layers().equals(before.layers()) && own.sounds().equals(before.sounds()), cut.skill() + " keeps its look");
+        }
+        helper.succeed();
+    }
+
+    /** The four form cuts of #692 have their own gesture and a slash drawn in their element; what they hit is as before. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theFormCutsDrawTheirOwnSlashAndHitAsBefore(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        still(helper, 0.3, 2.5);
+        still(helper, 0.7, 2.5);
+        java.util.Map<PosedCut, String> slashes = java.util.Map.of(
+                new PosedCut("tide_cut", "tide_cut", 140, 4.0), "slash_tide",
+                new PosedCut("abyss_cut", "tide_cut", 140, 4.0), "slash_abyss",
+                new PosedCut("radiant_cut", "radiant_cut", 60, 3.5), "slash_radiant",
+                new PosedCut("shadow_slash", "shadow_slash", 60, 3.5), "slash_shadow");
+        slashes.forEach((cut, slash) -> {
+            VfxCue.Layer trail = cut.cast(helper, player).layers().get(0);
+            helper.assertTrue(trail.style().drawn() && trail.texture().equals(Optional.of(Mitofus.id(slash))), cut.skill() + " draws " + slash);
+            helper.assertTrue(BuiltInRegistries.PARTICLE_TYPE.containsKey(Mitofus.id(slash)), slash + " is registered");
+        });
         helper.succeed();
     }
 
@@ -387,11 +438,7 @@ public final class VfxTests {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         AreaDamageEffect sweep = (AreaDamageEffect) Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, Mitofus.id("heavy_strike_sweep"))
                 .orElseThrow().effects().get(0);
-        // A husk, not a zombie: the sun burns a zombie, and a blow right after a burn is turned away.
-        Zombie zombie = helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(0.5, 1, 2.5));
-        zombie.setNoAi(true);
-        zombie.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
-        zombie.startUsingItem(InteractionHand.OFF_HAND);
+        Zombie zombie = shieldedZombie(helper);
         helper.runAfterDelay(10, () -> {
             zombie.lookAt(EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
             float health = zombie.getHealth();
@@ -418,6 +465,154 @@ public final class VfxTests {
         MirrorArrow.mark(player, zombie, 10, 0.5);
         helper.assertTrue(record(() -> MirrorArrow.strike(player, 4)).stream()
                 .filter(p -> p.cue().equals(MirrorArrow.STRIKE_CUE)).count() == 1, "a strike that lands shows once");
+        helper.succeed();
+    }
+
+    /** Casts a shipped bow skill and flies its arrow for {@code ticks} at once, then removes it. @return every event sent. */
+    private static List<VfxPayload> shoot(GameTestHelper helper, ServerPlayer player, String skill, int ticks) {
+        List<Effect> effects = Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, Mitofus.id(skill)).orElseThrow().effects();
+        return record(() -> {
+            effects.forEach(effect -> effect.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)));
+            List<net.minecraft.world.entity.projectile.AbstractArrow> arrows = helper.getLevel().getEntitiesOfClass(
+                    net.minecraft.world.entity.projectile.AbstractArrow.class, player.getBoundingBox().inflate(2),
+                    arrow -> arrow.getOwner() == player);
+            helper.assertTrue(arrows.size() == 1, skill + " shoots one arrow: " + arrows.size());
+            for (int i = 0; i < ticks; i++) {
+                arrows.get(0).tick();
+            }
+            arrows.get(0).discard();
+        });
+    }
+
+    private static Zombie grownZombie(GameTestHelper helper, double z) {
+        Zombie zombie = still(helper, 0.5, z);
+        zombie.setBaby(false); // the arrow flies over a baby
+        return zombie;
+    }
+
+    /** A zombie raising its shield. The helmet keeps it from burning in daylight, whose damage would make it refuse the next hit. */
+    private static Zombie shieldedZombie(GameTestHelper helper) {
+        Zombie zombie = grownZombie(helper, 2.5);
+        zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+        zombie.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        zombie.startUsingItem(InteractionHand.OFF_HAND);
+        return zombie;
+    }
+
+    private static long count(List<VfxPayload> sent, String cue) {
+        return sent.stream().filter(p -> p.cue().equals(Mitofus.id(cue))).count();
+    }
+
+    private static long hits(List<VfxPayload> sent) {
+        return sent.stream().filter(p -> (p.flags() & VfxPayload.FLAG_HIT) != 0).count();
+    }
+
+    /**
+     * Each bow skill casts its own cue, which sounds like a bow. The shared projectile cue is a fireball: it covered the flight
+     * sounds and made all the shots sound the same (#691).
+     */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void eachBowSkillSoundsLikeItsOwnBowShot(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        List<ResourceLocation> bowSounds = List.of(SoundEvents.ARROW_SHOOT.getLocation(), SoundEvents.CROSSBOW_SHOOT.getLocation(),
+                SoundEvents.CROSSBOW_LOADING_END.value().getLocation());
+        java.util.Set<List<VfxCue.Sound>> shots = new java.util.HashSet<>();
+        for (String skill : List.of("aimed_shot", "piercing_shot", "mirror_arrow", "deadeye_shot")) {
+            helper.assertTrue(count(shoot(helper, player, skill, 1), skill) == 1, skill + ": one cast, on its own cue");
+            List<VfxCue.Sound> sounds = cue(skill).sounds();
+            helper.assertTrue(!sounds.isEmpty() && sounds.stream().allMatch(sound -> bowSounds.contains(sound.event())),
+                    skill + ": only bow sounds: " + sounds);
+            shots.add(sounds);
+        }
+        helper.assertTrue(shots.size() == 4, "four different shots: " + shots);
+        helper.assertTrue(cue("aimed_shot").pose().equals(Optional.of(Mitofus.id("aimed_shot"))), "Aimed Shot keeps its pose");
+        helper.succeed();
+    }
+
+    /** Aimed Shot, Piercing Shot and Mirror Arrow: one flight cue each, its own, riding the arrow; a miss confirms nothing. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void eachBowSkillLaunchesItsOwnFlightCueAndAMissShowsNoImpact(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        for (String skill : List.of("aimed_shot", "piercing_shot", "mirror_arrow")) {
+            List<VfxPayload> sent = shoot(helper, player, skill, 1);
+            List<VfxPayload> launches = sent.stream().filter(p -> p.cue().equals(Mitofus.id(skill + "_flight"))).toList();
+            helper.assertTrue(launches.size() == 1 && launches.get(0).source() != player.getId(), skill + ": one flight cue, on the arrow: " + sent);
+            helper.assertTrue(sent.size() == 2 && sent.stream().filter(p -> p.source() == player.getId()).count() == 1,
+                    skill + ": besides it only the cast cue: " + sent);
+            VfxCue flight = cue(skill + "_flight");
+            helper.assertTrue(flight.layers().size() == 1 && flight.layers().get(0).type() == VfxCue.LayerType.FOLLOW
+                    && flight.sounds().size() == 1, skill + ": one follow layer and one sound");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void anAimedShotConfirmsOnlyTheDamageThatLands(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Zombie zombie = grownZombie(helper, 2.5);
+        zombie.setInvulnerable(true);
+        helper.assertTrue(hits(shoot(helper, player, "aimed_shot", 2)) == 0, "an arrow that is refused shows no impact");
+        zombie.setInvulnerable(false);
+        List<VfxPayload> landed = shoot(helper, player, "aimed_shot", 2);
+        helper.assertTrue(zombie.getHealth() < zombie.getMaxHealth(), "the arrow hurt the zombie");
+        helper.assertTrue(hits(landed) == 1 && count(landed, "steel_impact") == 1, "one steel impact: " + landed);
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void anAimedShotStoppedByAShieldShowsNoImpact(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Zombie zombie = shieldedZombie(helper);
+        helper.runAfterDelay(10, () -> {
+            zombie.lookAt(EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
+            helper.assertTrue(zombie.isBlocking(), "the zombie holds its shield up");
+            float health = zombie.getHealth();
+            List<VfxPayload> sent = shoot(helper, player, "aimed_shot", 2);
+            helper.assertTrue(zombie.getHealth() == health, "the shield stopped the arrow");
+            helper.assertTrue(hits(sent) == 0, "no impact: " + sent);
+            zombie.stopUsingItem();
+            helper.assertTrue(count(shoot(helper, player, "aimed_shot", 2), "steel_impact") == 1, "the same shot lands without the shield");
+            helper.succeed();
+        });
+    }
+
+    /** One impact per creature the arrow really goes through: never the same one twice. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aPiercingShotShowsOneImpactPerCreatureReallyHit(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Zombie first = grownZombie(helper, 1.7);
+        Zombie second = grownZombie(helper, 2.5);
+        List<VfxPayload> sent = shoot(helper, player, "piercing_shot", 3);
+        helper.assertTrue(first.getHealth() < first.getMaxHealth() && second.getHealth() < second.getMaxHealth(), "the arrow went through both");
+        List<VfxPayload> impacts = sent.stream().filter(p -> p.cue().equals(Mitofus.id("steel_impact"))).toList();
+        helper.assertTrue(hits(sent) == 2 && impacts.size() == 2, "one impact each: " + sent);
+        helper.assertTrue(impacts.get(0).z() != impacts.get(1).z(), "on each of them");
+        helper.assertTrue(impacts.stream().allMatch(p -> com.orijua.mitofus.feature.vfx.ImpactSounds.coalesces(p) && p.source() == player.getId()),
+                "of the same shooter, so hits in one tick share one sound");
+        helper.succeed();
+    }
+
+    /** The mark is the Mirror Arrow's impact: no second hit cue with it, and the double's strike still shows once. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aMirrorArrowConfirmsItsHitWithTheMarkAlone(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Zombie zombie = grownZombie(helper, 2.5);
+        List<VfxPayload> sent = shoot(helper, player, "mirror_arrow", 2);
+        helper.assertTrue(MirrorArrow.mark(player).map(mark -> mark.target().equals(zombie.getUUID())).orElse(false), "the arrow marked the zombie");
+        helper.assertTrue(hits(sent) == 1 && sent.stream().filter(p -> p.cue().equals(MirrorArrow.MARK_CUE)).count() == 1, "only the mark: " + sent);
+        List<VfxPayload> strike = record(() -> MirrorArrow.strike(player, 2));
+        helper.assertTrue(strike.size() == 1 && strike.get(0).cue().equals(MirrorArrow.STRIKE_CUE), "then one strike: " + strike);
+        helper.succeed();
+    }
+
+    /** The archer may change dimension while the arrow flies: its impact is for those who see the target, not for the other world. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void anImpactStaysInTheTargetsDimension(GameTestHelper helper) {
+        Zombie zombie = still(helper, 0.5, 2.5);
+        ServerPlayer near = TestSupport.fakePlayer(helper);
+        ServerPlayer gone = TestSupport.fakePlayerIn(helper.getLevel().getServer().getLevel(net.minecraft.world.level.Level.NETHER));
+        helper.assertTrue(VfxEvents.audience(near, zombie) == near, "in the same world, the archer's onlookers");
+        helper.assertTrue(VfxEvents.audience(gone, zombie) == zombie, "otherwise the target's");
         helper.succeed();
     }
 

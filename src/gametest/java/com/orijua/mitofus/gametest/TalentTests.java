@@ -150,6 +150,9 @@ public final class TalentTests {
         helper.assertTrue(player.getMainHandItem().getCount() == 2, "still two scrolls");
         buyAll(player, "sharp_edge", "heavy_strike_1");
         ModItems.TALENT_SCROLL.get().use(player.level(), player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(slot(player).talents().size() == 2 && player.getMainHandItem().getCount() == 2, "using it only opens the branch chooser");
+        int token = com.orijua.mitofus.feature.talent.TalentScrollItem.open(player, InteractionHand.MAIN_HAND).orElseThrow();
+        helper.assertTrue(com.orijua.mitofus.feature.talent.TalentScrollItem.confirm(player, token, SWORD) == 2, "the chosen branch is refunded");
         helper.assertTrue(slot(player).talents().isEmpty() && available(player) == 5, "all points are free again");
         helper.assertTrue(player.getMainHandItem().getCount() == 1, "one scroll was used");
         helper.succeed();

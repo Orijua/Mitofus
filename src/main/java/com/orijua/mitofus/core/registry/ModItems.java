@@ -23,6 +23,8 @@ import com.orijua.mitofus.feature.smithing.BlueprintItem;
 import com.orijua.mitofus.feature.smithing.SmithingHammerItem;
 import com.orijua.mitofus.feature.eibar.TransferContractItem;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
 import com.orijua.mitofus.feature.tailoring.ClothGarmentItem;
 import com.orijua.mitofus.feature.woodcutting.RankedPlankItem;
 import com.orijua.mitofus.feature.weapon.AgingArmorItem;
@@ -33,6 +35,7 @@ import com.orijua.mitofus.feature.weapon.SignatureBowItem;
 import com.orijua.mitofus.feature.weapon.SignatureCrossbowItem;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.BannerPatternItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -160,7 +163,7 @@ public final class ModItems {
     public static final DeferredItem<AgingArmorItem> RIVERBANK_HARNESS_BOOTS = harness("boots", ArmorItem.Type.BOOTS);
     public static final DeferredItem<ShieldItem> TAIFA_RODELA = ITEMS.register("taifa_rodela",
             () -> new ShieldItem(new Item.Properties().durability(336).rarity(Rarity.UNCOMMON)));
-    // A light leather shield that starts blocking sooner after it is raised (signature quick_raise).
+    // A light leather shield. It has no signature: it blocks like a plain shield.
     public static final DeferredItem<ShieldItem> LEATHER_ADARGA = ITEMS.register("leather_adarga",
             () -> new ShieldItem(new Item.Properties().durability(336).rarity(Rarity.UNCOMMON)));
     // La Tarasca's reward (#403): a piece of her shell; held up, its holder is not knocked back (signature steady_guard).
@@ -169,6 +172,11 @@ public final class ModItems {
     // Block 3: the pavise roots its holder while raised.
     public static final DeferredItem<PaviseItem> WALL_PAVISE = ITEMS.register("wall_pavise",
             () -> new PaviseItem(new Item.Properties().durability(500).rarity(Rarity.UNCOMMON)));
+    // The four frontier banner patterns (#237 batch 9): each item unlocks its pattern in the vanilla loom.
+    public static final DeferredItem<BannerPatternItem> FRONTIER_CASTLE_BANNER_PATTERN = bannerPattern("frontier_castle");
+    public static final DeferredItem<BannerPatternItem> FRONTIER_TOWER_BANNER_PATTERN = bannerPattern("frontier_tower");
+    public static final DeferredItem<BannerPatternItem> FRONTIER_MOON_BANNER_PATTERN = bannerPattern("frontier_moon");
+    public static final DeferredItem<BannerPatternItem> FRONTIER_WHEAT_BANNER_PATTERN = bannerPattern("frontier_wheat");
     // A two-handed look: the same damage, swung slower (1.2 a second instead of 1.6); in the main hand it widens the
     // Heavy Strike sweep (signature sweep_extra_degrees).
     public static final DeferredItem<SwordItem> MESNADERO_GREATSWORD = namedSword("mesnadero_greatsword", -2.8f);
@@ -253,6 +261,10 @@ public final class ModItems {
     public static final DeferredItem<DeferredSpawnEggItem> VELASCO_SPAWN_EGG = ITEMS.register("velasco_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.VELASCO, UNTINTED, UNTINTED, new Item.Properties()));
 
+    // The explorer's wristband: worn in the Curios bracelet slot, no recipe and not sold; the explorer gives it.
+    public static final DeferredItem<com.orijua.mitofus.feature.accessory.ExplorerWristbandItem> EXPLORER_WRISTBAND = ITEMS.registerItem(
+            "explorer_wristband", com.orijua.mitofus.feature.accessory.ExplorerWristbandItem::new, new Item.Properties().stacksTo(1));
+
     public static final DeferredItem<TransferContractItem> TRANSFER_CONTRACT = ITEMS.registerItem("transfer_contract",
             TransferContractItem::new, new Item.Properties().stacksTo(1));
 
@@ -316,5 +328,12 @@ public final class ModItems {
     private static DeferredItem<ArmorItem> frontierMail(String piece, ArmorItem.Type type) {
         return ITEMS.register("frontier_mail_" + piece, () -> new ArmorItem(ModArmorMaterials.FRONTIER_MAIL, type,
                 new Item.Properties().durability(type.getDurability(15)).rarity(Rarity.UNCOMMON)));
+    }
+
+    /** A pattern item like vanilla's: one per stack, tied to the data tag banner_pattern/pattern_item/<pattern>. */
+    private static DeferredItem<BannerPatternItem> bannerPattern(String pattern) {
+        TagKey<net.minecraft.world.level.block.entity.BannerPattern> tag =
+                TagKey.create(Registries.BANNER_PATTERN, Mitofus.id("pattern_item/" + pattern));
+        return ITEMS.register(pattern + "_banner_pattern", () -> new BannerPatternItem(tag, new Item.Properties().stacksTo(1)));
     }
 }

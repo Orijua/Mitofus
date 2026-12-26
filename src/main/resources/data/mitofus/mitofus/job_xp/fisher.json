@@ -4,11 +4,11 @@
   "activities": {
     "fish_caught": {
       "items": "#mitofus:fisher_fish",
-      "xp": 10
+      "xp": 35
     },
     "rare_fish_discovered": {
       "items": "#mitofus:rare_fish",
-      "xp": 20
+      "xp": 70
     }
   }
 }

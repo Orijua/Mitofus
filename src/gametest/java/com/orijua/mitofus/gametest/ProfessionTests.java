@@ -60,7 +60,7 @@ import java.util.function.Consumer;
 @PrefixGameTestTemplate(false)
 public final class ProfessionTests {
     private static final ResourceLocation FARMER = Mitofus.id("farmer");
-    private static final int CROP_XP = 10;
+    private static final int CROP_XP = 2;
 
     private ProfessionTests() {
     }

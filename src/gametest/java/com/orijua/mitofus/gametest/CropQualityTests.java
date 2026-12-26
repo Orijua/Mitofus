@@ -208,7 +208,7 @@ public final class CropQualityTests {
                     helper.assertValueEqual(count(drops, Items.POTATO), 0, "none left ordinary");
                     helper.assertValueEqual(count(drops, Items.POISONOUS_POTATO), before[1], "the poisonous one stays as it was");
                     helper.assertValueEqual(drops.stream().mapToInt(ItemStack::getCount).sum(), before[0] + before[1], "and nothing else falls");
-                    helper.assertValueEqual(xp(player), 10 + 10 * plant, "one award for each plant");
+                    helper.assertValueEqual(xp(player), 10 + 2 * plant, "one award for each plant");
                 }
             });
             helper.assertValueEqual(player.getData(ModAttachments.PLAYER_COUNTERS).get(MilestoneGoal.counterKey(JobActivity.CROPS_HARVESTED)), 100,
@@ -272,9 +272,9 @@ public final class CropQualityTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void theLevelBeforeTheHarvestDecides(GameTestHelper helper) {
         withData(helper, always(), () -> {
-            ServerPlayer player = farmer(helper, 0);
+            ServerPlayer player = farmer(helper, 9);
             helper.assertFalse(anyRanked(harvest(player, field(helper), ripe(Blocks.POTATOES))), "the harvest that reaches level 1 is still at level 0");
-            helper.assertValueEqual(xp(player), 10, "it is level 1 now");
+            helper.assertValueEqual(xp(player), 11, "it is level 1 now");
             helper.assertTrue(anyRanked(harvest(player, field(helper), ripe(Blocks.POTATOES))), "so the next one is Select");
 
             ServerPlayer beginner = player(helper);

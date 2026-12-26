@@ -1,7 +1,9 @@
 package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.core.config.GuideBalance;
+import com.orijua.mitofus.core.config.JobPerkBalance;
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.ShieldBalance;
 import com.orijua.mitofus.feature.equipment.option.ItemOptionDefinition;
 import com.orijua.mitofus.feature.effect.BonusLimit;
 import com.orijua.mitofus.feature.effect.status.StatusDefinition;
@@ -87,6 +89,7 @@ public final class ModDatapackRegistries {
     // The tunable numbers of the world, in the same way.
     public static final ResourceKey<Registry<MobBalance>> MOB = key("mob");
     public static final ResourceKey<Registry<StunBalance>> STUN = key("stun");
+    public static final ResourceKey<Registry<ShieldBalance>> SHIELD = key("shield");
     public static final ResourceKey<Registry<OutsideBalance>> OUTSIDE = key("outside");
     /** The spotted trout: where it bites, how often and what it gives as food ({@code fishing/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.FishingBalance>> FISHING = key("fishing");
@@ -107,9 +110,13 @@ public final class ModDatapackRegistries {
     /** La Tarasca's numbers ({@code tarasca/default.json}): its mechanic has its own fields, so it is not in {@code boss/}. */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.TarascaBalance>> TARASCA = key("tarasca");
     public static final ResourceKey<Registry<AltamiraBalance>> ALTAMIRA = key("altamira");
+    /** Which common mobs warn before they strike, and for how long ({@code readable_attack/default.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.ReadableAttackBalance>> READABLE_ATTACK = key("readable_attack");
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.CovadongaBalance>> COVADONGA = key("covadonga");
     /** One file per region boss, named after it ({@code boss/bone_lord.json}). */
     public static final ResourceKey<Registry<BossBalance>> BOSS = key("boss");
+    /** One file per accessory, named after it ({@code accessory/explorer_wristband.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.ExplorerWristbandBalance>> ACCESSORY = key("accessory");
     public static final ResourceKey<Registry<ApprenticeBalance>> APPRENTICE = key("apprentice");
     public static final ResourceKey<Registry<ContestBalance>> STORY = key("story");
     // The tunable numbers of the RPG core (progression and mana, peaceful-mob XP, casting), in the same way.
@@ -118,6 +125,9 @@ public final class ModDatapackRegistries {
     /** What a heal, a block or a status is worth in form use XP. */
     public static final ResourceKey<Registry<FormXpBalance>> FORM_XP = key("form_xp");
     public static final ResourceKey<Registry<SkillBalance>> SKILL_CAST = key("skill_cast");
+
+    /** The milestone perks of a job, one file per job ({@code job_perk/blacksmith.json}). */
+    public static final ResourceKey<Registry<JobPerkBalance>> JOB_PERK = key("job_perk");
 
     private ModDatapackRegistries() {
     }
@@ -158,6 +168,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(APPRAISAL, AppraisalBalance.CODEC, AppraisalBalance.CODEC);
         event.dataPackRegistry(MOB, MobBalance.CODEC, MobBalance.CODEC);
         event.dataPackRegistry(STUN, StunBalance.CODEC, StunBalance.CODEC);
+        event.dataPackRegistry(SHIELD, ShieldBalance.CODEC, ShieldBalance.CODEC);
         event.dataPackRegistry(OUTSIDE, OutsideBalance.CODEC, OutsideBalance.CODEC);
         event.dataPackRegistry(FISHING, com.orijua.mitofus.core.config.FishingBalance.CODEC, com.orijua.mitofus.core.config.FishingBalance.CODEC);
         event.dataPackRegistry(WOODCUTTING, com.orijua.mitofus.core.config.WoodcuttingBalance.CODEC, com.orijua.mitofus.core.config.WoodcuttingBalance.CODEC);
@@ -169,6 +180,10 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(REGION_MOB, com.orijua.mitofus.core.config.RegionMobBalance.CODEC, com.orijua.mitofus.core.config.RegionMobBalance.CODEC);
         event.dataPackRegistry(TARASCA, com.orijua.mitofus.core.config.TarascaBalance.CODEC, com.orijua.mitofus.core.config.TarascaBalance.CODEC);
         event.dataPackRegistry(ALTAMIRA, AltamiraBalance.CODEC, AltamiraBalance.CODEC);
+        event.dataPackRegistry(ACCESSORY, com.orijua.mitofus.core.config.ExplorerWristbandBalance.CODEC,
+                com.orijua.mitofus.core.config.ExplorerWristbandBalance.CODEC);
+        event.dataPackRegistry(READABLE_ATTACK, com.orijua.mitofus.core.config.ReadableAttackBalance.CODEC,
+                com.orijua.mitofus.core.config.ReadableAttackBalance.CODEC);
         event.dataPackRegistry(COVADONGA, com.orijua.mitofus.core.config.CovadongaBalance.CODEC, com.orijua.mitofus.core.config.CovadongaBalance.CODEC);
         event.dataPackRegistry(BOSS, BossBalance.CODEC, BossBalance.CODEC);
         event.dataPackRegistry(APPRENTICE, ApprenticeBalance.CODEC, ApprenticeBalance.CODEC);
@@ -177,6 +192,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(PASSIVE_XP, PassiveXpBalance.CODEC, PassiveXpBalance.CODEC);
         event.dataPackRegistry(FORM_XP, FormXpBalance.CODEC, FormXpBalance.CODEC);
         event.dataPackRegistry(SKILL_CAST, SkillBalance.CODEC, SkillBalance.CODEC);
+        event.dataPackRegistry(JOB_PERK, JobPerkBalance.CODEC, JobPerkBalance.CODEC);
         // The limit is only read by the server: it is not sent to the clients.
         event.dataPackRegistry(WALLET_LIMIT, com.orijua.mitofus.feature.economy.WalletLimit.CODEC);
     }
