@@ -45,10 +45,15 @@ class VfxResourcesTest {
             "mitofus:finisher", "mitofus:melee_crit", "mitofus:final_class/reveal", "mitofus:matchup/weak",
             "mitofus:shadow_zone_warning", "mitofus:shadow_zone_active", "mitofus:shadow_zone_pulse");
 
+    /** Also named in code: the healing on a kill (TraitEvents) and the statuses that newly land (StatusService). */
+    private static final List<String> PROCS = List.of("mitofus:heal_on_kill", "mitofus:status/shock", "mitofus:status/bleed",
+            "mitofus:status/curse", "mitofus:status/slow", "mitofus:status/weaken");
+
     @Test
     void everyReferencedCueHasAFile() throws IOException {
         TreeSet<String> missing = new TreeSet<>();
         List<String> referenced = new ArrayList<>(DEFAULTS);
+        referenced.addAll(PROCS);
         try (Stream<Path> files = Files.walk(RESOURCES.resolve("data"))) {
             for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
                 collect(JsonParser.parseString(Files.readString(file)), referenced);
@@ -61,6 +66,41 @@ class VfxResourcesTest {
             }
         }
         assertTrue(missing.isEmpty(), "cues named in data or code without a file in assets/<namespace>/vfx: " + missing);
+    }
+
+    /** Every hit cue a skill names is one of the shared impacts, which sound once per cast, and each has its own sound. */
+    @Test
+    void everySkillImpactHasItsOwnSound() throws IOException {
+        TreeSet<String> hits = new TreeSet<>();
+        try (Stream<Path> files = Files.list(RESOURCES.resolve("data/mitofus/mitofus/skill"))) {
+            for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
+                for (JsonElement effect : JsonParser.parseString(Files.readString(file)).getAsJsonObject().getAsJsonArray("effects")) {
+                    JsonObject vfx = effect.getAsJsonObject().getAsJsonObject("vfx");
+                    if (vfx != null && vfx.has("hit")) {
+                        hits.add(vfx.get("hit").getAsString());
+                    }
+                }
+            }
+        }
+        TreeSet<String> shared = new TreeSet<>();
+        ImpactSounds.CUES.forEach(cue -> shared.add(cue.toString()));
+        assertEquals(shared, hits, "the shared impact cues are the ones the skills name");
+        TreeMap<String, String> cueOfSound = new TreeMap<>();
+        for (String hit : hits) {
+            JsonObject cue = JsonParser.parseString(Files.readString(CUES.resolve(hit.split(":", 2)[1] + ".json"))).getAsJsonObject();
+            assertTrue(cue.has("sound") && cue.getAsJsonArray("sound").size() == 1, hit + " has one sound");
+            String other = cueOfSound.put(cue.getAsJsonArray("sound").get(0).toString(), hit);
+            assertEquals(null, other, hit + " sounds the same as " + other);
+        }
+    }
+
+    /** The shell clank already has its shield sound: it looks like a steel impact and adds no sound of its own. */
+    @Test
+    void theTarascaShellClankStaysASilentSteelImpact() throws IOException {
+        JsonObject clank = JsonParser.parseString(Files.readString(CUES.resolve("tarasca_clank.json"))).getAsJsonObject();
+        JsonObject steel = JsonParser.parseString(Files.readString(CUES.resolve("steel_impact.json"))).getAsJsonObject();
+        assertFalse(clank.has("sound"));
+        assertEquals(steel.get("layers"), clank.get("layers"));
     }
 
     @Test

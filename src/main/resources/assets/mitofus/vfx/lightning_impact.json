@@ -19,5 +19,15 @@
       ],
       "speed": 0.15
     }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:entity.lightning_bolt.impact",
+      "volume": 0.3,
+      "pitch": [
+        1.5,
+        1.7
+      ]
+    }
   ]
 }

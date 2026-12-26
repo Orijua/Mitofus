@@ -19,5 +19,15 @@
       ],
       "speed": 0.08
     }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:entity.player.splash",
+      "volume": 0.5,
+      "pitch": [
+        1.2,
+        1.4
+      ]
+    }
   ]
 }

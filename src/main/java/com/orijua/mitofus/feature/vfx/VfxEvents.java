@@ -17,7 +17,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -33,6 +35,9 @@ public final class VfxEvents {
     public static final ResourceLocation DEFAULT_KILL = Mitofus.id("finisher");
     /** A critical hit in melee (a vanilla jump critical or a Mitofus critical). */
     public static final ResourceLocation MELEE_CRIT = Mitofus.id("melee_crit");
+
+    /** A passive's healing on a kill, on the killer, only when their health really went up. */
+    public static final ResourceLocation HEAL_ON_KILL = Mitofus.id("heal_on_kill");
 
     /** Test seam: when set, every event is also handed to it. Game tests only. */
     private static Consumer<VfxPayload> recorder;
@@ -119,6 +124,25 @@ public final class VfxEvents {
     public static void on(Entity caster, ResourceLocation cue, Entity target) {
         Vec3 direction = target.getBoundingBox().getCenter().subtract(caster.getEyePosition());
         send(caster, payload(cue, caster, target.getBoundingBox().getCenter(), direction, 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT));
+    }
+
+    /** The {@link #once} cues sent during {@link #onceTime}: at most one of each per caster and game tick. */
+    private static final Set<SentCue> SENT_ONCE = new HashSet<>();
+    private static long onceTime = Long.MIN_VALUE;
+
+    private record SentCue(int caster, ResourceLocation cue) {
+    }
+
+    /** As {@link #on}, but only the first time in a game tick, so a blow that reaches several targets sounds once. */
+    public static void once(Entity caster, ResourceLocation cue, Entity target) {
+        long time = caster.level().getGameTime();
+        if (time != onceTime) {
+            onceTime = time;
+            SENT_ONCE.clear();
+        }
+        if (SENT_ONCE.add(new SentCue(caster.getId(), cue))) {
+            on(caster, cue, target);
+        }
     }
 
     /**

@@ -4,6 +4,7 @@ import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.effect.status.StatusService;
 import com.orijua.mitofus.feature.form.FormService;
 import com.orijua.mitofus.feature.progression.ProgressionService;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -99,7 +100,11 @@ public final class TraitEvents {
         int level = ProgressionService.get(killer).level();
         double health = ActiveTraits.total(bonuses, level, BonusType.HEAL_ON_KILL);
         if (health > 0) {
+            float before = killer.getHealth();
             killer.heal((float) health);
+            if (killer.getHealth() > before) {
+                VfxEvents.once(killer, VfxEvents.HEAL_ON_KILL, killer);
+            }
         }
         double mana = ActiveTraits.total(bonuses, level, BonusType.MANA_ON_KILL);
         if (mana > 0) {
