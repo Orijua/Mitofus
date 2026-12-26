@@ -26,12 +26,13 @@ and release notes remain the references for what a particular version contains.
 ## Requirements
 
 - Minecraft 1.21.1
-- NeoForge 21.1 or newer
+- NeoForge 21.1.265 or newer
+- [Curios API](https://github.com/TheIllusiveC4/Curios) 9.6.1+1.21.1 or newer (required, on the client and the server): it provides the accessory slots
 
 ## Installation
 
 1. Download the mod jar from the releases page of this repository (or build it with `./gradlew build`; the jar is in `build/libs`).
-2. Put it in the `mods` folder of a NeoForge 1.21.1 instance.
+2. Put it in the `mods` folder of a NeoForge 1.21.1 instance, together with the Curios API jar.
 3. Start a **new world**: the Mitofus dimension and its places are only generated in new worlds.
 
 ### Optional: livelier villagers and animals

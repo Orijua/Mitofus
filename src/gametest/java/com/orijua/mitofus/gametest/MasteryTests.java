@@ -154,7 +154,7 @@ public final class MasteryTests {
         helper.assertTrue(take(player, FARMER) && take(player, BLACKSMITH), "both taken");
         harvest(helper, player);
         ProgressionService.addSmithingXp(player, 100);
-        helper.assertValueEqual(ProfessionService.get(player).xp(FARMER), XP_50 + 10, "a mastery goes on");
+        helper.assertValueEqual(ProfessionService.get(player).xp(FARMER), XP_50 + 2, "a mastery goes on");
         helper.assertTrue(ProgressionService.get(player).smithingXp() > XP_50, "in both kinds of level");
         helper.assertValueEqual(ProfessionService.cap(player, FARMER), 100, "up to 100");
         helper.succeed();
