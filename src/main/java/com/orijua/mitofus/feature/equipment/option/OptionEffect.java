@@ -40,6 +40,14 @@ public interface OptionEffect {
     default void onHit(ServerPlayer attacker, LivingEntity target, float damageDealt, float value) {
     }
 
+    /**
+     * Whether {@link #onHit} does nothing but to the creature hit. Only these work on a training dummy: a hit on straw must not
+     * heal the attacker or reach anyone else, so a new option stays out until it says otherwise.
+     */
+    default boolean onlyAffectsTarget() {
+        return false;
+    }
+
     /** The wearer is about to take damage; may cancel it (a block) or change its amount. */
     default void onWearerHurt(ServerPlayer wearer, LivingIncomingDamageEvent event, float value) {
     }

@@ -224,11 +224,11 @@ public final class LegendTests {
         Arrow arrow = new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), null);
         MirrorArrow.tag(arrow, 6, 1.0);
         NeoForge.EVENT_BUS.post(new LivingDamageEvent.Post(marked, new DamageContainer(player.damageSources().arrow(arrow, player), 1f)));
-        helper.assertTrue(MirrorArrow.mark(player).isPresent(), "the arrow marks what it hits");
+        helper.assertTrue(MirrorArrow.mark(player, false).isPresent(), "the arrow marks what it hits");
         float before = marked.getHealth();
         NeoForge.EVENT_BUS.post(new LivingDamageEvent.Post(other, new DamageContainer(player.damageSources().playerAttack(player), 4f)));
         helper.assertTrue(marked.getHealth() < before, "the double repeats the melee hit on the marked one");
-        helper.assertTrue(MirrorArrow.mark(player).isEmpty(), "once");
+        helper.assertTrue(MirrorArrow.mark(player, false).isEmpty(), "once");
         float after = marked.getHealth();
         NeoForge.EVENT_BUS.post(new LivingDamageEvent.Post(other, new DamageContainer(player.damageSources().playerAttack(player), 4f)));
         helper.assertTrue(marked.getHealth() == after, "the next melee hit is not repeated");
