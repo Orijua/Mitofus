@@ -11,6 +11,7 @@ All notable changes to this mod are listed here. The format follows [Keep a Chan
 - **Masteries:** every profession is open from the start and rises to level 50 by doing its work. Two of them can become masteries, chosen in the Profile, and rise to 100. The first change of mastery is free, the next ones cost gold. Professions no longer give attributes; every character has three more free points instead, saved ones included. Nothing already earned is lost: XP above level 50 waits for the mastery, and the Heir of Sancho II is the legendary form of the Blacksmith mastery.
 - **Catch-up XP:** a class far below the player's level gets double class XP (set per class in data).
 - **Mountain thyme:** the first herb. Any player can plant a cutting on farmland; a ripe plant gives one or two leaves and a new cutting, and counts as a crop for the farmer. Its wild plant is in the game but does not grow in the world yet.
+- **Mountain thyme infusion:** a leaf and a water bottle make a drink that gives 30 seconds of Night Vision, also at full hunger, and leaves the empty bottle. It cannot be drunk while Night Vision is active.
 
 ### Changed
 - **Account in the character menu:** the coins, selling, the daily offer and unbinding the VR helmet moved into the character menu (K), which now opens in every world. The daily offer is delivered straight to the inventory and its config section is now called `offer`.

@@ -14,6 +14,7 @@ import com.orijua.mitofus.feature.smithing.ForgingExtras;
 import com.orijua.mitofus.feature.smithing.ForgingRecipe;
 import com.orijua.mitofus.feature.weapon.NamedShieldDecorationRecipe;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -30,8 +31,11 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
+import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 
 import java.util.List;
 import java.util.Map;
@@ -126,6 +130,12 @@ final class ModRecipeProvider extends RecipeProvider {
                 .requires(Items.PAPER).requires(Items.LAPIS_LAZULI).requires(Items.AMETHYST_SHARD)
                 .unlockedBy("has_amethyst_shard", has(Items.AMETHYST_SHARD))
                 .save(output, Mitofus.id("talent_scroll"));
+        // Every potion is the same item, so the ingredient looks at the contents: only plain water will do.
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.FOOD, ModItems.MOUNTAIN_THYME_INFUSION.get())
+                .requires(ModItems.MOUNTAIN_THYME_LEAVES.get())
+                .requires(DataComponentIngredient.of(false, DataComponents.POTION_CONTENTS, new PotionContents(Potions.WATER), Items.POTION))
+                .unlockedBy("has_mountain_thyme_leaves", has(ModItems.MOUNTAIN_THYME_LEAVES.get()))
+                .save(output, Mitofus.id("mountain_thyme_infusion"));
         // The frontier banner patterns (#237): paper and one themed ingredient each; the loom applies them as vanilla does.
         bannerPattern(output, ModItems.FRONTIER_CASTLE_BANNER_PATTERN.get(), Items.BRICK);
         bannerPattern(output, ModItems.FRONTIER_TOWER_BANNER_PATTERN.get(), Items.STONE_BRICKS);

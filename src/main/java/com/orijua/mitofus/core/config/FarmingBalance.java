@@ -9,13 +9,15 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * What a farmer's crops are like: the chance of a better one and what it adds as food. Each crop has its own entry; the potato is the
- * only one so far. The XP of a harvest is not here but in {@code job_xp/farmer.json} ({@link JobXpBalance}).
+ * What a farmer's crops are like: the chance of a better one and what it adds as food, and what is made from a herb. Each has its own
+ * entry. The XP of a harvest is not here but in {@code job_xp/farmer.json} ({@link JobXpBalance}).
  *
  * @param rankedHarvestCueRestSeconds after the sound of a ranked harvest, how long the farmer hears no other; 0 plays it for every ranked plant
+ * @param infusionNightVisionSeconds   how long the mountain thyme infusion gives Night Vision
  */
-public record FarmingBalance(Potato potato, int rankedHarvestCueRestSeconds) {
+public record FarmingBalance(Potato potato, int rankedHarvestCueRestSeconds, int infusionNightVisionSeconds) {
     private static final int CUE_REST_SECONDS = 10;
+    private static final int INFUSION_SECONDS = 30;
 
     /**
      * @param bands                the rank that comes out and its chance by the farmer's earned level (see {@link RankBand})
@@ -46,12 +48,14 @@ public record FarmingBalance(Potato potato, int rankedHarvestCueRestSeconds) {
     }
 
     public static final FarmingBalance DEFAULT = new FarmingBalance(new Potato(RankBand.DEFAULT, Map.of(
-            MaterialRank.FINE, 0.1, MaterialRank.SELECT, 0.2, MaterialRank.SUPERIOR, 0.3, MaterialRank.MASTERWORK, 0.4)), CUE_REST_SECONDS);
+            MaterialRank.FINE, 0.1, MaterialRank.SELECT, 0.2, MaterialRank.SUPERIOR, 0.3, MaterialRank.MASTERWORK, 0.4)), CUE_REST_SECONDS, INFUSION_SECONDS);
 
     /** The shape of {@code data/mitofus/mitofus/farming/default.json}. */
     public static final Codec<FarmingBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
             Potato.CODEC.fieldOf("potato").forGetter(FarmingBalance::potato),
-            BalanceData.whole(0, 3600).optionalFieldOf("ranked_harvest_cue_rest_seconds", CUE_REST_SECONDS).forGetter(FarmingBalance::rankedHarvestCueRestSeconds)
+            BalanceData.whole(0, 3600).optionalFieldOf("ranked_harvest_cue_rest_seconds", CUE_REST_SECONDS).forGetter(FarmingBalance::rankedHarvestCueRestSeconds),
+            BalanceData.whole(1, 3600).fieldOf("night_vision_seconds").codec().optionalFieldOf("mountain_thyme_infusion", INFUSION_SECONDS)
+                    .forGetter(FarmingBalance::infusionNightVisionSeconds)
     ).apply(instance, FarmingBalance::new)));
 
     /** The numbers in force (see {@link BalanceData}). */

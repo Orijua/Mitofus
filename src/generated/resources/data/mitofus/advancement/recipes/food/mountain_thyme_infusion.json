@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_mountain_thyme_leaves": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mitofus:mountain_thyme_leaves"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "mitofus:mountain_thyme_infusion"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_mountain_thyme_leaves"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mitofus:mountain_thyme_infusion"
+    ]
+  }
+}
