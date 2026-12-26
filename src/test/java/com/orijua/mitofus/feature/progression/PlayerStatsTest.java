@@ -21,14 +21,14 @@ class PlayerStatsTest {
 
     @Test
     void aFilledInValueRoundTrips() {
-        PlayerStats stats = new PlayerStats(12, 340, 5, 7, 6, 4, 3, 9, 1500);
+        PlayerStats stats = new PlayerStats(12, 340, 5, 7, 6, 4, 3, 9, 1500, 5);
         assertEquals(stats, roundTrip(stats));
     }
 
     @Test
     void levelZeroAndNegativeValuesAreKeptAsSaved() {
         PlayerStats zero = PlayerStats.DEFAULT.withProgress(0, 0, 0);
-        PlayerStats negative = new PlayerStats(-3, -10, -1, -1, -1, -1, -1, -1, -5);
+        PlayerStats negative = new PlayerStats(-3, -10, -1, -1, -1, -1, -1, -1, -5, -1);
         assertEquals(zero, roundTrip(zero));
         assertEquals(negative, roundTrip(negative));
     }
@@ -36,7 +36,7 @@ class PlayerStatsTest {
     @Test
     void theMaximumValuesRoundTrip() {
         int max = Integer.MAX_VALUE;
-        PlayerStats stats = new PlayerStats(max, max, max, max, max, max, max, max, max);
+        PlayerStats stats = new PlayerStats(max, max, max, max, max, max, max, max, max, max);
         assertEquals(stats, roundTrip(stats));
     }
 

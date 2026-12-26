@@ -1,0 +1,35 @@
+{
+  "woods": {
+    "minecraft:oak_log": "minecraft:oak_planks",
+    "minecraft:spruce_log": "minecraft:spruce_planks",
+    "minecraft:birch_log": "minecraft:birch_planks",
+    "minecraft:jungle_log": "minecraft:jungle_planks",
+    "minecraft:acacia_log": "minecraft:acacia_planks",
+    "minecraft:dark_oak_log": "minecraft:dark_oak_planks",
+    "minecraft:mangrove_log": "minecraft:mangrove_planks",
+    "minecraft:cherry_log": "minecraft:cherry_planks",
+    "minecraft:crimson_stem": "minecraft:crimson_planks",
+    "minecraft:warped_stem": "minecraft:warped_planks"
+  },
+  "cutting": {
+    "strikes": 3,
+    "strike_ticks": 40,
+    "opens_at": 10,
+    "hit_at": 26,
+    "perfect_ticks": 3,
+    "good_ticks": 14,
+    "max_delay_ticks": 6,
+    "max_active_cuts": 64
+  },
+  "quality": {
+    "precision_bonus": 5,
+    "bands": [
+      {"level": 1, "rank": "fine", "chance": 8},
+      {"level": 25, "rank": "select", "chance": 18},
+      {"level": 50, "rank": "superior", "chance": 28},
+      {"level": 75, "rank": "superior", "chance": 38},
+      {"level": 100, "rank": "masterwork", "chance": 45}
+    ]
+  },
+  "forge_skill": {"fine": 2, "select": 4, "superior": 6, "masterwork": 8}
+}

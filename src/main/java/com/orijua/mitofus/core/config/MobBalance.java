@@ -9,7 +9,7 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
  * bosses have their own files, see {@link BossBalance}). Rules take it as a parameter so they stay pure; the game passes {@link #current()} (the data, see
  * {@link BalanceData}), tests pass {@link #DEFAULT}. The mod's own design.
  *
- * @param levelSpread                hostile mobs spawn at the nearest player's level, plus or minus up to this many levels
+ * @param levelSpread                camp creatures and the Lord of the Bones' skeletons spawn at the nearest player's level, plus or minus up to this many levels (ordinary mobs in Mitofus use {@link BiomeLevelBalance})
  * @param healthPerLevel             extra max health per level above 1, as a fraction of the base (0.08 = +8%)
  * @param damagePerLevel             extra attack damage per level above 1, as a fraction of the base
  * @param eliteChance                chance (0 to 1) for a hostile mob to be an elite

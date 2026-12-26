@@ -25,7 +25,7 @@ class EquipLevelRulesTest {
 
     @Test
     void theDefaultsAreTheApprovedNumbers() {
-        assertEquals(Map.of("wood", 1, "gold", 1, "leather", 1, "stone", 3, "chainmail", 3, "iron", 5, "diamond", 15, "netherite", 25),
+        assertEquals(Map.of("wood", 1, "gold", 1, "leather", 1, "cloth", 1, "stone", 3, "chainmail", 3, "iron", 5, "diamond", 15, "netherite", 25),
                 B.materialLevel());
         assertEquals(5, B.otherMaterialLevel());
         assertEquals(Map.of(ItemRating.COMMON, 0, ItemRating.RARE, 2, ItemRating.EPIC, 5, ItemRating.EXCEPTIONAL, 7, ItemRating.UNIQUE, 10,
@@ -44,6 +44,7 @@ class EquipLevelRulesTest {
         assertEquals(1, level("wood", ItemRating.COMMON));
         assertEquals(1, level("gold", ItemRating.COMMON));
         assertEquals(1, level("leather", ItemRating.COMMON));
+        assertEquals(1, level("cloth", ItemRating.COMMON));
         assertEquals(3, level("stone", ItemRating.COMMON));
         assertEquals(3, level("chainmail", ItemRating.COMMON));
     }

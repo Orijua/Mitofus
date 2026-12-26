@@ -102,11 +102,11 @@ public final class ContentScanner {
         }
         for (Map.Entry<ResourceLocation, JobDefinition> entry : entries(access, ModDatapackRegistries.JOB)) {
             String from = "job " + entry.getKey();
-            if (!entry.getValue().selectable()) {
+            if (entry.getValue().legendary()) {
                 advancedJobs.add(entry.getKey());
             }
             entry.getValue().skills().forEach(skill -> references.add(new Reference(from, Kind.SKILL, skill)));
-            entry.getValue().learnQuest().ifPresent(quest -> references.add(new Reference(from, Kind.QUEST, quest)));
+            entry.getValue().legendaryFormOf().ifPresent(profession -> references.add(new Reference(from, Kind.JOB, profession)));
         }
         for (Map.Entry<ResourceLocation, QuestDefinition> entry : entries(access, ModDatapackRegistries.QUEST)) {
             String from = "quest " + entry.getKey();

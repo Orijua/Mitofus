@@ -8,6 +8,7 @@ import com.orijua.mitofus.core.config.AppraisalBalance;
 import com.orijua.mitofus.core.config.CoachBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
+import com.orijua.mitofus.core.config.BowRarityBalance;
 import com.orijua.mitofus.core.config.RarityBalance;
 import com.orijua.mitofus.core.config.OfferBalance;
 import com.orijua.mitofus.core.config.SmithShopBalance;
@@ -92,6 +93,7 @@ public final class BalanceReloadTests {
         helper.assertTrue(CoachBalance.current().equals(CoachBalance.DEFAULT), "coach");
         helper.assertTrue(EnhanceBalance.current().equals(EnhanceBalance.DEFAULT), "enhancement");
         helper.assertTrue(RarityBalance.current().equals(RarityBalance.DEFAULT), "rarity");
+        helper.assertTrue(BowRarityBalance.current().equals(BowRarityBalance.DEFAULT), "bow rarity");
         helper.assertTrue(EquipLevelBalance.current().equals(EquipLevelBalance.DEFAULT), "equip level");
         helper.assertTrue(AppraisalBalance.current().equals(AppraisalBalance.DEFAULT), "appraisal");
         helper.succeed();

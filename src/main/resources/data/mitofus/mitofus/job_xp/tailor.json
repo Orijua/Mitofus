@@ -1,0 +1,15 @@
+{
+  "xp_per_level_squared": 10,
+  "milestones": [25, 50, 100],
+  "activities": {
+    "garment_crafted": {
+      "items": "#mitofus:cloth_garments",
+      "xp": 10
+    },
+    "garment_mended": {
+      "items": "#mitofus:cloth_garments",
+      "xp": 1,
+      "per": 10
+    }
+  }
+}
