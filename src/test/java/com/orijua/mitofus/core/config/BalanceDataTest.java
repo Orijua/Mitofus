@@ -62,6 +62,7 @@ class BalanceDataTest {
         assertShippedIsDefault("equip_level", EquipLevelBalance.CODEC, EquipLevelBalance.DEFAULT);
         assertShippedIsDefault("appraisal", AppraisalBalance.CODEC, AppraisalBalance.DEFAULT);
         assertShippedIsDefault("forging", ForgingBalance.CODEC, ForgingBalance.DEFAULT);
+        assertShippedIsDefault("smelting", SmeltingBalance.CODEC, SmeltingBalance.DEFAULT);
         assertShippedIsDefault("mob", MobBalance.CODEC, MobBalance.DEFAULT);
         assertShippedIsDefault("stun", StunBalance.CODEC, StunBalance.DEFAULT);
         assertShippedIsDefault("training_dummy", TrainingBalance.CODEC, TrainingBalance.DEFAULT);
@@ -128,6 +129,23 @@ class BalanceDataTest {
         }
         assertRefused("forging", f, "a precise hand that makes it worse", j -> j.getAsJsonObject("great_success").addProperty("manual_multiplier", 0.5));
         assertRefused("forging", f, "a chance over certain by hand", j -> j.getAsJsonObject("great_success").addProperty("manual_multiplier", 13));
+    }
+
+    @Test
+    void smeltingRefusesBadNumbers() throws IOException {
+        Codec<SmeltingBalance> s = SmeltingBalance.CODEC;
+        for (String rate : new String[]{"heat_per_tick", "cool_per_tick", "idle_cool_per_tick", "heating_fuel_ticks"}) {
+            assertRefused("smelting", s, rate + " of 0", j -> j.getAsJsonObject("heat").addProperty(rate, 0));
+            assertRefused("smelting", s, "a fractional " + rate, j -> j.getAsJsonObject("heat").addProperty(rate, 1.5));
+        }
+        assertRefused("smelting", s, "a negative chance per level", j -> j.getAsJsonObject("auto").addProperty("extra_chance_per_level", -0.01));
+        assertRefused("smelting", s, "an automatic chance over 1", j -> j.getAsJsonObject("auto").addProperty("max_extra_chance", 1.1));
+        assertRefused("smelting", s, "no XP by hand", j -> j.getAsJsonObject("manual").addProperty("xp_multiplier", 0));
+        assertRefused("smelting", s, "an extra ingot with no room to grow", j -> j.getAsJsonObject("manual").addProperty("extra_from", 1));
+        assertRefused("smelting", s, "a manual chance over 1", j -> j.getAsJsonObject("manual").addProperty("max_extra_chance", 1.1));
+        assertRefused("smelting", s, "slag where the extra ingot already starts", j -> j.getAsJsonObject("manual").addProperty("slag_below", 0.71));
+        assertRefused("smelting", s, "a slag chance that is no number", j -> j.getAsJsonObject("manual").addProperty("max_slag_chance", Double.NaN));
+        assertRefused("smelting", s, "no heat", j -> j.remove("heat"));
     }
 
     @Test

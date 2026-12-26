@@ -30,6 +30,7 @@ import com.orijua.mitofus.core.config.AltamiraBalance;
 import com.orijua.mitofus.core.config.BossBalance;
 import com.orijua.mitofus.core.config.OutsideBalance;
 import com.orijua.mitofus.core.config.StunBalance;
+import com.orijua.mitofus.core.config.SmeltingBalance;
 import com.orijua.mitofus.core.config.ForgingBalance;
 import com.orijua.mitofus.core.config.CoachBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
@@ -92,6 +93,8 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<AppraisalBalance>> APPRAISAL = key("appraisal");
     /** What forging by hand gives and the chance of a great success ({@code forging/default.json}). */
     public static final ResourceKey<Registry<ForgingBalance>> FORGING = key("forging");
+    /** How the smelter heats, its extra ingots and its slag ({@code smelting/default.json}). */
+    public static final ResourceKey<Registry<SmeltingBalance>> SMELTING = key("smelting");
     // The tunable numbers of the world, in the same way.
     public static final ResourceKey<Registry<MobBalance>> MOB = key("mob");
     public static final ResourceKey<Registry<StunBalance>> STUN = key("stun");
@@ -182,6 +185,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(EQUIP_LEVEL, EquipLevelBalance.CODEC, EquipLevelBalance.CODEC);
         event.dataPackRegistry(APPRAISAL, AppraisalBalance.CODEC, AppraisalBalance.CODEC);
         event.dataPackRegistry(FORGING, ForgingBalance.CODEC, ForgingBalance.CODEC);
+        event.dataPackRegistry(SMELTING, SmeltingBalance.CODEC, SmeltingBalance.CODEC);
         event.dataPackRegistry(MOB, MobBalance.CODEC, MobBalance.CODEC);
         event.dataPackRegistry(STUN, StunBalance.CODEC, StunBalance.CODEC);
         event.dataPackRegistry(SHIELD, ShieldBalance.CODEC, ShieldBalance.CODEC);

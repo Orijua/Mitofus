@@ -1,0 +1,19 @@
+{
+  "heat": {
+    "heat_per_tick": 6,
+    "cool_per_tick": 3,
+    "idle_cool_per_tick": 1,
+    "heating_fuel_ticks": 2
+  },
+  "auto": {
+    "extra_chance_per_level": 0.01,
+    "max_extra_chance": 0.25
+  },
+  "manual": {
+    "xp_multiplier": 2,
+    "extra_from": 0.7,
+    "max_extra_chance": 0.6,
+    "slag_below": 0.4,
+    "max_slag_chance": 0.6
+  }
+}
