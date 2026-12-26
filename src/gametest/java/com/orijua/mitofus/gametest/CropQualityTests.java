@@ -348,6 +348,63 @@ public final class CropQualityTests {
         helper.succeed();
     }
 
+    private static List<ResourceLocation> cues(GameTestHelper helper, ServerPlayer player, Block crop) {
+        return TestSupport.professionCues(helper, player, () -> harvest(player, field(helper), ripe(crop)));
+    }
+
+    /** One sound for the first ranked plant, then a rest; none for ordinary plants or for drops that never fall. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aRankedHarvestSoundsOnceAndThenRests(GameTestHelper helper) {
+        withData(helper, always(), () -> {
+            ServerPlayer player = farmer(helper, 10);
+            Consumer<BlockDropsEvent> take = event -> event.setCanceled(event.getBreaker() == player || event.isCanceled());
+            for (EventPriority priority : List.of(EventPriority.NORMAL, EventPriority.LOWEST)) {
+                listening(priority, BlockDropsEvent.class, take, () ->
+                        helper.assertTrue(cues(helper, player, Blocks.POTATOES).isEmpty(), "drops taken over at " + priority));
+            }
+            helper.assertTrue(cues(helper, player, Blocks.WHEAT).isEmpty(), "wheat has no rank");
+            helper.assertTrue(cues(helper, farmer(helper, 9), Blocks.POTATOES).isEmpty(), "an ordinary plant");
+            helper.assertValueEqual(cues(helper, player, Blocks.POTATOES), List.of(CropQuality.RANKED_HARVEST_CUE), "the first ranked plant, once");
+            int before = xp(player);
+            for (int plant = 0; plant < 10; plant++) {
+                helper.assertTrue(cues(helper, player, Blocks.POTATOES).isEmpty(), "quiet during the rest");
+            }
+            helper.assertValueEqual(xp(player), before + 20, "the quiet ones pay as always");
+            ServerPlayer other = farmer(helper, 10);
+            helper.assertValueEqual(cues(helper, other, Blocks.POTATOES), List.of(CropQuality.RANKED_HARVEST_CUE), "another farmer has their own rest");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theRestOfTheHarvestSoundIsData(GameTestHelper helper) {
+        ServerPlayer player = farmer(helper, 10);
+        rest(helper, 1, () -> helper.assertValueEqual(cues(helper, player, Blocks.POTATOES).size(), 1, "the first"));
+        helper.runAfterDelay(25, () -> {
+            rest(helper, 1, () -> {
+                helper.assertValueEqual(cues(helper, player, Blocks.POTATOES).size(), 1, "again after one second");
+                helper.assertValueEqual(cues(helper, player, Blocks.POTATOES).size(), 0, "and it rests again");
+            });
+            rest(helper, 0, () -> helper.assertValueEqual(cues(helper, player, Blocks.POTATOES).size(), 1, "with no rest every ranked plant sounds"));
+            helper.succeed();
+        });
+    }
+
+    /** Every plant is Select and the sound rests {@code seconds}. */
+    private static void rest(GameTestHelper helper, int seconds, Runnable body) {
+        try {
+            Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files = new HashMap<>();
+            ReloadableDefinitions.read(helper.getLevel().getServer().getResourceManager()).forEach((key, map) -> files.put(key, new HashMap<>(map)));
+            JsonObject farming = files.get(ModDatapackRegistries.FARMING).get(BalanceData.ID).getAsJsonObject();
+            farming.addProperty("ranked_harvest_cue_rest_seconds", seconds);
+            always().accept(farming.getAsJsonObject("potato"));
+            ReloadableDefinitions.apply(files, helper.getLevel().registryAccess());
+            body.run();
+        } finally {
+            DefinitionOverlay.clearServer();
+        }
+    }
+
     @GameTest(template = TestSupport.EMPTY)
     public static void theChanceIsTheSameInEveryWorld(GameTestHelper helper) {
         withData(helper, always(), () -> {

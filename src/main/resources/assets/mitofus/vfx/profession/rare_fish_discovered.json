@@ -1,0 +1,8 @@
+{
+  "layers": [
+    { "particle": { "type": "mitofus:light_mote" }, "count": 6, "spread": [0.35, 0.4, 0.35], "speed": 0.02 }
+  ],
+  "sound": [
+    { "event": "minecraft:block.conduit.activate", "volume": 0.9, "pitch": [1.2, 1.3] }
+  ]
+}

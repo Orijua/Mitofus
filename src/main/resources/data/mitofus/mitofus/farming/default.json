@@ -8,5 +8,6 @@
       {"level": 100, "rank": "masterwork", "chance": 45}
     ],
     "baked_extra_saturation": {"fine": 0.1, "select": 0.2, "superior": 0.3, "masterwork": 0.4}
-  }
+  },
+  "ranked_harvest_cue_rest_seconds": 10
 }

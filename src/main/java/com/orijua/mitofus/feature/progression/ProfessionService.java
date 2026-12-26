@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.progression;
 
+import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.JobXpBalance;
 import com.orijua.mitofus.core.config.MasteryBalance;
 import com.orijua.mitofus.core.registry.Definitions;
@@ -10,6 +11,7 @@ import com.orijua.mitofus.feature.economy.Money;
 import com.orijua.mitofus.feature.economy.Wallet;
 import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.skill.SkillService;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,6 +32,9 @@ import java.util.function.Predicate;
  * legendary form if the player earned it. The only place that writes {@link PlayerProfessions}.
  */
 public final class ProfessionService {
+    /** Work took a profession to one of its milestones. Only the player who did it hears it. */
+    public static final ResourceLocation MILESTONE_CUE = Mitofus.id("profession/milestone");
+
     private static final String ATTACHMENT = "player_professions";
 
     private ProfessionService() {
@@ -279,6 +284,11 @@ public final class ProfessionService {
         return credit(player, List.of(profession), activity, 1, true, counts);
     }
 
+    /** Whether {@code player} can earn by this work and it is work of {@code profession}, even if at its cap it pays nothing. */
+    public static boolean counts(ServerPlayer player, ResourceLocation profession, JobXpBalance.Activity activity, Predicate<JobXpBalance.Reward> counts) {
+        return earnsXp(player) && balance(player, profession).map(balance -> balance.activities().get(activity)).filter(counts).isPresent();
+    }
+
     private static boolean credit(ServerPlayer player, List<ResourceLocation> earners, JobXpBalance.Activity activity, int amount,
                                   boolean onlyInFull, Predicate<JobXpBalance.Reward> counts) {
         if (!earnsXp(player)) {
@@ -300,11 +310,18 @@ public final class ProfessionService {
         if (!store(player, professions)) {
             return false;
         }
+        boolean milestone = false;
         for (ResourceLocation profession : earners) {
-            if (professions.xp(profession) != before.xp(profession)) {
-                balance(player, profession).ifPresent(balance -> tellIfReady(player, profession,
-                        ProgressionRules.quadraticLevel(before.xp(profession), balance.xpPerLevelSquared())));
+            Optional<JobXpBalance> balance = balance(player, profession);
+            if (professions.xp(profession) != before.xp(profession) && balance.isPresent()) {
+                int levelBefore = ProgressionRules.quadraticLevel(before.xp(profession), balance.get().xpPerLevelSquared());
+                int level = workingLevel(player, profession);
+                milestone |= balance.get().milestones().stream().anyMatch(at -> at > levelBefore && at <= level);
+                tellIfReady(player, profession, levelBefore);
             }
+        }
+        if (milestone) {
+            VfxEvents.toSelf(player, MILESTONE_CUE);
         }
         return true;
     }

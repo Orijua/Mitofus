@@ -21,6 +21,7 @@ import com.orijua.mitofus.feature.progression.ProfessionService;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.quest.goal.JobActivity;
 import com.orijua.mitofus.feature.quest.goal.MilestoneGoal;
+import com.orijua.mitofus.feature.tailoring.TailoringService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -204,6 +205,51 @@ public final class TailoringTests {
         helper.assertValueEqual(count(player, ModItems.CLOTH_TUNIC.get()), 2, "room for two");
         helper.assertValueEqual(full.getSlot(1).getItem().getCount(), 3, "so three stay unmade");
         helper.assertValueEqual(xp(player), 7 * CRAFT_XP, "and only two are paid");
+        helper.succeed();
+    }
+
+    private static List<ResourceLocation> cues(GameTestHelper helper, ServerPlayer player, Runnable body) {
+        return TestSupport.professionCues(helper, player, body);
+    }
+
+    /** One sound for a click that makes garments, however many; none for looking, a full inventory, a repair or Creative. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aGarmentMadeSoundsOnceForEachClick(GameTestHelper helper) {
+        List<ResourceLocation> made = List.of(TailoringService.GARMENT_MADE_CUE);
+        ServerPlayer one = tailor(helper);
+        helper.assertValueEqual(cues(helper, one, () -> craft(helper, one)), made, "one tunic");
+
+        ServerPlayer batch = tailor(helper);
+        CraftingMenu table = table(batch, 5);
+        helper.assertValueEqual(cues(helper, batch, () -> table.clicked(0, 0, ClickType.QUICK_MOVE, batch)), made, "five in a shift-click");
+        helper.assertValueEqual(count(batch, ModItems.CLOTH_TUNIC.get()), 5, "all five are made");
+        helper.assertValueEqual(xp(batch), 5 * CRAFT_XP, "and paid");
+
+        ServerPlayer capped = tailor(helper);
+        capped.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(TAILOR, 25_000)));
+        helper.assertValueEqual(cues(helper, capped, () -> craft(helper, capped)), made, "at the cap it is still made");
+        helper.assertValueEqual(xp(capped), 25_000, "with no XP");
+
+        ServerPlayer quiet = tailor(helper);
+        helper.assertTrue(cues(helper, quiet, () -> {
+            CraftingMenu preview = table(quiet, 1);
+            preview.clicked(1, 0, ClickType.QUICK_MOVE, quiet);
+            preview.clicked(0, 0, ClickType.PICKUP, quiet);
+            useAnvil(helper, quiet, wornTunic(60), wool(1), null);
+            useAnvil(helper, quiet, wornTunic(60), ItemStack.EMPTY, "Old Faithful");
+            var grid = quiet.inventoryMenu.getCraftSlots();
+            grid.setItem(0, wornTunic(60));
+            grid.setItem(1, wornTunic(60));
+            quiet.inventoryMenu.clicked(0, 0, ClickType.PICKUP, quiet);
+            for (int slot = 0; slot < quiet.getInventory().items.size(); slot++) {
+                quiet.getInventory().items.set(slot, new ItemStack(Items.DIRT, 64));
+            }
+            table(quiet, 2).clicked(0, 0, ClickType.QUICK_MOVE, quiet);
+        }).isEmpty(), "a preview, repairs and a full inventory make no garment");
+
+        ServerPlayer creative = tailor(helper);
+        creative.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+        helper.assertTrue(cues(helper, creative, () -> craft(helper, creative)).isEmpty(), "nor does Creative tell of work");
         helper.succeed();
     }
 
