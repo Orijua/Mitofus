@@ -1,5 +1,27 @@
 {
   "guestia_slow_seconds": 2,
   "lobishome_moon_bonus": 0.2,
-  "lobishome_min_moon": 0.5
+  "lobishome_min_moon": 0.5,
+  "lavandeira": {
+    "health": 18,
+    "damage": 3,
+    "appear_radius": 24,
+    "offer_seconds": 0.8,
+    "lean_seconds": 1.5,
+    "read_seconds": 0.4,
+    "answer_seconds": 1.0,
+    "step_blocks": 0.7,
+    "hold_distance": 5,
+    "nod_seconds": 1.2,
+    "blessing_seconds": 300,
+    "blessing_level": 1,
+    "alone_seconds": 10,
+    "whip": {
+      "warning_seconds": 1.0,
+      "reach": 3.5,
+      "half_angle": 35,
+      "slow_seconds": 2,
+      "recovery_seconds": 1.2
+    }
+  }
 }

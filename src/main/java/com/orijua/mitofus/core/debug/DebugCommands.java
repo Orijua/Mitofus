@@ -34,7 +34,7 @@ import java.util.List;
  *   <li>{@code /mitofus spawn <mob> <elite|normal> <level>}: spawns that mob two blocks in front of the player with that level, elite or normal; only in Mitofus.</li>
  *   <li>{@code /mitofus spawn apprentice <grade> [level]}: hires an apprentice of that grade where the player stands.</li>
  *   <li>{@code /mitofus goto <place>}: to the surface in front of a structure (covadonga, altamira, torre_del_oro,
- *   eibar) or on dry ground at a place of the map (sierra_nevada...); refused in the sea.</li>
+ *   eibar, washing_place...) or on dry ground at a place of the map (sierra_nevada...); refused in the sea.</li>
  *   <li>{@code /mitofus give quest <quest>}: marks it and the quests before it in its chain done; only the named
  *   quest, and only if it was not done yet, gives its item and XP rewards (not its class reward nor its loans; the ones before it give nothing).</li>
  * </ul>

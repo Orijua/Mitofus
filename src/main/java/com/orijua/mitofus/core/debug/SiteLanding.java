@@ -35,7 +35,7 @@ import java.util.stream.Stream;
 public final class SiteLanding {
     /** The structures that can be visited, by the name typed in the command. */
     public static final List<String> STRUCTURE_SITES = List.of(WorldSites.COVADONGA, WorldSites.ALTAMIRA, WorldSites.TORRE_DEL_ORO,
-            WorldSites.EIBAR, WorldSites.FIELD_OF_THE_FALLEN, WorldSites.TARASCA_HOLLOW);
+            WorldSites.EIBAR, WorldSites.FIELD_OF_THE_FALLEN, WorldSites.TARASCA_HOLLOW, WorldSites.WASHING_PLACE);
 
     /** Reads the map's places the first time they are asked for, not when the class loads. */
     private static final class Names {
@@ -63,7 +63,8 @@ public final class SiteLanding {
             WorldSites.TORRE_DEL_ORO, TorreDelOro.KEY,
             WorldSites.EIBAR, Eibar.KEY,
             WorldSites.FIELD_OF_THE_FALLEN, com.orijua.mitofus.feature.world.FallenField.KEY,
-            WorldSites.TARASCA_HOLLOW, com.orijua.mitofus.feature.world.TarascaHollow.KEY);
+            WorldSites.TARASCA_HOLLOW, com.orijua.mitofus.feature.world.TarascaHollow.KEY,
+            WorldSites.WASHING_PLACE, com.orijua.mitofus.feature.world.WashingPlace.KEY);
     /** How far in front of the first piece (the cave mouth, the manor, Eibar's square) the player lands. */
     static final int GAP = 3;
 

@@ -128,6 +128,14 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("lobishome"));
 
+    // The lavandeira: a washerwoman of the night, only at her washing place on the western plains.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.orijua.mitofus.feature.region.Lavandeira>> LAVANDEIRA =
+            ENTITIES.register("lavandeira", () -> EntityType.Builder.of(com.orijua.mitofus.feature.region.Lavandeira::new, MobCategory.MONSTER)
+                    .sized(0.7f, 1.7f)
+                    .eyeHeight(1.45f)
+                    .clientTrackingRange(8)
+                    .build("lavandeira"));
+
     // The bandit of Covadonga's smoke camp (#437): the vindicator's body and axe, one readable strike.
     public static final DeferredHolder<EntityType<?>, EntityType<com.orijua.mitofus.feature.mob.CovadongaBandit>> COVADONGA_BANDIT =
             ENTITIES.register("covadonga_bandit", () -> EntityType.Builder.of(com.orijua.mitofus.feature.mob.CovadongaBandit::new, MobCategory.MONSTER)
@@ -198,6 +206,7 @@ public final class ModEntities {
         event.put(MENCIA.get(), MenciaNpc.createAttributes().build());
         event.put(GUESTIA_WANDERER.get(), com.orijua.mitofus.feature.region.GuestiaWanderer.createAttributes().build());
         event.put(LOBISHOME.get(), com.orijua.mitofus.feature.region.Lobishome.createAttributes().build());
+        event.put(LAVANDEIRA.get(), com.orijua.mitofus.feature.region.Lavandeira.createAttributes().build());
         event.put(TARASCA.get(), com.orijua.mitofus.feature.mob.Tarasca.createAttributes().build());
         event.put(EXPLORER.get(), com.orijua.mitofus.feature.npc.ExplorerNpc.createAttributes().build());
         event.put(GENERAL_MERCHANT.get(), com.orijua.mitofus.feature.npc.GeneralMerchantNpc.createAttributes().build());

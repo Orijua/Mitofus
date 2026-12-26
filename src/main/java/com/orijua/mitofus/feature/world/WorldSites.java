@@ -32,6 +32,8 @@ public final class WorldSites {
     public static final String FIELD_OF_THE_FALLEN = "field_of_the_fallen";
     /** The Tarasca's Hollow, where La Tarasca digs out. */
     public static final String TARASCA_HOLLOW = "tarasca_hollow";
+    /** The washing place on the western plains, where the lavandeira washes at night. */
+    public static final String WASHING_PLACE = "washing_place";
 
     private static final Map<Long, Map<String, ChunkPos>> SITES = new ConcurrentHashMap<>();
     /** Where a player lands in Covadonga (on its plaza), by seed. */
