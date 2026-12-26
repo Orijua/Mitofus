@@ -157,6 +157,30 @@ public final class VfxEvents {
         send(audience(caster, target), payload(cue, caster, target.getBoundingBox().getCenter(), direction, 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT));
     }
 
+    /** Where {@link #blow} shows its cue, from the target's eyes: towards the attacker, to one side and up, in blocks. */
+    private static final double BLOW_DISTANCE = 0.9;
+    private static final double BLOW_ASIDE = 0.6;
+    private static final double BLOW_LIFT = 0.35;
+    /** The least of that offset that is kept against an attacker that touches the target. */
+    private static final double BLOW_CLOSEST = 0.55;
+
+    /**
+     * As {@link #on}, for a boss's blow: outside the target's body, on the attacker's side and beside the head, so the hurt
+     * player sees the flash in first person and their own body does not hide it from the camera behind. It moves with the
+     * target, whom the blow may throw back.
+     */
+    public static void blow(Entity attacker, ResourceLocation cue, Entity target) {
+        Vec3 towards = attacker.position().subtract(target.position()).multiply(1, 0, 1);
+        // Standing on the same spot: in front of where the target looks.
+        Vec3 side = towards.lengthSqr() < 1.0E-4 ? Vec3.directionFromRotation(0, target.getYRot()) : towards.normalize();
+        // Closer in when the attacker is so near that the flash would be inside its body.
+        double room = Math.clamp((towards.length() - attacker.getBbWidth() / 2) / BLOW_DISTANCE, BLOW_CLOSEST, 1.0);
+        Vec3 offset = side.scale(BLOW_DISTANCE).add(-side.z * BLOW_ASIDE, BLOW_LIFT, side.x * BLOW_ASIDE).scale(room);
+        Vec3 origin = target.getEyePosition().add(offset);
+        send(audience(attacker, target), payload(cue, attacker, origin, side.scale(-1), 0, 0, Optional.empty(), 0,
+                (byte) (VfxPayload.FLAG_HIT | VfxPayload.FLAG_CARRIED)).following(target));
+    }
+
     /** The {@link #once} and {@link #toSelfOnce} cues sent during {@link #onceTime}: at most one of each per caster and game tick. */
     private static final Set<SentCue> SENT_ONCE = new HashSet<>();
     private static long onceTime = Long.MIN_VALUE;
