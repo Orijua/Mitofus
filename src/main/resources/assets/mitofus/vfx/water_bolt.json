@@ -1,0 +1,10 @@
+{
+  "pose": "mitofus:flame_bolt",
+  "sound": [
+    {
+      "event": "minecraft:entity.player.splash.high_speed",
+      "volume": 0.6,
+      "pitch": 1.4
+    }
+  ]
+}

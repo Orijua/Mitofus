@@ -14,6 +14,7 @@
       "count": 3,
       "speed": 1.2,
       "speed_per_level": 0.02,
+      "takes_weapon_element": true,
       "vfx": {
         "cast": "mitofus:flame_bolt",
         "launch": "mitofus:fire_bolt_trail",

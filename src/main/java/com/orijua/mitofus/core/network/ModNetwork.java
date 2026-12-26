@@ -42,7 +42,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * attachments in ModAttachments. The exception is one-off events with no state, like system windows.
  */
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "12"; // 12: strikes at the cutting block
+    private static final String PROTOCOL_VERSION = "13"; // 13: strikes at the cutting block
 
     private ModNetwork() {
     }
@@ -110,5 +110,8 @@ public final class ModNetwork {
         // Visual cue events. The handler runs only on a client, so its client classes never load on a dedicated server.
         registrar.playToClient(com.orijua.mitofus.feature.vfx.VfxPayload.TYPE, com.orijua.mitofus.feature.vfx.VfxPayload.STREAM_CODEC,
                 (payload, context) -> com.orijua.mitofus.feature.vfx.client.VfxPlayer.play(payload));
+        // The look of a named weapon's arrow. The handler only touches the arrow's data (no client classes).
+        registrar.playToClient(com.orijua.mitofus.feature.weapon.ArrowLooks.Payload.TYPE, com.orijua.mitofus.feature.weapon.ArrowLooks.Payload.STREAM_CODEC,
+                (payload, context) -> com.orijua.mitofus.feature.weapon.ArrowLooks.receive(payload, context.player()));
     }
 }

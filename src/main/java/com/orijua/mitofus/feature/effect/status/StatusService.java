@@ -1,8 +1,13 @@
 package com.orijua.mitofus.feature.effect.status;
 
+import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.StunBalance;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModEffects;
+import com.orijua.mitofus.feature.mob.StunRules;
+import com.orijua.mitofus.feature.mob.StunService;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
@@ -10,6 +15,7 @@ import net.minecraft.world.entity.Mob;
 
 import javax.annotation.Nullable;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The one place where statuses are given: a passive that hits, a skill, an item option, a mob... all go through here, so
@@ -17,6 +23,10 @@ import java.util.Optional;
  */
 public final class StatusService {
     private static final String IMMUNE_TAG_PREFIX = "mitofus_status_immune_";
+
+    /** The statuses that sound when they newly land, with the cue {@code status/<name>}. Burn has its own feedback. */
+    private static final Set<ResourceLocation> SOUNDING = Set.of(Mitofus.id("shock"), Mitofus.id("bleed"), Mitofus.id("curse"),
+            Mitofus.id("slow"), Mitofus.id("weaken"));
 
     private StatusService() {
     }
@@ -29,23 +39,30 @@ public final class StatusService {
      */
     public static boolean apply(@Nullable LivingEntity source, LivingEntity target, ResourceLocation statusId, double chance,
                                 Optional<Integer> intensity, Optional<Integer> duration) {
-        return give(source, target, statusId, Optional.of(chance), intensity, duration);
+        return apply(source, target, statusId, chance, intensity, duration, false);
+    }
+
+    /** As above; {@code ownCue}: the source shows the status with a cue of its own, so the status adds no sound. */
+    public static boolean apply(@Nullable LivingEntity source, LivingEntity target, ResourceLocation statusId, double chance,
+                                Optional<Integer> intensity, Optional<Integer> duration, boolean ownCue) {
+        return give(source, target, statusId, Optional.of(chance), intensity, duration, ownCue);
     }
 
     /**
      * Gives {@code target} the status with no chance roll, for a source whose design guarantees it (the Almond Staff's
      * roots). Everything else is as in {@link #apply}: the limits, the renewal and the immunity window.
      *
+     * @param ownCue the source shows the status with a cue of its own, so the status adds no sound
      * @return whether the target got it
      */
     public static boolean applyGuaranteed(@Nullable LivingEntity source, LivingEntity target, ResourceLocation statusId,
-                                          Optional<Integer> intensity, Optional<Integer> duration) {
-        return give(source, target, statusId, Optional.empty(), intensity, duration);
+                                          Optional<Integer> intensity, Optional<Integer> duration, boolean ownCue) {
+        return give(source, target, statusId, Optional.empty(), intensity, duration, ownCue);
     }
 
     /** {@code chance} empty: no roll. */
     private static boolean give(@Nullable LivingEntity source, LivingEntity target, ResourceLocation statusId, Optional<Double> chance,
-                                Optional<Integer> intensity, Optional<Integer> duration) {
+                                Optional<Integer> intensity, Optional<Integer> duration, boolean ownCue) {
         Optional<StatusDefinition> found = Definitions.get(target.level(), ModDatapackRegistries.STATUS, statusId);
         if (found.isEmpty() || !target.isAlive()) {
             return false;
@@ -61,6 +78,7 @@ public final class StatusService {
         }
         int ticks = StatusRules.duration(duration, status.limits());
         int level = StatusRules.intensity(intensity, status.limits());
+        boolean renewed = target.hasEffect(status.effect());
         if (!refresh(target, new MobEffectInstance(status.effect(), ticks, level - 1, false, true, true), source)) {
             return false;
         }
@@ -72,6 +90,9 @@ public final class StatusService {
             mob.setTarget(null);
             mob.getNavigation().stop();
         }
+        if (!renewed && !ownCue && SOUNDING.contains(statusId)) {
+            VfxEvents.once(source != null ? source : target, statusId.withPrefix("status/"), target);
+        }
         return true;
     }
 
@@ -82,11 +103,22 @@ public final class StatusService {
      * @return whether the target now has the new instance
      */
     public static boolean refresh(LivingEntity target, MobEffectInstance effect, @Nullable LivingEntity source) {
+        boolean stun = effect.getEffect().is(ModEffects.STUNNED.getId());
+        long now = target.level().getGameTime();
+        if (stun && StunRules.isImmune(now, target.getPersistentData().getLong(StunService.IMMUNE_UNTIL_TAG))) {
+            // Any source: nobody is stunned again until the immunity after the last stun has passed.
+            return false;
+        }
         MobEffectInstance current = target.getEffect(effect.getEffect());
         if (current != null && StatusRules.keepsExisting(current.getAmplifier(), current.getDuration(), effect.getAmplifier(), effect.getDuration())) {
             return false;
         }
         target.removeEffect(effect.getEffect());
-        return target.addEffect(effect, source);
+        boolean added = target.addEffect(effect, source);
+        if (stun && added) {
+            target.getPersistentData().putLong(StunService.IMMUNE_UNTIL_TAG,
+                    now + effect.getDuration() + StunBalance.current().immunityTicks());
+        }
+        return added;
     }
 }

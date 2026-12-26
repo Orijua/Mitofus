@@ -5,6 +5,7 @@ import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.feature.npc.BlacksmithNpc;
 import com.orijua.mitofus.feature.eibar.VelascoNpc;
+import com.orijua.mitofus.feature.equipment.FoundBows;
 import com.orijua.mitofus.feature.world.AdventurerCamp;
 import com.orijua.mitofus.feature.world.Covadonga;
 import com.orijua.mitofus.feature.world.PoolPieces;
@@ -112,7 +113,7 @@ public final class StructureTests {
         helper.assertBlockPresent(Blocks.JIGSAW, inPiece(2, 0, 4));
         ChestBlockEntity chest = helper.getBlockEntity(inPiece(2, 1, 1));
         ResourceKey<?> loot = chest.getLootTable();
-        helper.assertTrue(loot != null && loot.location().getPath().equals("chests/village/village_weaponsmith"), "loot " + loot);
+        helper.assertTrue(loot != null && loot.equals(FoundBows.TENT_CHEST), "loot " + loot);
         helper.succeed();
     }
 
