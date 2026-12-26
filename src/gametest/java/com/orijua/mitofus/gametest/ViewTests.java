@@ -152,7 +152,7 @@ public final class ViewTests {
         int needed = ViewRules.OBSERVE_TICKS;
         Villager first = still(helper, new BlockPos(1, 1, 1));
         Villager second = still(helper, new BlockPos(2, 1, 1));
-        helper.assertTrue(observeFor(player, first, 150, FIXED_TIME) == 0, "first studied");
+        helper.assertTrue(observeFor(player, first, needed - 10, FIXED_TIME) == 0, "first studied");
         missFor(player, 1, FIXED_TIME);
         helper.assertTrue(observeFor(player, second, 1, FIXED_TIME) == 0, "second starts");
         helper.assertTrue(observeFor(player, first, needed - 1, FIXED_TIME) == 0, "the first one starts again from nothing");
