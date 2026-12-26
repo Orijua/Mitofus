@@ -9,10 +9,16 @@ import com.orijua.mitofus.feature.coach.CoachRules;
 import com.orijua.mitofus.feature.coach.CoachService;
 import com.orijua.mitofus.feature.coach.CoachmanNpc;
 import com.orijua.mitofus.feature.economy.Wallet;
+import com.orijua.mitofus.feature.vfx.VfxCue;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
+import com.orijua.mitofus.feature.vfx.VfxPayload;
+import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
 import com.orijua.mitofus.feature.world.WorldSites;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
@@ -24,6 +30,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -105,6 +113,15 @@ public final class CoachTests {
         helper.runAfterDelay(CoachBalance.current().travelSeconds() * 20L + 1, () -> withRoad(helper, action));
     }
 
+    /** Checks that {@code body} sends exactly these cues, in order, all on {@code player}. */
+    private static void assertCues(GameTestHelper helper, Passenger player, String what, Runnable body, ResourceLocation... expected) {
+        List<VfxPayload> sent = new ArrayList<>();
+        VfxEvents.recording(sent::add, body);
+        List<ResourceLocation> cues = sent.stream().map(VfxPayload::cue).toList();
+        helper.assertTrue(cues.equals(List.of(expected)), what + ": " + cues);
+        helper.assertTrue(sent.stream().allMatch(payload -> payload.source() == player.getId()), what + ": on the traveller");
+    }
+
     private static void assertNotCharged(GameTestHelper helper, Passenger player) {
         helper.assertTrue(player.landings == 0, "a forgotten trip never lands");
         helper.assertTrue(Wallet.purse(player).iron() == MONEY, "a forgotten trip is not charged: " + Wallet.purse(player));
@@ -172,5 +189,85 @@ public final class CoachTests {
             }
             helper.succeed();
         });
+    }
+
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 200, batch = "coach_4")
+    public static void aTripSoundsOnceWhenItStartsAndOnceWhenItLands(GameTestHelper helper) {
+        CoachmanNpc coachman = helper.spawn(ModEntities.COACHMAN.get(), 1, 1, 1);
+        Passenger player = passenger(coachman);
+        withRoad(helper, () -> {
+            assertCues(helper, player, "the start", () -> ride(helper, player, coachman), CoachService.DEPARTURE_CUE);
+            assertCues(helper, player, "a second click on the road", () -> ride(helper, player, coachman));
+            assertCues(helper, player, "on the road", () -> tick(player));
+        });
+        afterTheRide(helper, () -> {
+            assertCues(helper, player, "the landing, once", () -> {
+                tick(player);
+                tick(player);
+            }, CoachService.ARRIVAL_CUE);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TestSupport.EMPTY, batch = "coach_5")
+    public static void aRefusedTripSoundsOnlyAsARefusal(GameTestHelper helper) {
+        CoachmanNpc coachman = helper.spawn(ModEntities.COACHMAN.get(), 1, 1, 1);
+        Passenger player = passenger(coachman);
+        withRoad(helper, () -> {
+            long fare = fare(helper, coachman);
+            assertCues(helper, player, "to the village they are in",
+                    () -> CoachService.travel(player, coachman, WorldSites.EIBAR, fare), CoachService.REFUSED_CUE);
+            assertCues(helper, player, "an old fare",
+                    () -> CoachService.travel(player, coachman, WorldSites.COVADONGA, fare + 1), CoachService.REFUSED_CUE);
+            helper.assertTrue(Wallet.pay(player, MONEY), "the purse is emptied");
+            assertCues(helper, player, "no money", () -> ride(helper, player, coachman), CoachService.REFUSED_CUE);
+            Wallet.add(player, MONEY);
+            player.moveTo(coachman.getX() + 50, coachman.getY(), coachman.getZ());
+            assertCues(helper, player, "out of reach, where nothing is said either", () -> ride(helper, player, coachman));
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 200, batch = "coach_6")
+    public static void aTripThatCannotLandOrIsForgottenNeverSoundsAsAnArrival(GameTestHelper helper) {
+        CoachmanNpc coachman = helper.spawn(ModEntities.COACHMAN.get(), 1, 1, 1);
+        Passenger broke = passenger(coachman);
+        Passenger dead = passenger(coachman);
+        withRoad(helper, () -> {
+            helper.assertTrue(ride(helper, broke, coachman) && ride(helper, dead, coachman), "both trips start");
+            helper.assertTrue(Wallet.pay(broke, MONEY), "the fare is spent on the road");
+            dead.setHealth(0);
+        });
+        afterTheRide(helper, () -> {
+            assertCues(helper, broke, "the fare is gone at the end", () -> tick(broke), CoachService.REFUSED_CUE);
+            assertCues(helper, dead, "died on the road", () -> tick(dead));
+            helper.assertTrue(broke.landings == 0 && dead.landings == 0, "nobody lands");
+            helper.succeed();
+        });
+    }
+
+    /** With no travel time there is no ride to hear: only the landing, or the refusal when the coachman says no. */
+    @GameTest(template = TestSupport.EMPTY, batch = "coach_7")
+    public static void anInstantTripSoundsOnlyAsAnArrival(GameTestHelper helper) {
+        CoachmanNpc coachman = helper.spawn(ModEntities.COACHMAN.get(), 1, 1, 1);
+        Passenger player = passenger(coachman);
+        CoachBalance shipped = CoachBalance.DEFAULT;
+        CoachBalance instant = new CoachBalance(shipped.baseIron(), shipped.surchargePer100Blocks(), shipped.maxSurchargeIron(), 0);
+        CoachBalance.withOverride(instant, () -> withRoad(helper, () -> {
+            assertCues(helper, player, "an instant trip", () -> ride(helper, player, coachman), CoachService.ARRIVAL_CUE);
+            helper.assertTrue(player.landings == 1, "landed at once");
+        }));
+        helper.succeed();
+    }
+
+    /** The cue files name sounds the game has: a wrong name would be silent, not an error. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theTravelCuesNameSoundsThatExist(GameTestHelper helper) {
+        for (ResourceLocation id : List.of(CoachService.DEPARTURE_CUE, CoachService.ARRIVAL_CUE, CoachService.REFUSED_CUE,
+                VrHelmetService.ENTERED_CUE, VrHelmetService.LEFT_CUE)) {
+            VfxCue cue = VfxTests.cue(id.getPath());
+            helper.assertTrue(cue.sounds().size() == 1 && BuiltInRegistries.SOUND_EVENT.containsKey(cue.sounds().getFirst().event()), id + ": " + cue.sounds());
+        }
+        helper.succeed();
     }
 }

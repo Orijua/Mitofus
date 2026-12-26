@@ -4,17 +4,16 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.feature.npc.ApprenticeSmith;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.model.VillagerModel;
-import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Mob;
 
-/** The mod's NPCs, drawn with vanilla's villager model and one texture each. */
-public final class NpcRenderer<T extends Mob> extends MobRenderer<T, VillagerModel<T>> {
+/** The mod's NPCs, drawn with one model and one texture each. */
+public final class NpcRenderer<T extends Mob> extends MobRenderer<T, NpcModel<T>> {
     public static final ResourceLocation BLACKSMITH = Mitofus.id("textures/entity/blacksmith.png");
     public static final ResourceLocation APPRENTICE_SMITH = Mitofus.id("textures/entity/apprentice_smith.png");
     public static final ResourceLocation VILLAGE_CHIEF = Mitofus.id("textures/entity/village_chief.png");
@@ -29,8 +28,13 @@ public final class NpcRenderer<T extends Mob> extends MobRenderer<T, VillagerMod
     private final ResourceLocation texture;
 
     public NpcRenderer(EntityRendererProvider.Context context, ResourceLocation texture) {
-        super(context, new VillagerModel<>(context.bakeLayer(ModelLayers.VILLAGER)), 0.5f);
+        this(context, texture, NpcModel.Manner.PLAIN);
+    }
+
+    public NpcRenderer(EntityRendererProvider.Context context, ResourceLocation texture, NpcModel.Manner manner) {
+        super(context, new NpcModel<>(context.bakeLayer(NpcModel.LAYER), manner), 0.5f);
         this.texture = texture;
+        addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
     }
 
     @Override

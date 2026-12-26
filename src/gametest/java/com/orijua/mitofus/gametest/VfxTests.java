@@ -84,7 +84,7 @@ public final class VfxTests {
     private VfxTests() {
     }
 
-    private static VfxCue cue(String path) {
+    static VfxCue cue(String path) {
         InputStream stream = VfxTests.class.getResourceAsStream("/assets/mitofus/vfx/" + path + ".json");
         if (stream == null) {
             throw new IllegalStateException("missing cue file " + path);

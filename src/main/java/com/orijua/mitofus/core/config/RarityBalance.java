@@ -60,7 +60,7 @@ public record RarityBalance(Map<ItemRating, Double> weight, Map<ItemRating, Doub
                 byRating(DEFAULT_HAMMER, w -> w), skillScale, pityEnabled, pityStart, pitySkillPerRoll, pityCap);
     }
 
-    private static <V> Map<ItemRating, V> byRating(double[] values, java.util.function.DoubleFunction<V> convert) {
+    static <V> Map<ItemRating, V> byRating(double[] values, java.util.function.DoubleFunction<V> convert) {
         ItemRating[] ratings = ItemRating.values();
         if (values.length != ratings.length) {
             throw new IllegalArgumentException("need one value per rating (" + ratings.length + "), got " + values.length);
@@ -72,7 +72,7 @@ public record RarityBalance(Map<ItemRating, Double> weight, Map<ItemRating, Doub
         return map;
     }
 
-    private static <V> Map<ItemRating, V> complete(String name, Map<ItemRating, V> map) {
+    static <V> Map<ItemRating, V> complete(String name, Map<ItemRating, V> map) {
         for (ItemRating rating : ItemRating.values()) {
             if (!map.containsKey(rating)) {
                 throw new IllegalArgumentException(name + " has no value for " + rating.getSerializedName());
@@ -81,7 +81,7 @@ public record RarityBalance(Map<ItemRating, Double> weight, Map<ItemRating, Doub
         return Map.copyOf(map);
     }
 
-    private static void check(String name, double value, double min, double max) {
+    static void check(String name, double value, double min, double max) {
         // NaN fails both comparisons, so it is rejected too.
         if (!(value >= min && value <= max)) {
             throw new IllegalArgumentException(name + " must be between " + min + " and " + max + ": " + value);

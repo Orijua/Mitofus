@@ -1,0 +1,7 @@
+{
+  "parent": "mitofus:item/alchemists_staff_3d",
+  "textures": {
+    "0": "mitofus:item/alchemists_staff_water_3d",
+    "particle": "mitofus:item/alchemists_staff_water"
+  }
+}
