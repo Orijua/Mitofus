@@ -27,6 +27,9 @@ final class ModItemTagsProvider extends ItemTagsProvider {
     /** What Smith takes for his iron quest (deliver goal "#mitofus:smith_iron"): raw iron or the ores. */
     static final TagKey<Item> SMITH_IRON = ItemTags.create(Mitofus.id("smith_iron"));
 
+    /** What the materials bag takes: what the professions gather, make and use, never equipment. */
+    static final TagKey<Item> BAG_MATERIALS = ItemTags.create(Mitofus.id("bag_materials"));
+
     ModItemTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookup,
                         CompletableFuture<TagLookup<Block>> blockTags, ExistingFileHelper files) {
         super(output, lookup, blockTags, Mitofus.MODID, files);
@@ -90,6 +93,16 @@ final class ModItemTagsProvider extends ItemTagsProvider {
         tag(Tags.Items.FOODS_RAW_FISH).add(ModItems.SPOTTED_TROUT.get());
         tag(Tags.Items.FOODS_COOKED_FISH).add(ModItems.COOKED_SPOTTED_TROUT.get());
         tag(SMITH_IRON).add(Items.RAW_IRON, Items.IRON_ORE, Items.DEEPSLATE_IRON_ORE);
+
+        tag(BAG_MATERIALS)
+                .addTag(ItemTags.LOGS).addTag(ItemTags.PLANKS)
+                .addTag(Tags.Items.CROPS).addTag(Tags.Items.SEEDS).add(Items.BAKED_POTATO)
+                .addTag(ItemTags.FISHES)
+                .addTag(ItemTags.WOOL).addTag(Tags.Items.STRINGS).addTag(Tags.Items.LEATHERS)
+                .addTag(Tags.Items.ORES).addTag(Tags.Items.RAW_MATERIALS).addTag(Tags.Items.INGOTS).addTag(Tags.Items.NUGGETS)
+                .addTag(Tags.Items.GEMS).addTag(ItemTags.COALS);
+        ModItems.RANKED_POTATOES.values().forEach(potato -> tag(BAG_MATERIALS).add(potato.get()));
+        ModItems.RANKED_BAKED_POTATOES.values().forEach(potato -> tag(BAG_MATERIALS).add(potato.get()));
 
         tag(SmithingHammers.TAG).add(ModItems.IRON_SMITHING_HAMMER.get(), ModItems.WOLFRAM_SMITHING_HAMMER.get(), ModItems.MITHRIL_SMITHING_HAMMER.get());
 

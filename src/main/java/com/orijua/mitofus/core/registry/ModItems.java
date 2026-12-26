@@ -4,6 +4,7 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.FishingBalance;
 import com.orijua.mitofus.core.config.MaterialRank;
 import com.orijua.mitofus.core.config.TailoringBalance;
+import com.orijua.mitofus.feature.bag.MaterialsBagItem;
 import com.orijua.mitofus.feature.farming.RankedPotatoItem;
 import com.orijua.mitofus.feature.fishing.TroutItem;
 import com.orijua.mitofus.feature.vrhelmet.EnderLensItem;
@@ -273,6 +274,9 @@ public final class ModItems {
     /** The tailor's first ordinary garment (see tailoring.ClothGarmentItem): no requirements, for everyone. */
     public static final DeferredItem<ClothGarmentItem> CLOTH_TUNIC = ITEMS.register("cloth_tunic",
             () -> new ClothGarmentItem(ArmorItem.Type.CHESTPLATE, TailoringBalance::clothTunic));
+    /** Opens the character's own materials, those of its color, wherever they are (see bag.MaterialsBag). */
+    public static final DeferredItem<MaterialsBagItem> MATERIALS_BAG = ITEMS.registerItem("materials_bag",
+            MaterialsBagItem::new, new Item.Properties());
 
     private ModItems() {
     }

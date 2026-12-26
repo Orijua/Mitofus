@@ -40,7 +40,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * attachments in ModAttachments. The exception is one-off events with no state, like system windows.
  */
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "15"; // 15: free and paid attribute respec from Profile, and the Talent Scroll chooser
+    private static final String PROTOCOL_VERSION = "16"; // 16: the materials bags are synced to their owner
 
     private ModNetwork() {
     }

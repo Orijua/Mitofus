@@ -108,6 +108,8 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.PILGRIMS_GAMBESON_LEGGINGS.get());
         basicItem(ModItems.PILGRIMS_GAMBESON_BOOTS.get());
         basicItem(ModItems.CLOTH_TUNIC.get());
+        // The cord and the patch are gray, in the color of the bag (see MitofusClient).
+        basicItem(ModItems.MATERIALS_BAG.get()).texture("layer1", Mitofus.id("item/materials_bag_dye"));
         agingIcon(ModItems.RIVERBANK_HARNESS_HELMET.get());
         agingIcon(ModItems.RIVERBANK_HARNESS_CHESTPLATE.get());
         agingIcon(ModItems.RIVERBANK_HARNESS_LEGGINGS.get());

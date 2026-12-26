@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mitofus:item/materials_bag",
+    "layer1": "mitofus:item/materials_bag_dye"
+  }
+}

@@ -161,6 +161,7 @@ public class Mitofus {
         Observation.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.fishing.FishingService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.tailoring.TailoringService.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.bag.BagService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.woodcutting.ActiveCuts.register(NeoForge.EVENT_BUS);
         NunoBetrayal.register(NeoForge.EVENT_BUS);
         EibarStory.register(NeoForge.EVENT_BUS);

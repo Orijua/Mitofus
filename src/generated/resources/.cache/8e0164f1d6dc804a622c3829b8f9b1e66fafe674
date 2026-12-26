@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-26T11:03:58.716982016	Item Models: mitofus
+// 1.21.1	2026-12-26T11:29:36.310635254	Item Models: mitofus
 d211e5bf563d882ab320a134e7fd58be7b8bd7a8 assets/mitofus/models/item/alchemists_staff.json
 8b154cc4a14da49f00ef58af438aed26d8742838 assets/mitofus/models/item/alchemists_staff_fire.json
 e533b73fff069f21748e986a30a45cba6b12727a assets/mitofus/models/item/alchemists_staff_fire_3d.json
@@ -61,6 +61,7 @@ b3375b061894f35f2d927575972ea824514560ac assets/mitofus/models/item/lobishome_sp
 17465c858bf30b3aa90e0128f222cbcd4e019c75 assets/mitofus/models/item/masterwork_baked_potato.json
 eb97754fedd8a74c842d23830e50e49828bbba64 assets/mitofus/models/item/masterwork_plank.json
 a5984c3553d12b736bcb33d23c3103ff86341049 assets/mitofus/models/item/masterwork_potato.json
+483274868b85b63f0ab11c63796719309a0ac499 assets/mitofus/models/item/materials_bag.json
 cea8701619c00d41a0ea0c9ac80122f8ea05da3f assets/mitofus/models/item/mesnadero_greatsword.json
 a7252638303f5a830668f47793e3fbba0a43cbd5 assets/mitofus/models/item/mithril_ingot.json
 4bed058a321c0276fb25a663849a505c1e97a30e assets/mitofus/models/item/mithril_smithing_hammer.json
