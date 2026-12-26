@@ -80,6 +80,13 @@ side = "BOTH"
 
 # Optional integrations: the mod works without them; with them, a version outside the range is refused at startup.
 [[dependencies."${mod_id}"]]
+modId = "curios"
+type = "required"
+versionRange = "${curios_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies."${mod_id}"]]
 modId = "jei"
 type = "optional"
 versionRange = "${jei_version_range}"
