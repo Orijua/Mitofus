@@ -1,0 +1,27 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:earth_grit"
+      },
+      "shape": "ring",
+      "points": 8,
+      "count": 1,
+      "spread": [
+        0.15,
+        0.05,
+        0.15
+      ],
+      "speed": 0.05,
+      "offset_y": 0.2,
+      "essential_count": 1
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:item.armor.equip_turtle",
+      "volume": 1.2,
+      "pitch": 0.6
+    }
+  ]
+}

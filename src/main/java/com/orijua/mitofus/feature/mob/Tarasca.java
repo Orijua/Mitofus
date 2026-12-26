@@ -65,6 +65,8 @@ public class Tarasca extends Monster implements BossMob {
 
     public static final ResourceLocation RUBBLE_CUE = Mitofus.id("earth_ring");
     public static final ResourceLocation CLANK_CUE = Mitofus.id("tarasca_clank");
+    /** Her daze ends and she takes normal damage again. */
+    public static final ResourceLocation RECOVER_CUE = Mitofus.id("tarasca_recover");
     private static final ResourceLocation ENRAGED_SPEED = Mitofus.id("tarasca_enraged");
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Tarasca.class, EntityDataSerializers.INT);
 
@@ -243,6 +245,8 @@ public class Tarasca extends Monster implements BossMob {
                 }
                 if (--stateTicks <= 0) {
                     setState(State.WALK, 0);
+                    VfxEvents.cast(this, Optional.empty(), RECOVER_CUE, position(), getLookAngle(), getBbWidth(), 360,
+                            Optional.of(balance.element()), phase);
                 }
             }
         }
@@ -301,10 +305,12 @@ public class Tarasca extends Monster implements BossMob {
 
     /**
      * One blow of a charge or a roll. A charge throws back whoever it reaches, even behind a raised shield: only a steady
-     * shield (the Tarasca Shell) keeps its holder in place.
+     * shield (the Tarasca Shell) keeps its holder in place. Only a blow that lands shows its impact, never a blocked one.
      */
     public void strike(Player player, double damage, double knockback) {
-        player.hurt(damageSources().mobAttack(this), (float) damage);
+        if (player.hurt(damageSources().mobAttack(this), (float) damage)) {
+            VfxEvents.on(this, BossSupport.impactCue(TarascaBalance.current().element()), player);
+        }
         if (knockback > 0) {
             player.knockback(knockback, -chargeDirection.x, -chargeDirection.z);
             player.hurtMarked = true;
