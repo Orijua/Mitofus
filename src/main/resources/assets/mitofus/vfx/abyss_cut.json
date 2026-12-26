@@ -1,0 +1,38 @@
+{
+  "pose": "mitofus:tide_cut",
+  "layers": [
+    {
+      "type": "trail",
+      "texture": "mitofus:slash_abyss",
+      "style": "slash",
+      "duration": 5,
+      "inner": 0.5,
+      "tilt": 14,
+      "offset_y": -0.15
+    },
+    {
+      "particle": {
+        "type": "mitofus:water_drop"
+      },
+      "shape": "arc",
+      "points": 4,
+      "count": 1,
+      "spread": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "speed": 0.03,
+      "tilt": 14,
+      "offset_y": -0.5,
+      "secondary": true
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:entity.player.attack.sweep",
+      "volume": 1.0,
+      "pitch": 0.8
+    }
+  ]
+}

@@ -25,7 +25,7 @@
         }
       ],
       "vfx": {
-        "cast": "mitofus:water_sweep",
+        "cast": "mitofus:tide_cut",
         "hit": "mitofus:water_impact"
       }
     }
