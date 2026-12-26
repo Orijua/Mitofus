@@ -60,6 +60,7 @@ public record ProjectileEffect(int count, double speed, double speedPerLevel, Op
                     : new SpellBolt(context.level(), context.caster(), direction);
             flask.ifPresent(liquid -> ProjectileElement.set(bolt, liquid.element(), liquid.burnSeconds()));
             bolt.setPos(start);
+            com.orijua.mitofus.feature.training.TrainingTargets.launched(bolt);
             context.level().addFreshEntity(bolt);
             VfxEvents.launch(bolt, context.caster(), cues, direction, context.skillLevel());
         }

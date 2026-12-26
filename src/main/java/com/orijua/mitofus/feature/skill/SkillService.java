@@ -20,6 +20,7 @@ import com.orijua.mitofus.feature.vfx.VfxEvents;
 import com.orijua.mitofus.feature.mob.Restraint;
 import com.orijua.mitofus.feature.equipment.option.RolledOption;
 import com.orijua.mitofus.feature.progression.ProgressionService;
+import com.orijua.mitofus.feature.training.TrainingTargets;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -178,15 +179,13 @@ public final class SkillService {
         }
         // Item skills (Bisection) and skills not learned don't grow.
         boolean grows = !fromWeaponSlot && skills.knows(id);
-        SkillMastery mastery = player.getData(ModAttachments.SKILL_MASTERY);
-        int level = grows ? mastery.level(id) : 1;
-        EffectEngine.Outcome outcome = EffectEngine.run(played.effects(), played.conditions(), context.withSkillLevel(level).withMagnitude((float) tuning.damage()));
+        int level = grows ? player.getData(ModAttachments.SKILL_MASTERY).level(id) : 1;
+        EffectContext ready = context.withSkillLevel(level).withMagnitude((float) tuning.damage());
+        TrainingTargets.cast(player, played.dealsDamage(), () -> EffectEngine.run(played.effects(), played.conditions(), ready),
+                outcome -> grows && outcome == EffectEngine.Outcome.ACTED, caster -> recordUse(caster, id, skill));
         if (played.swingsArm()) {
             // The vanilla arm swing, seen by the caster and everyone tracking them; poses, if installed, play on top.
             player.swing(InteractionHand.MAIN_HAND, true);
-        }
-        if (grows && outcome == EffectEngine.Outcome.ACTED) {
-            recordUse(player, id, skill, mastery, level);
         }
         if (played.countersBlock()) {
             CounterWindow.close(player); // one counter per block
@@ -206,7 +205,9 @@ public final class SkillService {
     }
 
     /** One successful use more; tells the player when the skill reaches a new level. */
-    private static void recordUse(ServerPlayer player, ResourceLocation id, SkillDefinition skill, SkillMastery before, int levelBefore) {
+    private static void recordUse(ServerPlayer player, ResourceLocation id, SkillDefinition skill) {
+        SkillMastery before = player.getData(ModAttachments.SKILL_MASTERY);
+        int levelBefore = before.level(id);
         SkillMastery after = before.withUse(id);
         player.setData(ModAttachments.SKILL_MASTERY, after);
         int levelAfter = after.level(id);

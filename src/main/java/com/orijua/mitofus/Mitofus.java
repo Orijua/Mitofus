@@ -138,6 +138,7 @@ public class Mitofus {
         com.orijua.mitofus.feature.trial.DuelService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.trial.BrazierService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.effect.MirrorArrow.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.training.TrainingRounds.register(NeoForge.EVENT_BUS);
         NpcLevels.register(NeoForge.EVENT_BUS);
         StunService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.accessory.ExplorerWristband.register(NeoForge.EVENT_BUS);

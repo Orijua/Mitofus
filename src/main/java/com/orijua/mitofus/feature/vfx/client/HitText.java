@@ -26,6 +26,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Vector4f;
 
+import javax.annotation.Nullable;
+
 /**
  * The word above the target of the player's own critical hit. There is one: the next critical restarts it on its target.
  * It is drawn on the HUD, so its pixels stay whole, at the place where the last rendered frame showed a point of the world.
@@ -96,17 +98,26 @@ public final class HitText {
         if (entity != null && entity.isAlive()) {
             top = top(entity, partialTick);
         }
+        window = onWindow(event, new Vec3(top.x, VfxRules.textHeight(top.y, minecraft.player.getEyePosition(partialTick).y), top.z));
+    }
+
+    /**
+     * Where the world just drawn shows {@code place} on the window, in whole pixels from the top left corner; null when it is
+     * behind the camera. Only for {@link RenderLevelStageEvent.Stage#AFTER_LEVEL}.
+     */
+    @Nullable
+    public static Vector4f onWindow(RenderLevelStageEvent event, Vec3 place) {
         Vec3 camera = event.getCamera().getPosition();
-        double height = VfxRules.textHeight(top.y, minecraft.player.getEyePosition(partialTick).y);
-        Vector4f point = new Vector4f((float) (top.x - camera.x), (float) (height - camera.y), (float) (top.z - camera.z), 1)
+        Vector4f point = new Vector4f((float) (place.x - camera.x), (float) (place.y - camera.y), (float) (place.z - camera.z), 1)
                 .mul(event.getModelViewMatrix()).mul(event.getProjectionMatrix());
         if (point.w <= 0) {
-            window = null;
-            return;
+            return null;
         }
-        window = point.div(point.w);
-        window.x = Math.round((window.x + 1) / 2 * minecraft.getWindow().getWidth());
-        window.y = Math.round((1 - window.y) / 2 * minecraft.getWindow().getHeight());
+        point.div(point.w);
+        Minecraft minecraft = Minecraft.getInstance();
+        point.x = Math.round((point.x + 1) / 2 * minecraft.getWindow().getWidth());
+        point.y = Math.round((1 - point.y) / 2 * minecraft.getWindow().getHeight());
+        return point;
     }
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
