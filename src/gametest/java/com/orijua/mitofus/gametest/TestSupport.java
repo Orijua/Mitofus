@@ -21,6 +21,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -38,6 +40,7 @@ import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -58,6 +61,20 @@ final class TestSupport {
         player.moveTo(origin.x, origin.y, origin.z, 0.0f, 0.0f);
         player.setYHeadRot(0.0f);
         return player;
+    }
+
+    /**
+     * Gets every chunk within {@code blocks} of {@code local} ready with its entities, for a test that looks one up outside the
+     * template's own chunks: the framework only waits for those, and an entity in a chunk that is not ready is not found. Test
+     * positions change on every run, so the border can fall anywhere. The tickets expire by themselves (300 ticks).
+     */
+    static void loadAround(GameTestHelper helper, BlockPos local, int blocks) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = helper.absolutePos(local);
+        List<ChunkPos> chunks = ChunkPos.rangeClosed(new ChunkPos(center.offset(-blocks, 0, -blocks)),
+                new ChunkPos(center.offset(blocks, 0, blocks))).toList();
+        chunks.forEach(chunk -> level.getChunkSource().addRegionTicket(TicketType.PORTAL, chunk, 3, center));
+        chunks.forEach(chunk -> BoardTestSupport.waitUntilTicking(helper, chunk));
     }
 
     /** A fake player standing at the spawn of another level (e.g. the Nether), for tests that depend on the dimension. */
