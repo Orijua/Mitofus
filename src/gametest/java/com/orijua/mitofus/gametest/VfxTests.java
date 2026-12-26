@@ -524,7 +524,7 @@ public final class VfxTests {
 
     /** A player holding {@code item} whose attack is always at full charge, with 1 base damage. */
     private static ServerPlayer charged(GameTestHelper helper, net.minecraft.world.level.ItemLike item) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
         player.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(1024);
         return player;
@@ -563,7 +563,7 @@ public final class VfxTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void onlyFullChargeWeaponHitsThatLandHaveWeight(GameTestHelper helper) {
         Zombie zombie = still(helper, 0.5, 2.5);
-        ServerPlayer weak = TestSupport.fakePlayer(helper);
+        ServerPlayer weak = TestSupport.armedPlayer(helper);
         weak.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.MACE));
         float before = zombie.getHealth();
         helper.assertTrue(weights(record(() -> weak.attack(zombie))).isEmpty() && zombie.getHealth() < before, "a weak hit lands without weight");
