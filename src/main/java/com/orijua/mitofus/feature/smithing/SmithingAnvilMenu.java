@@ -334,7 +334,7 @@ public class SmithingAnvilMenu extends AbstractContainerMenu {
             return false;
         }
         double p = ForgingRules.clampPrecision(precision);
-        forge(smith, ForgingRules.manualSkillBonus(p), ForgingRules.extraOptionChance(p), ForgingRules.MANUAL_XP_MULTIPLIER, p);
+        forge(smith, ForgingRules.manualSkillBonus(p), ForgingRules.extraOptionChance(p), ForgingRules.manualXpMultiplier(), p);
         return true;
     }
 

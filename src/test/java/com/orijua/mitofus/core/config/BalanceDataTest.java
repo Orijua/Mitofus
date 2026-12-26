@@ -61,6 +61,7 @@ class BalanceDataTest {
         assertShippedIsDefault("bow_rarity", BowRarityBalance.CODEC, BowRarityBalance.DEFAULT);
         assertShippedIsDefault("equip_level", EquipLevelBalance.CODEC, EquipLevelBalance.DEFAULT);
         assertShippedIsDefault("appraisal", AppraisalBalance.CODEC, AppraisalBalance.DEFAULT);
+        assertShippedIsDefault("forging", ForgingBalance.CODEC, ForgingBalance.DEFAULT);
         assertShippedIsDefault("mob", MobBalance.CODEC, MobBalance.DEFAULT);
         assertShippedIsDefault("stun", StunBalance.CODEC, StunBalance.DEFAULT);
         assertShippedIsDefault("training_dummy", TrainingBalance.CODEC, TrainingBalance.DEFAULT);
@@ -109,6 +110,24 @@ class BalanceDataTest {
         JsonObject older = shipped("mob");
         older.remove("elite_gear");
         assertEquals(MobBalance.DEFAULT, parse(m, older).getOrThrow(), "a file from before the group still loads");
+    }
+
+    @Test
+    void forgingRefusesBadNumbers() throws IOException {
+        Codec<ForgingBalance> f = ForgingBalance.CODEC;
+        assertRefused("forging", f, "a negative swing", j -> j.getAsJsonObject("manual").addProperty("skill_swing", -1));
+        assertRefused("forging", f, "no XP by hand", j -> j.getAsJsonObject("manual").addProperty("xp_multiplier", 0));
+        assertRefused("forging", f, "a fractional XP multiplier", j -> j.getAsJsonObject("manual").addProperty("xp_multiplier", 1.5));
+        assertRefused("forging", f, "an extra option with no room to grow", j -> j.getAsJsonObject("manual").addProperty("extra_option_from", 1));
+        assertRefused("forging", f, "an extra option chance over 1", j -> j.getAsJsonObject("manual").addProperty("max_extra_option_chance", 1.1));
+        for (String chance : new String[]{"base", "per_smithing_level", "per_dexterity", "max", "manual_from"}) {
+            assertRefused("forging", f, "a negative " + chance, j -> j.getAsJsonObject("great_success").addProperty(chance, -0.1));
+            assertRefused("forging", f, chance + " over 1", j -> j.getAsJsonObject("great_success").addProperty(chance, 1.1));
+            assertRefused("forging", f, chance + " that is no number", j -> j.getAsJsonObject("great_success").addProperty(chance, Double.NaN));
+            assertRefused("forging", f, "no " + chance, j -> j.getAsJsonObject("great_success").remove(chance));
+        }
+        assertRefused("forging", f, "a precise hand that makes it worse", j -> j.getAsJsonObject("great_success").addProperty("manual_multiplier", 0.5));
+        assertRefused("forging", f, "a chance over certain by hand", j -> j.getAsJsonObject("great_success").addProperty("manual_multiplier", 13));
     }
 
     @Test

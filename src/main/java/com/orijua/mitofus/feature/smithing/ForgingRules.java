@@ -1,24 +1,17 @@
 package com.orijua.mitofus.feature.smithing;
 
+import com.orijua.mitofus.core.config.ForgingBalance;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 
 /**
  * Pure rules of the two ways to forge. Mitofus has automatic production (press the button, it takes
  * longer for unskilled smiths) and manual production (more chance of a high rating and extra options).
+ * What the manual one gives and the great success are data ({@link ForgingBalance}).
  */
 public final class ForgingRules {
     /** Automatic forging takes between 1 and 4 seconds. */
     public static final int MIN_AUTO_TICKS = 20;
     public static final int MAX_AUTO_TICKS = 80;
-
-    /** Skill points a manual forge adds at 100 % precision, and takes away at 0 %. At 50 % it equals the automatic one. */
-    public static final double MANUAL_SKILL_SWING = 40.0;
-    /** From this precision on, a manual forge may add one extra option. */
-    public static final double EXTRA_OPTION_FROM = 0.8;
-    /** Chance of that extra option at 100 % precision. */
-    public static final double MAX_EXTRA_OPTION_CHANCE = 0.5;
-    /** Manual forging grows the smith's craft faster. */
-    public static final int MANUAL_XP_MULTIPLIER = 2;
 
     /** A real minigame can't be finished faster than this, nor left open longer; outside it the result is refused. */
     public static final int MIN_MANUAL_TICKS = 40;
@@ -67,37 +60,34 @@ public final class ForgingRules {
         return Double.isNaN(precision) ? 0 : Math.clamp(precision, 0, 1);
     }
 
-    /** Skill bonus for the rating roll: -40 at 0 %, 0 at 50 %, +40 at 100 %. */
+    /** Skill bonus for the rating roll: by default -40 at 0 %, 0 at 50 %, +40 at 100 %. */
     public static double manualSkillBonus(double precision) {
-        return (clampPrecision(precision) - 0.5) * 2 * MANUAL_SKILL_SWING;
+        return (clampPrecision(precision) - 0.5) * 2 * ForgingBalance.current().manual().skillSwing();
     }
 
-    /** 0 below 80 % precision, then rising to 50 % at a perfect forge. */
+    /** By default 0 below 80 % precision, then rising to 50 % at a perfect forge. */
     public static double extraOptionChance(double precision) {
+        ForgingBalance.Manual manual = ForgingBalance.current().manual();
         double p = clampPrecision(precision);
-        if (p < EXTRA_OPTION_FROM) {
+        if (p < manual.extraOptionFrom()) {
             return 0;
         }
-        return (p - EXTRA_OPTION_FROM) / (1 - EXTRA_OPTION_FROM) * MAX_EXTRA_OPTION_CHANCE;
+        return (p - manual.extraOptionFrom()) / (1 - manual.extraOptionFrom()) * manual.maxExtraOptionChance();
     }
 
-    /** Great success (own design, a "small surprise"): the chance a piece comes out one rating higher. */
-    public static final double GREAT_SUCCESS_BASE = 0.01;
-    public static final double GREAT_SUCCESS_PER_SMITHING_LEVEL = 0.0004;
-    public static final double GREAT_SUCCESS_PER_DEXTERITY = 0.0001;
-    /** Cap of the skill part; a precise manual forge then doubles it (up to 0.16). */
-    public static final double MAX_GREAT_SUCCESS = 0.08;
-    /** A manual forge this precise or better doubles it. */
-    public static final double GREAT_SUCCESS_MANUAL_FROM = 0.8;
+    /** Manual forging grows the smith's craft faster. */
+    public static int manualXpMultiplier() {
+        return ForgingBalance.current().manual().xpMultiplier();
+    }
 
     /**
-     * Chance of a great success for a smith with this dexterity and smithing level. {@code precision} is the manual
+     * Chance of a great success (own design, a "small surprise": the piece comes out one rating higher) for a smith with this dexterity and smithing level. {@code precision} is the manual
      * forge's (0-1), or negative for an automatic one.
      */
     public static double greatSuccessChance(int dexterity, int smithingLevel, double precision) {
-        double chance = Math.min(MAX_GREAT_SUCCESS,
-                GREAT_SUCCESS_BASE + smithingLevel * GREAT_SUCCESS_PER_SMITHING_LEVEL + dexterity * GREAT_SUCCESS_PER_DEXTERITY);
-        return precision >= GREAT_SUCCESS_MANUAL_FROM ? chance * 2 : chance;
+        ForgingBalance.GreatSuccess great = ForgingBalance.current().greatSuccess();
+        double chance = Math.min(great.max(), great.base() + smithingLevel * great.perSmithingLevel() + dexterity * great.perDexterity());
+        return precision >= great.manualFrom() ? chance * great.manualMultiplier() : chance;
     }
 
     /** The rating one step above {@code rolled}, never past {@code maximum} (or past the highest rating). */

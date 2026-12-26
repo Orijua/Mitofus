@@ -310,8 +310,8 @@ public final class ForgingModeTests {
             helper.assertTrue(menu.finishManual(smith, 1.0), "a plausible minigame result is accepted");
             helper.assertTrue(hasForgedWolframSword(smith), "the rated sword goes straight to the inventory");
             int gained = ProgressionService.get(smith).smithingXp() - xpBefore;
-            helper.assertTrue(gained == recipeXp * ForgingRules.MANUAL_XP_MULTIPLIER, "double smithing XP: expected "
-                    + recipeXp * ForgingRules.MANUAL_XP_MULTIPLIER + ", got " + gained);
+            helper.assertTrue(gained == recipeXp * 2, "double smithing XP: expected "
+                    + recipeXp * 2 + ", got " + gained);
             helper.assertFalse(menu.finishManual(smith, 1.0), "one minigame forges once");
             helper.succeed();
         });
