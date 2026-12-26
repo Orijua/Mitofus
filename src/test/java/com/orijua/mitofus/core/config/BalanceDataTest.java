@@ -64,6 +64,7 @@ class BalanceDataTest {
         assertShippedIsDefault("shield", ShieldBalance.CODEC, ShieldBalance.DEFAULT);
         assertShippedIsDefault("fishing", FishingBalance.CODEC, FishingBalance.DEFAULT);
         assertShippedIsDefault("outside", OutsideBalance.CODEC, OutsideBalance.DEFAULT);
+        assertShippedIsDefault("danger_notice", DangerNoticeBalance.CODEC, DangerNoticeBalance.DEFAULT);
         assertShippedIsDefault("region_mob", RegionMobBalance.CODEC, RegionMobBalance.DEFAULT);
         assertShippedIsDefault("tarasca", TarascaBalance.CODEC, TarascaBalance.DEFAULT);
         assertShippedIsDefault("altamira", AltamiraBalance.CODEC, AltamiraBalance.DEFAULT);
@@ -73,6 +74,23 @@ class BalanceDataTest {
         assertShippedIsDefault("progression", Balance.CODEC, Balance.DEFAULT);
         assertShippedIsDefault("passive_xp", PassiveXpBalance.CODEC, PassiveXpBalance.DEFAULT);
         assertShippedIsDefault("skill_cast", SkillBalance.CODEC, SkillBalance.DEFAULT);
+    }
+
+    @Test
+    void dangerNoticeRefusesBadNumbersAndLoadsAnOverride() throws IOException {
+        Codec<DangerNoticeBalance> c = DangerNoticeBalance.CODEC;
+        assertRefused("danger_notice", c, "a negative margin", j -> j.addProperty("amber_min_levels", -1));
+        assertRefused("danger_notice", c, "a fractional margin", j -> j.addProperty("red_min_levels", 6.5));
+        assertRefused("danger_notice", c, "a red margin below the amber one", j -> j.addProperty("red_min_levels", 2));
+        assertRefused("danger_notice", c, "a red percentage below the amber one", j -> j.addProperty("red_percent", 4));
+        assertRefused("danger_notice", c, "more than a minute to enter", j -> j.addProperty("enter_seconds", 61));
+        assertRefused("danger_notice", c, "a negative wait", j -> j.addProperty("repeat_seconds", -1));
+        assertRefused("danger_notice", c, "a missing number", j -> j.remove("amber_percent"));
+
+        JsonObject json = shipped("danger_notice");
+        json.addProperty("enter_seconds", 10);
+        json.addProperty("repeat_seconds", 60);
+        assertEquals(new DangerNoticeBalance(3, 5, 6, 20, 10, 60), parse(c, json).getOrThrow());
     }
 
     @Test

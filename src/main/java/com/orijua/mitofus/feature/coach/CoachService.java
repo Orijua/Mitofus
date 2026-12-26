@@ -177,6 +177,7 @@ public final class CoachService {
         BlockPos target = landing.pos().get();
         Component place = Component.translatable("site.mitofus." + destination);
         player.teleportTo(level, target.getX() + 0.5, target.getY(), target.getZ() + 0.5, landing.yaw(), 0.0f);
+        com.orijua.mitofus.feature.danger.DangerNotices.arrived(player.getUUID());
         player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
         player.removeEffect(MobEffects.JUMP);
         // The blindness stays a moment on arrival, so the player comes out of the dark instead of jumping out of it.
