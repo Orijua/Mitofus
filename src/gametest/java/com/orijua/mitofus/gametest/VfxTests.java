@@ -255,11 +255,12 @@ public final class VfxTests {
     /**
      * The pose batch of #458: each of the eight casts sends exactly one cast event, on its own cue, and that cue names the
      * pose of the same name. The look is the one the skill had before (the shared cue it copied), so only the pose is new.
+     * Aimed Shot is no longer here: it has its own bow sound (see eachBowSkillSoundsLikeItsOwnBowShot).
      */
     @GameTest(template = TestSupport.EMPTY)
     public static void thePosedClassSkillsCastTheirOwnCue(GameTestHelper helper) {
         java.util.Map<String, String> copied = java.util.Map.of("shield_bash", "counterblow", "holy_smite", "light_sweep",
-                "healing_light", "light_buff", "sanctuary", "light_buff", "aimed_shot", "default_projectile",
+                "healing_light", "light_buff", "sanctuary", "light_buff",
                 "leap_back", "steel_sweep", "flame_bolt", "default_projectile", "stone_burst", "earth_ring");
         ServerPlayer player = TestSupport.fakePlayer(helper);
         for (var entry : copied.entrySet()) {
@@ -451,6 +452,26 @@ public final class VfxTests {
 
     private static long hits(List<VfxPayload> sent) {
         return sent.stream().filter(p -> (p.flags() & VfxPayload.FLAG_HIT) != 0).count();
+    }
+
+    /**
+     * Each of the three bow skills casts its own cue, which sounds like a bow. The shared projectile cue is a fireball: on top of
+     * the flight sounds it made the three shots sound the same (#691).
+     */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void eachBowSkillSoundsLikeItsOwnBowShot(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        java.util.Set<List<VfxCue.Sound>> shots = new java.util.HashSet<>();
+        for (String skill : List.of("aimed_shot", "piercing_shot", "mirror_arrow")) {
+            helper.assertTrue(count(shoot(helper, player, skill, 1), skill) == 1, skill + ": one cast, on its own cue");
+            List<VfxCue.Sound> sounds = cue(skill).sounds();
+            helper.assertTrue(sounds.size() == 1 && List.of(SoundEvents.ARROW_SHOOT.getLocation(), SoundEvents.CROSSBOW_SHOOT.getLocation())
+                    .contains(sounds.get(0).event()), skill + ": one bow sound: " + sounds);
+            shots.add(sounds);
+        }
+        helper.assertTrue(shots.size() == 3, "three different shots: " + shots);
+        helper.assertTrue(cue("aimed_shot").pose().equals(Optional.of(Mitofus.id("aimed_shot"))), "Aimed Shot keeps its pose");
+        helper.succeed();
     }
 
     /** Aimed Shot, Piercing Shot and Mirror Arrow: one flight cue each, its own, riding the arrow; a miss confirms nothing. */

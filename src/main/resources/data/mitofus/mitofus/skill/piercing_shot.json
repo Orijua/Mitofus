@@ -18,6 +18,7 @@
       "dexterity_scaling": 0.02,
       "pierce": 2,
       "vfx": {
+        "cast": "mitofus:piercing_shot",
         "launch": "mitofus:piercing_shot_flight",
         "hit": "mitofus:steel_impact"
       }

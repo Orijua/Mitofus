@@ -19,8 +19,8 @@
   ],
   "sound": [
     {
-      "event": "minecraft:block.amethyst_block.chime",
-      "volume": 0.6,
+      "event": "minecraft:block.amethyst_block.break",
+      "volume": 0.9,
       "pitch": [
         1.3,
         1.5

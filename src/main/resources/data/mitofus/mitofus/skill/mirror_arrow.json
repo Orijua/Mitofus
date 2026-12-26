@@ -19,6 +19,7 @@
       "mirror_seconds": 6,
       "mirror_share": 1.0,
       "vfx": {
+        "cast": "mitofus:mirror_arrow",
         "launch": "mitofus:mirror_arrow_flight"
       }
     }
