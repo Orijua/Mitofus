@@ -17,5 +17,8 @@
         "layer0": "mitofus:item/taifa_sword"
       }
     }
+  },
+  "textures": {
+    "particle": "mitofus:item/taifa_sword"
   }
 }

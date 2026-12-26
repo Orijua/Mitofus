@@ -8,8 +8,10 @@ import com.orijua.mitofus.feature.mob.CovadongaBandit;
 import com.orijua.mitofus.feature.mob.ReadableAttacks;
 import com.orijua.mitofus.feature.mob.ReadableAttacks.WarnedStrikeGoal;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -35,6 +37,7 @@ import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.EnumSet;
 import java.util.List;
 
 /**
@@ -47,6 +50,8 @@ import java.util.List;
 @PrefixGameTestTemplate(false)
 public final class ReadableAttackTests {
     private static final int AREA = 7;
+    /** How far past its floor a test keeps chunks ready: a leap or a lunge may land there, and in a chunk that is not ready it freezes. */
+    private static final int LANDING_ROOM = 8;
     /** Where the attacker stands, and its target one block in front of it (+Z). */
     private static final Vec3 ATTACKER = new Vec3(3.5, 1, 2.5);
     private static final Vec3 IN_REACH = new Vec3(3.5, 1, 3.5);
@@ -60,7 +65,8 @@ public final class ReadableAttackTests {
     /** A stone floor at y 0 with air above it, in chunks whose entities tick: it is wider than the template, which keeps only its own ready. */
     private static void floor(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        ChunkPos.rangeClosed(new ChunkPos(helper.absolutePos(BlockPos.ZERO)), new ChunkPos(helper.absolutePos(new BlockPos(AREA, 0, AREA + 1)))).forEach(chunk -> {
+        ChunkPos.rangeClosed(new ChunkPos(helper.absolutePos(new BlockPos(-LANDING_ROOM, 0, -LANDING_ROOM))),
+                new ChunkPos(helper.absolutePos(new BlockPos(AREA + LANDING_ROOM, 0, AREA + 1 + LANDING_ROOM)))).forEach(chunk -> {
             level.setChunkForced(chunk.x, chunk.z, true);
             BoardTestSupport.waitUntilTicking(helper, chunk);
         });
@@ -106,6 +112,19 @@ public final class ReadableAttackTests {
         return ReadableAttacks.strikeGoal(mob).orElseThrow(() -> new AssertionError(mob.getType() + " has no readable strike"));
     }
 
+    /** The numbers in force for {@code mob}. */
+    private static ReadableAttackBalance.Melee profile(Mob mob) {
+        return ReadableAttackBalance.current().meleeFor(BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType())).orElseThrow();
+    }
+
+    private static void raiseShield(GameTestHelper helper, Player player) {
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        player.startUsingItem(InteractionHand.OFF_HAND);
+        int raised = player.getUseItem().getUseDuration(player) - 10;
+        ObfuscationReflectionHelper.setPrivateValue(LivingEntity.class, player, raised, "useItemRemaining");
+        helper.assertTrue(player.isBlocking(), "the shield is raised");
+    }
+
     /** What the attacker is doing, for failure messages. */
     private static String state(Mob mob, WarnedStrikeGoal goal) {
         LivingEntity target = mob.getTarget();
@@ -148,7 +167,7 @@ public final class ReadableAttackTests {
         Player player = player(helper, IN_REACH);
         zombie.setTarget(player);
         WarnedStrikeGoal goal = strike(helper, zombie);
-        ReadableAttackBalance.Melee numbers = ReadableAttackBalance.current().zombie();
+        ReadableAttackBalance.Melee numbers = profile(zombie);
         Hits hits = new Hits(player);
         long[] windups = {-1, -1};
         long[] hitAt = {-1};
@@ -202,7 +221,7 @@ public final class ReadableAttackTests {
         boolean[] stepped = {false};
         helper.onEachTick(() -> {
             hits.tick();
-            if (!stepped[0] && goal.phase() == WarnedStrikeGoal.Phase.WINDUP) {
+            if (!stepped[0] && goal.committed()) {
                 stepped[0] = true;
                 moveTo(helper, player, OUT_OF_REACH);
             }
@@ -219,11 +238,7 @@ public final class ReadableAttackTests {
     public static void aShieldTakesTheWarnedHit(GameTestHelper helper) {
         Zombie zombie = zombie(helper);
         Player player = player(helper, IN_REACH);
-        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
-        player.startUsingItem(InteractionHand.OFF_HAND);
-        int raised = player.getUseItem().getUseDuration(player) - 10;
-        ObfuscationReflectionHelper.setPrivateValue(LivingEntity.class, player, raised, "useItemRemaining");
-        helper.assertTrue(player.isBlocking(), "the shield is raised");
+        raiseShield(helper, player);
         zombie.setTarget(player);
         WarnedStrikeGoal goal = strike(helper, zombie);
         Hits hits = new Hits(player);
@@ -246,7 +261,7 @@ public final class ReadableAttackTests {
         WarnedStrikeGoal goal = strike(helper, zombie);
         Hits firstHits = new Hits(first);
         Hits secondHits = new Hits(second);
-        int windup = ReadableAttackBalance.current().zombie().windupTicks();
+        int windup = profile(zombie).windupTicks();
         long[] switched = {-1};
         long[] dropped = {-1};
         helper.onEachTick(() -> {
@@ -279,7 +294,7 @@ public final class ReadableAttackTests {
         Player player = player(helper, new Vec3(3.5, 1, 3.3));
         wolf.setTarget(player);
         WarnedStrikeGoal goal = strike(helper, wolf);
-        int windup = ReadableAttackBalance.current().wolf().windupTicks();
+        int windup = profile(wolf).windupTicks();
         Hits hits = new Hits(player);
         long[] started = {-1};
         boolean[] braced = {false};
@@ -338,7 +353,7 @@ public final class ReadableAttackTests {
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(hits.count == 1, "one bite" + state(wolf, goal));
-            helper.assertTrue(warned[0] >= ReadableAttackBalance.current().wolf().windupTicks() - 1, "after the whole warning: " + warned[0]);
+            helper.assertTrue(warned[0] >= profile(wolf).windupTicks() - 1, "after the whole warning: " + warned[0]);
             helper.assertTrue(leapt[0] >= 0, "with a leap");
             helper.assertTrue(helper.getTick() - leapt[0] <= 10, "the bite lands during the leap: " + (helper.getTick() - leapt[0]));
             helper.assertFalse(wolf.isAggressive(), "the mouth closes with the bite");
@@ -432,7 +447,7 @@ public final class ReadableAttackTests {
                 .forEach(g -> modded.goalSelector.removeGoal(g.getGoal()));
         modded.goalSelector.addGoal(2, new MeleeAttackGoal(modded, 1.2, true) { });
         helper.assertFalse(ReadableAttacks.prepare(modded, here, every), "an attack another mod replaced is kept");
-        ReadableAttackBalance narrowed = new ReadableAttackBalance(List.of(Mitofus.id("mitofus")), every.zombie(), every.wolf(), every.archer());
+        ReadableAttackBalance narrowed = new ReadableAttackBalance(List.of(Mitofus.id("mitofus")), every.melee(), every.archer());
         helper.assertFalse(ReadableAttacks.prepare(EntityType.ZOMBIE.create(level), Level.OVERWORLD.location(), narrowed),
                 "not in a world off the list");
         helper.assertTrue(ReadableAttacks.prepare(EntityType.ZOMBIE.create(level), Mitofus.id("mitofus"), narrowed), "in a listed world");
@@ -451,6 +466,406 @@ public final class ReadableAttackTests {
         helper.assertTrue(skeleton.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.getGoal() instanceof RangedBowAttackGoal),
                 "its vanilla bow goal stays");
         leave(zombie, skeleton);
+        helper.succeed();
+    }
+
+    /** Where a zombie already warns, though it could not hit from there. */
+    private static final Vec3 PRESSED = new Vec3(3.5, 1, 4.8);
+    /** What a walking player covers in a tick. */
+    private static final double WALK = 0.216;
+    private static final double SPRINT = 0.281;
+
+    /** Follows one strike from its warning: when it warned, fixed its direction and landed, and lets the target answer it. */
+    private static final class Fight {
+        final GameTestHelper helper;
+        final Mob mob;
+        final Player player;
+        final WarnedStrikeGoal goal;
+        final Hits hits;
+        long warned = -1;
+        long committed = -1;
+        long landed = -1;
+        Vec3 from;
+        Vec3 fixedAt;
+
+        Fight(GameTestHelper helper, Mob mob, Vec3 target) {
+            this.helper = helper;
+            this.mob = mob;
+            this.player = ReadableAttackTests.player(helper, target);
+            this.goal = strike(helper, mob);
+            this.hits = new Hits(player);
+            mob.goalSelector.removeAllGoals(other -> other != goal); // no stroll before it notices the target
+            mob.setTarget(player);
+        }
+
+        /** Runs {@code checks} right after the one strike, and ends the test. */
+        void whenOver(Runnable checks) {
+            helper.onEachTick(() -> {
+                if (over() && mob.isAlive()) {
+                    tick();
+                    checks.run();
+                    leave(mob);
+                    helper.succeed();
+                }
+            });
+        }
+
+        void tick() {
+            hits.tick();
+            long now = helper.getTick();
+            if (warned < 0 && goal.phase() == WarnedStrikeGoal.Phase.WINDUP) {
+                warned = now;
+                from = mob.position();
+            }
+            if (committed < 0 && goal.committed()) {
+                committed = now;
+                fixedAt = mob.position();
+            }
+            if (landed < 0 && hits.count > 0) {
+                landed = now;
+            }
+        }
+
+        /** Ticks since the warning started, or -1 before it. */
+        long since() {
+            return warned < 0 ? -1 : helper.getTick() - warned;
+        }
+
+        /** The target walks this much of a step along X and Z. */
+        void walk(double x, double z) {
+            player.setPos(player.getX() + x * WALK, player.getY(), player.getZ() + z * WALK);
+        }
+
+        boolean over() {
+            return goal.strikes() == 1 && goal.phase() == WarnedStrikeGoal.Phase.RECOVERY;
+        }
+    }
+
+    private static Wolf wolf(GameTestHelper helper) {
+        floor(helper);
+        return helper.spawn(EntityType.WOLF, ATTACKER);
+    }
+
+    /**
+     * From out of its reach a zombie warns, walks up for the first part and fixes its direction; its lunge catches a player who
+     * keeps walking back, with one vanilla hit.
+     */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_11")
+    public static void theZombieClosesInFixesItsDirectionAndLunges(GameTestHelper helper) {
+        Zombie zombie = zombie(helper);
+        Player control = player(helper, IN_REACH);
+        zombie.doHurtTarget(control);
+        float vanillaDamage = control.getMaxHealth() - control.getHealth();
+        Fight fight = new Fight(helper, zombie, PRESSED);
+        ReadableAttackBalance.Melee numbers = profile(zombie);
+        boolean[] lunged = {false};
+        helper.onEachTick(() -> {
+            fight.tick();
+            lunged[0] |= zombie.getDeltaMovement().horizontalDistance() > 0.2;
+            if (fight.since() >= 3 && !fight.over()) {
+                fight.walk(0, 1);
+            }
+            if (fight.warned >= 0 && fight.since() == 0) {
+                helper.assertFalse(zombie.isWithinMeleeAttackRange(fight.player), "it warns before it can reach");
+            }
+            if (fight.since() >= 0 && fight.since() < numbers.windupTicks()) {
+                helper.assertTrue(fight.hits.count == 0, "no hit during the warning");
+                helper.assertFalse(lunged[0], "no lunge during the warning");
+            }
+        });
+        fight.whenOver(() -> {
+            float lost = fight.player.getMaxHealth() - fight.player.getHealth();
+            helper.assertTrue(fight.hits.count == 1 && Math.abs(lost - vanillaDamage) < 1e-4, "one hit with the vanilla damage: " + lost);
+            helper.assertTrue(fight.committed - fight.warned == numbers.advanceTicks() + 1, "it turns for its advance only: " + (fight.committed - fight.warned));
+            helper.assertTrue(fight.fixedAt.distanceTo(fight.from) > 0.4, "it closed in: " + fight.fixedAt.distanceTo(fight.from));
+            helper.assertTrue(lunged[0], "it lunged" + state(zombie, fight.goal) + ", closed in " + fight.fixedAt.distanceTo(fight.from));
+            long toHit = fight.landed - fight.warned;
+            helper.assertTrue(toHit >= numbers.windupTicks() && toHit <= numbers.windupTicks() + numbers.strikeTicks(), "the hit lands in the lunge: " + toHit);
+            Mitofus.LOGGER.info("Readable attacks: zombie closed in {} blocks, hit after {} ticks", fight.fixedAt.distanceTo(fight.from), toHit);
+        });
+    }
+
+    /** A player who runs away soon after the warning is out of the lunge's reach. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_12")
+    public static void runningAwayInTimeAvoidsTheZombie(GameTestHelper helper) {
+        Zombie zombie = zombie(helper);
+        Fight fight = new Fight(helper, zombie, PRESSED);
+        helper.onEachTick(() -> {
+            fight.tick();
+            if (fight.since() >= 2 && !fight.over()) {
+                fight.walk(0, SPRINT / WALK);
+            }
+        });
+        fight.whenOver(() -> {
+            helper.assertTrue(fight.hits.count == 0, "nothing landed");
+        });
+    }
+
+    /** Once the zombie has fixed its direction, a step to the side leaves it striking past the player, though within its reach. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_13")
+    public static void steppingAsideAvoidsTheZombie(GameTestHelper helper) {
+        Zombie zombie = zombie(helper);
+        Fight fight = new Fight(helper, zombie, PRESSED);
+        boolean[] besideIt = {false};
+        helper.onEachTick(() -> {
+            fight.tick();
+            if (fight.committed >= 0 && !fight.over()) {
+                if (helper.getTick() - fight.committed < 6) {
+                    fight.walk(1, 0);
+                }
+                besideIt[0] |= fight.goal.phase() == WarnedStrikeGoal.Phase.LUNGE && zombie.isWithinMeleeAttackRange(fight.player);
+            }
+        });
+        fight.whenOver(() -> {
+            helper.assertTrue(fight.hits.count == 0, "nothing landed");
+            helper.assertTrue(besideIt[0], "the player was in reach, to its side");
+        });
+    }
+
+    /** A wolf's leap goes to where the player was heading when it stopped turning: walking aside from then on is enough. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_14")
+    public static void walkingAsideAvoidsTheWolfsLeap(GameTestHelper helper) {
+        Wolf wolf = wolf(helper);
+        Fight fight = new Fight(helper, wolf, new Vec3(3.5, 1, 5.5));
+        ReadableAttackBalance.Melee numbers = profile(wolf);
+        boolean[] leapt = {false};
+        helper.onEachTick(() -> {
+            fight.tick();
+            leapt[0] |= fight.goal.phase() == WarnedStrikeGoal.Phase.LEAP;
+            if (fight.committed >= 0 && !fight.over()) {
+                fight.walk(1, 0);
+            }
+        });
+        fight.whenOver(() -> {
+            helper.assertTrue(leapt[0], "it leapt");
+            helper.assertTrue(fight.committed - fight.warned == numbers.advanceTicks() + 1, "it turns for its advance only: " + (fight.committed - fight.warned));
+            helper.assertTrue(fight.fixedAt.distanceTo(fight.from) > 0.2, "it closed in: " + fight.fixedAt.distanceTo(fight.from));
+            helper.assertTrue(fight.hits.count == 0, "nothing landed");
+        });
+    }
+
+    /** A player who runs away soon after a wolf's warning is out of its bite. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_15")
+    public static void runningAwayInTimeAvoidsTheWolf(GameTestHelper helper) {
+        Wolf wolf = wolf(helper);
+        Fight fight = new Fight(helper, wolf, LEAP_AWAY);
+        helper.onEachTick(() -> {
+            fight.tick();
+            if (fight.since() >= 2 && !fight.over()) {
+                fight.walk(0, SPRINT / WALK);
+            }
+        });
+        fight.whenOver(() -> {
+            helper.assertTrue(fight.hits.count == 0, "nothing landed");
+        });
+    }
+
+    /** A raised shield takes the wolf's leap too. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_16")
+    public static void aShieldTakesTheWolfsLeap(GameTestHelper helper) {
+        Wolf wolf = wolf(helper);
+        Fight fight = new Fight(helper, wolf, LEAP_AWAY);
+        raiseShield(helper, fight.player);
+        boolean[] touched = {false};
+        helper.onEachTick(() -> {
+            fight.tick();
+            touched[0] |= wolf.getLastHurtMob() == fight.player || wolf.isWithinMeleeAttackRange(fight.player);
+        });
+        fight.whenOver(() -> {
+            helper.assertTrue(touched[0], "it reached the player");
+            helper.assertTrue(fight.hits.count == 0, "the shield took it");
+        });
+    }
+
+    /** How far one plain blow throws {@code mob} right now: the speed it gains (put back afterwards), after checking it hurts. */
+    private static double thrownBy(GameTestHelper helper, Mob mob, Player player) {
+        Vec3 before = mob.getDeltaMovement();
+        float health = mob.getHealth();
+        mob.invulnerableTime = 0;
+        mob.hurt(player.damageSources().playerAttack(player), 1.0f);
+        helper.assertTrue(mob.getHealth() < health, "the blow hurts");
+        double thrown = mob.getDeltaMovement().subtract(before).horizontalDistance();
+        mob.setDeltaMovement(before);
+        return thrown;
+    }
+
+    /** A zombie struck during its warning or lunge takes the damage and stays; before and after, a blow pushes it as always. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_17")
+    public static void aZombieStandsFirmOnlyWhileItAttacks(GameTestHelper helper) {
+        Zombie zombie = zombie(helper);
+        zombie.setHealth(zombie.getMaxHealth());
+        Fight fight = new Fight(helper, zombie, PRESSED);
+        helper.assertTrue(thrownBy(helper, zombie, fight.player) > 0.1, "pushed before the warning");
+        EnumSet<WarnedStrikeGoal.Phase> checked = EnumSet.noneOf(WarnedStrikeGoal.Phase.class);
+        helper.onEachTick(() -> {
+            fight.tick();
+            if (fight.warned < 0 || fight.goal.strikes() > 1) {
+                return;
+            }
+            WarnedStrikeGoal.Phase phase = fight.goal.phase();
+            if (phase == WarnedStrikeGoal.Phase.LUNGE || phase == WarnedStrikeGoal.Phase.WINDUP) {
+                if (checked.add(phase)) {
+                    helper.assertTrue(thrownBy(helper, zombie, fight.player) < 1e-6, "firm: " + phase);
+                }
+                if (fight.committed >= 0) {
+                    fight.player.setPos(helper.absoluteVec(OUT_OF_REACH)); // so that the lunge runs its whole time
+                }
+            } else if (phase == WarnedStrikeGoal.Phase.RECOVERY && checked.add(phase)) {
+                helper.assertTrue(thrownBy(helper, zombie, fight.player) > 0.1, "pushed again: " + phase);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(checked.size() == 3, "warning, lunge and recovery checked: " + checked + state(zombie, fight.goal));
+            leave(zombie);
+        });
+    }
+
+    /** No firmness is left on a zombie that lost its target halfway, was killed halfway, or was saved and loaded halfway. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_18")
+    public static void noFirmnessIsLeftBehind(GameTestHelper helper) {
+        Zombie zombie = zombie(helper);
+        Fight fight = new Fight(helper, zombie, PRESSED);
+        Zombie[] loaded = {null};
+        long[] dropped = {-1};
+        boolean[] pushed = {false};
+        helper.onEachTick(() -> {
+            fight.tick();
+            if (loaded[0] == null && fight.since() >= 3) {
+                CompoundTag saved = new CompoundTag();
+                helper.assertTrue(zombie.save(saved), "saved");
+                saved.remove("UUID");
+                loaded[0] = (Zombie) EntityType.create(saved, helper.getLevel()).orElseThrow();
+                helper.getLevel().addFreshEntity(loaded[0]);
+                helper.assertTrue(thrownBy(helper, loaded[0], fight.player) > 0.1, "a loaded zombie is pushed");
+                loaded[0].discard();
+                zombie.setTarget(null);
+                dropped[0] = helper.getTick();
+            } else if (dropped[0] >= 0 && !pushed[0] && helper.getTick() >= dropped[0] + 3) {
+                helper.assertTrue(fight.goal.phase() == WarnedStrikeGoal.Phase.APPROACH, "the warning is gone");
+                helper.assertTrue(thrownBy(helper, zombie, fight.player) > 0.1, "pushed after losing its target");
+                pushed[0] = true;
+                moveTo(helper, zombie, ATTACKER);
+                zombie.setTarget(fight.player);
+            } else if (pushed[0] && zombie.isAlive() && fight.goal.phase() == WarnedStrikeGoal.Phase.WINDUP) {
+                Vec3 before = zombie.getDeltaMovement();
+                zombie.invulnerableTime = 0;
+                zombie.hurt(fight.player.damageSources().playerAttack(fight.player), 1000.0f);
+                helper.assertTrue(zombie.isDeadOrDying(), "killed");
+                helper.assertTrue(zombie.getDeltaMovement().subtract(before).horizontalDistance() > 0.1, "the blow that kills throws it");
+                leave(zombie);
+                helper.succeed();
+            }
+        });
+    }
+
+    /** A wolf is light: a blow during its warning throws it off. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_19")
+    public static void aStruckWolfIsPushed(GameTestHelper helper) {
+        Wolf wolf = wolf(helper);
+        Fight fight = new Fight(helper, wolf, new Vec3(3.5, 1, 5.0));
+        helper.onEachTick(() -> {
+            fight.tick();
+            if (fight.since() >= 6) {
+                helper.assertTrue(fight.goal.phase() == WarnedStrikeGoal.Phase.WINDUP, "in its warning" + state(wolf, fight.goal));
+                helper.assertTrue(thrownBy(helper, wolf, fight.player) > 0.1, "pushed");
+                leave(wolf);
+                helper.succeed();
+            }
+        });
+    }
+
+    /** With a wall between the mob and where it goes, neither the lunge nor the leap leaves it inside the blocks. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_20")
+    public static void aLungeStopsAtAWall(GameTestHelper helper) {
+        aWallStops(helper, zombie(helper), PRESSED);
+    }
+
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_21")
+    public static void aLeapStopsAtAWall(GameTestHelper helper) {
+        aWallStops(helper, wolf(helper), new Vec3(3.5, 1, 5.5));
+    }
+
+    /** The wall goes up right in front of the mob once it has fixed its direction. */
+    private static void aWallStops(GameTestHelper helper, Mob mob, Vec3 target) {
+        Fight fight = new Fight(helper, mob, target);
+        double[] wall = {0};
+        helper.onEachTick(() -> {
+            fight.tick();
+            if (fight.committed >= 0 && wall[0] == 0) {
+                BlockPos front = BlockPos.containing(mob.getX(), mob.getY(), mob.getBoundingBox().maxZ).south();
+                for (int x = -3; x <= 3; x++) {
+                    for (int y = 0; y < 3; y++) {
+                        helper.getLevel().setBlockAndUpdate(front.offset(x, y, 0), Blocks.STONE.defaultBlockState());
+                    }
+                }
+                wall[0] = front.getZ();
+                fight.player.setPos(fight.player.getX(), fight.player.getY(), wall[0] + 1.5); // on the other side
+            }
+            if (wall[0] != 0) {
+                helper.assertTrue(helper.getLevel().noCollision(mob), "never inside a block" + state(mob, fight.goal));
+                helper.assertTrue(mob.getBoundingBox().maxZ <= wall[0] + 1e-6, "it stays on its side" + state(mob, fight.goal));
+            }
+        });
+        fight.whenOver(() -> {
+            helper.assertTrue(fight.hits.count == 0, "nothing lands through the wall" + state(mob, fight.goal) + " wall " + wall[0]);
+        });
+    }
+
+    /** A player on a two-block pillar is near but out of any hit: the zombie does not warn at its foot. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120, batch = "readable_attack_22")
+    public static void noWarningAtTheFootOfAPillar(GameTestHelper helper) {
+        Zombie zombie = zombie(helper);
+        for (int y = 1; y <= 2; y++) {
+            helper.getLevel().setBlockAndUpdate(helper.absolutePos(new BlockPos(3, y, 4)), Blocks.STONE.defaultBlockState());
+        }
+        Fight fight = new Fight(helper, zombie, new Vec3(3.5, 3, 4.5));
+        helper.onEachTick(fight::tick);
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(zombie.getTarget() == fight.player, "it is after the player");
+            helper.assertTrue(fight.warned < 0, "it warned" + state(zombie, fight.goal));
+            leave(zombie);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A profile without the new fields keeps the #575 strike: one swing exactly when the warning ends, all round, with no push
+     * and no firmness. (The zombie has no AI and the test ticks its goal, so the profile applies to it alone.)
+     */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 60, batch = "readable_attack_23")
+    public static void aProfileWithoutTheNewFieldsStrikesAsBefore(GameTestHelper helper) {
+        Zombie zombie = zombie(helper);
+        zombie.setNoAi(true);
+        ReadableAttackBalance.Melee now = profile(zombie);
+        ReadableAttackBalance before = new ReadableAttackBalance(List.of(), List.of(new ReadableAttackBalance.Melee(now.entities(), 20, 16,
+                now.sound(), now.volume(), now.pitch(), 0, 0, 0, 1, ReadableAttackBalance.ALL_ROUND, 0, 1, 0)), ReadableAttackBalance.current().archer());
+        Player player = player(helper, PRESSED);
+        zombie.setTarget(player);
+        WarnedStrikeGoal goal = strike(helper, zombie);
+        ReadableAttackBalance.withOverride(before, () -> {
+            goal.start();
+            goal.tick();
+            helper.assertTrue(goal.phase() == WarnedStrikeGoal.Phase.APPROACH, "no warning out of its reach");
+            moveTo(helper, player, IN_REACH);
+            goal.tick();
+            helper.assertTrue(goal.phase() == WarnedStrikeGoal.Phase.WINDUP, "it warns in its reach");
+            helper.assertTrue(thrownBy(helper, zombie, player) > 0.1, "a blow pushes it");
+            moveTo(helper, player, new Vec3(3.5, 1, 1.5)); // behind it
+            for (int tick = 1; tick < 20; tick++) {
+                goal.tick();
+            }
+            helper.assertTrue(goal.strikes() == 0 && !goal.committed(), "still warning, not fixed");
+            helper.assertTrue(player.getHealth() == player.getMaxHealth(), "no hit yet");
+            goal.tick();
+            helper.assertTrue(goal.strikes() == 1 && player.getHealth() < player.getMaxHealth(), "the hit lands on tick 20, all round");
+            helper.assertTrue(zombie.getDeltaMovement().horizontalDistance() < 0.1, "no lunge");
+            for (int tick = 0; tick < 16; tick++) {
+                helper.assertTrue(goal.phase() == WarnedStrikeGoal.Phase.RECOVERY, "it stands for 16 ticks");
+                goal.tick();
+            }
+            helper.assertTrue(goal.phase() == WarnedStrikeGoal.Phase.APPROACH, "then it walks up again");
+        });
+        leave(zombie);
         helper.succeed();
     }
 }

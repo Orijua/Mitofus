@@ -1,0 +1,12 @@
+{
+  "values": [
+    "#mitofus:weapons",
+    "#mitofus:armor",
+    "#mitofus:bows",
+    "#mitofus:maces",
+    "#c:tools/shield",
+    "#c:tools/spear",
+    "mitofus:commanders_sword",
+    "mitofus:rulers_sword"
+  ]
+}
