@@ -209,6 +209,10 @@ class BalanceDataTest {
         }
         assertRefused("farming", f, "no extra saturation", j -> j.getAsJsonObject("potato").remove("baked_extra_saturation"));
         assertRefused("farming", f, "no potato", j -> j.remove("potato"));
+        assertRefused("farming", f, "a negative rest", j -> j.addProperty("ranked_harvest_cue_rest_seconds", -1));
+        JsonObject older = shipped("farming");
+        older.remove("ranked_harvest_cue_rest_seconds");
+        assertEquals(FarmingBalance.DEFAULT, parse(f, older).getOrThrow(), "a file from before the sound still loads");
     }
 
     private static JsonObject potatoBand(JsonObject json, int index) {

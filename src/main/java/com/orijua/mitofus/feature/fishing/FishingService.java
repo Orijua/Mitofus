@@ -8,6 +8,7 @@ import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.core.save.PreservedAttachments;
 import com.orijua.mitofus.feature.progression.ProfessionLevel;
 import com.orijua.mitofus.feature.progression.ProfessionService;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -37,6 +38,11 @@ public final class FishingService {
     public static final ResourceLocation FISHER = Mitofus.id("fisher");
     /** What counts as a fish, for the log and for the shipped fisher XP; junk and treasure are not in it. */
     public static final TagKey<Item> FISH = TagKey.create(Registries.ITEM, Mitofus.id("fisher_fish"));
+    public static final TagKey<Item> RARE_FISH = TagKey.create(Registries.ITEM, Mitofus.id("rare_fish"));
+
+    /** A rare fish was caught; {@link #DISCOVERED_CUE} plays instead when it is the first of its species. Only the fisher hears them. */
+    public static final ResourceLocation RARE_CATCH_CUE = Mitofus.id("profession/rare_catch");
+    public static final ResourceLocation DISCOVERED_CUE = Mitofus.id("profession/rare_fish_discovered");
 
     private static final String ATTACHMENT = "catch_log";
     /** Marks on the hook, which has one retrieval at most: another mod asking twice about the same catch changes nothing. */
@@ -131,9 +137,19 @@ public final class FishingService {
             return;
         }
         ServerPlayer player = caught.player();
+        PlayerCatchLog before = log(player);
         ProfessionService.worked(player, JobXpBalance.Activity.FISH_CAUGHT, reward -> fish.stream().anyMatch(reward::counts));
         hook.level().getBiome(hook.blockPosition()).unwrapKey().ifPresent(biome ->
                 record(caught, new PlayerCatchLog.Area(hook.level().dimension().location(), biome.location()), fish));
+        cue(player, before, fish.stream().filter(stack -> stack.is(RARE_FISH)).map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem())).toList());
+    }
+
+    /** One cue per pull. A discovery is a species that was not in the log and now is, whenever its bonus is paid. */
+    private static void cue(ServerPlayer player, PlayerCatchLog before, List<ResourceLocation> rare) {
+        if (!rare.isEmpty()) {
+            boolean discovered = rare.stream().anyMatch(id -> !before.species().containsKey(id) && log(player).species().containsKey(id));
+            VfxEvents.toSelf(player, discovered ? DISCOVERED_CUE : RARE_CATCH_CUE);
+        }
     }
 
     /** Writes the catch in the log, unless the saved one could not be read: then no discovery is paid either, as it could not be marked. */

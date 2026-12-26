@@ -157,7 +157,7 @@ public final class VfxEvents {
         send(audience(caster, target), payload(cue, caster, target.getBoundingBox().getCenter(), direction, 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT));
     }
 
-    /** The {@link #once} cues sent during {@link #onceTime}: at most one of each per caster and game tick. */
+    /** The {@link #once} and {@link #toSelfOnce} cues sent during {@link #onceTime}: at most one of each per caster and game tick. */
     private static final Set<SentCue> SENT_ONCE = new HashSet<>();
     private static long onceTime = Long.MIN_VALUE;
 
@@ -166,14 +166,25 @@ public final class VfxEvents {
 
     /** As {@link #on}, but only the first time in a game tick, so a blow that reaches several targets sounds once. */
     public static void once(Entity caster, ResourceLocation cue, Entity target) {
+        if (firstThisTick(caster, cue)) {
+            on(caster, cue, target);
+        }
+    }
+
+    /** As {@link #toSelf}, but only the first time in a game tick, so a shift-click that makes several things sounds once. */
+    public static void toSelfOnce(ServerPlayer player, ResourceLocation cue) {
+        if (firstThisTick(player, cue)) {
+            toSelf(player, cue);
+        }
+    }
+
+    private static boolean firstThisTick(Entity caster, ResourceLocation cue) {
         long time = caster.level().getGameTime();
         if (time != onceTime) {
             onceTime = time;
             SENT_ONCE.clear();
         }
-        if (SENT_ONCE.add(new SentCue(caster.getId(), cue))) {
-            on(caster, cue, target);
-        }
+        return SENT_ONCE.add(new SentCue(caster.getId(), cue));
     }
 
     /**

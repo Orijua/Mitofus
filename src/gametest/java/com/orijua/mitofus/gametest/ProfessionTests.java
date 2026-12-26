@@ -280,6 +280,33 @@ public final class ProfessionTests {
         helper.succeed();
     }
 
+    /** Work that reaches 25, 50 or 100 sounds once; ordinary levels, the cap, commands and taking the mastery do not. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aMilestoneSoundsOnceWhenWorkReachesIt(GameTestHelper helper) {
+        for (int[] milestone : new int[][]{{25, 6_250}, {50, 25_000}, {100, 100_000}}) {
+            ServerPlayer player = player(helper);
+            player.setData(ModAttachments.PLAYER_PROFESSIONS, mastered(milestone[1] - CROP_XP - 1));
+            helper.assertTrue(cues(helper, player).isEmpty(), "one point before level " + milestone[0]);
+            helper.assertValueEqual(cues(helper, player), List.of(ProfessionService.MILESTONE_CUE), "reaching level " + milestone[0]);
+            helper.assertTrue(cues(helper, player).isEmpty(), "past level " + milestone[0]);
+        }
+        ServerPlayer player = player(helper);
+        player.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(FARMER, 24_010 - 1)));
+        helper.assertTrue(cues(helper, player).isEmpty() && level(player) == 49, "an ordinary level");
+        player.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(FARMER, 25_000 - 1)));
+        helper.assertValueEqual(cues(helper, player), List.of(ProfessionService.MILESTONE_CUE), "level 50 without the mastery");
+        helper.assertTrue(cues(helper, player).isEmpty() && xp(player) == 25_000, "at the cap work goes on in silence");
+        helper.assertTrue(TestSupport.professionCues(helper, player, () -> {
+            helper.assertTrue(ProfessionService.master(player, FARMER, java.util.Optional.empty()), "it becomes a mastery");
+            ProfessionService.setLevel(player, FARMER, 100);
+        }).isEmpty(), "taking the mastery has its own sound, and a command is no work");
+        helper.succeed();
+    }
+
+    private static List<ResourceLocation> cues(GameTestHelper helper, ServerPlayer player) {
+        return TestSupport.professionCues(helper, player, () -> harvestWheat(helper, player));
+    }
+
     /** Swaps the server's {@code job_xp/farmer.json} as a reload would; null removes it. */
     private static void reload(GameTestHelper helper, String json) {
         reload(helper, FARMER, json);
