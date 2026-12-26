@@ -455,21 +455,23 @@ public final class VfxTests {
     }
 
     /**
-     * Each of the three bow skills casts its own cue, which sounds like a bow. The shared projectile cue is a fireball: on top of
-     * the flight sounds it made the three shots sound the same (#691).
+     * Each bow skill casts its own cue, which sounds like a bow. The shared projectile cue is a fireball: it covered the flight
+     * sounds and made all the shots sound the same (#691).
      */
     @GameTest(template = TestSupport.EMPTY)
     public static void eachBowSkillSoundsLikeItsOwnBowShot(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
+        List<ResourceLocation> bowSounds = List.of(SoundEvents.ARROW_SHOOT.getLocation(), SoundEvents.CROSSBOW_SHOOT.getLocation(),
+                SoundEvents.CROSSBOW_LOADING_END.value().getLocation());
         java.util.Set<List<VfxCue.Sound>> shots = new java.util.HashSet<>();
-        for (String skill : List.of("aimed_shot", "piercing_shot", "mirror_arrow")) {
+        for (String skill : List.of("aimed_shot", "piercing_shot", "mirror_arrow", "deadeye_shot")) {
             helper.assertTrue(count(shoot(helper, player, skill, 1), skill) == 1, skill + ": one cast, on its own cue");
             List<VfxCue.Sound> sounds = cue(skill).sounds();
-            helper.assertTrue(sounds.size() == 1 && List.of(SoundEvents.ARROW_SHOOT.getLocation(), SoundEvents.CROSSBOW_SHOOT.getLocation())
-                    .contains(sounds.get(0).event()), skill + ": one bow sound: " + sounds);
+            helper.assertTrue(!sounds.isEmpty() && sounds.stream().allMatch(sound -> bowSounds.contains(sound.event())),
+                    skill + ": only bow sounds: " + sounds);
             shots.add(sounds);
         }
-        helper.assertTrue(shots.size() == 3, "three different shots: " + shots);
+        helper.assertTrue(shots.size() == 4, "four different shots: " + shots);
         helper.assertTrue(cue("aimed_shot").pose().equals(Optional.of(Mitofus.id("aimed_shot"))), "Aimed Shot keeps its pose");
         helper.succeed();
     }
