@@ -457,6 +457,63 @@ public final class VfxTests {
         });
     }
 
+    /** The next critical roll of the player, at the 5 % chance of Steady Aim, comes out as {@code critical}. */
+    private static void nextRoll(ServerPlayer player, boolean critical) {
+        long seed = 0;
+        do {
+            player.getRandom().setSeed(++seed);
+        } while (player.getRandom().nextDouble() < 0.05 != critical);
+        player.getRandom().setSeed(seed);
+    }
+
+    private static ServerPlayer steadyAim(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        player.setData(com.orijua.mitofus.core.registry.ModAttachments.PASSIVE_OVERRIDES,
+                player.getData(com.orijua.mitofus.core.registry.ModAttachments.PASSIVE_OVERRIDES).give(Mitofus.id("steady_aim")));
+        return player;
+    }
+
+    private static List<VfxPayload> criticals(List<VfxPayload> sent) {
+        return sent.stream().filter(p -> p.cue().equals(VfxEvents.MELEE_CRIT) || p.cue().equals(VfxEvents.RANGED_CRIT)).toList();
+    }
+
+    /** An arrow and a fire bolt: a Mitofus critical shows the text once, when the damage lands; a full draw alone shows none. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aRangedOrMagicCriticalSendsOneTextCueWhenItLands(GameTestHelper helper) {
+        ServerPlayer player = steadyAim(helper);
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), player,
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+        arrow.setCritArrow(true);
+        var bolt = new net.minecraft.world.entity.projectile.SmallFireball(helper.getLevel(), player, new Vec3(0, 0, 1));
+        var sources = helper.getLevel().damageSources();
+        for (var source : List.of(sources.arrow(arrow, player), sources.fireball(bolt, player), sources.indirectMagic(bolt, player))) {
+            Zombie zombie = still(helper, 0.5, 2.5);
+            nextRoll(player, false);
+            helper.assertTrue(criticals(record(() -> zombie.hurt(source, 2f))).isEmpty(), source.getMsgId() + ": no roll, no critical, fully drawn or not");
+            nextRoll(player, true);
+            helper.assertTrue(criticals(record(() -> zombie.hurt(source, 1f))).isEmpty(), source.getMsgId() + ": damage the target ignores shows nothing");
+            zombie.invulnerableTime = 0;
+            nextRoll(player, true);
+            List<VfxPayload> sent = criticals(record(() -> zombie.hurt(source, 2f)));
+            helper.assertTrue(sent.size() == 1 && sent.get(0).cue().equals(VfxEvents.RANGED_CRIT) && sent.get(0).source() == player.getId()
+                    && sent.get(0).target() == zombie.getId(), source.getMsgId() + ": one text cue, on the zombie: " + sent);
+            zombie.discard();
+        }
+        helper.succeed();
+    }
+
+    /** The same roll in melee keeps its own cue, with the star, the shake and the text. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aMitofusCriticalInMeleeKeepsItsCue(GameTestHelper helper) {
+        ServerPlayer player = steadyAim(helper);
+        Zombie zombie = still(helper, 0.5, 2.5);
+        nextRoll(player, true);
+        List<VfxPayload> sent = criticals(record(() -> zombie.hurt(helper.getLevel().damageSources().playerAttack(player), 2f)));
+        helper.assertTrue(sent.size() == 1 && sent.get(0).cue().equals(VfxEvents.MELEE_CRIT) && sent.get(0).target() == zombie.getId(),
+                "one melee critical cue: " + sent);
+        helper.succeed();
+    }
+
     @GameTest(template = TestSupport.EMPTY)
     public static void bigSkillsAndImpactMomentsCarryImpactFrames(GameTestHelper helper) {
         for (String skill : List.of("great_quake", "great_wave", "firestorm_burst", "inferno_burst", "sunburst", "eclipse",
@@ -483,6 +540,15 @@ public final class VfxTests {
         helper.assertTrue(crit.layers().stream().noneMatch(l -> l.type() == VfxCue.LayerType.SCREEN), "a critical has no impact frame");
         helper.assertTrue(crit.layers().stream().anyMatch(l -> l.type() == VfxCue.LayerType.CAMERA
                 && l.camera().map(c -> c.shake() > 0 && c.shake() < 1 && c.shakeTicks() <= 3).orElse(false)), "a critical shakes briefly");
+        helper.assertTrue(crit.layers().stream().noneMatch(l -> l.camera().map(c -> c.hitStop() > 0).orElse(false)), "and never holds");
+        VfxCue ranged = cue("ranged_crit");
+        for (VfxCue critical : List.of(crit, ranged)) {
+            helper.assertTrue(critical.layers().stream().filter(l -> l.type() == VfxCue.LayerType.TEXT
+                    && l.texture().equals(Optional.of(Mitofus.id("critical"))) && l.duration() == 16).count() == 1, "a critical shows its text for 16 ticks");
+        }
+        helper.assertTrue(ranged.layers().size() == 1 && ranged.sounds().isEmpty(), "from a distance, the text and nothing else");
+        helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"layers\":[{\"type\":\"text\"}]}")).isError(),
+                "a text layer needs the name of its word");
         helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"layers\":[{\"type\":\"camera\"}]}")).isError(),
                 "a camera layer needs its camera object");
         helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"layers\":[{\"type\":\"screen\"}]}")).isError(),
@@ -587,7 +653,7 @@ public final class VfxTests {
     public static void thePayloadKeepsAFractionalPositionFarFromTheOrigin(GameTestHelper helper) {
         // Near Z = 13 million a float only tells whole blocks apart; the payload must keep the exact position.
         VfxPayload sent = new VfxPayload(VfxEvents.DEFAULT_AREA_DAMAGE, 7, -3470372.37, -58.38, 13076194.62, 12.5f, -30f, 3.5f, 140f,
-                (byte) 1, VfxPayload.FLAG_HIT, (byte) 3);
+                (byte) 1, VfxPayload.FLAG_HIT, (byte) 3, 300);
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         VfxPayload.STREAM_CODEC.encode(buf, sent);
         VfxPayload received = VfxPayload.STREAM_CODEC.decode(buf);

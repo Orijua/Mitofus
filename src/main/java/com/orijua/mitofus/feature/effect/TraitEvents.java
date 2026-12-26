@@ -6,6 +6,7 @@ import com.orijua.mitofus.feature.form.FormService;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.neoforged.bus.api.IEventBus;
@@ -25,6 +26,10 @@ public final class TraitEvents {
     /** A critical hit deals this many times the damage before {@link BonusType#CRIT_DAMAGE}. */
     public static final double BASE_CRIT_MULTIPLIER = 1.5;
     private static final int REGEN_INTERVAL_TICKS = 20;
+
+    /** The last critical rolled for a hit the attacker did not deal in person: its text waits until the damage lands. */
+    private static DamageSource rangedCritSource;
+    private static int rangedCritTarget;
 
     private TraitEvents() {
     }
@@ -59,11 +64,15 @@ public final class TraitEvents {
             bonus += ActiveTraits.total(bonuses, level, BonusType.DAMAGE_VS_UNAWARE);
         }
         double multiplier = 1 + bonus;
+        rangedCritSource = null;
         double critChance = ActiveTraits.total(bonuses, level, BonusType.CRIT_CHANCE);
         if (critChance > 0 && attacker.getRandom().nextDouble() < critChance) {
             multiplier *= BASE_CRIT_MULTIPLIER + ActiveTraits.total(bonuses, level, BonusType.CRIT_DAMAGE);
             if (event.getSource().getDirectEntity() == attacker) {
                 com.orijua.mitofus.feature.vfx.VfxEvents.crit(attacker, target);
+            } else if (target != attacker) {
+                rangedCritSource = event.getSource();
+                rangedCritTarget = target.getId();
             }
         }
         if (multiplier != 1) {
@@ -75,6 +84,10 @@ public final class TraitEvents {
     private static void onDamaged(LivingDamageEvent.Post event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer attacker) || event.getNewDamage() <= 0) {
             return;
+        }
+        if (event.getSource() == rangedCritSource && event.getEntity().getId() == rangedCritTarget) {
+            rangedCritSource = null;
+            com.orijua.mitofus.feature.vfx.VfxEvents.rangedCrit(attacker, event.getEntity());
         }
         // Damage the player actually dealt (damage over time has no attacker, so it never counts): one form credit per action.
         if (attacker != event.getEntity()) {

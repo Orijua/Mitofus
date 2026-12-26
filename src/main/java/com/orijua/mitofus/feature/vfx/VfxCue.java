@@ -188,8 +188,8 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura
     }
 
     /**
-     * What a layer draws: particles, a slash trail, an impact frame on the screen, or a camera shake and hit-stop.
-     * {@code screen} and {@code camera} layers play only for the player who acted.
+     * What a layer draws: particles, a slash trail, an impact frame on the screen, a camera shake and hit-stop, or a word.
+     * {@code screen}, {@code camera} and {@code text} layers play only for the player who acted.
      */
     public enum LayerType implements StringRepresentable {
         PARTICLES("particles"),
@@ -197,7 +197,9 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura
         SCREEN("screen"),
         CAMERA("camera"),
         /** Emits {@code particle} each tick on the moving entity the event names (a projectile) for up to {@code duration} ticks. */
-        FOLLOW("follow");
+        FOLLOW("follow"),
+        /** A word above the entity the event follows, for {@code duration} ticks; {@code texture} names the word and its font. */
+        TEXT("text");
 
         public static final Codec<LayerType> CODEC = StringRepresentable.fromEnum(LayerType::values);
         private final String name;
@@ -248,6 +250,8 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura
      * <p>{@code screen}: an impact frame over the acting player's screen, frames
      * {@code assets/<namespace>/textures/gui/vfx/<texture path>_<n>.png}, one per tick for {@code duration} ticks, with a
      * stepped flash. {@code camera}: see {@link Camera}.
+     * <p>{@code text}: the translated word {@code vfx.<namespace>.<texture path>} in the font {@code texture}, on the acting
+     * player's HUD above the event's target; one at a time, the newest.
      *
      * @param secondary      dropped at Low intensity
      * @param essentialCount drawn at every point whatever the intensity and visibility settings (0: not essential)
@@ -293,7 +297,8 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura
             if ((layer.type == LayerType.PARTICLES || layer.type == LayerType.FOLLOW) && layer.particle.isEmpty()) {
                 return DataResult.error(() -> "a particles layer needs a particle");
             }
-            if ((layer.type == LayerType.TRAIL || layer.type == LayerType.SCREEN) && layer.texture.isEmpty()) {
+            if ((layer.type == LayerType.TRAIL || layer.type == LayerType.SCREEN || layer.type == LayerType.TEXT)
+                    && layer.texture.isEmpty()) {
                 return DataResult.error(() -> "a " + layer.type.getSerializedName() + " layer needs a texture");
             }
             if (layer.type == LayerType.CAMERA && layer.camera.isEmpty()) {
