@@ -15,12 +15,14 @@
   ],
   "sound": [
     {
-      "event": "minecraft:block.amethyst_block.chime",
-      "volume": 0.5,
-      "pitch": [
-        1.3,
-        1.5
-      ]
+      "event": "minecraft:block.note_block.bell",
+      "volume": 1.0,
+      "pitch": 1.4
+    },
+    {
+      "event": "minecraft:block.note_block.chime",
+      "volume": 1.0,
+      "pitch": 1.4
     }
   ]
 }
