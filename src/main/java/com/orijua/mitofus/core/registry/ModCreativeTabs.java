@@ -39,6 +39,7 @@ public final class ModCreativeTabs {
             ModItems.WATCHTOWER_CROSSBOW, ModItems.FRONTIER_MAIL_HELMET, ModItems.FRONTIER_MAIL_CHESTPLATE,
             ModItems.FRONTIER_MAIL_LEGGINGS, ModItems.FRONTIER_MAIL_BOOTS,
             ModItems.TAIFA_SWORD, ModItems.PILGRIMS_BLADE, ModItems.BELL_MACE, ModItems.HERMITAGE_MORNING_STAR, ModItems.JET_WAND, ModItems.ALMOND_STAFF,
+            ModItems.ALCHEMISTS_STAFF,
             ModItems.GREEN_WICKER_BOW, ModItems.FALCONERS_BOW, ModItems.TAIFA_RODELA, ModItems.LEATHER_ADARGA, ModItems.WALL_PAVISE, ModItems.TARASCA_SHELL,
             ModItems.MESNADERO_GREATSWORD,
             ModItems.PILGRIMS_GAMBESON_HELMET, ModItems.PILGRIMS_GAMBESON_CHESTPLATE, ModItems.PILGRIMS_GAMBESON_LEGGINGS,
@@ -102,6 +103,7 @@ public final class ModCreativeTabs {
             event.accept(ModItems.HERMITAGE_MORNING_STAR);
             event.accept(ModItems.JET_WAND);
             event.accept(ModItems.ALMOND_STAFF);
+            event.accept(ModItems.ALCHEMISTS_STAFF);
             event.accept(ModItems.GREEN_WICKER_BOW);
             event.accept(ModItems.FALCONERS_BOW);
             event.accept(ModItems.TAIFA_RODELA);

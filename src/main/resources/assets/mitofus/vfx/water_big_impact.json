@@ -32,5 +32,15 @@
         "hit_stop": 3
       }
     }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:entity.player.splash.high_speed",
+      "volume": 0.6,
+      "pitch": [
+        0.9,
+        1.0
+      ]
+    }
   ]
 }

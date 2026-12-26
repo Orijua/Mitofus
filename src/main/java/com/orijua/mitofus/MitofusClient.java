@@ -22,8 +22,10 @@ import com.orijua.mitofus.feature.mob.client.MobLevelNameTags;
 import com.orijua.mitofus.feature.npc.client.NpcNameColors;
 import com.orijua.mitofus.feature.notification.ClientNotifications;
 import com.orijua.mitofus.feature.notification.client.SystemNotificationHudLayer;
+import com.orijua.mitofus.feature.npc.client.NpcModel;
 import com.orijua.mitofus.feature.npc.client.NpcRenderer;
 import com.orijua.mitofus.feature.sancho.client.NunoRenderer;
+import com.orijua.mitofus.feature.progression.client.JobXpHudLayer;
 import com.orijua.mitofus.feature.progression.client.XpHudLayer;
 import com.orijua.mitofus.feature.quest.client.QuestTrackerHudLayer;
 import com.orijua.mitofus.feature.skill.PlayerSkills;
@@ -79,20 +81,35 @@ public class MitofusClient {
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.orijua.mitofus.feature.quest.client.QuestTrackerPosition.SPEC);
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.orijua.mitofus.feature.vfx.client.VfxSettings.SPEC,
                 "mitofus-vfx-client.toml");
-        // Mods list > Mitofus > Config: the client settings (visual effects, quest panel position) can be changed in game.
+        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.orijua.mitofus.feature.notification.client.NoticeSettings.SPEC,
+                "mitofus-notices-client.toml");
+        // Mods list > Mitofus > Config: the client settings (visual effects, notices, quest panel position) can be changed in game.
         modContainer.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
                 net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
                 event.registerReloadListener(com.orijua.mitofus.feature.vfx.client.VfxCues.INSTANCE));
         modEventBus.addListener(com.orijua.mitofus.feature.vfx.client.VfxParticles::register);
+        com.orijua.mitofus.core.client.TitleScreenPack.register(modEventBus);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> com.orijua.mitofus.feature.vfx.client.VfxImpact.tick());
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> com.orijua.mitofus.feature.vfx.client.VfxPlayer.tick());
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.vfx.client.VfxImpact::onCameraAngles);
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> com.orijua.mitofus.feature.vfx.client.HitText.tick());
+        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.vfx.client.HitText::onLevelRendered);
+        // Last, so a drawing that another mod cancels or changes is left to it.
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, com.orijua.mitofus.feature.vfx.client.HitLeans::onRenderPre);
+        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.vfx.client.HitLeans::onRenderPost);
         modEventBus.addListener(com.orijua.mitofus.feature.form.client.FormAuraLayer::registerDefinitions);
         modEventBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> event.registerLayerDefinition(
                 com.orijua.mitofus.feature.mob.client.TarascaModel.LAYER, com.orijua.mitofus.feature.mob.client.TarascaModel::createLayer));
+        modEventBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> event.registerLayerDefinition(
+                com.orijua.mitofus.feature.region.client.LobishomeModel.LAYER, com.orijua.mitofus.feature.region.client.LobishomeModel::createLayer));
+        modEventBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> event.registerLayerDefinition(
+                NpcModel.LAYER, NpcModel::createLayer));
         modEventBus.addListener(com.orijua.mitofus.feature.form.client.FormAuraLayer::addLayers);
+        modEventBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> NunoRenderer.registerLayers(event));
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.form.client.FormAuras::tick);
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.mob.client.BossAuras::tick);
+        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.region.client.LobishomeEffects::tick);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
             com.orijua.mitofus.feature.vfx.client.VfxTimelines.tick();
             com.orijua.mitofus.feature.vfx.client.VfxCameraSequence.tick();
@@ -108,6 +125,8 @@ public class MitofusClient {
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) ->
                 event.enqueueWork(com.orijua.mitofus.feature.weapon.client.WeaponItemProperties::register));
         modEventBus.addListener(com.orijua.mitofus.feature.weapon.client.WeaponItemProperties::registerExtensions);
+        modEventBus.addListener(com.orijua.mitofus.feature.equipment.client.RatingGlints::registerBuffers);
+        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.equipment.client.RatingFrames::onContainerBackground);
         NeoForge.EVENT_BUS.addListener(MitofusClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(MitofusClient::onClientTickPre);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.feature.skill.client.ClientCombat.reset());
@@ -151,15 +170,19 @@ public class MitofusClient {
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(com.orijua.mitofus.core.registry.ModBlockEntities.CUTTING_BLOCK.get(),
                 com.orijua.mitofus.feature.woodcutting.client.CuttingBlockRenderer::new);
-        event.registerEntityRenderer(ModEntities.BLACKSMITH.get(), context -> new NpcRenderer<>(context, NpcRenderer.BLACKSMITH));
-        event.registerEntityRenderer(ModEntities.VILLAGE_CHIEF.get(), context -> new NpcRenderer<>(context, NpcRenderer.VILLAGE_CHIEF));
-        event.registerEntityRenderer(ModEntities.COACHMAN.get(), context -> new NpcRenderer<>(context, NpcRenderer.COACHMAN));
+        // Arrows from named bows and crossbows show the weapon's look; every other arrow draws as vanilla.
+        event.registerEntityRenderer(net.minecraft.world.entity.EntityType.ARROW, com.orijua.mitofus.feature.weapon.client.SignatureArrowRenderer::new);
+        event.registerEntityRenderer(ModEntities.BLACKSMITH.get(), context -> new NpcRenderer<>(context, NpcRenderer.BLACKSMITH, NpcModel.Manner.BLACKSMITH));
+        event.registerEntityRenderer(ModEntities.VILLAGE_CHIEF.get(), context -> new NpcRenderer<>(context, NpcRenderer.VILLAGE_CHIEF, NpcModel.Manner.CHIEF));
+        event.registerEntityRenderer(ModEntities.COACHMAN.get(), context -> new NpcRenderer<>(context, NpcRenderer.COACHMAN, NpcModel.Manner.COACHMAN));
         event.registerEntityRenderer(ModEntities.STOREKEEPER.get(), context -> new NpcRenderer<>(context, NpcRenderer.STOREKEEPER));
         event.registerEntityRenderer(ModEntities.BONE_LORD.get(), BoneLordRenderer::new);
-        event.registerEntityRenderer(ModEntities.APPRENTICE_SMITH.get(), context -> new NpcRenderer<>(context, NpcRenderer.APPRENTICE_SMITH));
-        event.registerEntityRenderer(ModEntities.CONDE_NUNO.get(), context -> new NunoRenderer<>(context, NunoRenderer.NUNO));
-        event.registerEntityRenderer(ModEntities.MESNADERO.get(), context -> new NunoRenderer<>(context, NunoRenderer.KNIGHT));
-        event.registerEntityRenderer(ModEntities.DUEL_CHAMPION.get(), context -> new NunoRenderer<>(context, NunoRenderer.CHAMPION));
+        event.registerEntityRenderer(ModEntities.APPRENTICE_SMITH.get(), context -> new NpcRenderer<>(context, NpcRenderer.APPRENTICE_SMITH, NpcModel.Manner.APPRENTICE));
+        event.registerEntityRenderer(ModEntities.CONDE_NUNO.get(), NunoRenderer::nuno);
+        event.registerEntityRenderer(ModEntities.MESNADERO.get(), NunoRenderer::knight);
+        event.registerEntityRenderer(ModEntities.DUEL_CHAMPION.get(), com.orijua.mitofus.feature.trial.client.DuelChampionRenderer::new);
+        event.registerEntityRenderer(ModEntities.SPELL_BOLT.get(),
+                context -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context, 0.75f, true));
         event.registerEntityRenderer(ModEntities.VELASCO.get(), context -> new NpcRenderer<>(context, NpcRenderer.VELASCO));
         event.registerEntityRenderer(ModEntities.LEVANTE_THUG.get(), LevanteThugRenderer::new);
         event.registerEntityRenderer(ModEntities.MENCIA.get(), MenciaRenderer::new);
@@ -170,11 +193,14 @@ public class MitofusClient {
     }
 
     private static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
+        // Under the crosshair and every bar.
+        event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, Mitofus.id("hit_text"), com.orijua.mitofus.feature.vfx.client.HitText::render);
         event.registerAbove(VanillaGuiLayers.FOOD_LEVEL, Mitofus.id("mana"), new ManaHudLayer());
         event.registerAbove(Mitofus.id("mana"), Mitofus.id("xp"), new XpHudLayer());
         event.registerAbove(Mitofus.id("xp"), Mitofus.id("form"), new FormHudLayer());
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, Mitofus.id("cutting"), new com.orijua.mitofus.feature.woodcutting.client.CuttingHudLayer());
         event.registerAbove(VanillaGuiLayers.HOTBAR, Mitofus.id("skill_slots"), new SkillSlotsHudLayer());
+        event.registerAbove(VanillaGuiLayers.CROSSHAIR, Mitofus.id("job_xp"), new JobXpHudLayer());
         event.registerAboveAll(Mitofus.id("impact_frame"), com.orijua.mitofus.feature.vfx.client.VfxImpact::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, Mitofus.id("quest_tracker"), new QuestTrackerHudLayer());
         event.registerAbove(Mitofus.id("quest_tracker"), Mitofus.id("system_notification"), new SystemNotificationHudLayer());

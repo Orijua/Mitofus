@@ -57,6 +57,7 @@ class BalanceDataTest {
         assertShippedIsDefault("guide", GuideBalance.CODEC, GuideBalance.DEFAULT);
         assertShippedIsDefault("enhancement", EnhanceBalance.CODEC, EnhanceBalance.DEFAULT);
         assertShippedIsDefault("rarity", RarityBalance.CODEC, RarityBalance.DEFAULT);
+        assertShippedIsDefault("bow_rarity", BowRarityBalance.CODEC, BowRarityBalance.DEFAULT);
         assertShippedIsDefault("equip_level", EquipLevelBalance.CODEC, EquipLevelBalance.DEFAULT);
         assertShippedIsDefault("appraisal", AppraisalBalance.CODEC, AppraisalBalance.DEFAULT);
         assertShippedIsDefault("mob", MobBalance.CODEC, MobBalance.DEFAULT);
@@ -66,6 +67,7 @@ class BalanceDataTest {
         assertShippedIsDefault("farming", FarmingBalance.CODEC, FarmingBalance.DEFAULT);
         assertShippedIsDefault("tailoring", TailoringBalance.CODEC, TailoringBalance.DEFAULT);
         assertShippedIsDefault("outside", OutsideBalance.CODEC, OutsideBalance.DEFAULT);
+        assertShippedIsDefault("danger_notice", DangerNoticeBalance.CODEC, DangerNoticeBalance.DEFAULT);
         assertShippedIsDefault("region_mob", RegionMobBalance.CODEC, RegionMobBalance.DEFAULT);
         assertShippedIsDefault("tarasca", TarascaBalance.CODEC, TarascaBalance.DEFAULT);
         assertShippedIsDefault("altamira", AltamiraBalance.CODEC, AltamiraBalance.DEFAULT);
@@ -75,6 +77,23 @@ class BalanceDataTest {
         assertShippedIsDefault("progression", Balance.CODEC, Balance.DEFAULT);
         assertShippedIsDefault("passive_xp", PassiveXpBalance.CODEC, PassiveXpBalance.DEFAULT);
         assertShippedIsDefault("skill_cast", SkillBalance.CODEC, SkillBalance.DEFAULT);
+    }
+
+    @Test
+    void dangerNoticeRefusesBadNumbersAndLoadsAnOverride() throws IOException {
+        Codec<DangerNoticeBalance> c = DangerNoticeBalance.CODEC;
+        assertRefused("danger_notice", c, "a negative margin", j -> j.addProperty("amber_min_levels", -1));
+        assertRefused("danger_notice", c, "a fractional margin", j -> j.addProperty("red_min_levels", 6.5));
+        assertRefused("danger_notice", c, "a red margin below the amber one", j -> j.addProperty("red_min_levels", 2));
+        assertRefused("danger_notice", c, "a red percentage below the amber one", j -> j.addProperty("red_percent", 4));
+        assertRefused("danger_notice", c, "more than a minute to enter", j -> j.addProperty("enter_seconds", 61));
+        assertRefused("danger_notice", c, "a negative wait", j -> j.addProperty("repeat_seconds", -1));
+        assertRefused("danger_notice", c, "a missing number", j -> j.remove("amber_percent"));
+
+        JsonObject json = shipped("danger_notice");
+        json.addProperty("enter_seconds", 10);
+        json.addProperty("repeat_seconds", 60);
+        assertEquals(new DangerNoticeBalance(3, 5, 6, 20, 10, 60), parse(c, json).getOrThrow());
     }
 
     @Test
@@ -404,6 +423,15 @@ class BalanceDataTest {
     }
 
     @Test
+    void bowRarityRefusesBadNumbers() throws IOException {
+        Codec<BowRarityBalance> c = BowRarityBalance.CODEC;
+        assertRefused("bow_rarity", c, "a negative arrow damage", j -> j.getAsJsonObject("arrow_damage").addProperty("rare", -1));
+        assertRefused("bow_rarity", c, "a rating without arrow damage", j -> j.getAsJsonObject("arrow_damage").remove("mythic"));
+        assertRefused("bow_rarity", c, "a fractional option count", j -> j.getAsJsonObject("option_count").addProperty("unique", 1.5));
+        assertRefused("bow_rarity", c, "too many options", j -> j.getAsJsonObject("option_count").addProperty("mythic", 6));
+    }
+
+    @Test
     void equipLevelRefusesBadLevelsAndIds() throws IOException {
         Codec<EquipLevelBalance> c = EquipLevelBalance.CODEC;
         assertRefused("equip_level", c, "a material level of 0", j -> j.getAsJsonObject("material_level").addProperty("iron", 0));
@@ -463,6 +491,8 @@ class BalanceDataTest {
         assertRefused("storage", StorageBalance.CODEC, "a negative cost", j -> j.addProperty("row3_iron", -1));
         assertRefused("storage", StorageBalance.CODEC, "a cost above the limit", j -> j.addProperty("open_iron", StorageBalance.MAX_IRON + 1));
         assertRefused("smith_shop", SmithShopBalance.CODEC, "a price of 0", j -> j.addProperty("stone_price", 0));
+        assertRefused("smith_shop", SmithShopBalance.CODEC, "a free bow", j -> j.addProperty("bow_price", 0));
+        assertRefused("smith_shop", SmithShopBalance.CODEC, "an unknown bow rating", j -> j.addProperty("bow_rating", "shiny"));
         assertRefused("smith_shop", SmithShopBalance.CODEC, "a stock above the limit", j -> j.addProperty("stone_stock", SmithShopBalance.MAX_STOCK + 1));
         assertRefused("smith_shop", SmithShopBalance.CODEC, "a mithril sale above a stack", j -> j.addProperty("mithril_sale_gold", 65));
         assertRefused("coach", CoachBalance.CODEC, "a trip longer than a minute", j -> j.addProperty("travel_seconds", 61));

@@ -1,4 +1,9 @@
-// 1.21.1	2026-12-25T00:48:20.161372057	Item Models: mitofus
+// 1.21.1	2026-12-26T10:07:15.475369141	Item Models: mitofus
+0be03787b1a9a3a5990a9df8ff9324d3a5375dd2 assets/mitofus/models/item/alchemists_staff.json
+f15e194e1304039f54e25a545a36103fbe276d4b assets/mitofus/models/item/alchemists_staff_fire.json
+e533b73fff069f21748e986a30a45cba6b12727a assets/mitofus/models/item/alchemists_staff_fire_3d.json
+80de0e2997833205eb086cbc84e4e4a24e637f6b assets/mitofus/models/item/alchemists_staff_water.json
+c1264d03dcde16baed504bb4578d55631edf8264 assets/mitofus/models/item/alchemists_staff_water_3d.json
 1740444c1ce1d0ccbfbf237294386950a2e2afae assets/mitofus/models/item/almond_staff.json
 83c18586c37238cf4666812fc96a6d151fa48492 assets/mitofus/models/item/almond_staff_bloom.json
 57ffd2e361f8337c2f2a475cd61f960e7224f63c assets/mitofus/models/item/ancient_armor_enhancement_scroll.json

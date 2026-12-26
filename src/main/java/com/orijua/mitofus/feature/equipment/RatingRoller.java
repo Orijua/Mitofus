@@ -7,7 +7,7 @@ import com.orijua.mitofus.core.config.RarityBalance;
  * Project design, inspired by a smith's forging getting better with dexterity and smithing skill.
  */
 public final class RatingRoller {
-    // The base weights and the skill scale are in the config: see RarityBalance.
+    // The base weights and the skill scale are in the rarity data: see RarityBalance.
     /** A negative skill (a botched manual forge) can push the odds down, but never below this factor. */
     private static final double MIN_FACTOR = 0.25;
 

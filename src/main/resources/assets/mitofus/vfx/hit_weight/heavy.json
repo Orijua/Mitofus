@@ -1,0 +1,27 @@
+{
+  "lean": {
+    "degrees": 16,
+    "squash": 0.07,
+    "ticks": 9
+  },
+  "layers": [
+    {
+      "type": "ground_chips",
+      "count": 10,
+      "spread": [
+        0.25,
+        0.05,
+        0.25
+      ],
+      "speed": 0.15,
+      "offset_y": 0.1
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:item.mace.smash_air",
+      "volume": 0.5,
+      "pitch": 0.75
+    }
+  ]
+}
