@@ -22,7 +22,7 @@ import javax.annotation.Nullable;
  *   <li>healing: an explicit heal the player cast (Instant Health from a skill, a healing weapon option) that raised the
  *       health of the player or of another player it reached, see {@link #heal};</li>
  *   <li>protection: damage from an enemy that the player's shield actually blocked or their absorption actually took, and the
- *       damage Stone Skin took off;</li>
+ *       damage Stone Skin took off. It pays once until the player's next damaging action;</li>
  *   <li>control: a harmful effect the player put on someone they may hit that took hold: new on the target or stronger than
  *       what it had. A renewal of the same effect, a refused or immune target and the effect's own ticks give nothing.</li>
  * </ul>

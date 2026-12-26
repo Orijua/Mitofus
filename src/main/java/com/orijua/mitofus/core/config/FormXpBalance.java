@@ -9,14 +9,14 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
  * here). Trial values. A weight of 0 turns that category off.
  *
  * @param healingWeight    an explicit heal that restored missing health (1.25 = 125 %)
- * @param protectionWeight damage actually blocked by a shield or absorbed
+ * @param protectionWeight damage actually blocked by a shield or absorbed (0.5 = 50 %), once per damaging action of the player
  * @param controlWeight    a harmful status that took effect on an enemy
  */
 public record FormXpBalance(double healingWeight, double protectionWeight, double controlWeight) {
     /** The most a weight can be: four damage credits. */
     public static final double MAX_WEIGHT = 4.0;
 
-    public static final FormXpBalance DEFAULT = new FormXpBalance(1.25, 1.0, 0.75);
+    public static final FormXpBalance DEFAULT = new FormXpBalance(1.25, 0.5, 0.75);
 
     public FormXpBalance {
         check("healing_weight", healingWeight);

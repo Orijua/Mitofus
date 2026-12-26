@@ -191,9 +191,10 @@ public final class FormService {
 
     /**
      * Each player's credit in the current server tick (the best weight already paid) and the fraction of XP carried to their
-     * next credit for {@code form}. Only in memory: a restart loses at most a fraction of one use.
+     * next credit for {@code form}. {@code guarded}: a protection credit was paid since the player's last damaging action.
+     * Only in memory: a restart loses at most a fraction of one use.
      */
-    private record Tally(long tick, double best, ResourceLocation form, double carry) {
+    private record Tally(long tick, double best, ResourceLocation form, double carry, boolean guarded) {
     }
 
     private static final java.util.Map<java.util.UUID, Tally> TALLY = new java.util.concurrent.ConcurrentHashMap<>();
@@ -207,7 +208,8 @@ public final class FormService {
      * An effective contribution of the player (damage dealt, a heal that restored health, damage blocked or absorbed, a harmful
      * status that took effect): a credit of the equipped form. The callers pass only effective results. However many targets and
      * kinds land in one server tick, the player gets one credit at the highest weight among them, whatever their order: a better
-     * one later in the tick pays only the difference. Returns true if the form gained a level.
+     * one later in the tick pays only the difference. Protection pays once until the player's next damaging action, so standing
+     * behind a shield while a weak enemy strikes does not train the form. Returns true if the form gained a level.
      */
     public static boolean credit(ServerPlayer player, Contribution kind) {
         double weight = weight(kind);
@@ -223,16 +225,22 @@ public final class FormService {
         Tally before = TALLY.get(player.getUUID());
         boolean sameForm = before != null && before.form().equals(owned.id());
         double best = sameForm && before.tick() == tick ? before.best() : 0;
-        if (weight <= best) {
+        // The guard outlives a change of form, so swapping forms does not win another credit.
+        boolean guarded = before != null && before.guarded() && kind != Contribution.DAMAGE;
+        if (weight <= best || guarded && kind == Contribution.PROTECTION) {
+            if (before != null && before.guarded() != guarded) {
+                TALLY.put(player.getUUID(), new Tally(before.tick(), before.best(), before.form(), before.carry(), guarded));
+            }
             return false;
         }
+        guarded |= kind == Contribution.PROTECTION;
         if (owned.level() >= FormRules.MAX_LEVEL) {
-            TALLY.put(player.getUUID(), new Tally(tick, weight, owned.id(), 0));
+            TALLY.put(player.getUUID(), new Tally(tick, weight, owned.id(), 0, guarded));
             return false;
         }
         int base = (int) Math.round(FormRules.useValue(owned.form().curve(), owned.level()));
         FormRules.WeightedGain gain = FormRules.weightedGain(base, weight - best, sameForm ? before.carry() : 0);
-        TALLY.put(player.getUUID(), new Tally(tick, weight, owned.id(), gain.carry()));
+        TALLY.put(player.getUUID(), new Tally(tick, weight, owned.id(), gain.carry(), guarded));
         return addXp(player, owned, gain.xp());
     }
 

@@ -41,9 +41,10 @@ import java.util.Optional;
 
 /**
  * Form use XP from support (#463): an effective heal, damage actually blocked or absorbed and a harmful status that took hold
- * give a credit worth 125 %, 100 % and 75 % of a damage credit ({@code form_xp/default.json}); a player gets one credit per
+ * give a credit worth 125 %, 50 % and 75 % of a damage credit ({@code form_xp/default.json}); a player gets one credit per
  * server tick at the best weight among everything they did in it, whatever the order. Ember Blade below level 25 gives 2 XP
- * per damage credit, so four credits are worth 8 (damage, protection), 10 (healing) and 6 (control).
+ * per damage credit, so four credits are worth 8 (damage), 10 (healing) and 6 (control). Protection pays once until the
+ * player's next damaging action.
  */
 @GameTestHolder(Mitofus.MODID)
 @PrefixGameTestTemplate(false)
@@ -118,7 +119,7 @@ public final class FormSupportXpTests {
         helper.assertTrue(FormXpBalance.current().equals(FormXpBalance.DEFAULT), "the shipped form_xp file is in force: " + FormXpBalance.current());
         helper.assertTrue(FormService.weight(FormService.Contribution.DAMAGE) == 1.0, "damage stays the baseline");
         helper.assertTrue(FormService.weight(FormService.Contribution.HEALING) == 1.25, "healing 125 %");
-        helper.assertTrue(FormService.weight(FormService.Contribution.PROTECTION) == 1.0, "protection 100 %");
+        helper.assertTrue(FormService.weight(FormService.Contribution.PROTECTION) == 0.5, "protection 50 %");
         helper.assertTrue(FormService.weight(FormService.Contribution.CONTROL) == 0.75, "control 75 %");
         ServerPlayer player = duelist(helper);
         player.setHealth(4f);
@@ -150,7 +151,7 @@ public final class FormSupportXpTests {
         }, () -> {
             expect(helper, damage, 8, "four damage credits");
             expect(helper, healer, 10, "four heals at 125 %");
-            expect(helper, guard, 8, "four blocks at 100 %");
+            expect(helper, guard, 1, "four blocks in a row, one credit at 50 %");
             expect(helper, controller, 6, "four new slows at 75 %");
             helper.succeed();
         });
@@ -224,23 +225,65 @@ public final class FormSupportXpTests {
         container.setBlockedDamage(block);
         NeoForge.EVENT_BUS.post(new LivingDamageEvent.Post(player, container));
         player.stopUsingItem();
-        helper.assertTrue(xp(player) == 2 && xp(bystander) == 0, "a real block credits the blocker only: got " + xp(player) + " and " + xp(bystander));
+        helper.assertTrue(xp(player) == 1 && xp(bystander) == 0, "a real block credits the blocker only: got " + xp(player) + " and " + xp(bystander));
         helper.runAfterDelay(1, () -> {
+            hit(player, attacker);
+            expect(helper, player, 3, "a hit of the player's own, so protection can pay again");
+        });
+        helper.runAfterDelay(2, () -> {
             blow(player, source, 0f, 0f);
             blow(player, player.damageSources().fall(), 0f, 3f);
-            expect(helper, player, 2, "a blow nothing stopped, and absorption against a fall");
+            expect(helper, player, 3, "a blow nothing stopped, and absorption against a fall");
             blow(player, source, 0f, 2f);
             expect(helper, player, 4, "absorption that took an enemy's blow");
-            helper.runAfterDelay(1, () -> {
+            helper.runAfterDelay(1, () -> hit(player, attacker));
+            helper.runAfterDelay(2, () -> {
                 StoneSkinEffect skin = new StoneSkinEffect(60, 0.3f, Optional.empty(), Optional.empty());
                 EffectEngine.apply(skin, EffectContext.of(player, EffectSource.skill(Mitofus.id("flame_slash"), Component.literal("test")),
                         PlayerStats.DEFAULT));
                 helper.assertTrue(StoneSkinEffect.armed(player), "Stone Skin is armed");
-                expect(helper, player, 4, "arming a protection earns nothing");
+                expect(helper, player, 6, "arming a protection earns nothing");
                 DamageContainer hit = new DamageContainer(source, 10f);
                 NeoForge.EVENT_BUS.post(new LivingDamageEvent.Pre(player, hit));
                 TestSupport.assertClose(helper, 7.0, hit.getNewDamage(), "Stone Skin took 30 % off");
-                expect(helper, player, 6, "the damage Stone Skin took off");
+                expect(helper, player, 7, "the damage Stone Skin took off");
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void protectionPaysOnceUntilThePlayerStrikes(GameTestHelper helper) {
+        ServerPlayer player = duelist(helper);
+        Zombie attacker = zombie(helper, 0.5);
+        Zombie slowed = zombie(helper, 2.5);
+        DamageSource source = player.damageSources().mobAttack(attacker);
+        eachTick(helper, 20, () -> blow(player, source, 3f, 0f), () -> {
+            expect(helper, player, 1, "twenty blocked blows in a row");
+            helper.runAfterDelay(1, () -> {
+                slow(player, slowed);
+                expect(helper, player, 2, "a slow (1.5 XP, half carried)");
+            });
+            helper.runAfterDelay(2, () -> {
+                blow(player, source, 3f, 0f);
+                expect(helper, player, 2, "only damage lets protection pay again");
+            });
+            helper.runAfterDelay(3, () -> {
+                // In the same tick the blow is worth less than the hit and adds nothing, but the hit still counts.
+                hit(player, attacker);
+                blow(player, source, 3f, 0f);
+                expect(helper, player, 4, "a hit and a block in one tick");
+            });
+            helper.runAfterDelay(4, () -> {
+                blow(player, source, 3f, 0f);
+                expect(helper, player, 5, "the block after that hit");
+                blow(player, source, 3f, 0f);
+                hit(player, attacker);
+                expect(helper, player, 6, "a hit in the block's tick pays the difference");
+            });
+            helper.runAfterDelay(5, () -> {
+                blow(player, source, 3f, 0f);
+                expect(helper, player, 7, "and lets the next block pay");
                 helper.succeed();
             });
         });
