@@ -294,6 +294,7 @@ public final class BossTests {
             int warnings = 0;
             int actives = 0;
             int pulses = 0;
+            int opens = 0;
             for (VfxPayload cue : cues) {
                 if (!cue.cue().getPath().startsWith("shadow_zone")) {
                     continue; // the wave's own cue and the matchup marks
@@ -306,6 +307,8 @@ public final class BossTests {
                     actives++;
                 } else if (cue.cue().equals(BoneLord.ZONE_PULSE_CUE)) {
                     pulses++;
+                } else if (cue.cue().equals(BoneLord.ZONE_OPEN_CUE)) {
+                    opens++;
                 } else {
                     helper.fail("unexpected cue " + cue.cue());
                 }
@@ -313,6 +316,7 @@ public final class BossTests {
             helper.assertTrue(warnings == 2, "the warning outline at 0 and 0.5 s, got " + warnings);
             helper.assertTrue(actives == 8, "the active ring every half second from 1 s until its end, got " + actives);
             helper.assertTrue(pulses == 4, "one pulse cue per pulse, got " + pulses);
+            helper.assertTrue(opens == 1, "it opens once, got " + opens);
         });
         cleanUp(boss);
         helper.succeed();

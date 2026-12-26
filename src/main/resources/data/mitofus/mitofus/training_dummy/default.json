@@ -1,0 +1,17 @@
+{
+  "round_seconds": 15,
+  "max_active_rounds": 32,
+  "profiles": [
+    {
+      "id": "neutral"
+    },
+    {
+      "id": "armored",
+      "armor": 15
+    },
+    {
+      "id": "elemental",
+      "element": "mitofus:earth"
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.feature.farming.HerbCropBlock;
+import com.orijua.mitofus.feature.farming.WildHerbBlock;
 import com.orijua.mitofus.feature.sancho.GoldenTableBlock;
 import com.orijua.mitofus.feature.smelting.SmelterBlock;
 import com.orijua.mitofus.feature.smithing.SmithingAnvilBlock;
@@ -8,6 +10,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -92,6 +95,25 @@ public final class ModBlocks {
                     .strength(2.0f, 3.0f)
                     .sound(SoundType.WOOD)
                     .noOcclusion());
+
+    // The first herb: the crop grown from a cutting, and the wild plant it comes from.
+    public static final DeferredBlock<HerbCropBlock> MOUNTAIN_THYME = BLOCKS.registerBlock("mountain_thyme",
+            HerbCropBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PLANT)
+                    .noCollission()
+                    .randomTicks()
+                    .instabreak()
+                    .sound(SoundType.CROP)
+                    .pushReaction(PushReaction.DESTROY));
+    public static final DeferredBlock<WildHerbBlock> WILD_MOUNTAIN_THYME = BLOCKS.registerBlock("wild_mountain_thyme",
+            WildHerbBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PLANT)
+                    .noCollission()
+                    .instabreak()
+                    .sound(SoundType.GRASS)
+                    .pushReaction(PushReaction.DESTROY));
 
     private ModBlocks() {
     }

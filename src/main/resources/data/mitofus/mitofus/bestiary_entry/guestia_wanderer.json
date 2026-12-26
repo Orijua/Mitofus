@@ -1,0 +1,9 @@
+{
+  "species": "mitofus:guestia_wanderer",
+  "habitat": {
+    "translate": "bestiary.mitofus.guestia_wanderer.habitat"
+  },
+  "resources": {
+    "translate": "bestiary.mitofus.guestia_wanderer.resources"
+  }
+}

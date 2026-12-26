@@ -46,7 +46,7 @@ class JobXpBalanceTest {
         assertEquals(2, crop.xp());
         assertEquals("mitofus:farmer_crops", crop.blocks().orElseThrow().location().toString());
         assertEquals(balance, JobXpBalance.CODEC.parse(JsonOps.INSTANCE, JobXpBalance.CODEC.encodeStart(JsonOps.INSTANCE, balance).getOrThrow()).getOrThrow());
-        assertEquals(JsonParser.parseString("[\"minecraft:wheat\", \"minecraft:carrots\", \"minecraft:potatoes\", \"minecraft:beetroots\"]"),
+        assertEquals(JsonParser.parseString("[\"minecraft:wheat\", \"minecraft:carrots\", \"minecraft:potatoes\", \"minecraft:beetroots\", \"mitofus:mountain_thyme\"]"),
                 JsonParser.parseString(Files.readString(DATA.resolve("tags/block/farmer_crops.json"))).getAsJsonObject().get("values"));
     }
 
@@ -85,8 +85,8 @@ class JobXpBalanceTest {
         JobXpBalance.Reward crafted = tailor.activities().get(JobXpBalance.Activity.GARMENT_CRAFTED);
         JobXpBalance.Reward mended = tailor.activities().get(JobXpBalance.Activity.GARMENT_MENDED);
         assertEquals(List.of(55, 1, 5, 10), List.of(crafted.xp(), crafted.per(), mended.xp(), mended.per()));
-        assertEquals("mitofus:cloth_garments", crafted.items().orElseThrow().location().toString());
-        assertEquals(crafted.items(), mended.items());
+        assertEquals("mitofus:tailor_products", crafted.items().orElseThrow().location().toString(), "garments and the materials bag");
+        assertEquals("mitofus:cloth_garments", mended.items().orElseThrow().location().toString());
         int wear = TailoringBalance.DEFAULT.clothTunic().durability();
         assertTrue(mended.xpFor(wear) < crafted.xpFor(1), "a full mend is worth less than a new garment");
         assertEquals(tailor, JobXpBalance.CODEC.parse(JsonOps.INSTANCE, JobXpBalance.CODEC.encodeStart(JsonOps.INSTANCE, tailor).getOrThrow()).getOrThrow());

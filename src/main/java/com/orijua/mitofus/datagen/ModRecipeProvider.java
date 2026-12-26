@@ -3,6 +3,7 @@ package com.orijua.mitofus.datagen;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.MaterialRank;
 import com.orijua.mitofus.core.registry.ModItems;
+import com.orijua.mitofus.feature.bag.MaterialsBagItem;
 import com.orijua.mitofus.feature.equipment.EquipRequirements;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.equipment.option.FixedOption;
@@ -11,6 +12,7 @@ import com.orijua.mitofus.feature.smelting.MeltingRecipe;
 import com.orijua.mitofus.feature.smelting.SmelterRules;
 import com.orijua.mitofus.feature.smithing.ForgingExtras;
 import com.orijua.mitofus.feature.smithing.ForgingRecipe;
+import com.orijua.mitofus.feature.weapon.NamedShieldDecorationRecipe;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
@@ -21,8 +23,10 @@ import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.data.recipes.SmithingTransformRecipeBuilder;
+import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -69,12 +73,29 @@ final class ModRecipeProvider extends RecipeProvider {
                 .define('W', ItemTags.WOOL).define('S', Items.STRING)
                 .unlockedBy("has_wool", has(ItemTags.WOOL))
                 .save(output, Mitofus.id("cloth_tunic"));
+        // The wool gives the color, and one group makes them a single entry of the recipe book. One more wool than the tunic, so making bags is
+        // no cheaper way to earn the same tailor XP.
+        for (DyeColor color : DyeColor.values()) {
+            Item wool = BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(color.getName() + "_wool"));
+            ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, MaterialsBagItem.of(color))
+                    .pattern("SWS").pattern("W W").pattern("WWW")
+                    .define('W', wool).define('S', Items.STRING)
+                    .group("materials_bag")
+                    .unlockedBy("has_wool", has(wool))
+                    .save(output, Mitofus.id(color.getName() + "_materials_bag"));
+        }
         // The basic helmet (own design): glass for the visor, a bed to lie on, iron and redstone for the circuits.
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.HELMET.get())
                 .pattern("GGG").pattern("IBI").pattern("IRI")
                 .define('G', Items.GLASS).define('B', ItemTags.BEDS).define('I', Items.IRON_INGOT).define('R', Items.REDSTONE)
                 .unlockedBy("has_redstone", has(Items.REDSTONE))
                 .save(output, Mitofus.id("helmet"));
+        // The training dummy: a wooden frame stuffed with a hay bale and bound in leather.
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.TRAINING_DUMMY.get())
+                .pattern(" L ").pattern("SHS").pattern(" S ")
+                .define('L', Items.LEATHER).define('H', Items.HAY_BLOCK).define('S', Items.STICK)
+                .unlockedBy("has_hay_block", has(Items.HAY_BLOCK))
+                .save(output, Mitofus.id("training_dummy"));
         // The attuned helmet: the Ender Lens from an End City as the template, the helmet and an ender pearl.
         SmithingTransformRecipeBuilder.smithing(Ingredient.of(ModItems.ENDER_LENS.get()), Ingredient.of(ModItems.HELMET.get()),
                         Ingredient.of(Items.ENDER_PEARL), RecipeCategory.MISC, ModItems.ATTUNED_HELMET.get())
@@ -89,6 +110,10 @@ final class ModRecipeProvider extends RecipeProvider {
                 .requires(Items.BOOK).requires(Items.IRON_INGOT)
                 .unlockedBy("has_apprentice_contract", has(ModItems.APPRENTICE_CONTRACT.get()))
                 .save(output, Mitofus.id("workshop_ledger"));
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.FIELD_BOOK.get())
+                .requires(Items.BOOK).requires(ModItems.RAW_WOLFRAM.get())
+                .unlockedBy("has_raw_wolfram", has(ModItems.RAW_WOLFRAM.get()))
+                .save(output, Mitofus.id("field_book"));
         ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.ENHANCEMENT_STONE.get(), 2)
                 .requires(ModItems.MITHRIL_INGOT.get()).requires(Items.AMETHYST_SHARD)
                 .unlockedBy("has_mithril_ingot", has(ModItems.MITHRIL_INGOT.get()))
@@ -101,6 +126,20 @@ final class ModRecipeProvider extends RecipeProvider {
                 .requires(Items.PAPER).requires(Items.LAPIS_LAZULI).requires(Items.AMETHYST_SHARD)
                 .unlockedBy("has_amethyst_shard", has(Items.AMETHYST_SHARD))
                 .save(output, Mitofus.id("talent_scroll"));
+        // The frontier banner patterns (#237): paper and one themed ingredient each; the loom applies them as vanilla does.
+        bannerPattern(output, ModItems.FRONTIER_CASTLE_BANNER_PATTERN.get(), Items.BRICK);
+        bannerPattern(output, ModItems.FRONTIER_TOWER_BANNER_PATTERN.get(), Items.STONE_BRICKS);
+        bannerPattern(output, ModItems.FRONTIER_MOON_BANNER_PATTERN.get(), Items.AMETHYST_SHARD);
+        bannerPattern(output, ModItems.FRONTIER_WHEAT_BANNER_PATTERN.get(), Items.WHEAT);
+        // A banner's patterns on a named shield of #mitofus:decoratable_shields, like vanilla's shield decoration.
+        SpecialRecipeBuilder.special(NamedShieldDecorationRecipe::new).save(output, Mitofus.id("named_shield_decoration"));
+    }
+
+    private static void bannerPattern(RecipeOutput output, Item pattern, Item motif) {
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, pattern)
+                .requires(Items.PAPER).requires(motif)
+                .unlockedBy(getHasName(motif), has(motif))
+                .save(output, Mitofus.id(getItemName(pattern)));
     }
 
     /**

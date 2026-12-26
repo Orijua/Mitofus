@@ -179,6 +179,7 @@ public final class VfxPlayer {
             if (particle instanceof GroundParticleOptions ground) {
                 particle = ground.fitted(payload.reach());
             }
+            Entity carrier = (payload.flags() & VfxPayload.FLAG_CARRIED) != 0 ? level.getEntity(payload.target()) : null;
             for (Vec3 point : points(layer, from, direction, payload)) {
                 int count = VfxRules.scaledCount(layer.count(), layer.essentialCount(), layer.secondary(), intensity, visible, random.nextDouble());
                 for (int i = 0; i < count; i++) {
@@ -191,8 +192,14 @@ public final class VfxPlayer {
                         Vec3 inward = from.subtract(x, y, z).normalize().scale(-layer.speed());
                         level.addParticle(particle, x, y, z, inward.x, inward.y, inward.z);
                     } else {
-                        level.addParticle(particle, x, y, z, random.nextGaussian() * layer.speed(),
-                                random.nextGaussian() * layer.speed(), random.nextGaussian() * layer.speed());
+                        double xd = random.nextGaussian() * layer.speed();
+                        double yd = random.nextGaussian() * layer.speed();
+                        double zd = random.nextGaussian() * layer.speed();
+                        if (carrier == null) {
+                            level.addParticle(particle, x, y, z, xd, yd, zd);
+                        } else if (minecraft.particleEngine.createParticle(particle, x, y, z, xd, yd, zd) instanceof VfxSpriteParticle mark) {
+                            mark.carriedBy(carrier);
+                        }
                     }
                 }
             }
@@ -228,8 +235,9 @@ public final class VfxPlayer {
         }
         double inner = VfxRules.trailInner(layer.inner(), ownFirstPerson && mode == VfxSettings.FirstPersonTrails.TRIMMED);
         Entity eyes = viewer;
-        layer.texture().flatMap(VfxParticles::trailSprites).ifPresent(sprites -> minecraft.particleEngine.add(
-                new SlashTrailParticle(level, eyes, sprites.get(0, 1), layer, origin, look, payload.reach(), payload.arc(), inner)));
+        layer.texture().flatMap(VfxParticles::trailSprites).ifPresent(sprites -> minecraft.particleEngine.add(layer.style().drawn()
+                ? new DrawnSlashParticle(level, eyes, sprites.get(0, 1), layer, origin, look, payload.reach(), payload.arc(), inner)
+                : new SlashTrailParticle(level, eyes, sprites.get(0, 1), layer, origin, look, payload.reach(), payload.arc(), inner)));
     }
 
     static List<Vec3> points(VfxCue.Layer layer, Vec3 origin, Vec3 direction, VfxPayload payload) {

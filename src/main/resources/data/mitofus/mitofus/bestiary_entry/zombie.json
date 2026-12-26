@@ -1,0 +1,9 @@
+{
+  "species": "minecraft:zombie",
+  "habitat": {
+    "translate": "bestiary.mitofus.zombie.habitat"
+  },
+  "resources": {
+    "translate": "bestiary.mitofus.zombie.resources"
+  }
+}

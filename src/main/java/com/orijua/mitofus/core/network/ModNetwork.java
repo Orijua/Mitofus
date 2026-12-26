@@ -10,6 +10,10 @@ import com.orijua.mitofus.feature.economy.TradeSellPayload;
 import com.orijua.mitofus.feature.notification.ClientNotifications;
 import com.orijua.mitofus.feature.notification.SystemNotificationPayload;
 import com.orijua.mitofus.feature.npc.ApprenticeActionPayload;
+import com.orijua.mitofus.feature.npc.GeneralMerchantMenu;
+import com.orijua.mitofus.feature.npc.MerchantCommodityPayload;
+import com.orijua.mitofus.feature.npc.MerchantGearPayload;
+import com.orijua.mitofus.feature.npc.MerchantStatePayload;
 import com.orijua.mitofus.feature.npc.NpcTradePayload;
 import com.orijua.mitofus.feature.sancho.ReadOrbePayload;
 import com.orijua.mitofus.feature.eibar.StartContestPayload;
@@ -40,7 +44,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * attachments in ModAttachments. The exception is one-off events with no state, like system windows.
  */
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "15"; // 15: free and paid attribute respec from Profile, and the Talent Scroll chooser
+    private static final String PROTOCOL_VERSION = "17"; // 17: the materials bags are synced to their owner
 
     private ModNetwork() {
     }
@@ -91,7 +95,14 @@ public final class ModNetwork {
         registrar.playToServer(OfferBuyPayload.TYPE, OfferBuyPayload.STREAM_CODEC, ServerPayloadHandler::offerBuy);
         registrar.playToServer(OfferRequestPayload.TYPE, OfferRequestPayload.STREAM_CODEC, ServerPayloadHandler::offerRequest);
         registrar.playToServer(SmithBuyPayload.TYPE, SmithBuyPayload.STREAM_CODEC, ServerPayloadHandler::smithBuy);
-        // The handler only touches the menu (no client classes), so this is safe on a dedicated server.
+        registrar.playToServer(MerchantGearPayload.TYPE, MerchantGearPayload.STREAM_CODEC, ServerPayloadHandler::merchantGear);
+        registrar.playToServer(MerchantCommodityPayload.TYPE, MerchantCommodityPayload.STREAM_CODEC, ServerPayloadHandler::merchantCommodity);
+        // The two handlers below only touch the menu (no client classes), so they are safe on a dedicated server.
+        registrar.playToClient(MerchantStatePayload.TYPE, MerchantStatePayload.STREAM_CODEC, (payload, context) -> {
+            if (context.player().containerMenu instanceof GeneralMerchantMenu menu && menu.containerId == payload.containerId()) {
+                menu.receive(payload.quote(), payload.message());
+            }
+        });
         registrar.playToClient(SmithShopStatePayload.TYPE, SmithShopStatePayload.STREAM_CODEC, (payload, context) -> {
             if (context.player().containerMenu instanceof SmithShopMenu menu && menu.containerId == payload.containerId()) {
                 menu.receive(payload.offers(), payload.message());
@@ -114,6 +125,9 @@ public final class ModNetwork {
         // Visual cue events. The handler runs only on a client, so its client classes never load on a dedicated server.
         registrar.playToClient(com.orijua.mitofus.feature.vfx.VfxPayload.TYPE, com.orijua.mitofus.feature.vfx.VfxPayload.STREAM_CODEC,
                 (payload, context) -> com.orijua.mitofus.feature.vfx.client.VfxPlayer.play(payload));
+        // The number over a training dummy. The handler runs only on a client, like the one above.
+        registrar.playToClient(com.orijua.mitofus.feature.training.TrainingHitPayload.TYPE, com.orijua.mitofus.feature.training.TrainingHitPayload.STREAM_CODEC,
+                (payload, context) -> com.orijua.mitofus.feature.training.client.DamageNumbers.show(payload));
         // The look of a named weapon's arrow. The handler only touches the arrow's data (no client classes).
         registrar.playToClient(com.orijua.mitofus.feature.weapon.ArrowLooks.Payload.TYPE, com.orijua.mitofus.feature.weapon.ArrowLooks.Payload.STREAM_CODEC,
                 (payload, context) -> com.orijua.mitofus.feature.weapon.ArrowLooks.receive(payload, context.player()));

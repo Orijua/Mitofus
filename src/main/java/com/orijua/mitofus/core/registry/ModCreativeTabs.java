@@ -1,11 +1,14 @@
 package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.feature.bag.MaterialsBag;
+import com.orijua.mitofus.feature.bag.MaterialsBagItem;
 import com.orijua.mitofus.feature.skill.SkillBookItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -15,6 +18,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.Collection;
 import java.util.List;
 import java.util.stream.Stream;
+import java.util.stream.Stream;
 
 public final class ModCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
@@ -23,7 +27,7 @@ public final class ModCreativeTabs {
     /** Every Mitofus item except the skill book, grouped in display order. */
     public static final List<DeferredItem<? extends Item>> TAB_ITEMS = Stream.<Collection<? extends DeferredItem<? extends Item>>>of(List.of(
             // Workstations and placeable blocks
-            ModItems.SMITHING_ANVIL, ModItems.SMELTER, ModItems.CUTTING_BLOCK, ModItems.GOLDEN_TABLE, ModItems.COMMISSION_BOARD, ModItems.HELMET, ModItems.ATTUNED_HELMET, ModItems.ENDER_LENS,
+            ModItems.SMITHING_ANVIL, ModItems.SMELTER, ModItems.CUTTING_BLOCK, ModItems.GOLDEN_TABLE, ModItems.COMMISSION_BOARD, ModItems.TRAINING_DUMMY, ModItems.HELMET, ModItems.ATTUNED_HELMET, ModItems.ENDER_LENS,
             // Ores and materials
             ModItems.WOLFRAM_ORE, ModItems.DEEPSLATE_WOLFRAM_ORE, ModItems.RAW_WOLFRAM, ModItems.WOLFRAM_INGOT,
             ModItems.AZURITE_ORE, ModItems.DEEPSLATE_AZURITE_ORE, ModItems.RAW_AZURITE, ModItems.AZURITE_INGOT,
@@ -41,6 +45,8 @@ public final class ModCreativeTabs {
             ModItems.TAIFA_SWORD, ModItems.PILGRIMS_BLADE, ModItems.BELL_MACE, ModItems.HERMITAGE_MORNING_STAR, ModItems.JET_WAND, ModItems.ALMOND_STAFF,
             ModItems.ALCHEMISTS_STAFF,
             ModItems.GREEN_WICKER_BOW, ModItems.FALCONERS_BOW, ModItems.TAIFA_RODELA, ModItems.LEATHER_ADARGA, ModItems.WALL_PAVISE, ModItems.TARASCA_SHELL,
+            ModItems.FRONTIER_CASTLE_BANNER_PATTERN, ModItems.FRONTIER_TOWER_BANNER_PATTERN, ModItems.FRONTIER_MOON_BANNER_PATTERN,
+            ModItems.FRONTIER_WHEAT_BANNER_PATTERN,
             ModItems.MESNADERO_GREATSWORD,
             ModItems.PILGRIMS_GAMBESON_HELMET, ModItems.PILGRIMS_GAMBESON_CHESTPLATE, ModItems.PILGRIMS_GAMBESON_LEGGINGS,
             ModItems.PILGRIMS_GAMBESON_BOOTS, ModItems.RIVERBANK_HARNESS_HELMET, ModItems.RIVERBANK_HARNESS_CHESTPLATE,
@@ -55,10 +61,13 @@ public final class ModCreativeTabs {
             ModItems.ANCIENT_WEAPON_ENHANCEMENT_SCROLL, ModItems.ANCIENT_ARMOR_ENHANCEMENT_SCROLL,
             // Appraisal, progression and workshop items
             ModItems.UNAPPRAISED_BOOK, ModItems.APPRAISER_EYE, ModItems.ORBE_AURIFERO, ModItems.RESPEC_SCROLL,
-            ModItems.TALENT_SCROLL, ModItems.TRANSFER_CONTRACT, ModItems.APPRENTICE_CONTRACT, ModItems.WORKSHOP_LEDGER,
+            ModItems.TALENT_SCROLL, ModItems.TRANSFER_CONTRACT, ModItems.APPRENTICE_CONTRACT, ModItems.WORKSHOP_LEDGER, ModItems.FIELD_BOOK,
+            ModItems.MATERIALS_BAG,
             // Food
             ModItems.SPOTTED_TROUT, ModItems.COOKED_SPOTTED_TROUT),
             ModItems.RANKED_POTATOES.values(), ModItems.RANKED_BAKED_POTATOES.values(), List.of(
+            // Herbs
+            ModItems.MOUNTAIN_THYME_CUTTING, ModItems.MOUNTAIN_THYME_LEAVES,
             // Coins
             ModItems.COPPER_COIN, ModItems.IRON_COIN, ModItems.GOLD_COIN, ModItems.DIAMOND_COIN,
             // Spawn eggs
@@ -75,6 +84,7 @@ public final class ModCreativeTabs {
                     .icon(() -> ModItems.SMITHING_ANVIL.get().getDefaultInstance())
                     .displayItems((parameters, output) -> {
                         TAB_ITEMS.forEach(output::accept);
+                        Stream.of(DyeColor.values()).filter(color -> color != MaterialsBag.DEFAULT).forEach(color -> output.accept(MaterialsBagItem.of(color)));
                         // One book per skill defined in the loaded datapacks.
                         parameters.holders().lookup(ModDatapackRegistries.SKILL).ifPresent(skills -> skills.listElementIds()
                                 .forEach(key -> output.accept(SkillBookItem.forSkill(ModItems.SKILL_BOOK.get(), key.location()))));
@@ -131,7 +141,12 @@ public final class ModCreativeTabs {
             event.accept(ModItems.AZURITE_INGOT);
             event.accept(ModItems.RAW_MITHRIL);
             event.accept(ModItems.MITHRIL_INGOT);
+            event.accept(ModItems.FRONTIER_CASTLE_BANNER_PATTERN);
+            event.accept(ModItems.FRONTIER_TOWER_BANNER_PATTERN);
+            event.accept(ModItems.FRONTIER_MOON_BANNER_PATTERN);
+            event.accept(ModItems.FRONTIER_WHEAT_BANNER_PATTERN);
             ModItems.RANKED_PLANKS.values().forEach(event::accept);
+            event.accept(ModItems.MOUNTAIN_THYME_LEAVES);
         }
         if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(ModItems.WOLFRAM_ORE);
@@ -140,6 +155,7 @@ public final class ModCreativeTabs {
             event.accept(ModItems.DEEPSLATE_AZURITE_ORE);
             event.accept(ModItems.MITHRIL_ORE);
             event.accept(ModItems.DEEPSLATE_MITHRIL_ORE);
+            event.accept(ModItems.MOUNTAIN_THYME_CUTTING);
         }
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(ModItems.BLACKSMITH_SPAWN_EGG);

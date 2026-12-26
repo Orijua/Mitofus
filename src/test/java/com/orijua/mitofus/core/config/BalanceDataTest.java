@@ -51,6 +51,7 @@ class BalanceDataTest {
     void shippedFilesSayWhatTheDefaultsSay() throws IOException {
         assertShippedIsDefault("trade", TradeBalance.CODEC, TradeBalance.DEFAULT);
         assertShippedIsDefault("offer", OfferBalance.CODEC, OfferBalance.DEFAULT);
+        assertShippedIsDefault("commodity", CommodityBalance.CODEC, CommodityBalance.DEFAULT);
         assertShippedIsDefault("storage", StorageBalance.CODEC, StorageBalance.DEFAULT);
         assertShippedIsDefault("smith_shop", SmithShopBalance.CODEC, SmithShopBalance.DEFAULT);
         assertShippedIsDefault("coach", CoachBalance.CODEC, CoachBalance.DEFAULT);
@@ -62,23 +63,61 @@ class BalanceDataTest {
         assertShippedIsDefault("appraisal", AppraisalBalance.CODEC, AppraisalBalance.DEFAULT);
         assertShippedIsDefault("mob", MobBalance.CODEC, MobBalance.DEFAULT);
         assertShippedIsDefault("stun", StunBalance.CODEC, StunBalance.DEFAULT);
+        assertShippedIsDefault("training_dummy", TrainingBalance.CODEC, TrainingBalance.DEFAULT);
         assertShippedIsDefault("shield", ShieldBalance.CODEC, ShieldBalance.DEFAULT);
         assertShippedIsDefault("profession_mastery", MasteryBalance.CODEC, MasteryBalance.DEFAULT);
         assertShippedIsDefault("fishing", FishingBalance.CODEC, FishingBalance.DEFAULT);
         assertShippedIsDefault("woodcutting", WoodcuttingBalance.CODEC, WoodcuttingBalance.DEFAULT);
         assertShippedIsDefault("farming", FarmingBalance.CODEC, FarmingBalance.DEFAULT);
         assertShippedIsDefault("tailoring", TailoringBalance.CODEC, TailoringBalance.DEFAULT);
+        assertShippedIsDefault("materials_bag", MaterialsBagBalance.CODEC, MaterialsBagBalance.DEFAULT);
         assertShippedIsDefault("outside", OutsideBalance.CODEC, OutsideBalance.DEFAULT);
         assertShippedIsDefault("danger_notice", DangerNoticeBalance.CODEC, DangerNoticeBalance.DEFAULT);
         assertShippedIsDefault("region_mob", RegionMobBalance.CODEC, RegionMobBalance.DEFAULT);
         assertShippedIsDefault("tarasca", TarascaBalance.CODEC, TarascaBalance.DEFAULT);
         assertShippedIsDefault("altamira", AltamiraBalance.CODEC, AltamiraBalance.DEFAULT);
         assertShippedIsDefault("covadonga", CovadongaBalance.CODEC, CovadongaBalance.DEFAULT);
+        assertShippedIsDefault("bestiary", BestiaryBalance.CODEC, BestiaryBalance.DEFAULT);
         assertShippedIsDefault("apprentice", ApprenticeBalance.CODEC, ApprenticeBalance.DEFAULT);
         assertShippedIsDefault("story", ContestBalance.CODEC, ContestBalance.DEFAULT);
         assertShippedIsDefault("progression", Balance.CODEC, Balance.DEFAULT);
         assertShippedIsDefault("passive_xp", PassiveXpBalance.CODEC, PassiveXpBalance.DEFAULT);
+        assertShippedIsDefault("form_xp", FormXpBalance.CODEC, FormXpBalance.DEFAULT);
         assertShippedIsDefault("skill_cast", SkillBalance.CODEC, SkillBalance.DEFAULT);
+    }
+
+    @Test
+    void bestiaryRefusesBadNumbers() throws IOException {
+        Codec<BestiaryBalance> b = BestiaryBalance.CODEC;
+        assertRefused("bestiary", b, "no species needed", j -> j.addProperty("element_species", 0));
+        assertRefused("bestiary", b, "too many species", j -> j.addProperty("element_species", 101));
+        assertRefused("bestiary", b, "half a species", j -> j.addProperty("element_species", 7.5));
+        assertRefused("bestiary", b, "a negative margin", j -> j.addProperty("even_min", -1));
+        assertRefused("bestiary", b, "an even margin above the hard one", j -> j.addProperty("even_min", 7));
+        assertRefused("bestiary", b, "an even share above the hard one", j -> j.addProperty("even_percent", 21));
+        assertRefused("bestiary", b, "a share above 100", j -> j.addProperty("hard_percent", 101));
+        assertRefused("bestiary", b, "a study of no time", j -> j.addProperty("study_ticks", 0));
+        assertRefused("bestiary", b, "a study over a minute", j -> j.addProperty("study_ticks", 1201));
+        assertRefused("bestiary", b, "a missing number", j -> j.remove("hard_min"));
+    }
+
+    @Test
+    void trainingRefusesBadNumbers() throws IOException {
+        Codec<TrainingBalance> t = TrainingBalance.CODEC;
+        assertRefused("training_dummy", t, "a round with no time", j -> j.addProperty("round_seconds", 0));
+        assertRefused("training_dummy", t, "a round over five minutes", j -> j.addProperty("round_seconds", TrainingBalance.MAX_ROUND_SECONDS + 1));
+        assertRefused("training_dummy", t, "a fractional round", j -> j.addProperty("round_seconds", 1.5));
+        assertRefused("training_dummy", t, "no rounds allowed", j -> j.addProperty("max_active_rounds", 0));
+        assertRefused("training_dummy", t, "no profiles", j -> j.add("profiles", new com.google.gson.JsonArray()));
+        assertRefused("training_dummy", t, "the same profile twice", j -> j.getAsJsonArray("profiles").add(j.getAsJsonArray("profiles").get(0)));
+        assertRefused("training_dummy", t, "armor past the attribute's limit",
+                j -> j.getAsJsonArray("profiles").get(1).getAsJsonObject().addProperty("armor", 31));
+        assertRefused("training_dummy", t, "toughness past the attribute's limit",
+                j -> j.getAsJsonArray("profiles").get(1).getAsJsonObject().addProperty("armor_toughness", 21));
+        assertRefused("training_dummy", t, "an id that is not an id",
+                j -> j.getAsJsonArray("profiles").get(0).getAsJsonObject().addProperty("id", "Not An Id"));
+        assertRefused("training_dummy", t, "an element that is not an id",
+                j -> j.getAsJsonArray("profiles").get(2).getAsJsonObject().addProperty("element", "Not An Id"));
     }
 
     @Test
@@ -209,6 +248,10 @@ class BalanceDataTest {
         }
         assertRefused("farming", f, "no extra saturation", j -> j.getAsJsonObject("potato").remove("baked_extra_saturation"));
         assertRefused("farming", f, "no potato", j -> j.remove("potato"));
+        assertRefused("farming", f, "a negative rest", j -> j.addProperty("ranked_harvest_cue_rest_seconds", -1));
+        JsonObject older = shipped("farming");
+        older.remove("ranked_harvest_cue_rest_seconds");
+        assertEquals(FarmingBalance.DEFAULT, parse(f, older).getOrThrow(), "a file from before the sound still loads");
     }
 
     private static JsonObject potatoBand(JsonObject json, int index) {
@@ -224,6 +267,15 @@ class BalanceDataTest {
         assertRefused("tailoring", t, "a garment that breaks at once", j -> j.getAsJsonObject("cloth_tunic").addProperty("durability", 0));
         assertRefused("tailoring", t, "negative enchantability", j -> j.getAsJsonObject("cloth_tunic").addProperty("enchantability", -1));
         assertRefused("tailoring", t, "no tunic", j -> j.remove("cloth_tunic"));
+    }
+
+    @Test
+    void theBagRefusesBadSizes() throws IOException {
+        Codec<MaterialsBagBalance> b = MaterialsBagBalance.CODEC;
+        assertRefused("materials_bag", b, "no rows", j -> j.addProperty("rows", 0));
+        assertRefused("materials_bag", b, "more rows than a window shows", j -> j.addProperty("rows", 7));
+        assertRefused("materials_bag", b, "half a row", j -> j.addProperty("rows", 1.5));
+        assertRefused("materials_bag", b, "no size", j -> j.remove("rows"));
     }
 
     private static JsonObject band(JsonObject woodcutting, int index) {
@@ -262,6 +314,10 @@ class BalanceDataTest {
         assertRefused("passive_xp", PassiveXpBalance.CODEC, "a level 0 for 1 XP", j -> j.addProperty("one_xp_from_level", 0));
         assertRefused("passive_xp", PassiveXpBalance.CODEC, "a level beyond the limit", j -> j.addProperty("one_xp_from_level", PassiveXpBalance.MAX_LEVEL + 1));
         assertRefused("passive_xp", PassiveXpBalance.CODEC, "a fractional level", j -> j.addProperty("full_xp_until_level", 10.5));
+        assertRefused("form_xp", FormXpBalance.CODEC, "a negative weight", j -> j.addProperty("healing_weight", -0.25));
+        assertRefused("form_xp", FormXpBalance.CODEC, "a weight above the limit", j -> j.addProperty("control_weight", FormXpBalance.MAX_WEIGHT + 0.5));
+        assertRefused("form_xp", FormXpBalance.CODEC, "a missing weight", j -> j.remove("protection_weight"));
+        assertRefused("form_xp", FormXpBalance.CODEC, "a text", j -> j.addProperty("healing_weight", "more"));
         assertRefused("skill_cast", SkillBalance.CODEC, "a pause above the limit", j -> j.addProperty("global_cooldown_ticks", SkillBalance.MAX_TICKS + 1));
         assertRefused("skill_cast", SkillBalance.CODEC, "a negative pause", j -> j.addProperty("global_cooldown_ticks", -1));
         assertRefused("skill_cast", SkillBalance.CODEC, "a fractional pause", j -> j.addProperty("global_cooldown_ticks", 10.5));
@@ -509,6 +565,14 @@ class BalanceDataTest {
 
     @Test
     void offerRefusesNumbersOutOfRange() throws IOException {
+        assertRefused("commodity", CommodityBalance.CODEC, "a free good", j -> j.addProperty("unit_copper", 0));
+        assertRefused("commodity", CommodityBalance.CODEC, "a negative price", j -> j.addProperty("unit_copper", -12));
+        assertRefused("commodity", CommodityBalance.CODEC, "a price past the limit", j -> j.addProperty("unit_copper", 3_000_000_000L));
+        assertRefused("commodity", CommodityBalance.CODEC, "a fractional price", j -> j.addProperty("unit_copper", 12.5));
+        assertRefused("commodity", CommodityBalance.CODEC, "a negative limit", j -> j.addProperty("daily_units", -1));
+        assertRefused("commodity", CommodityBalance.CODEC, "too high a limit", j -> j.addProperty("daily_units", CommodityBalance.MAX_DAILY_UNITS + 1));
+        assertRefused("commodity", CommodityBalance.CODEC, "a tag instead of an item", j -> j.addProperty("item", "#minecraft:fishes"));
+        assertRefused("commodity", CommodityBalance.CODEC, "no item", j -> j.remove("item"));
         assertRefused("offer", OfferBalance.CODEC, "a multiplier below 1", j -> j.addProperty("buy_multiplier", 0.5));
         assertRefused("offer", OfferBalance.CODEC, "too many pieces per rank", j -> j.addProperty("offer_per_rank", OfferBalance.MAX_OFFER_PER_RANK + 1));
         assertRefused("offer", OfferBalance.CODEC, "an unknown rating", j -> j.addProperty("offer_max_rating", "divine"));

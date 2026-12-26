@@ -5,6 +5,7 @@ import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.equipment.LootEvents;
 import com.orijua.mitofus.feature.npc.ApprenticeMaterials;
 import com.orijua.mitofus.feature.smithing.SmithingHammers;
+import com.orijua.mitofus.feature.weapon.NamedShieldDecorationRecipe;
 import com.orijua.mitofus.feature.vfx.HitWeight;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
@@ -26,6 +27,9 @@ final class ModItemTagsProvider extends ItemTagsProvider {
     static final TagKey<Item> ARMOR = ItemTags.create(Mitofus.id("armor"));
     /** What Smith takes for his iron quest (deliver goal "#mitofus:smith_iron"): raw iron or the ores. */
     static final TagKey<Item> SMITH_IRON = ItemTags.create(Mitofus.id("smith_iron"));
+
+    /** What the materials bag takes: what the professions gather, make and use, never equipment. */
+    static final TagKey<Item> BAG_MATERIALS = ItemTags.create(Mitofus.id("bag_materials"));
 
     ModItemTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookup,
                         CompletableFuture<TagLookup<Block>> blockTags, ExistingFileHelper files) {
@@ -65,6 +69,8 @@ final class ModItemTagsProvider extends ItemTagsProvider {
                 ModItems.MESNADERO_GREATSWORD.get());
         tag(Tags.Items.TOOLS_BOW).add(ModItems.GREEN_WICKER_BOW.get(), ModItems.FALCONERS_BOW.get());
         tag(ItemTags.BOW_ENCHANTABLE).add(ModItems.GREEN_WICKER_BOW.get(), ModItems.FALCONERS_BOW.get());
+        // The named shields that take banner patterns (NamedShieldDecorationRecipe); the Tarasca shell keeps its scales bare.
+        tag(NamedShieldDecorationRecipe.DECORATABLE).add(ModItems.TAIFA_RODELA.get(), ModItems.LEATHER_ADARGA.get(), ModItems.WALL_PAVISE.get());
         tag(Tags.Items.TOOLS_SHIELD).add(ModItems.TAIFA_RODELA.get(), ModItems.LEATHER_ADARGA.get(), ModItems.WALL_PAVISE.get(), ModItems.TARASCA_SHELL.get());
         tag(ItemTags.DURABILITY_ENCHANTABLE).add(ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(),
                 ModItems.JET_WAND.get(), ModItems.ALMOND_STAFF.get(), ModItems.ALCHEMISTS_STAFF.get(), ModItems.TAIFA_RODELA.get(), ModItems.LEATHER_ADARGA.get(), ModItems.WALL_PAVISE.get(), ModItems.TARASCA_SHELL.get());
@@ -90,6 +96,16 @@ final class ModItemTagsProvider extends ItemTagsProvider {
         tag(Tags.Items.FOODS_RAW_FISH).add(ModItems.SPOTTED_TROUT.get());
         tag(Tags.Items.FOODS_COOKED_FISH).add(ModItems.COOKED_SPOTTED_TROUT.get());
         tag(SMITH_IRON).add(Items.RAW_IRON, Items.IRON_ORE, Items.DEEPSLATE_IRON_ORE);
+
+        tag(BAG_MATERIALS)
+                .addTag(ItemTags.LOGS).addTag(ItemTags.PLANKS)
+                .addTag(Tags.Items.CROPS).addTag(Tags.Items.SEEDS).add(Items.BAKED_POTATO)
+                .addTag(ItemTags.FISHES)
+                .addTag(ItemTags.WOOL).addTag(Tags.Items.STRINGS).addTag(Tags.Items.LEATHERS)
+                .addTag(Tags.Items.ORES).addTag(Tags.Items.RAW_MATERIALS).addTag(Tags.Items.INGOTS).addTag(Tags.Items.NUGGETS)
+                .addTag(Tags.Items.GEMS).addTag(ItemTags.COALS);
+        ModItems.RANKED_POTATOES.values().forEach(potato -> tag(BAG_MATERIALS).add(potato.get()));
+        ModItems.RANKED_BAKED_POTATOES.values().forEach(potato -> tag(BAG_MATERIALS).add(potato.get()));
 
         tag(SmithingHammers.TAG).add(ModItems.IRON_SMITHING_HAMMER.get(), ModItems.WOLFRAM_SMITHING_HAMMER.get(), ModItems.MITHRIL_SMITHING_HAMMER.get());
 

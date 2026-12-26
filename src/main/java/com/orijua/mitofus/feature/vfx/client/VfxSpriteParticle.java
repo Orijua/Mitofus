@@ -15,6 +15,7 @@ import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.world.entity.Entity;
 
 /** A Mitofus sprite particle: its frames play once over its life, and it moves and lights up as its kind says. */
 public final class VfxSpriteParticle extends TextureSheetParticle {
@@ -52,6 +53,8 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
     private final boolean bright;
     /** Keeps the sprite picked when it appeared instead of playing the frames over its life. */
     private final boolean randomSprite;
+    /** Whom a mark that stays in place moves with, or null. */
+    private Entity carrier;
 
     /** @param bright glows in the dark (sparks, fire, lightning, light, magic); otherwise it takes world light (drops, earth) */
     VfxSpriteParticle(ClientLevel level, double x, double y, double z, double xd, double yd, double zd, SpriteSet sprites, Motion motion,
@@ -149,6 +152,13 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
         }
     }
 
+    /** Moves this mark with {@code entity} from now on; particles that fly or fall on their own are left alone. */
+    void carriedBy(Entity entity) {
+        if (!hasPhysics) {
+            carrier = entity;
+        }
+    }
+
     @Override
     public void tick() {
         if (VfxImpact.frozen()) {
@@ -159,6 +169,9 @@ public final class VfxSpriteParticle extends TextureSheetParticle {
             return;
         }
         super.tick();
+        if (carrier != null && !carrier.isRemoved()) {
+            move(carrier.getX() - carrier.xo, carrier.getY() - carrier.yo, carrier.getZ() - carrier.zo);
+        }
         if (!removed && !randomSprite) {
             setSpriteFromAge(sprites);
         }

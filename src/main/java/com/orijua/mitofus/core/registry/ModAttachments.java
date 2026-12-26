@@ -1,5 +1,6 @@
 package com.orijua.mitofus.core.registry;
 
+import com.orijua.mitofus.feature.bag.MaterialsBag;
 import com.orijua.mitofus.feature.guide.GuideState;
 import com.mojang.serialization.Codec;
 import com.orijua.mitofus.Mitofus;
@@ -138,6 +139,14 @@ public final class ModAttachments {
             playerData("apprentice_sales", () -> com.orijua.mitofus.feature.economy.ApprenticeSales.EMPTY,
                     com.orijua.mitofus.feature.economy.ApprenticeSales.CODEC, com.orijua.mitofus.feature.economy.ApprenticeSales.STREAM_CODEC, true);
 
+    /**
+     * The plain goods sold to the general merchant today, against the daily limit (see economy.CommodityService). Server-only (the
+     * merchant's window carries what is left), one for the character, kept on death and cleared by {@link #resetAll}.
+     */
+    public static final Supplier<AttachmentType<com.orijua.mitofus.feature.economy.CommoditySales>> COMMODITY_SALES =
+            serverData("commodity_sales", () -> com.orijua.mitofus.feature.economy.CommoditySales.EMPTY,
+                    com.orijua.mitofus.feature.economy.CommoditySales.CODEC);
+
     /** What the Workshop tab shows of each apprentice (see npc.Workshop). */
     public static final Supplier<AttachmentType<List<WorkshopEntry>>> WORKSHOP =
             playerData("workshop", List::of, WorkshopEntry.CODEC.listOf(), ByteBufCodecs.fromCodec(WorkshopEntry.CODEC.listOf()), true);
@@ -149,6 +158,14 @@ public final class ModAttachments {
     /** Targets the player already learned from today (see view.Observation). Server-only: the client never reads it. */
     public static final Supplier<AttachmentType<LearnedToday>> VIEW_LEARNED =
             serverData("view_learned", () -> LearnedToday.EMPTY, LearnedToday.CODEC);
+
+    /** The name of {@link #BESTIARY} among the saved attachments (see save.PreservedAttachments). */
+    public static final String BESTIARY_NAME = "bestiary";
+
+    /** The species the player studied and the elements seen on them (see bestiary.Bestiary). Synced to its owner only, kept on death. */
+    public static final Supplier<AttachmentType<com.orijua.mitofus.feature.bestiary.PlayerBestiary>> BESTIARY =
+            playerData(BESTIARY_NAME, () -> com.orijua.mitofus.feature.bestiary.PlayerBestiary.EMPTY,
+                    com.orijua.mitofus.feature.bestiary.PlayerBestiary.CODEC, com.orijua.mitofus.feature.bestiary.PlayerBestiary.STREAM_CODEC, true);
 
     /** The villagers whose talent the player has found with Talent Search, for life (see view.TalentSearch). Server-only. */
     public static final Supplier<AttachmentType<List<UUID>>> TALENTS_FOUND =
@@ -173,6 +190,10 @@ public final class ModAttachments {
     /** The character's storage (opened with the storekeeper): rows, registration number and items. Server-only. */
     public static final Supplier<AttachmentType<Storage>> STORAGE =
             serverData("storage", () -> Storage.NONE, Storage.CODEC);
+
+    /** What the character keeps in the materials bags, by color (see bag.SavedBag). Synced to its owner for the item's preview, kept on death. */
+    public static final Supplier<AttachmentType<MaterialsBag>> MATERIALS_BAG =
+            playerData("materials_bag", () -> MaterialsBag.EMPTY, MaterialsBag.CODEC, MaterialsBag.STREAM_CODEC, true);
 
     /** How many forges and finds in a row gave less than Epic (the anti-bad-luck bonus, see equipment.RarityPity). Saved and kept on death, never synced. */
     public static final Supplier<AttachmentType<RarityPity>> RARITY_PITY =

@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-26T18:13:27.805307838	Loot Tables
+// 1.21.1	2026-12-26T17:03:37.474373071	Loot Tables
 2f20f4ed62c0df3a1908cc0ebfaf3c0a6ec660a1 data/mitofus/loot_table/blocks/azurite_ore.json
 03bd9c9995ff42fb684fe74a9fcd4e97a3880172 data/mitofus/loot_table/blocks/commission_board.json
 deb8eaded5c543399e93078d6c77960744800656 data/mitofus/loot_table/blocks/cutting_block.json
@@ -6,8 +6,10 @@ da71e6df40a3ac5511a515e595698ab62d7de12a data/mitofus/loot_table/blocks/deepslat
 68093d8d77f428db54919a07551217f35fafdaab data/mitofus/loot_table/blocks/deepslate_mithril_ore.json
 dd96673b30c1ac48976e783aa5b9d6017a7a07cd data/mitofus/loot_table/blocks/deepslate_wolfram_ore.json
 d15be50edb8aca61fd5ec42eed7ed6ba056d4cba data/mitofus/loot_table/blocks/mithril_ore.json
+5779efeb942e06aa55c54e951f542f485d5fc260 data/mitofus/loot_table/blocks/mountain_thyme.json
 0278850a1b0c5a301bab376c24fd3c03b65eb362 data/mitofus/loot_table/blocks/smelter.json
 209bea9d42a3ce1f5b3ba38a0db0a4a72ccfef13 data/mitofus/loot_table/blocks/smithing_anvil.json
+e6915c5a6598782d92475a1e6e13642f5dae0c0f data/mitofus/loot_table/blocks/wild_mountain_thyme.json
 4b1749418eba88bb5e3c40326bd91763f68e4002 data/mitofus/loot_table/blocks/wolfram_ore.json
 a508f5b696180037e6bedb8f2294e2b4efa2cfaf data/mitofus/loot_table/entities/bone_lord.json
 87cdc54ff6ba53f850a38761c1c49cf44e3df506 data/mitofus/loot_table/entities/guestia_wanderer.json

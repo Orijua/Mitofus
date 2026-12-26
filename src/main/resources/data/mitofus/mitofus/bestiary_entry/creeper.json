@@ -1,0 +1,9 @@
+{
+  "species": "minecraft:creeper",
+  "habitat": {
+    "translate": "bestiary.mitofus.creeper.habitat"
+  },
+  "resources": {
+    "translate": "bestiary.mitofus.creeper.resources"
+  }
+}

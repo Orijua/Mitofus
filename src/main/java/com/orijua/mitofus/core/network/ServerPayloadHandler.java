@@ -255,6 +255,19 @@ final class ServerPayloadHandler {
         }
     }
 
+    /** From the general merchant's window: the checks of who and where are in {@code GeneralMerchant}. */
+    static void merchantGear(com.orijua.mitofus.feature.npc.MerchantGearPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            com.orijua.mitofus.feature.npc.GeneralMerchant.sellGear(player, payload);
+        }
+    }
+
+    static void merchantCommodity(com.orijua.mitofus.feature.npc.MerchantCommodityPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            com.orijua.mitofus.feature.npc.GeneralMerchant.sellCommodity(player, payload);
+        }
+    }
+
     static void readOrbeAurifero(ReadOrbePayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
             OrbeAurifero.read(player);

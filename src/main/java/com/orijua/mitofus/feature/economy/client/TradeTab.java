@@ -64,8 +64,16 @@ public class TradeTab extends MitofusTab {
     /** The numbers the prices on screen were worked out with: a /reload that changes them refreshes the tab and a sale is not sent with prices nobody saw. */
     private TradeBalance shownBalance;
 
+    /** Where the order goes: straight to the server from the journal, through the open window at a merchant. */
+    private final Consumer<List<TradeSellPayload.Entry>> sender;
+
     public TradeTab() {
+        this(entries -> PacketDistributor.sendToServer(new TradeSellPayload(entries)));
+    }
+
+    public TradeTab(Consumer<List<TradeSellPayload.Entry>> sender) {
         super(Component.translatable("tab.mitofus.trade"));
+        this.sender = sender;
     }
 
     /** The slots 0 to 35 with a piece that can be sold: the hotbar (0 to 8) first, then the rest of the inventory. */
@@ -205,7 +213,7 @@ public class TradeTab extends MitofusTab {
         long total = TradeRules.total(prices);
         int count = entries.size();
         Runnable send = () -> {
-            PacketDistributor.sendToServer(new TradeSellPayload(entries));
+            sender.accept(entries);
             chosen.clear();
             dirty = true;
         };

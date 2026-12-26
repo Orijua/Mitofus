@@ -79,6 +79,11 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRAIL_EARTH = simple("trail_earth");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRAIL_LIGHT = simple("trail_light");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TRAIL_SHADOW = simple("trail_shadow");
+    /** Drawn slashes of the form cuts: the sprite is a sheet with the frames of the whole cut, one under another. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SLASH_TIDE = simple("slash_tide");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SLASH_ABYSS = simple("slash_abyss");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SLASH_RADIANT = simple("slash_radiant");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SLASH_SHADOW = simple("slash_shadow");
 
     private ModParticles() {
     }

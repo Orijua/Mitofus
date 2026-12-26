@@ -1,0 +1,9 @@
+{
+  "species": "minecraft:skeleton",
+  "habitat": {
+    "translate": "bestiary.mitofus.skeleton.habitat"
+  },
+  "resources": {
+    "translate": "bestiary.mitofus.skeleton.resources"
+  }
+}

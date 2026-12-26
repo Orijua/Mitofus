@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-26T18:13:27.80230153	Item Models: mitofus
+// 1.21.1	2026-12-26T19:22:15.902434467	Item Models: mitofus
 d211e5bf563d882ab320a134e7fd58be7b8bd7a8 assets/mitofus/models/item/alchemists_staff.json
 8b154cc4a14da49f00ef58af438aed26d8742838 assets/mitofus/models/item/alchemists_staff_fire.json
 e533b73fff069f21748e986a30a45cba6b12727a assets/mitofus/models/item/alchemists_staff_fire_3d.json
@@ -35,13 +35,18 @@ aed3e0b357f6657ad717fbe66973ef8da4f4d78b assets/mitofus/models/item/enhancement_
 951ec5e039841e960999043854e4ac463604627b assets/mitofus/models/item/falconers_bow_pulling_0.json
 3544e74d343ee0c0eae9137cfec2ac98e66f13f8 assets/mitofus/models/item/falconers_bow_pulling_1.json
 ab90e6c7a19c62adac5f965d2d049936829574f3 assets/mitofus/models/item/falconers_bow_pulling_2.json
+7081552b56d56a06e4088ed175d6987071a28cf9 assets/mitofus/models/item/field_book.json
 19b14491fe01607d3bf1ccb09e56f41f799ac3ab assets/mitofus/models/item/fine_baked_potato.json
 42af5ecdc2ccb9035a739dddc35a157b1177d975 assets/mitofus/models/item/fine_plank.json
 db811eb12dd9d76875419011988bb65ac08fc353 assets/mitofus/models/item/fine_potato.json
+e1e6b71f878b81ae76332a736e7bb8bb46fe5123 assets/mitofus/models/item/frontier_castle_banner_pattern.json
 c31d3187393a2cc82f8127f903a79a9356cf11ef assets/mitofus/models/item/frontier_mail_boots.json
 646b38e8c60561287b4ef34626b5d0090430bf4b assets/mitofus/models/item/frontier_mail_chestplate.json
 9f4892a3b74d211bc6a3790e5d32bb18c7aeaa12 assets/mitofus/models/item/frontier_mail_helmet.json
 d368aadf4e5b4444648cae154db3d8c0ea5d0dbe assets/mitofus/models/item/frontier_mail_leggings.json
+a0c81ce82848f55fb2234ecb4226ddc9cec8abf9 assets/mitofus/models/item/frontier_moon_banner_pattern.json
+4bca8b5b297af84d9803be45a0471999bf5e6d86 assets/mitofus/models/item/frontier_tower_banner_pattern.json
+c767a1c76e6f569bfa21f8f4889db58de587f4eb assets/mitofus/models/item/frontier_wheat_banner_pattern.json
 107bb1bca44640ae9e940cae4c9fe83e4e82b479 assets/mitofus/models/item/gold_coin.json
 2cbf551c286364d4c5e0f433722f30541b27befa assets/mitofus/models/item/golden_orb.json
 8a5bea893d39aea92e6587dacc7c693ce429ac2c assets/mitofus/models/item/green_wicker_bow.json
@@ -63,9 +68,12 @@ b3375b061894f35f2d927575972ea824514560ac assets/mitofus/models/item/lobishome_sp
 17465c858bf30b3aa90e0128f222cbcd4e019c75 assets/mitofus/models/item/masterwork_baked_potato.json
 eb97754fedd8a74c842d23830e50e49828bbba64 assets/mitofus/models/item/masterwork_plank.json
 a5984c3553d12b736bcb33d23c3103ff86341049 assets/mitofus/models/item/masterwork_potato.json
+483274868b85b63f0ab11c63796719309a0ac499 assets/mitofus/models/item/materials_bag.json
 cea8701619c00d41a0ea0c9ac80122f8ea05da3f assets/mitofus/models/item/mesnadero_greatsword.json
 a7252638303f5a830668f47793e3fbba0a43cbd5 assets/mitofus/models/item/mithril_ingot.json
 4bed058a321c0276fb25a663849a505c1e97a30e assets/mitofus/models/item/mithril_smithing_hammer.json
+0d27443c5a487a842ef2e8d247476af8023909c1 assets/mitofus/models/item/mountain_thyme_cutting.json
+2f340a0a711cd0d1f76ba6b37811652cdbe65616 assets/mitofus/models/item/mountain_thyme_leaves.json
 010c9db4460718da9ab79aeda2016a4b8237bdf7 assets/mitofus/models/item/orbe_aurifero.json
 31043cd92f36e9971bd6290ef35b82fe13b210bc assets/mitofus/models/item/pilgrims_blade.json
 91e3ae24162ce5cd6c0dc7b28b730fbbe5ccda99 assets/mitofus/models/item/pilgrims_gambeson_boots.json
@@ -111,6 +119,7 @@ eb15af6c15052cee22bce32f018c569e450c0cf3 assets/mitofus/models/item/superior_pot
 573d131ce575121e2aadd888cb132b6612bfc4d4 assets/mitofus/models/item/tarasca_shell.json
 3d75d9fdb44f1d1a596a75c6b888afbee9d5c81b assets/mitofus/models/item/tarasca_shell_blocking.json
 f6e201cf84dc2d70b820de5a42725aafba50e262 assets/mitofus/models/item/tarasca_spawn_egg.json
+81b3b92e246fa5d6bed72ac06c40934d9f08d043 assets/mitofus/models/item/training_dummy.json
 6de8d8cdebabebbb329e89058ec5174d9c8e1948 assets/mitofus/models/item/transfer_contract.json
 30bb8e4695d92f04c423af1b12c079f7a79a417f assets/mitofus/models/item/unappraised_book.json
 bf55c2d093a2a757e60076326649ef03f3a4162b assets/mitofus/models/item/velasco_spawn_egg.json

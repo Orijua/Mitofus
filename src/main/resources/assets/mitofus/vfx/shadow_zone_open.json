@@ -1,0 +1,9 @@
+{
+  "sound": [
+    {
+      "event": "minecraft:block.beacon.deactivate",
+      "volume": 0.7,
+      "pitch": 0.6
+    }
+  ]
+}

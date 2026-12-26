@@ -40,6 +40,8 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.HELMET.get());
         basicItem(ModItems.SPOTTED_TROUT.get());
         basicItem(ModItems.COOKED_SPOTTED_TROUT.get());
+        basicItem(ModItems.MOUNTAIN_THYME_CUTTING.get());
+        basicItem(ModItems.MOUNTAIN_THYME_LEAVES.get());
         ranked(ModItems.RANKED_PLANKS, modLoc("item/ranked_plank"));
         ranked(ModItems.RANKED_POTATOES, mcLoc("item/potato"));
         ranked(ModItems.RANKED_BAKED_POTATOES, mcLoc("item/baked_potato"));
@@ -74,6 +76,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.APPRENTICE_CONTRACT.get());
         basicItem(ModItems.TRANSFER_CONTRACT.get());
         basicItem(ModItems.WORKSHOP_LEDGER.get());
+        basicItem(ModItems.FIELD_BOOK.get());
         basicItem(ModItems.RESPEC_SCROLL.get());
         basicItem(ModItems.TALENT_SCROLL.get());
         basicItem(ModItems.EXPLORER_WRISTBAND.get());
@@ -100,6 +103,10 @@ final class ModItemModelProvider extends ItemModelProvider {
         flaskStaff3d(ModItems.ALCHEMISTS_STAFF.get());
         bow(ModItems.GREEN_WICKER_BOW.get());
         bow(ModItems.FALCONERS_BOW.get());
+        basicItem(ModItems.FRONTIER_CASTLE_BANNER_PATTERN.get());
+        basicItem(ModItems.FRONTIER_TOWER_BANNER_PATTERN.get());
+        basicItem(ModItems.FRONTIER_MOON_BANNER_PATTERN.get());
+        basicItem(ModItems.FRONTIER_WHEAT_BANNER_PATTERN.get());
         shield(ModItems.TAIFA_RODELA.get());
         shield(ModItems.LEATHER_ADARGA.get());
         shield(ModItems.TARASCA_SHELL.get());
@@ -109,6 +116,8 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.PILGRIMS_GAMBESON_LEGGINGS.get());
         basicItem(ModItems.PILGRIMS_GAMBESON_BOOTS.get());
         basicItem(ModItems.CLOTH_TUNIC.get());
+        // The cord and the patch are gray, in the color of the bag (see MitofusClient).
+        basicItem(ModItems.MATERIALS_BAG.get()).texture("layer1", Mitofus.id("item/materials_bag_dye"));
         agingIcon(ModItems.RIVERBANK_HARNESS_HELMET.get());
         agingIcon(ModItems.RIVERBANK_HARNESS_CHESTPLATE.get());
         agingIcon(ModItems.RIVERBANK_HARNESS_LEGGINGS.get());
@@ -123,6 +132,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.LOBISHOME_SPAWN_EGG.get());
         basicItem(ModItems.LAVANDEIRA_SPAWN_EGG.get());
         basicItem(ModItems.TARASCA_SPAWN_EGG.get());
+        basicItem(ModItems.TRAINING_DUMMY.get());
         basicItem(ModItems.VELASCO_SPAWN_EGG.get());
     }
 

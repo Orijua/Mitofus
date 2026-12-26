@@ -416,6 +416,52 @@ public final class FishingTests {
         helper.succeed();
     }
 
+    private static List<ResourceLocation> cues(GameTestHelper helper, ServerPlayer player, Runnable body) {
+        return TestSupport.professionCues(helper, player, body);
+    }
+
+    /** The first rare fish of a species sounds as a discovery, the next ones as a rare catch, and nothing else sounds. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aRareCatchSoundsOnceAndTheFirstOneAsADiscovery(GameTestHelper helper) {
+        ServerPlayer player = fisher(helper);
+        ItemStack trout = new ItemStack(ModItems.SPOTTED_TROUT.get());
+        helper.assertTrue(cues(helper, player, () -> caught(player, spot(helper), new ItemStack(Items.COD, 3))).isEmpty(), "an ordinary fish");
+        helper.assertTrue(cues(helper, player, () -> caught(player, spot(helper), new ItemStack(Items.NAME_TAG))).isEmpty(), "treasure");
+        helper.assertTrue(cues(helper, player, () -> {
+            ItemFishedEvent cancelled = new ItemFishedEvent(List.of(trout.copy()), 1, hook(player, spot(helper), 0, false));
+            NeoForge.EVENT_BUS.post(cancelled);
+            cancelled.setCanceled(true);
+            gone(cancelled.getHookEntity());
+        }).isEmpty(), "a cancelled catch");
+        player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+        helper.assertTrue(cues(helper, player, () -> caught(player, spot(helper), trout.copy())).isEmpty(), "a catch in Creative");
+        player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+
+        ItemFishedEvent[] first = new ItemFishedEvent[1];
+        helper.assertValueEqual(cues(helper, player, () -> first[0] = caught(player, spot(helper), trout.copy(), trout.copy(), new ItemStack(Items.COD))),
+                List.of(FishingService.DISCOVERED_CUE), "the first trout, once for the whole pull");
+        helper.assertTrue(cues(helper, player, () -> {
+            NeoForge.EVENT_BUS.post(first[0]);
+            gone(first[0].getHookEntity());
+        }).isEmpty(), "the same hook again");
+        helper.assertValueEqual(cues(helper, player, () -> caught(player, spot(helper), trout.copy())), List.of(FishingService.RARE_CATCH_CUE), "the second trout");
+        helper.succeed();
+    }
+
+    /** At the common cap the bonus waits, but the discovery is real and is told once: the paid one later is only a rare catch. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aDiscoveryAtTheCapIsToldOnce(GameTestHelper helper) {
+        ServerPlayer player = fisher(helper);
+        ItemStack trout = new ItemStack(ModItems.SPOTTED_TROUT.get());
+        player.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(FISHER, 25_000)));
+        helper.assertValueEqual(cues(helper, player, () -> caught(player, spot(helper), trout.copy())), List.of(FishingService.DISCOVERED_CUE), "found at level 50");
+        helper.assertTrue(FishingService.log(player).bonusPending(TROUT) && xp(player) == 25_000, "with nothing paid");
+        player.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(FISHER, 25_000), List.of(FISHER), List.of(), 0));
+        helper.assertValueEqual(cues(helper, player, () -> caught(player, spot(helper), trout.copy())), List.of(FishingService.RARE_CATCH_CUE), "the bonus is no second discovery");
+        helper.assertFalse(FishingService.log(player).bonusPending(TROUT), "but it is paid");
+        helper.succeed();
+    }
+
     /** Each catch belongs to its own hook and player, however they mix, and only a hook that was pulled out settles one. */
     @GameTest(template = TestSupport.EMPTY)
     public static void everyHookSettlesOnlyItsOwnCatch(GameTestHelper helper) {
