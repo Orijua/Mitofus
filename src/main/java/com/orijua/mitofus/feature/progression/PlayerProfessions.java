@@ -7,48 +7,91 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * The jobs a player has learned for good and the XP earned in each, by job id: a job is learned when it has an entry, even at 0 XP.
- * It is apart from the current job ({@link PlayerClasses#job}), so changing jobs loses nothing. Only {@link ProfessionService} writes
- * it. Ids the data no longer has are kept. The blacksmith is not here: its XP stays in {@link PlayerStats#smithingXp}.
+ * The XP a player has earned in each profession and which ones are masteries. Only {@link ProfessionService} writes it. Ids the data no
+ * longer has are kept. The blacksmith's XP is not here: it stays in {@link PlayerStats#smithingXp}; its mastery is.
+ *
+ * @param xp             XP by profession id; one with no entry has none yet
+ * @param masteries      the professions that are masteries now, in the order they were taken
+ * @param legendary      the legendary forms earned (Heir of Sancho II), kept for good whether or not their profession is a mastery now
+ * @param masteryChanges how many times a mastery was changed for another; the first ones are free
  */
-public record PlayerProfessions(Map<ResourceLocation, Integer> xp) {
+public record PlayerProfessions(Map<ResourceLocation, Integer> xp, List<ResourceLocation> masteries, List<ResourceLocation> legendary,
+                                int masteryChanges) {
     public static final PlayerProfessions EMPTY = new PlayerProfessions(Map.of());
 
     public static final Codec<PlayerProfessions> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.unboundedMap(ResourceLocation.CODEC, Codec.intRange(0, Integer.MAX_VALUE)).optionalFieldOf("xp", Map.of())
-                    .forGetter(PlayerProfessions::xp)
+                    .forGetter(PlayerProfessions::xp),
+            ResourceLocation.CODEC.listOf().optionalFieldOf("masteries", List.of()).forGetter(PlayerProfessions::masteries),
+            ResourceLocation.CODEC.listOf().optionalFieldOf("legendary", List.of()).forGetter(PlayerProfessions::legendary),
+            Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("mastery_changes", 0).forGetter(PlayerProfessions::masteryChanges)
     ).apply(instance, PlayerProfessions::new));
 
     public static final StreamCodec<ByteBuf, PlayerProfessions> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
 
     public PlayerProfessions {
         xp = Map.copyOf(xp);
+        masteries = List.copyOf(masteries);
+        legendary = List.copyOf(legendary);
     }
 
-    public boolean learned(ResourceLocation job) {
-        return xp.containsKey(job);
+    /** Only XP, with no mastery: what a save from before the masteries reads as. */
+    public PlayerProfessions(Map<ResourceLocation, Integer> xp) {
+        this(xp, List.of(), List.of(), 0);
     }
 
-    /** Learned with no XP yet; the same instance if it was learned already. */
-    public PlayerProfessions learn(ResourceLocation job) {
-        return learned(job) ? this : with(job, 0);
+    public int xp(ResourceLocation profession) {
+        return xp.getOrDefault(profession, 0);
     }
 
-    /** {@code amount} more XP in a learned job, never past {@link Integer#MAX_VALUE}; the same instance if not learned or nothing to add. */
-    public PlayerProfessions addXp(ResourceLocation job, int amount) {
-        if (!learned(job) || amount <= 0) {
+    public boolean mastered(ResourceLocation profession) {
+        return masteries.contains(profession);
+    }
+
+    /** {@code amount} more XP, stopping at {@code limit}. XP already past the limit stays as it is; the same instance if nothing is added. */
+    public PlayerProfessions addXp(ResourceLocation profession, int amount, int limit) {
+        int before = xp(profession);
+        if (amount <= 0 || before >= limit) {
             return this;
         }
-        return with(job, (int) Math.min(Integer.MAX_VALUE, (long) xp.get(job) + amount));
+        return withXp(profession, (int) Math.min(limit, (long) before + amount));
     }
 
-    private PlayerProfessions with(ResourceLocation job, int value) {
+    public PlayerProfessions withXp(ResourceLocation profession, int value) {
         Map<ResourceLocation, Integer> copy = new HashMap<>(xp);
-        copy.put(job, value);
-        return new PlayerProfessions(copy);
+        copy.put(profession, value);
+        return new PlayerProfessions(copy, masteries, legendary, masteryChanges);
+    }
+
+    /** {@code profession} takes a free place. */
+    public PlayerProfessions withMastery(ResourceLocation profession) {
+        return mastered(profession) ? this : new PlayerProfessions(xp, added(masteries, profession), legendary, masteryChanges);
+    }
+
+    /** {@code profession} takes the place of {@code leaving}, which keeps its XP; it counts as a change. */
+    public PlayerProfessions withChangedMastery(ResourceLocation leaving, ResourceLocation profession) {
+        return new PlayerProfessions(xp, masteries.stream().map(held -> held.equals(leaving) ? profession : held).toList(), legendary,
+                masteryChanges == Integer.MAX_VALUE ? masteryChanges : masteryChanges + 1);
+    }
+
+    public PlayerProfessions withLegendary(ResourceLocation form) {
+        return legendary.contains(form) ? this : new PlayerProfessions(xp, masteries, added(legendary, form), masteryChanges);
+    }
+
+    /** No mastery and no change used; the XP and the legendary forms stay. */
+    public PlayerProfessions withoutMasteries() {
+        return new PlayerProfessions(xp, List.of(), legendary, 0);
+    }
+
+    private static List<ResourceLocation> added(List<ResourceLocation> list, ResourceLocation id) {
+        List<ResourceLocation> copy = new ArrayList<>(list);
+        copy.add(id);
+        return copy;
     }
 }

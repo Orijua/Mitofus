@@ -5,10 +5,5 @@
   "description": {
     "translate": "job.mitofus.woodcutter.desc"
   },
-  "bonus_stats": {
-    "strength": 2
-  },
-  "max_level": 100,
-  "earned_level": true,
-  "skills": []
+  "max_level": 100
 }

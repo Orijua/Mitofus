@@ -2,6 +2,9 @@ package com.orijua.mitofus.feature.progression;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.orijua.mitofus.core.registry.Definitions;
+import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import net.minecraft.world.level.Level;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.resources.ResourceLocation;
@@ -64,4 +67,9 @@ public record PlayerClassDefinition(
             Codec.intRange(0, 100_000).optionalFieldOf("change_cost", DEFAULT_CHANGE_COST).forGetter(PlayerClassDefinition::changeCost),
             ResourceLocation.CODEC.optionalFieldOf("icon").forGetter(PlayerClassDefinition::icon)
     ).apply(instance, PlayerClassDefinition::new));
+
+    /** The name of the class {@code id}, or the id itself if the data no longer has it. */
+    public static Component nameOf(Level level, ResourceLocation id) {
+        return Definitions.get(level, ModDatapackRegistries.PLAYER_CLASS, id).map(PlayerClassDefinition::name).orElse(Component.literal(id.toString()));
+    }
 }

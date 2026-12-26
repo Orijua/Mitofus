@@ -15,7 +15,6 @@ import com.orijua.mitofus.feature.quest.QuestDefinition;
 import com.orijua.mitofus.feature.rumor.RumorDefinition;
 import com.orijua.mitofus.feature.skill.SkillDefinition;
 import com.orijua.mitofus.feature.combination.CombinationDefinition;
-import com.orijua.mitofus.feature.synergy.SynergyDefinition;
 import com.orijua.mitofus.feature.talent.TalentDefinition;
 import com.orijua.mitofus.core.config.AppraisalBalance;
 import com.orijua.mitofus.core.config.ApprenticeBalance;
@@ -63,7 +62,7 @@ public final class ModDatapackRegistries {
     /** What an NPC says when its window opens ({@code dialogue/<npc>.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.feature.dialogue.DialogueDefinition>> DIALOGUE = key("dialogue");
     public static final ResourceKey<Registry<TalentDefinition>> TALENT = key("talent");
-    public static final ResourceKey<Registry<SynergyDefinition>> SYNERGY = key("synergy");
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.MasteryBalance>> PROFESSION_MASTERY = key("profession_mastery");
     public static final ResourceKey<Registry<ElementTypeDefinition>> ELEMENT_TYPE = key("element_type");
     public static final ResourceKey<Registry<FormDefinition>> FORM = key("form");
     public static final ResourceKey<Registry<StatusDefinition>> STATUS = key("status");
@@ -138,7 +137,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(DIALOGUE, com.orijua.mitofus.feature.dialogue.DialogueDefinition.CODEC,
                 com.orijua.mitofus.feature.dialogue.DialogueDefinition.CODEC);
         event.dataPackRegistry(TALENT, TalentDefinition.CODEC, TalentDefinition.CODEC);
-        event.dataPackRegistry(SYNERGY, SynergyDefinition.CODEC, SynergyDefinition.CODEC);
+        event.dataPackRegistry(PROFESSION_MASTERY, com.orijua.mitofus.core.config.MasteryBalance.CODEC, com.orijua.mitofus.core.config.MasteryBalance.CODEC);
         event.dataPackRegistry(ELEMENT_TYPE, ElementTypeDefinition.CODEC, ElementTypeDefinition.CODEC);
         event.dataPackRegistry(FORM, FormDefinition.CODEC, FormDefinition.CODEC);
         event.dataPackRegistry(STATUS, StatusDefinition.CODEC, StatusDefinition.CODEC);

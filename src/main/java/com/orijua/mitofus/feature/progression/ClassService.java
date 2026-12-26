@@ -24,12 +24,12 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * How a player gets classes and a job. Classes go in slots that open with the player's level
+ * How a player gets classes. Classes go in slots that open with the player's level
  * ({@link ClassSlotRules}): chosen from the Profile tab, or granted by a quest to the first free slot. Either way the
  * class skills are learned and bonuses applied. The only place that writes {@link PlayerClasses}.
  */
 public final class ClassService {
-    /** The blacksmith job: its level for grades is the player's smithing level. */
+    /** The blacksmith: the one profession whose XP is the smithing XP of {@link PlayerStats}. */
     public static final ResourceLocation BLACKSMITH = Mitofus.id("blacksmith");
 
     private ClassService() {
@@ -37,10 +37,6 @@ public final class ClassService {
 
     public static PlayerClasses classes(ServerPlayer player) {
         return player.getData(ModAttachments.PLAYER_CLASSES);
-    }
-
-    public static Optional<ResourceLocation> currentJob(ServerPlayer player) {
-        return classes(player).job();
     }
 
     /**
@@ -135,6 +131,13 @@ public final class ClassService {
         return skills;
     }
 
+    /** What every branch in a slot teaches. */
+    static java.util.Set<ResourceLocation> heldSkills(ServerPlayer player) {
+        java.util.Set<ResourceLocation> skills = new java.util.HashSet<>();
+        classes(player).slots().forEach(held -> skills.addAll(branchSkills(player, held)));
+        return skills;
+    }
+
     /** After a swap: forgets what only the sleeping branch taught and learns what the held branches teach. */
     private static void syncBranchSkills(ServerPlayer player, ClassSlot leaving, PlayerClasses after) {
         java.util.Set<ResourceLocation> keep = new java.util.HashSet<>();
@@ -190,85 +193,10 @@ public final class ClassService {
         return classes(player).slots().stream().filter(s -> s.classId().equals(classId)).map(ClassSlot::slot).findFirst();
     }
 
-    /**
-     * Like {@link #chooseClass} for the job: once, only selectable ones, in any world. A job taught by an artisan's trial needs the
-     * trial completed first ({@link JobInvitations}).
-     */
-    public static boolean chooseJob(ServerPlayer player, ResourceLocation jobId) {
-        Optional<JobDefinition> definition = Definitions.get(player.level(), ModDatapackRegistries.JOB, jobId);
-        if (!ClassSlotRules.canChooseJob(classes(player)) || definition.isEmpty() || !definition.get().selectable()
-                || !invitedOrTold(player, jobId, definition.get()) || ProfessionService.learningBlocked(player, jobId)) {
-            return false;
-        }
-        applyJob(player, jobId, definition.get());
-        return true;
-    }
-
-    /**
-     * Changes the player's job to {@code jobId} from the Profile: the first change is free, later ones cost the new job's
-     * {@code change_cost} in gold. Skills only the old job gave are forgotten. A job taught by an artisan's trial needs the trial
-     * completed first ({@link JobInvitations}). @return false (the player is told why) if refused.
-     */
-    public static boolean changeJob(ServerPlayer player, ResourceLocation jobId) {
-        Optional<JobDefinition> definition = Definitions.get(player.level(), ModDatapackRegistries.JOB, jobId);
-        PlayerClasses before = classes(player);
-        if (definition.isEmpty() || !definition.get().selectable() || ClassSlotRules.checkJobChange(before, jobId) != ClassSlotRules.JobChange.OK
-                || !invitedOrTold(player, jobId, definition.get()) || ProfessionService.learningBlocked(player, jobId)) {
-            return false;
-        }
-        int gold = ClassSlotRules.jobChangeCost(before, definition.get().changeCost());
-        long cost = gold == 0 ? 0L : Money.iron(gold);
-        if (cost > 0 && !Wallet.pay(player, cost)) {
-            player.displayClientMessage(Component.translatable("message.mitofus.job_change_poor"), false);
-            return false;
-        }
-        java.util.Set<ResourceLocation> keep = new java.util.HashSet<>(definition.get().skills());
-        before.slots().forEach(held -> keep.addAll(branchSkills(player, held)));
-        before.job().flatMap(old -> Definitions.get(player.level(), ModDatapackRegistries.JOB, old)).ifPresent(old ->
-                old.skills().stream().filter(skill -> !keep.contains(skill)).forEach(skill -> SkillService.forget(player, skill)));
-        player.setData(ModAttachments.PLAYER_CLASSES, before.withChangedJob(jobId));
-        ProfessionService.learn(player, jobId);
-        definition.get().skills().forEach(skill -> SkillService.learn(player, skill));
-        ProgressionService.refreshEffects(player);
-        player.displayClientMessage(Component.translatable("message.mitofus.job_changed", definition.get().name()), false);
-        player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 0.8f);
-        return true;
-    }
-
-    /** Whether the player has the artisan's invitation the job needs; if not, they are told where to learn it. */
-    private static boolean invitedOrTold(ServerPlayer player, ResourceLocation jobId, JobDefinition definition) {
-        if (JobInvitations.invited(player, definition)) {
-            return true;
-        }
-        player.displayClientMessage(JobInvitations.hint(jobId), false);
-        return false;
-    }
-
-    /** Sets the job regardless of how it is obtained (a quest's job_reward), replacing the current one. Skills already learned are kept. */
-    public static boolean grantJob(ServerPlayer player, ResourceLocation jobId) {
-        Optional<JobDefinition> definition = Definitions.get(player.level(), ModDatapackRegistries.JOB, jobId);
-        if (definition.isEmpty()) {
-            return false;
-        }
-        applyJob(player, jobId, definition.get());
-        return true;
-    }
-
-    /**
-     * The player's job levels for the grade requirements: the blacksmith's is their blacksmith level without the job bonus (as for any job that adds to it,
-     * like Sancho's successor); the other jobs count as 0: their earned level ({@link ProfessionService}) is not part of the grades.
-     */
+    /** The level of every profession for the grade requirements, without what a mastery adds. */
     public static Map<ResourceLocation, Integer> jobLevels(Player player) {
         Map<ResourceLocation, Integer> levels = new HashMap<>();
-        player.getData(ModAttachments.PLAYER_CLASSES).job().ifPresent(jobId -> {
-            boolean smith = jobId.equals(BLACKSMITH) || Definitions.get(player.level(), ModDatapackRegistries.JOB, jobId)
-                    .map(job -> job.smithingBonus() > 0).orElse(false);
-            int level = smith ? ProgressionService.blacksmith(player).base() : 0;
-            levels.put(jobId, level);
-            if (smith) {
-                levels.put(BLACKSMITH, level);
-            }
-        });
+        ProfessionService.all(player).forEach(entry -> levels.put(entry.id(), ProfessionService.workingLevel(player, entry.id())));
         return levels;
     }
 
@@ -304,8 +232,9 @@ public final class ClassService {
             return 0;
         }
         player.setData(ModAttachments.PLAYER_CLASSES, after);
-        java.util.Set<ResourceLocation> keep = new java.util.HashSet<>();
-        after.slots().forEach(held -> keep.addAll(branchSkills(player, held)));
+        java.util.Set<ResourceLocation> keep = heldSkills(player);
+        keep.addAll(ProfessionService.skills(player));
+        // The skills of the job held before the masteries were learned for good.
         after.job().flatMap(job -> Definitions.get(player.level(), ModDatapackRegistries.JOB, job)).ifPresent(job -> keep.addAll(job.skills()));
         int freed = 0;
         for (ClassSlot gone : before.slots()) {
@@ -338,15 +267,6 @@ public final class ClassService {
             after = after.withSlot(ClassSlotRules.addClassXp(Balance.current(), placed, boosted));
         }
         player.setData(ModAttachments.PLAYER_CLASSES, after);
-    }
-
-    private static void applyJob(ServerPlayer player, ResourceLocation jobId, JobDefinition definition) {
-        player.setData(ModAttachments.PLAYER_CLASSES, classes(player).withJob(jobId));
-        ProfessionService.learn(player, jobId);
-        definition.skills().forEach(skill -> SkillService.learn(player, skill));
-        ProgressionService.refreshEffects(player);
-        player.displayClientMessage(Component.translatable("message.mitofus.job_granted", definition.name()), false);
-        player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 0.8f);
     }
 
     /** @param granted true when a quest (or a command) gives the class, false when the player picks it */

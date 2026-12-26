@@ -5,6 +5,7 @@ import com.orijua.mitofus.feature.progression.ClassSlot;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -23,25 +24,24 @@ class GradeQuestRulesTest {
 
     @Test
     void opensAtTheGradeLevelWithTheFullTree() {
-        assertEquals(GradeQuestRules.Check.OK, GradeQuestRules.check(GENERIC, slot(100, ClassGrade.APPRENTICE), true, Optional.empty(), false));
-        assertEquals(GradeQuestRules.Check.LEVEL_TOO_LOW, GradeQuestRules.check(GENERIC, slot(99, ClassGrade.APPRENTICE), true, Optional.empty(), false));
-        assertEquals(GradeQuestRules.Check.TREE_INCOMPLETE, GradeQuestRules.check(GENERIC, slot(100, ClassGrade.APPRENTICE), false, Optional.empty(), false));
+        assertEquals(GradeQuestRules.Check.OK, GradeQuestRules.check(GENERIC, slot(100, ClassGrade.APPRENTICE), true, List.of()));
+        assertEquals(GradeQuestRules.Check.LEVEL_TOO_LOW, GradeQuestRules.check(GENERIC, slot(99, ClassGrade.APPRENTICE), true, List.of()));
+        assertEquals(GradeQuestRules.Check.TREE_INCOMPLETE, GradeQuestRules.check(GENERIC, slot(100, ClassGrade.APPRENTICE), false, List.of()));
     }
 
     @Test
     void needsTheClassAtTheQuestsGrade() {
-        assertEquals(GradeQuestRules.Check.NO_CLASS, GradeQuestRules.check(GENERIC, Optional.empty(), true, Optional.empty(), false));
-        assertEquals(GradeQuestRules.Check.WRONG_GRADE, GradeQuestRules.check(GENERIC, slot(300, ClassGrade.ADEPT), true, Optional.empty(), false));
+        assertEquals(GradeQuestRules.Check.NO_CLASS, GradeQuestRules.check(GENERIC, Optional.empty(), true, List.of()));
+        assertEquals(GradeQuestRules.Check.WRONG_GRADE, GradeQuestRules.check(GENERIC, slot(300, ClassGrade.ADEPT), true, List.of()));
     }
 
     @Test
-    void theJobOnlyPicksTheVariantAndNeverBlocksAGrade() {
+    void eachMasteryOpensItsVariantBesideTheGenericQuest() {
         Optional<ClassSlot> ready = slot(100, ClassGrade.APPRENTICE);
-        assertEquals(GradeQuestRules.Check.OK, GradeQuestRules.check(FISHER_VARIANT, ready, true, Optional.of(FISHER), true));
-        assertEquals(GradeQuestRules.Check.WRONG_JOB, GradeQuestRules.check(FISHER_VARIANT, ready, true, Optional.of(SMITH), true));
-        assertEquals(GradeQuestRules.Check.WRONG_JOB, GradeQuestRules.check(GENERIC, ready, true, Optional.of(FISHER), true));
-        assertEquals(GradeQuestRules.Check.OK, GradeQuestRules.check(GENERIC, ready, true, Optional.of(SMITH), false));
-        assertEquals(GradeQuestRules.Check.OK, GradeQuestRules.check(GENERIC, ready, true, Optional.empty(), false));
+        assertEquals(GradeQuestRules.Check.OK, GradeQuestRules.check(FISHER_VARIANT, ready, true, List.of(SMITH, FISHER)));
+        assertEquals(GradeQuestRules.Check.WRONG_JOB, GradeQuestRules.check(FISHER_VARIANT, ready, true, List.of(SMITH)));
+        assertEquals(GradeQuestRules.Check.OK, GradeQuestRules.check(GENERIC, ready, true, List.of(SMITH, FISHER)), "the generic one is always there");
+        assertEquals(GradeQuestRules.Check.OK, GradeQuestRules.check(GENERIC, ready, true, List.of()));
     }
 
     @Test
@@ -57,7 +57,7 @@ class GradeQuestRulesTest {
     @Test
     void theQuestOfTheLastGradeOpensAtItsEndLevel() {
         GradeQuest sovereign = new GradeQuest(ClassGrade.GRAND_MASTER, Optional.empty());
-        assertEquals(GradeQuestRules.Check.OK, GradeQuestRules.check(sovereign, slot(500, ClassGrade.GRAND_MASTER), true, Optional.empty(), false));
-        assertEquals(GradeQuestRules.Check.LEVEL_TOO_LOW, GradeQuestRules.check(sovereign, slot(499, ClassGrade.GRAND_MASTER), true, Optional.empty(), false));
+        assertEquals(GradeQuestRules.Check.OK, GradeQuestRules.check(sovereign, slot(500, ClassGrade.GRAND_MASTER), true, List.of()));
+        assertEquals(GradeQuestRules.Check.LEVEL_TOO_LOW, GradeQuestRules.check(sovereign, slot(499, ClassGrade.GRAND_MASTER), true, List.of()));
     }
 }

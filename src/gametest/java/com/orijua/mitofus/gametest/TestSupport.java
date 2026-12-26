@@ -23,7 +23,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -135,9 +134,21 @@ final class TestSupport {
     /** Ferrán's blacksmith trial, whose completion invites the player to learn the blacksmith job (#444). */
     static final net.minecraft.resources.ResourceLocation BLACKSMITH_TRIAL = Mitofus.id("blacksmith_trial");
 
-    /** Marks Ferrán's trial completed, as if the player had repaired an item and claimed it: the blacksmith job opens to them. */
-    static void passBlacksmithTrial(ServerPlayer player) {
-        player.setData(ModAttachments.PLAYER_QUESTS, QuestService.get(player).complete(BLACKSMITH_TRIAL));
+    /** Makes {@code profession} a mastery whatever its level. */
+    static void master(ServerPlayer player, net.minecraft.resources.ResourceLocation profession) {
+        if (!com.orijua.mitofus.feature.progression.ProfessionService.forceMastery(player, profession)) {
+            throw new IllegalStateException("no mastery for " + profession);
+        }
+    }
+
+    /** Heir of Sancho II, as his quest makes the player. */
+    static void heir(ServerPlayer player) {
+        com.orijua.mitofus.feature.progression.ProfessionService.grantLegendary(player, Mitofus.id("legendary_blacksmith"));
+    }
+
+    /** What a character from before the masteries had saved with {@code job} as their one job. */
+    static com.orijua.mitofus.feature.progression.PlayerClasses oldJob(net.minecraft.resources.ResourceLocation job) {
+        return new com.orijua.mitofus.feature.progression.PlayerClasses(java.util.List.of(), java.util.Optional.of(job), java.util.List.of(), java.util.List.of(), false);
     }
 
     /** The village chief, next to the fake player. */
