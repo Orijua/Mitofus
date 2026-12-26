@@ -282,8 +282,6 @@
   "option.mitofus.path_speed": "Velocidad en caminos",
   "option.mitofus.night_reflect": "Devuelve daño bloqueado",
   "option.mitofus.block_all_sides": "Bloquea por todos los lados",
-  "option.mitofus.quick_raise": "Alzado rápido",
-  "option.mitofus.quick_raise.value": "%s tics antes",
   "option.mitofus.steady_guard": "Guardia firme: sin retroceso con el escudo alzado",
   "option.mitofus.armor_bonus": "Armadura",
   "option.mitofus.blocks": "%s bloques",

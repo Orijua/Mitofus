@@ -282,8 +282,6 @@
   "option.mitofus.path_speed": "Speed on Paths",
   "option.mitofus.night_reflect": "Reflects Blocked Damage",
   "option.mitofus.block_all_sides": "Blocks from Every Side",
-  "option.mitofus.quick_raise": "Quick Raise",
-  "option.mitofus.quick_raise.value": "%s ticks sooner",
   "option.mitofus.steady_guard": "Steady Guard: no knockback while raised",
   "option.mitofus.armor_bonus": "Armor",
   "option.mitofus.blocks": "%s blocks",
