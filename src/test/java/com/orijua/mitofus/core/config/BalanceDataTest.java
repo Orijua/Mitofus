@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -61,7 +62,12 @@ class BalanceDataTest {
         assertShippedIsDefault("appraisal", AppraisalBalance.CODEC, AppraisalBalance.DEFAULT);
         assertShippedIsDefault("mob", MobBalance.CODEC, MobBalance.DEFAULT);
         assertShippedIsDefault("stun", StunBalance.CODEC, StunBalance.DEFAULT);
+        assertShippedIsDefault("shield", ShieldBalance.CODEC, ShieldBalance.DEFAULT);
+        assertShippedIsDefault("profession_mastery", MasteryBalance.CODEC, MasteryBalance.DEFAULT);
         assertShippedIsDefault("fishing", FishingBalance.CODEC, FishingBalance.DEFAULT);
+        assertShippedIsDefault("woodcutting", WoodcuttingBalance.CODEC, WoodcuttingBalance.DEFAULT);
+        assertShippedIsDefault("farming", FarmingBalance.CODEC, FarmingBalance.DEFAULT);
+        assertShippedIsDefault("tailoring", TailoringBalance.CODEC, TailoringBalance.DEFAULT);
         assertShippedIsDefault("outside", OutsideBalance.CODEC, OutsideBalance.DEFAULT);
         assertShippedIsDefault("danger_notice", DangerNoticeBalance.CODEC, DangerNoticeBalance.DEFAULT);
         assertShippedIsDefault("region_mob", RegionMobBalance.CODEC, RegionMobBalance.DEFAULT);
@@ -105,6 +111,16 @@ class BalanceDataTest {
     }
 
     @Test
+    void masteriesRefuseBadNumbers() throws IOException {
+        for (String field : new String[]{"cap_without_mastery", "masteries", "free_changes", "change_cost"}) {
+            assertRefused("profession_mastery", MasteryBalance.CODEC, "a negative " + field, j -> j.addProperty(field, -1));
+            assertRefused("profession_mastery", MasteryBalance.CODEC, "a fractional " + field, j -> j.addProperty(field, 1.5));
+            assertRefused("profession_mastery", MasteryBalance.CODEC, "no " + field, j -> j.remove(field));
+        }
+        assertRefused("profession_mastery", MasteryBalance.CODEC, "a cap of 0", j -> j.addProperty("cap_without_mastery", 0));
+    }
+
+    @Test
     void fishingRefusesBadNumbers() throws IOException {
         Codec<FishingBalance> f = FishingBalance.CODEC;
         for (String share : new String[]{"base_chance", "chance_per_level", "max_chance"}) {
@@ -119,6 +135,99 @@ class BalanceDataTest {
         assertRefused("fishing", f, "food over the whole bar", j -> j.getAsJsonObject("cooked_trout").addProperty("nutrition", 21));
         assertRefused("fishing", f, "negative saturation", j -> j.getAsJsonObject("raw_trout").addProperty("saturation_modifier", -0.1));
         assertRefused("fishing", f, "an endless effect", j -> j.getAsJsonObject("cooked_trout").addProperty("water_breathing_seconds", 601));
+    }
+
+    /** The trial table at the edges of each level: the level, the rank (0 for none, then in order) and its chance. */
+    private static final double[][] RANKS = {{-1, 0, 0}, {0, 0, 0}, {1, 1, 8}, {24, 1, 8}, {25, 2, 18}, {49, 2, 18}, {50, 3, 28}, {74, 3, 28}, {75, 3, 38},
+            {99, 3, 38}, {100, 4, 45}, {1000, 4, 45}};
+
+    /** How many of a thousand even rolls have the rank of {@code row}, after checking that none has another. */
+    private static double share(double[] row, java.util.function.DoubleFunction<java.util.Optional<MaterialRank>> rank) {
+        List<MaterialRank> found = java.util.stream.IntStream.range(0, 1000).mapToObj(i -> rank.apply((i + 0.5) / 1000)).flatMap(java.util.Optional::stream).toList();
+        assertTrue(found.stream().allMatch(one -> one.ordinal() + 1 == row[1]), "only the rank of the milestone at level " + row[0]);
+        return found.size() / 10.0;
+    }
+
+    /** The table, and what a perfect cut does to it: up to five points more, from the first level that has a chance. */
+    @Test
+    void plankRanksFollowTheLevelAndThePrecision() {
+        WoodcuttingBalance.Quality quality = WoodcuttingBalance.DEFAULT.quality();
+        for (double[] row : RANKS) {
+            int level = (int) row[0];
+            for (double precision : new double[]{0, 0.2, 0.6, 1, 50}) {
+                double expected = row[2] == 0 ? 0 : row[2] + 5 * Math.min(1, precision);
+                assertEquals(expected, share(row, roll -> quality.rank(level, precision, roll)), 1e-9, "level " + level + ", precision " + precision);
+            }
+        }
+        var sure = new WoodcuttingBalance.Quality(20, List.of(new RankBand(1, MaterialRank.FINE, 95)));
+        assertTrue(sure.rank(1, 1, 0.9999).isPresent() && sure.rank(0, 1, 0).isEmpty(), "certain at most, and none without a level");
+    }
+
+    @Test
+    void woodcuttingRefusesBadNumbers() throws IOException {
+        Codec<WoodcuttingBalance> w = WoodcuttingBalance.CODEC;
+        assertRefused("woodcutting", w, "a negative chance", j -> band(j, 1).addProperty("chance", -8));
+        assertRefused("woodcutting", w, "a chance over certain", j -> band(j, 4).addProperty("chance", 101));
+        assertRefused("woodcutting", w, "a chance that is no number", j -> band(j, 0).addProperty("chance", Double.NaN));
+        assertRefused("woodcutting", w, "a chance at level 0", j -> band(j, 0).addProperty("level", 0));
+        assertRefused("woodcutting", w, "levels out of order", j -> band(j, 2).addProperty("level", 1));
+        assertRefused("woodcutting", w, "a rank that does not exist", j -> band(j, 0).addProperty("rank", "epic"));
+        assertRefused("woodcutting", w, "a level with a lower rank than the one before", j -> band(j, 4).addProperty("rank", "select"));
+        assertRefused("woodcutting", w, "a level with worse odds than the one before", j -> band(j, 4).addProperty("chance", 37));
+        assertRefused("woodcutting", w, "no bands", j -> j.getAsJsonObject("quality").remove("bands"));
+        assertRefused("woodcutting", w, "a negative precision bonus", j -> j.getAsJsonObject("quality").addProperty("precision_bonus", -1));
+        assertRefused("woodcutting", w, "a precision bonus over 20", j -> j.getAsJsonObject("quality").addProperty("precision_bonus", 21));
+        assertRefused("woodcutting", w, "no strikes", j -> j.getAsJsonObject("cutting").addProperty("strikes", 0));
+        assertRefused("woodcutting", w, "a mark outside its turn", j -> j.getAsJsonObject("cutting").addProperty("hit_at", 40));
+        assertRefused("woodcutting", w, "a turn that opens after the mark", j -> j.getAsJsonObject("cutting").addProperty("opens_at", 26));
+        assertRefused("woodcutting", w, "a good zone inside the perfect one", j -> j.getAsJsonObject("cutting").addProperty("good_ticks", 3));
+        assertRefused("woodcutting", w, "making up for too much lag", j -> j.getAsJsonObject("cutting").addProperty("max_delay_ticks", 21));
+        assertRefused("woodcutting", w, "no cuts at all", j -> j.getAsJsonObject("cutting").addProperty("max_active_cuts", 0));
+        assertRefused("woodcutting", w, "planks that make the forge worse", j -> j.getAsJsonObject("forge_skill").addProperty("fine", -1));
+        assertRefused("woodcutting", w, "a rank with no points", j -> j.getAsJsonObject("forge_skill").remove("select"));
+        assertRefused("woodcutting", w, "a rank worth less than the one before", j -> j.getAsJsonObject("forge_skill").addProperty("masterwork", 5));
+        assertRefused("woodcutting", w, "a wood that is no id", j -> j.getAsJsonObject("woods").addProperty("Oak Log", "minecraft:oak_planks"));
+    }
+
+    @Test
+    void potatoRanksFollowTheEarnedLevel() {
+        for (double[] row : RANKS) {
+            assertEquals(row[2], share(row, roll -> FarmingBalance.DEFAULT.potato().rank((int) row[0], roll)), 1e-9, "level " + row[0]);
+        }
+    }
+
+    @Test
+    void farmingRefusesBadNumbers() throws IOException {
+        Codec<FarmingBalance> f = FarmingBalance.CODEC;
+        assertRefused("farming", f, "a chance that is no number", j -> potatoBand(j, 1).addProperty("chance", Double.NaN));
+        assertRefused("farming", f, "a chance at level 0", j -> potatoBand(j, 0).addProperty("level", 0));
+        assertRefused("farming", f, "levels out of order", j -> potatoBand(j, 2).addProperty("level", 1));
+        assertRefused("farming", f, "a level with worse odds than the one before", j -> potatoBand(j, 2).addProperty("chance", 5));
+        assertRefused("farming", f, "no bands", j -> j.getAsJsonObject("potato").remove("bands"));
+        for (double bad : new double[]{-0.1, 1.01, Double.NaN}) {
+            assertRefused("farming", f, "extra saturation of " + bad, j -> j.getAsJsonObject("potato").getAsJsonObject("baked_extra_saturation").addProperty("masterwork", bad));
+        }
+        assertRefused("farming", f, "no extra saturation", j -> j.getAsJsonObject("potato").remove("baked_extra_saturation"));
+        assertRefused("farming", f, "no potato", j -> j.remove("potato"));
+    }
+
+    private static JsonObject potatoBand(JsonObject json, int index) {
+        return json.getAsJsonObject("potato").getAsJsonArray("bands").get(index).getAsJsonObject();
+    }
+
+    @Test
+    void tailoringRefusesBadNumbers() throws IOException {
+        Codec<TailoringBalance> t = TailoringBalance.CODEC;
+        assertRefused("tailoring", t, "negative armor", j -> j.getAsJsonObject("cloth_tunic").addProperty("armor", -1));
+        assertRefused("tailoring", t, "more armor than the bar holds", j -> j.getAsJsonObject("cloth_tunic").addProperty("armor", 31));
+        assertRefused("tailoring", t, "half a point of armor", j -> j.getAsJsonObject("cloth_tunic").addProperty("armor", 1.5));
+        assertRefused("tailoring", t, "a garment that breaks at once", j -> j.getAsJsonObject("cloth_tunic").addProperty("durability", 0));
+        assertRefused("tailoring", t, "negative enchantability", j -> j.getAsJsonObject("cloth_tunic").addProperty("enchantability", -1));
+        assertRefused("tailoring", t, "no tunic", j -> j.remove("cloth_tunic"));
+    }
+
+    private static JsonObject band(JsonObject woodcutting, int index) {
+        return woodcutting.getAsJsonObject("quality").getAsJsonArray("bands").get(index).getAsJsonObject();
     }
 
     @Test
@@ -272,7 +381,9 @@ class BalanceDataTest {
     }
 
     @Test
-    void stunApprenticeAndStoryRefuseBadNumbers() throws IOException {
+    void stunShieldApprenticeAndStoryRefuseBadNumbers() throws IOException {
+        assertRefused("shield", ShieldBalance.CODEC, "a delay below 0", j -> j.addProperty("raise_ticks", -1));
+        assertRefused("shield", ShieldBalance.CODEC, "a delay over the vanilla one", j -> j.addProperty("raise_ticks", 6));
         assertRefused("stun", StunBalance.CODEC, "a life fraction below 0.01", j -> j.addProperty("life_fraction", 0.005));
         assertRefused("stun", StunBalance.CODEC, "a stun over a minute", j -> j.addProperty("duration_seconds", StunBalance.MAX_SECONDS + 1));
         assertRefused("stun", StunBalance.CODEC, "a fractional immunity", j -> j.addProperty("immunity_seconds", 10.5));

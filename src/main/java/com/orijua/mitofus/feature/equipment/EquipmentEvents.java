@@ -1,12 +1,12 @@
 package com.orijua.mitofus.feature.equipment;
 
+import com.orijua.mitofus.core.config.ShieldBalance;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.equipment.option.OptionEffect;
 import com.orijua.mitofus.feature.equipment.option.RolledOption;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionService;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
@@ -20,7 +20,6 @@ import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -40,13 +39,13 @@ public final class EquipmentEvents {
         gameBus.addListener(Makers::onGrindstone);
         gameBus.addListener(FoundBows::onLivingDrops);
         gameBus.addListener(EquipmentEvents::onDamageDealt);
-        gameBus.addListener(EquipmentEvents::onAttack);
         gameBus.addListener(EquipmentEvents::onIncomingDamage);
         gameBus.addListener(EventPriority.LOWEST, EquipmentEvents::onBowHit);
         gameBus.addListener(EquipmentEvents::onPlayerTick);
         gameBus.addListener(EquipmentEvents::onShieldBlock);
         gameBus.addListener(EquipmentEvents::onUseStart);
         gameBus.addListener(EquipmentEvents::onKnockBack);
+        EquipLock.register(gameBus);
     }
 
     public static boolean meetsRequirements(Player player, ItemStack stack) {
@@ -146,21 +145,12 @@ public final class EquipmentEvents {
     }
 
     /**
-     * A quick-raise shield (the Leather Adarga) starts its use countdown a few ticks in, so the vanilla rule "blocking
-     * after 5 ticks of use" is met sooner for that item only. Direction and coverage stay the vanilla shield check.
+     * Every shield starts its use countdown some ticks in, so the vanilla rule "blocking after 5 ticks of use" is met as
+     * soon as {@link ShieldBalance} says. Direction and coverage stay the vanilla shield check.
      */
     private static void onUseStart(LivingEntityUseItemEvent.Start event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !event.getItem().canPerformAction(ItemAbilities.SHIELD_BLOCK)
-                || !meetsRequirements(player, event.getItem())) {
-            return;
-        }
-        int headStart = 0;
-        for (RolledOption rolled : AppraisalService.activeOptions(event.getItem())) {
-            headStart += Definitions.get(player.level(), ModDatapackRegistries.ITEM_OPTION, rolled.option())
-                    .map(def -> def.effect().raiseHeadStart(rolled.value())).orElse(0);
-        }
-        if (headStart > 0) {
-            event.setDuration(Math.max(1, event.getDuration() - headStart));
+        if (event.getEntity() instanceof ServerPlayer && event.getItem().canPerformAction(ItemAbilities.SHIELD_BLOCK)) {
+            event.setDuration(Math.max(1, event.getDuration() - ShieldBalance.current().headStart()));
         }
     }
 
@@ -201,15 +191,6 @@ public final class EquipmentEvents {
         for (RolledOption rolled : AppraisalService.activeOptions(weapon)) {
             Definitions.get(attacker.level(), ModDatapackRegistries.ITEM_OPTION, rolled.option())
                     .ifPresent(def -> def.effect().onHit(attacker, event.getEntity(), event.getNewDamage(), rolled.value()));
-        }
-    }
-
-    /** Fighting with an item whose requirements you don't meet is not allowed. */
-    private static void onAttack(AttackEntityEvent event) {
-        Player player = event.getEntity();
-        if (!meetsRequirements(player, player.getMainHandItem())) {
-            event.setCanceled(true);
-            player.displayClientMessage(Component.translatable("message.mitofus.requirements_unmet"), true);
         }
     }
 

@@ -1,0 +1,12 @@
+{
+  "sound": [
+    {
+      "event": "minecraft:entity.arrow.shoot",
+      "volume": 0.6,
+      "pitch": [
+        1.6,
+        1.7
+      ]
+    }
+  ]
+}

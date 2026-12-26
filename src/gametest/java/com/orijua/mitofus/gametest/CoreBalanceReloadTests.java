@@ -163,7 +163,7 @@ public final class CoreBalanceReloadTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void aReloadDoesNotEndARunningSkillCooldown(GameTestHelper helper) {
         try {
-            ServerPlayer player = TestSupport.fakePlayer(helper);
+            ServerPlayer player = TestSupport.armedPlayer(helper);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
             ResourceLocation skill = Mitofus.id("sancho_link");
             SkillService.learn(player, skill);

@@ -17,5 +17,8 @@
         "layer0": "mitofus:item/shepherds_cudgel_worn"
       }
     }
+  },
+  "textures": {
+    "particle": "mitofus:item/shepherds_cudgel_worn"
   }
 }

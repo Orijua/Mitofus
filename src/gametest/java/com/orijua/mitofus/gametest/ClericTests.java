@@ -50,7 +50,7 @@ public final class ClericTests {
     }
 
     private static ServerPlayer cleric(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         helper.assertTrue(ClassService.chooseClass(player, 0, CLERIC), "the cleric can be chosen");
         player.setData(ModAttachments.MANA, 1000f);
         return player;
