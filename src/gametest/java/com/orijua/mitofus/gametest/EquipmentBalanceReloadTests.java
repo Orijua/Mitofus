@@ -22,6 +22,8 @@ import com.orijua.mitofus.feature.economy.Wallet;
 import com.orijua.mitofus.feature.equipment.EquipLevels;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.equipment.RarityPity;
+import com.orijua.mitofus.feature.smelting.SmelterRules;
+import com.orijua.mitofus.feature.smithing.ForgingRules;
 import com.orijua.mitofus.feature.smithing.SmithingAnvilMenu;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.gametest.framework.GameTest;
@@ -47,7 +49,7 @@ import static com.orijua.mitofus.gametest.BalanceReloadTests.serverEntry;
 import static com.orijua.mitofus.gametest.BalanceReloadTests.shipped;
 
 /**
- * The equipment numbers (enhancement, rarity, equipment level, appraisal) after a {@code /reload}: both sides read the new ones,
+ * The equipment numbers (enhancement, rarity, equipment level, appraisal, forging, smelting) after a {@code /reload}: both sides read the new ones,
  * a broken or missing file keeps the last good ones, and what a player already has (an anvil open, pity, worn or appraised
  * pieces) is never changed behind their back.
  */
@@ -55,7 +57,8 @@ import static com.orijua.mitofus.gametest.BalanceReloadTests.shipped;
 @PrefixGameTestTemplate(false)
 public final class EquipmentBalanceReloadTests {
     private static final List<ResourceKey<?>> EQUIPMENT = List.of(ModDatapackRegistries.ENHANCEMENT, ModDatapackRegistries.RARITY,
-            ModDatapackRegistries.EQUIP_LEVEL, ModDatapackRegistries.APPRAISAL, ModDatapackRegistries.BOW_RARITY);
+            ModDatapackRegistries.EQUIP_LEVEL, ModDatapackRegistries.APPRAISAL, ModDatapackRegistries.BOW_RARITY,
+            ModDatapackRegistries.FORGING, ModDatapackRegistries.SMELTING);
 
     private EquipmentBalanceReloadTests() {
     }
@@ -72,6 +75,14 @@ public final class EquipmentBalanceReloadTests {
         edit(files, ModDatapackRegistries.EQUIP_LEVEL, json -> json.getAsJsonObject("material_level").addProperty("iron", 7));
         edit(files, ModDatapackRegistries.APPRAISAL, json -> json.addProperty("min_data", 4));
         edit(files, ModDatapackRegistries.BOW_RARITY, json -> json.getAsJsonObject("arrow_damage").addProperty("rare", 1.5));
+        edit(files, ModDatapackRegistries.FORGING, json -> {
+            json.getAsJsonObject("manual").addProperty("skill_swing", 60.0);
+            json.getAsJsonObject("great_success").addProperty("base", 0.05);
+        });
+        edit(files, ModDatapackRegistries.SMELTING, json -> {
+            json.getAsJsonObject("heat").addProperty("heat_per_tick", 9);
+            json.getAsJsonObject("manual").addProperty("max_slag_chance", 0.2);
+        });
         return files;
     }
 
@@ -86,6 +97,8 @@ public final class EquipmentBalanceReloadTests {
         helper.assertTrue(EquipLevelBalance.current().materialLevel().get("iron") == 7, "equip level " + when);
         helper.assertTrue(AppraisalBalance.current().minData() == 4, "appraisal " + when);
         helper.assertTrue(BowRarityBalance.current().arrowDamage().get(com.orijua.mitofus.feature.equipment.ItemRating.RARE) == 1.5, "bow rarity " + when);
+        helper.assertTrue(ForgingRules.manualSkillBonus(1) == 60.0 && ForgingRules.greatSuccessChance(0, 0, -1) == 0.05, "forging " + when);
+        helper.assertTrue(SmelterRules.nextTemperature(20, 1000, true) == 29 && SmelterRules.slagChance(0) == 0.2, "smelting " + when);
     }
 
     @GameTest(template = TestSupport.EMPTY)
@@ -117,6 +130,8 @@ public final class EquipmentBalanceReloadTests {
             edit(bad, ModDatapackRegistries.ENHANCEMENT, json -> json.getAsJsonObject("chance_factors").remove("rare"));
             edit(bad, ModDatapackRegistries.RARITY, json -> json.addProperty("pity_start", 2.5));
             edit(bad, ModDatapackRegistries.BOW_RARITY, json -> json.getAsJsonObject("option_count").remove("mythic"));
+            edit(bad, ModDatapackRegistries.FORGING, json -> json.getAsJsonObject("manual").addProperty("extra_option_from", 1.0));
+            edit(bad, ModDatapackRegistries.SMELTING, json -> json.getAsJsonObject("heat").addProperty("cool_per_tick", 0));
             edit(bad, ModDatapackRegistries.EQUIP_LEVEL, json -> json.getAsJsonObject("item_level").addProperty("Not An Id", 3));
             edit(bad, ModDatapackRegistries.APPRAISAL, json -> {
                 json.addProperty("min_data", 9);

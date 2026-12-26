@@ -5,6 +5,7 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.ApprenticeBalance;
 import com.orijua.mitofus.core.config.BalanceData;
 import com.orijua.mitofus.core.config.ContestBalance;
+import com.orijua.mitofus.core.config.LegendTitleBalance;
 import com.orijua.mitofus.core.config.MobBalance;
 import com.orijua.mitofus.core.config.ShieldBalance;
 import com.orijua.mitofus.core.config.StunBalance;
@@ -14,8 +15,12 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.core.registry.ReloadableDefinitions;
 import com.orijua.mitofus.feature.economy.Wallet;
+import com.orijua.mitofus.feature.equipment.EliteDropRules;
+import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.npc.ApprenticeContractItem;
+import com.orijua.mitofus.feature.npc.ApprenticeRules;
 import com.orijua.mitofus.feature.npc.ApprenticeSmith;
+import com.orijua.mitofus.feature.npc.NpcGrade;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -39,36 +44,48 @@ import static com.orijua.mitofus.gametest.BalanceReloadTests.serverEntry;
 import static com.orijua.mitofus.gametest.BalanceReloadTests.shipped;
 
 /**
- * The world numbers (mobs, stun, apprentices, story, training dummy) after a {@code /reload}: both sides read the new ones, a broken or missing
+ * The world numbers (mobs, stun, apprentices, story, training dummy, legend title) after a {@code /reload}: both sides read the new ones, a broken or missing
  * file keeps the last good ones, and an apprentice's window never charges a wage or a number of days ahead the player did not see.
  */
 @GameTestHolder(Mitofus.MODID)
 @PrefixGameTestTemplate(false)
 public final class WorldBalanceReloadTests {
     private static final List<ResourceKey<?>> WORLD = List.of(ModDatapackRegistries.MOB, ModDatapackRegistries.STUN,
-            ModDatapackRegistries.SHIELD, ModDatapackRegistries.APPRENTICE, ModDatapackRegistries.STORY, ModDatapackRegistries.TRAINING_DUMMY);
+            ModDatapackRegistries.SHIELD, ModDatapackRegistries.APPRENTICE, ModDatapackRegistries.STORY, ModDatapackRegistries.TRAINING_DUMMY,
+            ModDatapackRegistries.LEGEND_TITLE);
 
     private WorldBalanceReloadTests() {
     }
 
     private static Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> changed(GameTestHelper helper) {
         Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files = shipped(helper);
-        edit(files, ModDatapackRegistries.MOB, json -> json.addProperty("elite_chance", 0.5));
+        edit(files, ModDatapackRegistries.MOB, json -> {
+            json.addProperty("elite_chance", 0.5);
+            json.getAsJsonObject("elite_gear").addProperty("rare_from_level", 10);
+        });
         edit(files, ModDatapackRegistries.STUN, json -> json.addProperty("duration_seconds", 4));
         edit(files, ModDatapackRegistries.SHIELD, json -> json.addProperty("raise_ticks", 3));
-        edit(files, ModDatapackRegistries.APPRENTICE, json -> json.addProperty("daily_wage", 3));
+        edit(files, ModDatapackRegistries.APPRENTICE, json -> {
+            json.addProperty("daily_wage", 3);
+            json.getAsJsonObject("work").addProperty("max_fail_chance", 0.2);
+            json.getAsJsonObject("growth").getAsJsonObject("normal").addProperty("level_cap", 45);
+        });
         edit(files, ModDatapackRegistries.STORY, json -> json.addProperty("contest_minutes", 7));
         edit(files, ModDatapackRegistries.TRAINING_DUMMY, json -> json.addProperty("round_seconds", 20));
+        edit(files, ModDatapackRegistries.LEGEND_TITLE, json -> json.addProperty("save_cooldown_seconds", 60));
         return files;
     }
 
     private static void assertChanged(GameTestHelper helper, String when) {
         helper.assertTrue(MobBalance.current().eliteChance() == 0.5, "mob " + when);
+        helper.assertTrue(EliteDropRules.minimumRating(10) == ItemRating.RARE, "elite gear " + when);
         helper.assertTrue(StunBalance.current().durationSeconds() == 4, "stun " + when);
         helper.assertTrue(ShieldBalance.current().headStart() == 2, "shield " + when);
         helper.assertTrue(ApprenticeBalance.current().dailyWage() == 3, "apprentice " + when);
+        helper.assertTrue(ApprenticeRules.failChance(0) == 0.2 && NpcGrade.NORMAL.levelCap() == 45, "apprentice work and growth " + when);
         helper.assertTrue(ContestBalance.current().timeLimitMinutes() == 7, "story " + when);
         helper.assertTrue(TrainingBalance.current().roundSeconds() == 20, "training dummy " + when);
+        helper.assertTrue(LegendTitleBalance.current().saveCooldownSeconds() == 60, "legend title " + when);
     }
 
     @GameTest(template = TestSupport.EMPTY)
@@ -104,6 +121,7 @@ public final class WorldBalanceReloadTests {
                 json.addProperty("slowest_seconds_per_piece", 10);
                 json.addProperty("fastest_seconds_per_piece", 30);
             });
+            edit(bad, ModDatapackRegistries.LEGEND_TITLE, json -> json.addProperty("resist_chance", 1.5));
             edit(bad, ModDatapackRegistries.STORY, json -> json.addProperty("contest_minutes", 0));
             edit(bad, ModDatapackRegistries.TRAINING_DUMMY, json -> json.addProperty("round_seconds", 0));
             reload(helper, bad);
