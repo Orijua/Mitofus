@@ -32,5 +32,15 @@
         "hit_stop": 3
       }
     }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:block.bell.use",
+      "volume": 0.6,
+      "pitch": [
+        1.1,
+        1.2
+      ]
+    }
   ]
 }

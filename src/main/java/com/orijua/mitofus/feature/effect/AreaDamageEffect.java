@@ -14,10 +14,8 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
-import com.orijua.mitofus.core.registry.Definitions;
-import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.equipment.SignatureDefinition;
-import com.orijua.mitofus.feature.form.ElementRules;
+import com.orijua.mitofus.feature.mob.MobElements;
 import com.orijua.mitofus.feature.vfx.Vfx;
 import com.orijua.mitofus.feature.weapon.WeaponSpells;
 import com.orijua.mitofus.feature.vfx.VfxEvents;
@@ -173,12 +171,7 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
 
     /** The elemental matchup of this effect's {@code element} against the target's element, applied once per target. */
     public double elementMultiplier(ServerLevel level, LivingEntity target) {
-        if (element.isEmpty()) {
-            return 1.0;
-        }
-        Optional<ResourceLocation> defender = com.orijua.mitofus.feature.mob.MobElements.of(target);
-        return ElementRules.multiplier(element, Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, element.get()),
-                defender, defender.flatMap(id -> Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, id)));
+        return MobElements.matchup(level, element, target);
     }
 
     private boolean inCone(Vec3 eye, Vec3 look, LivingEntity target, double minDot) {

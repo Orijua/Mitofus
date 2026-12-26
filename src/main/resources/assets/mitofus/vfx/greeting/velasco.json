@@ -1,0 +1,5 @@
+{
+  "sound": [
+    { "event": "minecraft:entity.wandering_trader.ambient", "volume": 0.6, "pitch": [0.78, 0.84] }
+  ]
+}

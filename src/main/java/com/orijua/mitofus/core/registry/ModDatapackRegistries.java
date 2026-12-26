@@ -30,6 +30,7 @@ import com.orijua.mitofus.core.config.StunBalance;
 import com.orijua.mitofus.core.config.CoachBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
+import com.orijua.mitofus.core.config.BowRarityBalance;
 import com.orijua.mitofus.core.config.RarityBalance;
 import com.orijua.mitofus.core.config.OfferBalance;
 import com.orijua.mitofus.core.config.SmithShopBalance;
@@ -48,6 +49,8 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<PassiveDefinition>> PASSIVE = key("passive");
     public static final ResourceKey<Registry<ItemOptionDefinition>> ITEM_OPTION = key("item_option");
     public static final ResourceKey<Registry<com.orijua.mitofus.feature.equipment.SignatureDefinition>> SIGNATURE = key("signature");
+    /** Who can have made a piece of equipment, and the trait of their work ({@code maker/<id>.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.feature.equipment.MakerDefinition>> MAKER = key("maker");
     public static final ResourceKey<Registry<PlayerClassDefinition>> PLAYER_CLASS = key("player_class");
     public static final ResourceKey<Registry<JobDefinition>> JOB = key("job");
     /** How a job earns its own level ({@code job_xp/<job>.json}); a job without a file has none. */
@@ -76,6 +79,8 @@ public final class ModDatapackRegistries {
     // The tunable numbers of equipment, in the same way.
     public static final ResourceKey<Registry<EnhanceBalance>> ENHANCEMENT = key("enhancement");
     public static final ResourceKey<Registry<RarityBalance>> RARITY = key("rarity");
+    /** What each rating gives the ordinary bow ({@code bow_rarity/default.json}). */
+    public static final ResourceKey<Registry<BowRarityBalance>> BOW_RARITY = key("bow_rarity");
     public static final ResourceKey<Registry<EquipLevelBalance>> EQUIP_LEVEL = key("equip_level");
     public static final ResourceKey<Registry<AppraisalBalance>> APPRAISAL = key("appraisal");
     // The tunable numbers of the world, in the same way.
@@ -92,6 +97,10 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.TailoringBalance>> TAILORING = key("tailoring");
     /** Which element a hostile mob takes, by its biome or its type ({@code mob_type/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.MobElementBalance>> MOB_TYPE = key("mob_type");
+    /** The level range of hostile mobs inside Mitofus by biome ({@code biome_level/default.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.BiomeLevelBalance>> BIOME_LEVEL = key("biome_level");
+    /** When a player is warned about land above their level ({@code danger_notice/default.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.DangerNoticeBalance>> DANGER_NOTICE = key("danger_notice");
     /** The numbers of the region mobs ({@code region_mob/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.RegionMobBalance>> REGION_MOB = key("region_mob");
     /** La Tarasca's numbers ({@code tarasca/default.json}): its mechanic has its own fields, so it is not in {@code boss/}. */
@@ -116,6 +125,8 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(ITEM_OPTION, ItemOptionDefinition.CODEC, ItemOptionDefinition.CODEC);
         event.dataPackRegistry(SIGNATURE, com.orijua.mitofus.feature.equipment.SignatureDefinition.CODEC,
                 com.orijua.mitofus.feature.equipment.SignatureDefinition.CODEC);
+        event.dataPackRegistry(MAKER, com.orijua.mitofus.feature.equipment.MakerDefinition.CODEC,
+                com.orijua.mitofus.feature.equipment.MakerDefinition.CODEC);
         event.dataPackRegistry(PLAYER_CLASS, PlayerClassDefinition.CODEC, PlayerClassDefinition.CODEC);
         event.dataPackRegistry(JOB, JobDefinition.CODEC, JobDefinition.CODEC);
         event.dataPackRegistry(JOB_XP, com.orijua.mitofus.core.config.JobXpBalance.CODEC, com.orijua.mitofus.core.config.JobXpBalance.CODEC);
@@ -139,6 +150,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(GUIDE, GuideBalance.CODEC, GuideBalance.CODEC);
         event.dataPackRegistry(ENHANCEMENT, EnhanceBalance.CODEC, EnhanceBalance.CODEC);
         event.dataPackRegistry(RARITY, RarityBalance.CODEC, RarityBalance.CODEC);
+        event.dataPackRegistry(BOW_RARITY, BowRarityBalance.CODEC, BowRarityBalance.CODEC);
         event.dataPackRegistry(EQUIP_LEVEL, EquipLevelBalance.CODEC, EquipLevelBalance.CODEC);
         event.dataPackRegistry(APPRAISAL, AppraisalBalance.CODEC, AppraisalBalance.CODEC);
         event.dataPackRegistry(MOB, MobBalance.CODEC, MobBalance.CODEC);
@@ -149,6 +161,8 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(FARMING, com.orijua.mitofus.core.config.FarmingBalance.CODEC, com.orijua.mitofus.core.config.FarmingBalance.CODEC);
         event.dataPackRegistry(TAILORING, com.orijua.mitofus.core.config.TailoringBalance.CODEC, com.orijua.mitofus.core.config.TailoringBalance.CODEC);
         event.dataPackRegistry(MOB_TYPE, com.orijua.mitofus.core.config.MobElementBalance.CODEC, com.orijua.mitofus.core.config.MobElementBalance.CODEC);
+        event.dataPackRegistry(BIOME_LEVEL, com.orijua.mitofus.core.config.BiomeLevelBalance.CODEC, com.orijua.mitofus.core.config.BiomeLevelBalance.CODEC);
+        event.dataPackRegistry(DANGER_NOTICE, com.orijua.mitofus.core.config.DangerNoticeBalance.CODEC, com.orijua.mitofus.core.config.DangerNoticeBalance.CODEC);
         event.dataPackRegistry(REGION_MOB, com.orijua.mitofus.core.config.RegionMobBalance.CODEC, com.orijua.mitofus.core.config.RegionMobBalance.CODEC);
         event.dataPackRegistry(TARASCA, com.orijua.mitofus.core.config.TarascaBalance.CODEC, com.orijua.mitofus.core.config.TarascaBalance.CODEC);
         event.dataPackRegistry(ALTAMIRA, AltamiraBalance.CODEC, AltamiraBalance.CODEC);

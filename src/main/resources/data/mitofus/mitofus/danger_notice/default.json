@@ -1,0 +1,8 @@
+{
+  "amber_min_levels": 3,
+  "amber_percent": 5,
+  "red_min_levels": 6,
+  "red_percent": 20,
+  "enter_seconds": 3,
+  "repeat_seconds": 300
+}
