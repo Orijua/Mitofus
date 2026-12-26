@@ -33,8 +33,8 @@ class ViewRulesTest {
         assertEquals(200, ViewRules.observeTicks(200, 0), "the whole base with none");
         assertEquals(100, ViewRules.observeTicks(200, 50), "half at 50");
         assertEquals(50, ViewRules.observeTicks(100, 50), "a sword's time shortens too");
-        assertEquals(40, ViewRules.observeTicks(200, 10_000), "never under two seconds");
-        assertEquals(30, ViewRules.observeTicks(30, 500), "a base already under the floor stays");
+        assertEquals(20, ViewRules.observeTicks(200, 10_000), "never under one second");
+        assertEquals(15, ViewRules.observeTicks(15, 500), "a base already under the floor stays");
         assertEquals(200, ViewRules.observeTicks(200, -10), "negative View counts as none");
         assertEquals(0, ViewRules.observeTicks(0, 0), "a zero base stays zero");
         assertEquals(98, ViewRules.observeTicks(100, 1), "a short base at 1 View");
@@ -94,8 +94,8 @@ class ViewRulesTest {
     }
 
     @Test
-    void aStudyTakesFiveSeconds() {
-        assertEquals(100, ViewRules.OBSERVE_TICKS);
+    void aStudyTakesTwoSeconds() {
+        assertEquals(40, ViewRules.OBSERVE_TICKS);
     }
 
     @Test

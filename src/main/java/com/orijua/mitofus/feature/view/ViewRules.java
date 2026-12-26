@@ -8,8 +8,8 @@ package com.orijua.mitofus.feature.view;
  * Own design: aim margin and look grace (fast targets are easier to keep in sight; the time to observe doesn't change).
  */
 public final class ViewRules {
-    /** Default steady observation: five seconds. The one in force is {@code study_ticks} in {@code bestiary/default.json}. */
-    public static final int OBSERVE_TICKS = 100;
+    /** Default steady observation: two seconds. The one in force is {@code study_ticks} in {@code bestiary/default.json}. */
+    public static final int OBSERVE_TICKS = 40;
     /** How far you can study someone. */
     public static final double REACH = 16.0;
     /** View needed for each level of detail. */
@@ -18,7 +18,7 @@ public final class ViewRules {
     public static final long DAY_TICKS = 24000;
     /** View that halves the time to observe; it never drops under {@link #FASTEST_OBSERVE_TICKS}. */
     public static final int HALVING_VIEW = 50;
-    public static final int FASTEST_OBSERVE_TICKS = 40;
+    public static final int FASTEST_OBSERVE_TICKS = 20;
 
     /** Aim margin of a target standing still, in blocks added around its hitbox. */
     public static final double AIM_MARGIN_BASE = 0.25;

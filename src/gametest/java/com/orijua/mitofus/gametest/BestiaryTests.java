@@ -403,7 +403,7 @@ public final class BestiaryTests {
     public static void aReloadChangesTheStudyTime(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         Mob cow = mob(helper, EntityType.COW);
-        helper.assertValueEqual(Observation.observeTicks(player), 100, "five seconds");
+        helper.assertValueEqual(Observation.observeTicks(player), 40, "two seconds");
         try {
             Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files = shipped(helper);
             edit(files, ModDatapackRegistries.BESTIARY, json -> json.addProperty("study_ticks", 60));

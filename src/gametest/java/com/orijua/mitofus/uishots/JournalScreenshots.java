@@ -80,7 +80,7 @@ public final class JournalScreenshots {
             "item replace entity @s armor.chest with minecraft:iron_chestplate",
             "item replace entity @s weapon.mainhand with minecraft:iron_sword",
             "item replace entity @s weapon.offhand with minecraft:shield",
-            "mitofus set job fisher",
+            "mitofus set profession farmer 60", "mitofus set profession fisher 50", "mitofus set profession woodcutter 23", "mitofus set mastery farmer",
             "give @s mitofus:gold_coin 3"};
 
     private static final Deque<Runnable> steps = new ArrayDeque<>();

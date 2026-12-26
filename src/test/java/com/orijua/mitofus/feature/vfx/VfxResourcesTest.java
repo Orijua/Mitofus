@@ -34,15 +34,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class VfxResourcesTest {
     private static final Path RESOURCES = Path.of("src/main/resources");
     private static final Path CUES = RESOURCES.resolve("assets/mitofus/vfx");
-    private static final Set<String> CUE_KEYS = Set.of("layers", "sound", "aura", "sequence", "pose", "held_look_ticks");
+    private static final Set<String> CUE_KEYS = Set.of("layers", "sound", "aura", "sequence", "pose", "held_look_ticks", "lean");
     private static final Set<String> LAYER_KEYS = Set.of("type", "particle", "texture", "shape", "points", "count", "spread",
             "speed", "offset_y", "secondary", "essential_count", "style", "duration", "inner", "tilt", "camera");
     private static final Set<String> SHAPES = Set.of("point", "line", "arc", "ring");
-    private static final Set<String> TYPES = Set.of("particles", "trail", "screen", "camera", "follow");
+    private static final Set<String> TYPES = Set.of("particles", "trail", "screen", "camera", "follow", "text", "ground_chips");
     private static final Path PARTICLES = RESOURCES.resolve("assets/mitofus/particles");
-    /** The cues named in code: the defaults the effect types fall back to, the final class reveal (VfxEvents), the weak hit (MatchupCues) and the Bone Lord's ground zone. */
+    /** The cues named in code: the defaults the effect types fall back to, the final class reveal (VfxEvents), the weights of a hit (HitWeight), the weak hit (MatchupCues) and the Bone Lord's ground zone. */
     private static final List<String> DEFAULTS = List.of("mitofus:default_area_damage", "mitofus:default_projectile", "mitofus:default_self_buff",
-            "mitofus:finisher", "mitofus:melee_crit", "mitofus:final_class/reveal", "mitofus:matchup/weak",
+            "mitofus:finisher", "mitofus:melee_crit", "mitofus:ranged_crit", "mitofus:hit_weight/light",
+            "mitofus:hit_weight/medium", "mitofus:hit_weight/heavy", "mitofus:final_class/reveal", "mitofus:matchup/weak",
             "mitofus:shadow_zone_warning", "mitofus:shadow_zone_active", "mitofus:shadow_zone_pulse");
 
     /** Also named in code: the healing on a kill (TraitEvents) and the statuses that newly land (StatusService). */
@@ -119,8 +120,8 @@ class VfxResourcesTest {
                 String name = CUES.relativize(file).toString().replace('\\', '/');
                 JsonObject cue = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
                 cue.keySet().stream().filter(key -> !CUE_KEYS.contains(key)).forEach(key -> problems.add(name + ": unknown field " + key));
-                if (!cue.has("layers") && !cue.has("sound") && !cue.has("aura") && !cue.has("sequence")) {
-                    problems.add(name + ": no layers, no sound, no aura and no sequence");
+                if (!cue.has("layers") && !cue.has("sound") && !cue.has("aura") && !cue.has("sequence") && !cue.has("lean")) {
+                    problems.add(name + ": no layers, no sound, no aura, no sequence and no lean");
                 }
                 if (cue.has("sequence")) {
                     for (JsonElement beat : cue.getAsJsonObject("sequence").getAsJsonArray("beats")) {
@@ -157,7 +158,7 @@ class VfxResourcesTest {
                             problems.add(name + ": unknown layer type " + type);
                         } else if ((type.equals("particles") || type.equals("follow")) && !layer.has("particle")) {
                             problems.add(name + ": a " + type + " layer without particle");
-                        } else if ((type.equals("trail") || type.equals("screen")) && !layer.has("texture")) {
+                        } else if ((type.equals("trail") || type.equals("screen") || type.equals("text")) && !layer.has("texture")) {
                             problems.add(name + ": a " + type + " layer without texture");
                         } else if (type.equals("camera") && !layer.has("camera")) {
                             problems.add(name + ": a camera layer without camera");
@@ -168,6 +169,11 @@ class VfxResourcesTest {
                                 if (!Files.isRegularFile(RESOURCES.resolve("assets/" + id[0] + "/textures/gui/vfx/" + id[1] + "_" + i + ".png"))) {
                                     problems.add(name + ": impact frame " + id[1] + "_" + i + ".png is missing");
                                 }
+                            }
+                        } else if (type.equals("text")) {
+                            String[] id = layer.get("texture").getAsString().split(":", 2);
+                            if (!Files.isRegularFile(RESOURCES.resolve("assets/" + id[0] + "/font/" + id[1] + ".json"))) {
+                                problems.add(name + ": text font " + String.join(":", id) + " has no file");
                             }
                         } else if (type.equals("particles") || type.equals("follow") || type.equals("trail")) {
                             String particle = type.equals("trail") ? layer.get("texture").getAsString()
@@ -184,6 +190,32 @@ class VfxResourcesTest {
             }
         }
         assertTrue(problems.isEmpty(), "cue problems: " + problems);
+    }
+
+    /** The font, its sheet and the letters the code joins agree, and the sheet draws every letter of both words. */
+    @Test
+    void theCriticalLettersDrawTheWordInBothLanguages() throws IOException {
+        var providers = JsonParser.parseString(Files.readString(RESOURCES.resolve("assets/mitofus/font/critical.json")))
+                .getAsJsonObject().getAsJsonArray("providers");
+        assertEquals(-2, providers.get(0).getAsJsonObject().getAsJsonObject("advances").get(String.valueOf(VfxRules.LETTER_JOINER)).getAsInt());
+        JsonObject letters = providers.get(1).getAsJsonObject();
+        assertEquals(VfxRules.CRITICAL_LETTERS, letters.getAsJsonArray("chars").get(0).getAsString());
+        assertEquals("minecraft:default", providers.get(2).getAsJsonObject().get("id").getAsString(), "other letters use the normal font");
+
+        var sheet = javax.imageio.ImageIO.read(RESOURCES.resolve("assets/mitofus/textures/font/critical.png").toFile());
+        assertEquals(letters.get("height").getAsInt(), sheet.getHeight());
+        int cell = sheet.getWidth() / VfxRules.CRITICAL_LETTERS.length();
+        assertEquals(sheet.getWidth(), cell * VfxRules.CRITICAL_LETTERS.length(), "one equal cell per letter");
+        for (int i = 0; i < VfxRules.CRITICAL_LETTERS.length(); i++) {
+            int[] pixels = sheet.getRGB(i * cell, 0, cell, sheet.getHeight(), null, 0, cell);
+            assertTrue(java.util.Arrays.stream(pixels).anyMatch(argb -> argb >>> 24 != 0), "no drawing for " + VfxRules.CRITICAL_LETTERS.charAt(i));
+        }
+        for (Map.Entry<String, String> word : Map.of("en_us", "Critical!", "es_es", "¡Crítico!").entrySet()) {
+            String text = JsonParser.parseString(Files.readString(RESOURCES.resolve("assets/mitofus/lang/" + word.getKey() + ".json")))
+                    .getAsJsonObject().get("vfx.mitofus.critical").getAsString();
+            assertEquals(word.getValue(), text);
+            assertTrue(text.chars().allMatch(letter -> VfxRules.CRITICAL_LETTERS.indexOf(letter) >= 0), text + " uses only drawn letters");
+        }
     }
 
     @Test

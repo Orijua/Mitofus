@@ -15,7 +15,6 @@ import com.orijua.mitofus.feature.quest.QuestDefinition;
 import com.orijua.mitofus.feature.rumor.RumorDefinition;
 import com.orijua.mitofus.feature.skill.SkillDefinition;
 import com.orijua.mitofus.feature.combination.CombinationDefinition;
-import com.orijua.mitofus.feature.synergy.SynergyDefinition;
 import com.orijua.mitofus.feature.talent.TalentDefinition;
 import com.orijua.mitofus.core.config.AppraisalBalance;
 import com.orijua.mitofus.core.config.ApprenticeBalance;
@@ -63,7 +62,7 @@ public final class ModDatapackRegistries {
     /** What an NPC says when its window opens ({@code dialogue/<npc>.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.feature.dialogue.DialogueDefinition>> DIALOGUE = key("dialogue");
     public static final ResourceKey<Registry<TalentDefinition>> TALENT = key("talent");
-    public static final ResourceKey<Registry<SynergyDefinition>> SYNERGY = key("synergy");
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.MasteryBalance>> PROFESSION_MASTERY = key("profession_mastery");
     public static final ResourceKey<Registry<ElementTypeDefinition>> ELEMENT_TYPE = key("element_type");
     public static final ResourceKey<Registry<FormDefinition>> FORM = key("form");
     public static final ResourceKey<Registry<StatusDefinition>> STATUS = key("status");
@@ -90,6 +89,12 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<OutsideBalance>> OUTSIDE = key("outside");
     /** The spotted trout: where it bites, how often and what it gives as food ({@code fishing/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.FishingBalance>> FISHING = key("fishing");
+    /** The cutting block: its woods, the rhythm of a cut and the odds of each grade ({@code woodcutting/default.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.WoodcuttingBalance>> WOODCUTTING = key("woodcutting");
+    /** What a farmer's crops are like: the odds of each grade and what it adds as food ({@code farming/default.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.FarmingBalance>> FARMING = key("farming");
+    /** What the ordinary cloth garments give when worn ({@code tailoring/default.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.TailoringBalance>> TAILORING = key("tailoring");
     /** Which element a hostile mob takes, by its biome or its type ({@code mob_type/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.MobElementBalance>> MOB_TYPE = key("mob_type");
     /** The level range of hostile mobs inside Mitofus by biome ({@code biome_level/default.json}). */
@@ -101,6 +106,8 @@ public final class ModDatapackRegistries {
     /** La Tarasca's numbers ({@code tarasca/default.json}): its mechanic has its own fields, so it is not in {@code boss/}. */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.TarascaBalance>> TARASCA = key("tarasca");
     public static final ResourceKey<Registry<AltamiraBalance>> ALTAMIRA = key("altamira");
+    /** Which common mobs warn before they strike, and for how long ({@code readable_attack/default.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.ReadableAttackBalance>> READABLE_ATTACK = key("readable_attack");
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.CovadongaBalance>> COVADONGA = key("covadonga");
     /** One file per region boss, named after it ({@code boss/bone_lord.json}). */
     public static final ResourceKey<Registry<BossBalance>> BOSS = key("boss");
@@ -136,7 +143,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(DIALOGUE, com.orijua.mitofus.feature.dialogue.DialogueDefinition.CODEC,
                 com.orijua.mitofus.feature.dialogue.DialogueDefinition.CODEC);
         event.dataPackRegistry(TALENT, TalentDefinition.CODEC, TalentDefinition.CODEC);
-        event.dataPackRegistry(SYNERGY, SynergyDefinition.CODEC, SynergyDefinition.CODEC);
+        event.dataPackRegistry(PROFESSION_MASTERY, com.orijua.mitofus.core.config.MasteryBalance.CODEC, com.orijua.mitofus.core.config.MasteryBalance.CODEC);
         event.dataPackRegistry(ELEMENT_TYPE, ElementTypeDefinition.CODEC, ElementTypeDefinition.CODEC);
         event.dataPackRegistry(FORM, FormDefinition.CODEC, FormDefinition.CODEC);
         event.dataPackRegistry(STATUS, StatusDefinition.CODEC, StatusDefinition.CODEC);
@@ -156,12 +163,17 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(STUN, StunBalance.CODEC, StunBalance.CODEC);
         event.dataPackRegistry(OUTSIDE, OutsideBalance.CODEC, OutsideBalance.CODEC);
         event.dataPackRegistry(FISHING, com.orijua.mitofus.core.config.FishingBalance.CODEC, com.orijua.mitofus.core.config.FishingBalance.CODEC);
+        event.dataPackRegistry(WOODCUTTING, com.orijua.mitofus.core.config.WoodcuttingBalance.CODEC, com.orijua.mitofus.core.config.WoodcuttingBalance.CODEC);
+        event.dataPackRegistry(FARMING, com.orijua.mitofus.core.config.FarmingBalance.CODEC, com.orijua.mitofus.core.config.FarmingBalance.CODEC);
+        event.dataPackRegistry(TAILORING, com.orijua.mitofus.core.config.TailoringBalance.CODEC, com.orijua.mitofus.core.config.TailoringBalance.CODEC);
         event.dataPackRegistry(MOB_TYPE, com.orijua.mitofus.core.config.MobElementBalance.CODEC, com.orijua.mitofus.core.config.MobElementBalance.CODEC);
         event.dataPackRegistry(BIOME_LEVEL, com.orijua.mitofus.core.config.BiomeLevelBalance.CODEC, com.orijua.mitofus.core.config.BiomeLevelBalance.CODEC);
         event.dataPackRegistry(DANGER_NOTICE, com.orijua.mitofus.core.config.DangerNoticeBalance.CODEC, com.orijua.mitofus.core.config.DangerNoticeBalance.CODEC);
         event.dataPackRegistry(REGION_MOB, com.orijua.mitofus.core.config.RegionMobBalance.CODEC, com.orijua.mitofus.core.config.RegionMobBalance.CODEC);
         event.dataPackRegistry(TARASCA, com.orijua.mitofus.core.config.TarascaBalance.CODEC, com.orijua.mitofus.core.config.TarascaBalance.CODEC);
         event.dataPackRegistry(ALTAMIRA, AltamiraBalance.CODEC, AltamiraBalance.CODEC);
+        event.dataPackRegistry(READABLE_ATTACK, com.orijua.mitofus.core.config.ReadableAttackBalance.CODEC,
+                com.orijua.mitofus.core.config.ReadableAttackBalance.CODEC);
         event.dataPackRegistry(COVADONGA, com.orijua.mitofus.core.config.CovadongaBalance.CODEC, com.orijua.mitofus.core.config.CovadongaBalance.CODEC);
         event.dataPackRegistry(BOSS, BossBalance.CODEC, BossBalance.CODEC);
         event.dataPackRegistry(BESTIARY, com.orijua.mitofus.core.config.BestiaryBalance.CODEC, com.orijua.mitofus.core.config.BestiaryBalance.CODEC);

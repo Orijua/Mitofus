@@ -47,16 +47,16 @@ public final class ViewSwordTests {
         Observation.forget(player);
         Villager villager = helper.spawn(EntityType.VILLAGER, new BlockPos(1, 1, 1));
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.COMMANDERS_SWORD.get()));
-        helper.assertTrue(Observation.observeTicks(player) == 50 && Observation.effectiveView(player) == 25, "2.5 s and +25 with the Commander's");
+        helper.assertTrue(Observation.observeTicks(player) == 20 && Observation.effectiveView(player) == 25, "one second and +25 with the Commander's");
         helper.assertTrue(((ViewSwordItem) ModItems.COMMANDERS_SWORD.get()).observeSpeedPercent() == 50
                 && ((ViewSwordItem) ModItems.RULERS_SWORD.get()).observeSpeedPercent() == 30, "what the tooltips say: 50 % and 30 % faster");
-        for (int i = 0; i < 49; i++) {
-            helper.assertTrue(!Observation.observe(player, villager), "no point before 2.5 seconds (tick " + (i + 1) + ")");
+        for (int i = 0; i < 19; i++) {
+            helper.assertTrue(!Observation.observe(player, villager), "no point before one second (tick " + (i + 1) + ")");
         }
-        helper.assertTrue(Observation.observe(player, villager) && Observation.view(player) == 1, "the point comes on tick 50");
+        helper.assertTrue(Observation.observe(player, villager) && Observation.view(player) == 1, "the point comes on tick 20");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RULERS_SWORD.get()));
-        // 3.5 s for the sword, a little less with the point just learned (more View, faster).
-        helper.assertTrue(Observation.observeTicks(player) == 69 && Observation.effectiveView(player) == 11, "69 ticks and +10 with the Ruler's");
+        // 1.4 s for the sword, a little less with the point just learned (more View, faster).
+        helper.assertTrue(Observation.observeTicks(player) == 27 && Observation.effectiveView(player) == 11, "27 ticks and +10 with the Ruler's");
         villager.discard();
         helper.succeed();
     }
@@ -161,6 +161,7 @@ public final class ViewSwordTests {
     /** The range is a sphere: 22 blocks along an axis is in, the corner of the cube (about 24.04 away) is out. */
     @GameTest(template = TestSupport.EMPTY)
     public static void talentSearchRangeIsASphere(GameTestHelper helper) {
+        TestSupport.loadAround(helper, new BlockPos(0, 1, 0), 24); // the villagers stand up to 24 blocks away
         ServerPlayer player = TestSupport.fakePlayer(helper);
         Villager in = helper.spawn(EntityType.VILLAGER, new BlockPos(22, 1, 0));
         Villager corner = helper.spawn(EntityType.VILLAGER, new BlockPos(17, 1, 17));

@@ -43,6 +43,8 @@ public final class Observation {
     /** Milestone of every View point gained by observing. */
     public static final ResourceLocation OBSERVED = Mitofus.id("observed");
     private static final int BAR_SEGMENTS = 10;
+    /** Ticks between two steps of the bar. */
+    private static final int BAR_TICKS = 5;
 
     /**
      * Who a player is studying, for how long, how much of it the target was not invisible to them (all the {@link Bestiary}
@@ -191,7 +193,7 @@ public final class Observation {
         int needed = observeTicks(player);
         int done = teachesView ? ticks : visible;
         if (done < needed) {
-            if (done % 10 == 1) {
+            if (done % BAR_TICKS == 1) {
                 double fraction = done / (double) needed;
                 player.displayClientMessage(Component.translatable("message.mitofus.observing", target.getDisplayName(),
                         bar(fraction)), true);
@@ -218,7 +220,8 @@ public final class Observation {
 
     private static void gain(ServerPlayer player, Entity target) {
         int after = raise(player, 1);
-        player.displayClientMessage(Component.translatable("message.mitofus.view_gained", target.getDisplayName(), after), true);
+        player.displayClientMessage(Component.translatable(
+                Bestiary.isCreature(target) ? "message.mitofus.view_gained" : "message.mitofus.view_gained.character", target.getDisplayName(), after), true);
         player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8f, 1.4f);
         player.playNotifySound(SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0f, 1.2f);
         GoalTracker.milestone(player, OBSERVED);

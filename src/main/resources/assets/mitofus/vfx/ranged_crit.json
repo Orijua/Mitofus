@@ -1,0 +1,9 @@
+{
+  "layers": [
+    {
+      "type": "text",
+      "texture": "mitofus:critical",
+      "duration": 16
+    }
+  ]
+}

@@ -50,6 +50,8 @@ public class BestiaryTab extends MitofusTab {
     private static final int HOVERED = 0x25FFFFFF;
     private static final int DIVIDER = 0x60C9B070;
 
+    private static final Component CHARACTERS = Component.translatable("screen.mitofus.bestiary.characters");
+
     private record Text(Component text, int color) {
     }
 
@@ -107,7 +109,7 @@ public class BestiaryTab extends MitofusTab {
     }
 
     private int listTop(int width) {
-        return font().split(progress(), width).size() * LINE + 4;
+        return (font().split(progress(), width).size() + font().split(CHARACTERS, width).size()) * LINE + 4;
     }
 
     private static int listWidth(int width) {
@@ -213,7 +215,7 @@ public class BestiaryTab extends MitofusTab {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY) {
-        draw(graphics, progress(), left, top, width, UiStyle.HEADING);
+        draw(graphics, CHARACTERS, left, draw(graphics, progress(), left, top, width, UiStyle.HEADING), width, UiStyle.MUTED);
         int listTop = top + listTop(width);
         if (species.isEmpty()) {
             MitofusEmptyState.draw(graphics, font(), left, listTop, width, height - listTop(width),

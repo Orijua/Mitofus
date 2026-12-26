@@ -77,12 +77,12 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<PlayerIdentity>> PLAYER_IDENTITY =
             playerData("player_identity", () -> PlayerIdentity.DEFAULT, PlayerIdentity.CODEC, PlayerIdentity.STREAM_CODEC, true);
 
-    /** The classes in the player's slots (each with its level and grade) and their job. Synced to its owner, kept on death, cleared by {@link #resetAll}. */
+    /** The classes in the player's slots (each with its level and grade). Synced to its owner, kept on death, cleared by {@link #resetAll}. */
     public static final Supplier<AttachmentType<PlayerClasses>> PLAYER_CLASSES =
             playerData("player_classes", () -> PlayerClasses.DEFAULT, PlayerClasses.CODEC, PlayerClasses.STREAM_CODEC, true);
 
     /**
-     * The jobs the player has learned for good and the XP earned in each (see progression.ProfessionService). Synced to its owner,
+     * The XP earned in each profession, the masteries and the legendary forms (see progression.ProfessionService). Synced to its owner,
      * kept on death, cleared by {@link #resetAll}.
      */
     public static final Supplier<AttachmentType<PlayerProfessions>> PLAYER_PROFESSIONS =

@@ -1,0 +1,12 @@
+{
+  "potato": {
+    "bands": [
+      {"level": 1, "rank": "fine", "chance": 8},
+      {"level": 25, "rank": "select", "chance": 18},
+      {"level": 50, "rank": "superior", "chance": 28},
+      {"level": 75, "rank": "superior", "chance": 38},
+      {"level": 100, "rank": "masterwork", "chance": 45}
+    ],
+    "baked_extra_saturation": {"fine": 0.1, "select": 0.2, "superior": 0.3, "masterwork": 0.4}
+  }
+}
