@@ -34,15 +34,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class VfxResourcesTest {
     private static final Path RESOURCES = Path.of("src/main/resources");
     private static final Path CUES = RESOURCES.resolve("assets/mitofus/vfx");
-    private static final Set<String> CUE_KEYS = Set.of("layers", "sound", "aura", "sequence", "pose", "held_look_ticks");
+    private static final Set<String> CUE_KEYS = Set.of("layers", "sound", "aura", "sequence", "pose", "held_look_ticks", "lean");
     private static final Set<String> LAYER_KEYS = Set.of("type", "particle", "texture", "shape", "points", "count", "spread",
             "speed", "offset_y", "secondary", "essential_count", "style", "duration", "inner", "tilt", "camera");
     private static final Set<String> SHAPES = Set.of("point", "line", "arc", "ring");
-    private static final Set<String> TYPES = Set.of("particles", "trail", "screen", "camera", "follow", "text");
+    private static final Set<String> TYPES = Set.of("particles", "trail", "screen", "camera", "follow", "text", "ground_chips");
     private static final Path PARTICLES = RESOURCES.resolve("assets/mitofus/particles");
-    /** The cues named in code: the defaults the effect types fall back to, the final class reveal (VfxEvents), the weak hit (MatchupCues) and the Bone Lord's ground zone. */
+    /** The cues named in code: the defaults the effect types fall back to, the final class reveal (VfxEvents), the weights of a hit (HitWeight), the weak hit (MatchupCues) and the Bone Lord's ground zone. */
     private static final List<String> DEFAULTS = List.of("mitofus:default_area_damage", "mitofus:default_projectile", "mitofus:default_self_buff",
-            "mitofus:finisher", "mitofus:melee_crit", "mitofus:ranged_crit", "mitofus:final_class/reveal", "mitofus:matchup/weak",
+            "mitofus:finisher", "mitofus:melee_crit", "mitofus:ranged_crit", "mitofus:hit_weight/light",
+            "mitofus:hit_weight/medium", "mitofus:hit_weight/heavy", "mitofus:final_class/reveal", "mitofus:matchup/weak",
             "mitofus:shadow_zone_warning", "mitofus:shadow_zone_active", "mitofus:shadow_zone_pulse");
 
     /** Also named in code: the healing on a kill (TraitEvents) and the statuses that newly land (StatusService). */
@@ -119,8 +120,8 @@ class VfxResourcesTest {
                 String name = CUES.relativize(file).toString().replace('\\', '/');
                 JsonObject cue = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
                 cue.keySet().stream().filter(key -> !CUE_KEYS.contains(key)).forEach(key -> problems.add(name + ": unknown field " + key));
-                if (!cue.has("layers") && !cue.has("sound") && !cue.has("aura") && !cue.has("sequence")) {
-                    problems.add(name + ": no layers, no sound, no aura and no sequence");
+                if (!cue.has("layers") && !cue.has("sound") && !cue.has("aura") && !cue.has("sequence") && !cue.has("lean")) {
+                    problems.add(name + ": no layers, no sound, no aura, no sequence and no lean");
                 }
                 if (cue.has("sequence")) {
                     for (JsonElement beat : cue.getAsJsonObject("sequence").getAsJsonArray("beats")) {

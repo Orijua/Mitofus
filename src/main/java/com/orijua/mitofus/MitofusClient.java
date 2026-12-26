@@ -95,6 +95,9 @@ public class MitofusClient {
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.vfx.client.VfxImpact::onCameraAngles);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> com.orijua.mitofus.feature.vfx.client.HitText.tick());
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.vfx.client.HitText::onLevelRendered);
+        // Last, so a drawing that another mod cancels or changes is left to it.
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, com.orijua.mitofus.feature.vfx.client.HitLeans::onRenderPre);
+        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.vfx.client.HitLeans::onRenderPost);
         modEventBus.addListener(com.orijua.mitofus.feature.form.client.FormAuraLayer::registerDefinitions);
         modEventBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> event.registerLayerDefinition(
                 com.orijua.mitofus.feature.mob.client.TarascaModel.LAYER, com.orijua.mitofus.feature.mob.client.TarascaModel::createLayer));

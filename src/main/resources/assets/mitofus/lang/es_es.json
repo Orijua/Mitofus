@@ -1581,6 +1581,7 @@
   "mitofus.configuration.vfx_form_aura": "Auras de forma",
   "mitofus.configuration.vfx_transform_sequence": "Secuencia de transformación",
   "mitofus.configuration.vfx_skill_poses": "Poses de habilidad (Player Animation Library)",
+  "mitofus.configuration.vfx_hit_reaction": "Reacción al golpe según el peso del arma",
   "mitofus.configuration.vfx_critical_text": "Texto de golpe crítico",
   "mitofus.configuration.vfx_hide_vanilla_crit": "Ocultar las estrellas de crítico de Minecraft",
   "vfx.mitofus.critical": "¡Crítico!",

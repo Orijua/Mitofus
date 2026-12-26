@@ -132,6 +132,17 @@ public final class VfxEvents {
                 .following(target));
     }
 
+    /**
+     * The weight of a full-charge weapon hit on its target: the lean, ground chips and thud. A hit that killed says so, and
+     * then the vanilla death fall plays alone.
+     */
+    public static void hitWeight(Entity attacker, HitWeight weight, Entity target, boolean killed) {
+        Vec3 direction = target.position().subtract(attacker.position()).multiply(1, 0, 1);
+        byte flags = killed ? VfxPayload.FLAG_HIT | VfxPayload.FLAG_KILL : VfxPayload.FLAG_HIT;
+        send(attacker, payload(weight.cue(), attacker, target.getBoundingBox().getCenter(), direction, 0, 0, Optional.empty(), 0, flags)
+                .following(target));
+    }
+
     /** A cue of the server's own on {@code target}, as a hit cue (e.g. the Mirror Arrow's double, feature.effect.MirrorArrow). */
     public static void on(Entity caster, ResourceLocation cue, Entity target) {
         Vec3 direction = target.getBoundingBox().getCenter().subtract(caster.getEyePosition());

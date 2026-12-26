@@ -29,13 +29,14 @@ import net.minecraft.world.entity.Entity;
  * @param reach   real reach in blocks (0 when it has none)
  * @param arc     real cone in degrees (0 when it has none)
  * @param palette {@link VfxPalette} index of the element, 0 = steel
- * @param flags   bit 0: a hit event (it sounds on the target); other bits reserved
+ * @param flags   bit 0: a hit event (it sounds on the target); bit 1: that hit killed the target; other bits reserved
  * @param level   strength step, such as the skill level, capped at 255
- * @param target  entity ID the cue follows, for a {@code text} layer; {@link #NO_TARGET} for every other event
+ * @param target  entity ID the cue follows, for a {@code text} layer, or leans; {@link #NO_TARGET} for every other event
  */
 public record VfxPayload(ResourceLocation cue, int source, double x, double y, double z, float yaw, float pitch,
                          float reach, float arc, byte palette, byte flags, byte level, int target) implements CustomPacketPayload {
     public static final byte FLAG_HIT = 1;
+    public static final byte FLAG_KILL = 2;
     /** No entity has this ID: they count from 1. */
     public static final int NO_TARGET = 0;
     public static final Type<VfxPayload> TYPE = new Type<>(Mitofus.id("vfx"));

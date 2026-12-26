@@ -15,6 +15,7 @@ import com.mojang.serialization.JsonOps;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.effect.AreaBuffEffect;
 import com.orijua.mitofus.feature.effect.AreaDamageEffect;
 import com.orijua.mitofus.feature.effect.ArrowShotEffect;
@@ -26,6 +27,7 @@ import com.orijua.mitofus.feature.effect.ProjectileEffect;
 import com.orijua.mitofus.feature.effect.SelfBuffEffect;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.vfx.GroundParticleOptions;
+import com.orijua.mitofus.feature.vfx.HitWeight;
 import com.orijua.mitofus.feature.vfx.Vfx;
 import com.orijua.mitofus.feature.vfx.VfxCue;
 import com.orijua.mitofus.feature.vfx.VfxEvents;
@@ -51,6 +53,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -511,6 +514,167 @@ public final class VfxTests {
         List<VfxPayload> sent = criticals(record(() -> zombie.hurt(helper.getLevel().damageSources().playerAttack(player), 2f)));
         helper.assertTrue(sent.size() == 1 && sent.get(0).cue().equals(VfxEvents.MELEE_CRIT) && sent.get(0).target() == zombie.getId(),
                 "one melee critical cue: " + sent);
+        helper.succeed();
+    }
+
+    private static final net.minecraft.world.item.Item[] WEIGHED = {ModItems.JET_WAND.get(),
+            Items.IRON_SWORD, Items.TRIDENT, Items.IRON_AXE, Items.MACE};
+
+    /** A player holding {@code item} whose attack is always at full charge, with 1 base damage. */
+    private static ServerPlayer charged(GameTestHelper helper, net.minecraft.world.level.ItemLike item) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        player.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(1024);
+        return player;
+    }
+
+    private static List<VfxPayload> weights(List<VfxPayload> sent) {
+        return sent.stream().filter(p -> p.cue().getPath().startsWith("hit_weight/")).toList();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aFullChargeWeaponHitSendsItsWeightOnce(GameTestHelper helper) {
+        List<HitWeight> expected = List.of(HitWeight.LIGHT, HitWeight.MEDIUM, HitWeight.MEDIUM, HitWeight.HEAVY, HitWeight.HEAVY);
+        for (int i = 0; i < WEIGHED.length; i++) {
+            ServerPlayer player = charged(helper, WEIGHED[i]);
+            Zombie zombie = still(helper, 0.5, 2.5);
+            List<VfxPayload> sent = weights(record(() -> player.attack(zombie)));
+            helper.assertTrue(sent.size() == 1 && sent.get(0).cue().equals(expected.get(i).cue()) && sent.get(0).source() == player.getId()
+                    && sent.get(0).target() == zombie.getId() && sent.get(0).flags() == VfxPayload.FLAG_HIT, WEIGHED[i] + ": one cue of its weight: " + sent);
+            helper.assertTrue(Math.abs(sent.get(0).yaw()) < 1e-3 && sent.get(0).pitch() == 0, "level, from the player to the zombie");
+            zombie.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aKillingWeaponHitSaysSo(GameTestHelper helper) {
+        ServerPlayer player = charged(helper, Items.MACE);
+        Zombie zombie = still(helper, 0.5, 2.5);
+        zombie.setHealth(0.1f);
+        List<VfxPayload> sent = weights(record(() -> player.attack(zombie)));
+        helper.assertTrue(zombie.isDeadOrDying() && sent.size() == 1 && (sent.get(0).flags() & VfxPayload.FLAG_KILL) != 0, "one cue that says it killed: " + sent);
+        helper.succeed();
+    }
+
+    /** What must not react: a weak hit, fists, tools, a hammer, ignored and blocked hits, an arrow, a skill. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void onlyFullChargeWeaponHitsThatLandHaveWeight(GameTestHelper helper) {
+        Zombie zombie = still(helper, 0.5, 2.5);
+        ServerPlayer weak = TestSupport.fakePlayer(helper);
+        weak.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.MACE));
+        float before = zombie.getHealth();
+        helper.assertTrue(weights(record(() -> weak.attack(zombie))).isEmpty() && zombie.getHealth() < before, "a weak hit lands without weight");
+
+        for (var item : List.of(Items.AIR, Items.IRON_PICKAXE, Items.IRON_SHOVEL, ModItems.IRON_SMITHING_HAMMER.get())) {
+            zombie.setHealth(20);
+            zombie.invulnerableTime = 0;
+            helper.assertTrue(weights(record(() -> charged(helper, item).attack(zombie))).isEmpty() && zombie.getHealth() < 20, item + " has no weight");
+        }
+
+        ServerPlayer player = charged(helper, Items.MACE);
+        var source = helper.getLevel().damageSources().playerAttack(player);
+        zombie.setHealth(20);
+        zombie.invulnerableTime = 0;
+        zombie.hurt(helper.getLevel().damageSources().generic(), 10);
+        helper.assertTrue(weights(record(() -> {
+            player.attack(zombie); // Ignored: weaker than the hit just taken.
+            zombie.invulnerableTime = 0;
+            zombie.hurt(source, 2); // A skill's damage in the same tick.
+        })).isEmpty() && zombie.getHealth() < 10, "an ignored hit has none, and gives none to a skill after it");
+
+        zombie.invulnerableTime = 0;
+        zombie.setInvulnerable(true);
+        helper.assertTrue(weights(record(() -> player.attack(zombie))).isEmpty(), "nor a hit on an invulnerable target");
+        zombie.setInvulnerable(false);
+
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), null);
+        helper.runAfterDelay(1, () -> {
+            zombie.setHealth(20);
+            zombie.invulnerableTime = 0;
+            helper.assertTrue(weights(record(() -> zombie.hurt(helper.getLevel().damageSources().arrow(arrow, player), 2))).isEmpty()
+                    && zombie.getHealth() < 20, "an arrow has none");
+            zombie.setHealth(20);
+            zombie.invulnerableTime = 0;
+            AreaDamageEffect skill = new AreaDamageEffect(5, 360, 1.0, 0, 0, List.of(), 0.0);
+            helper.assertTrue(weights(record(() -> skill.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)))).isEmpty()
+                    && zombie.getHealth() < 20, "a skill has none, whatever the weapon held");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aSweepReactsOnlyOnItsMainTarget(GameTestHelper helper) {
+        ServerPlayer player = charged(helper, Items.IRON_SWORD);
+        player.setOnGround(true);
+        Zombie main = still(helper, 0.5, 2);
+        Zombie other = still(helper, 1.4, 2);
+        List<VfxPayload> sent = weights(record(() -> player.attack(main)));
+        helper.assertTrue(other.getHealth() < other.getMaxHealth(), "the sweep reached the other zombie");
+        helper.assertTrue(sent.size() == 1 && sent.get(0).target() == main.getId(), "only the main target reacts: " + sent);
+        helper.succeed();
+    }
+
+    /** The same hit with a weapon that has a weight and with an item that has none ends in the same damage, push and hitbox. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theWeightOfAHitChangesNoGameplay(GameTestHelper helper) {
+        record Outcome(float health, Vec3 push, double width, double height, int cues) {
+        }
+        List<Outcome> outcomes = new ArrayList<>();
+        for (var item : List.of(Items.IRON_AXE, Items.STICK)) {
+            ServerPlayer player = charged(helper, item);
+            player.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(7);
+            player.getAttribute(Attributes.ATTACK_KNOCKBACK).setBaseValue(1);
+            Zombie zombie = still(helper, 0.5, 2.5);
+            zombie.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0);
+            zombie.getAttribute(Attributes.ARMOR).setBaseValue(0);
+            int cues = weights(record(() -> player.attack(zombie))).size();
+            outcomes.add(new Outcome(zombie.getHealth(), zombie.getDeltaMovement(), zombie.getBoundingBox().getXsize(),
+                    zombie.getBoundingBox().getYsize(), cues));
+            zombie.discard();
+        }
+        Outcome with = outcomes.get(0);
+        Outcome without = outcomes.get(1);
+        helper.assertTrue(with.cues == 1 && without.cues == 0, "one hit reacts, the other does not");
+        helper.assertTrue(with.health < 20 && with.health == without.health, "same damage: " + outcomes);
+        helper.assertTrue(with.push.lengthSqr() > 0 && with.push.distanceTo(without.push) < 1e-6, "same knockback: " + outcomes);
+        helper.assertTrue(with.width == without.width && with.height == without.height, "same hitbox: " + outcomes);
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void everyMeleeWeaponHasAWeight(GameTestHelper helper) {
+        var weapons = net.minecraft.tags.ItemTags.create(Mitofus.id("weapons"));
+        int checked = 0;
+        for (var item : BuiltInRegistries.ITEM) {
+            ItemStack stack = new ItemStack(item);
+            if (stack.is(weapons)) {
+                helper.assertTrue(HitWeight.of(stack).isPresent(), item + " is a melee weapon with no hit_weight tag");
+                checked++;
+            }
+        }
+        helper.assertTrue(checked > 20, "the weapons tag is loaded: " + checked);
+        for (var heavy : List.of(ModItems.SHEPHERDS_CUDGEL, ModItems.MESNADERO_GREATSWORD)) {
+            helper.assertTrue(new ItemStack(heavy.get()).is(HitWeight.MEDIUM.tag())
+                    && HitWeight.of(new ItemStack(heavy.get())).equals(Optional.of(HitWeight.HEAVY)), heavy.getId() + " is in two tags: the heavier wins");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theWeightCuesLeanMoreTheHeavierTheWeapon(GameTestHelper helper) {
+        VfxCue light = cue("hit_weight/light");
+        VfxCue medium = cue("hit_weight/medium");
+        VfxCue heavy = cue("hit_weight/heavy");
+        helper.assertTrue(light.lean().orElseThrow().degrees() < medium.lean().orElseThrow().degrees()
+                && medium.lean().orElseThrow().degrees() < heavy.lean().orElseThrow().degrees(), "light, medium, heavy");
+        helper.assertTrue(light.layers().isEmpty() && light.sounds().isEmpty() && medium.sounds().isEmpty(), "only the heavy one sounds");
+        helper.assertTrue(heavy.layers().stream().anyMatch(l -> l.type() == VfxCue.LayerType.GROUND_CHIPS) && heavy.sounds().size() == 1
+                && BuiltInRegistries.SOUND_EVENT.containsKey(heavy.sounds().get(0).event()), "chips and a thud that exists");
+        for (VfxCue cue : List.of(light, medium, heavy)) {
+            helper.assertTrue(cue.layers().stream().noneMatch(l -> l.type() == VfxCue.LayerType.CAMERA || l.type() == VfxCue.LayerType.SCREEN),
+                    "an ordinary hit has no shake, impact frame or hit-stop");
+        }
         helper.succeed();
     }
 

@@ -254,6 +254,65 @@ public final class VfxRules {
         return Math.floorMod(gameTime + entityId, (long) Math.max(1, interval)) == 0;
     }
 
+    /**
+     * How far a hit reaction leans at {@code t}, from 0 (the hit) to 1 (settled), as a fraction of its full lean: a fast
+     * push to 1 at a fifth of the time, then a swing back, once past upright, that dies out.
+     */
+    public static double leanCurve(double t) {
+        if (t <= 0 || t >= 1) {
+            return 0;
+        }
+        return t < 0.2 ? Math.sin(t / 0.2 * Math.PI / 2) : Math.cos((t - 0.2) / 0.8 * 1.5 * Math.PI) * (1 - t) / 0.8;
+    }
+
+    /** Height a hit reaction takes away at a point of its curve, as a fraction: only while leaning away, not in the rebound. */
+    public static double leanSquash(double squash, double curve) {
+        return squash * Math.max(0, curve);
+    }
+
+    /** Bosses and enemies this wide or this tall lean half as much, so their attack warnings stay readable. */
+    private static final double HUGE_WIDTH = 1.9;
+    private static final double HUGE_HEIGHT = 3;
+
+    /** Strength of a hit reaction on a body of this size: half for bosses and huge enemies, a ravager and larger. */
+    public static double leanStrength(boolean boss, double width, double height) {
+        return boss || width >= HUGE_WIDTH || height >= HUGE_HEIGHT ? 0.5 : 1;
+    }
+
+    /**
+     * Unit direction (x, z) in which a hit pushes the top of its target: away from the attacker, who looks at it along
+     * ({@code x}, {@code z}), and as much to the attacker's left.
+     */
+    public static double[] leanDirection(double x, double z) {
+        double length = Math.hypot(x, z);
+        if (length < 1.0E-6) {
+            return new double[]{0, 1};
+        }
+        double diagonal = length * Math.sqrt(2);
+        return new double[]{(x + z) / diagonal, (z - x) / diagonal};
+    }
+
+    /**
+     * The age of one hit reaction. It counts from the first frame that draws it, so the push is never cut short, but at
+     * most one tick after the hit, so a target seen later does not start late. A new hit takes a new clock: it never adds up.
+     */
+    public static final class LeanClock {
+        private final int hitTick;
+        private double start = Double.NaN;
+
+        public LeanClock(int hitTick) {
+            this.hitTick = hitTick;
+        }
+
+        /** Ticks since it started, at {@code now} in the same count as the hit's tick, with the partial tick. */
+        public double age(double now) {
+            if (Double.isNaN(start)) {
+                start = Math.min(now, hitTick + 1);
+            }
+            return now - start;
+        }
+    }
+
     /** Size of a hit text {@code age} ticks after it appears: it drops in large, lands small, bounces once and settles. */
     public static double textScale(double age) {
         if (age < 1.5) {
