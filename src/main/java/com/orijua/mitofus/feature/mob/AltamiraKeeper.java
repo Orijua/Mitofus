@@ -5,6 +5,7 @@ import com.orijua.mitofus.core.config.AltamiraBalance;
 import com.orijua.mitofus.core.config.MobBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.progression.ProgressionService;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -41,6 +42,8 @@ public final class AltamiraKeeper {
     public static final String TAG = Mitofus.MODID + ".altamira_keeper";
     /** Its reward: {@code data/mitofus/loot_table/entities/altamira_keeper.json}. */
     public static final ResourceLocation LOOT = Mitofus.id("entities/altamira_keeper");
+    /** On each player whose damage from the burst landed; silent, because the freeze damage has its own sound. */
+    public static final ResourceLocation FROST_HIT_CUE = Mitofus.id("altamira_frost_hit");
     private static final ResourceLocation HEALTH_ID = Mitofus.id("altamira_keeper_health");
     private static final double PLAYER_RANGE = 128.0;
 
@@ -107,8 +110,8 @@ public final class AltamiraKeeper {
             }
         }
         for (Player player : caught) {
-            if (balance.burstDamage() > 0) {
-                player.hurt(level.damageSources().freeze(), (float) balance.burstDamage());
+            if (balance.burstDamage() > 0 && player.hurt(level.damageSources().freeze(), (float) balance.burstDamage())) {
+                VfxEvents.blow(keeper, FROST_HIT_CUE, player);
             }
             if (balance.burstSlowSeconds() > 0) {
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, balance.burstSlowSeconds() * 20,

@@ -1,0 +1,43 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "minecraft:poof"
+      },
+      "shape": "ring",
+      "points": 16,
+      "count": 1,
+      "spread": [
+        0.15,
+        0.1,
+        0.15
+      ],
+      "speed": 0.03,
+      "offset_y": 0.3,
+      "essential_count": 1
+    },
+    {
+      "particle": {
+        "type": "mitofus:earth_grit"
+      },
+      "shape": "ring",
+      "points": 24,
+      "count": 3,
+      "spread": [
+        0.15,
+        0.1,
+        0.15
+      ],
+      "speed": 0.2,
+      "offset_y": 0.8,
+      "essential_count": 1
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:item.armor.equip_turtle",
+      "volume": 1.2,
+      "pitch": 0.6
+    }
+  ]
+}

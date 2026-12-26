@@ -84,6 +84,8 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
     public static final ResourceLocation ZONE_WARNING_CUE = Mitofus.id("shadow_zone_warning");
     public static final ResourceLocation ZONE_ACTIVE_CUE = Mitofus.id("shadow_zone_active");
     public static final ResourceLocation ZONE_PULSE_CUE = Mitofus.id("shadow_zone_pulse");
+    /** Once, when the warning ends and the ground turns dangerous: a sound only, because the outline already changes colour. */
+    public static final ResourceLocation ZONE_OPEN_CUE = Mitofus.id("shadow_zone_open");
     /** Ticks between two sends of the zone's outline; each outline lasts a little longer, so it never blinks and fades soon after. */
     public static final int ZONE_MARK_TICKS = 10;
     /** How far above and below the marked ground a player's feet may be and still stand in the zone: a jump, not another floor. */
@@ -355,6 +357,9 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
         }
         BossBalance.ShadowZone zone = balance.shadowZone().get();
         zoneAge++;
+        if (zoneAge == zone.warningTicks()) {
+            zoneCue(ZONE_OPEN_CUE, zone, balance);
+        }
         Map<Player, Float> hurt = Map.of();
         if (zone.pulsesAt(zoneAge)) {
             hurt = BossSupport.hitWhere(this, players, player -> inShadowZone(player, zone), zone.damagePerPulse(), balance.element());
