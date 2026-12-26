@@ -101,7 +101,9 @@ public record StoneSkinEffect(int durationTicks, float reduction, Optional<Vfx> 
         }
         Window window = ARMED.remove(player.getUUID());
         // Shields, armour and resistance have already reduced this amount; absorption still runs after this hook.
-        event.setNewDamage(event.getNewDamage() * (1 - window.reduction()));
+        float before = event.getNewDamage();
+        event.setNewDamage(before * (1 - window.reduction()));
+        com.orijua.mitofus.feature.form.FormContributions.prevented(player, before - event.getNewDamage());
         cue(player, window.hitCue());
     }
 

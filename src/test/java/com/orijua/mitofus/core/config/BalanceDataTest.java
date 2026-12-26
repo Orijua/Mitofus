@@ -77,6 +77,7 @@ class BalanceDataTest {
         assertShippedIsDefault("story", ContestBalance.CODEC, ContestBalance.DEFAULT);
         assertShippedIsDefault("progression", Balance.CODEC, Balance.DEFAULT);
         assertShippedIsDefault("passive_xp", PassiveXpBalance.CODEC, PassiveXpBalance.DEFAULT);
+        assertShippedIsDefault("form_xp", FormXpBalance.CODEC, FormXpBalance.DEFAULT);
         assertShippedIsDefault("skill_cast", SkillBalance.CODEC, SkillBalance.DEFAULT);
     }
 
@@ -261,6 +262,10 @@ class BalanceDataTest {
         assertRefused("passive_xp", PassiveXpBalance.CODEC, "a level 0 for 1 XP", j -> j.addProperty("one_xp_from_level", 0));
         assertRefused("passive_xp", PassiveXpBalance.CODEC, "a level beyond the limit", j -> j.addProperty("one_xp_from_level", PassiveXpBalance.MAX_LEVEL + 1));
         assertRefused("passive_xp", PassiveXpBalance.CODEC, "a fractional level", j -> j.addProperty("full_xp_until_level", 10.5));
+        assertRefused("form_xp", FormXpBalance.CODEC, "a negative weight", j -> j.addProperty("healing_weight", -0.25));
+        assertRefused("form_xp", FormXpBalance.CODEC, "a weight above the limit", j -> j.addProperty("control_weight", FormXpBalance.MAX_WEIGHT + 0.5));
+        assertRefused("form_xp", FormXpBalance.CODEC, "a missing weight", j -> j.remove("protection_weight"));
+        assertRefused("form_xp", FormXpBalance.CODEC, "a text", j -> j.addProperty("healing_weight", "more"));
         assertRefused("skill_cast", SkillBalance.CODEC, "a pause above the limit", j -> j.addProperty("global_cooldown_ticks", SkillBalance.MAX_TICKS + 1));
         assertRefused("skill_cast", SkillBalance.CODEC, "a negative pause", j -> j.addProperty("global_cooldown_ticks", -1));
         assertRefused("skill_cast", SkillBalance.CODEC, "a fractional pause", j -> j.addProperty("global_cooldown_ticks", 10.5));

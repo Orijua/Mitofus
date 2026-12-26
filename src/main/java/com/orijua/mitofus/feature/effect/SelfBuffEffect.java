@@ -3,6 +3,7 @@ package com.orijua.mitofus.feature.effect;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.orijua.mitofus.feature.form.FormContributions;
 import com.orijua.mitofus.feature.vfx.Vfx;
 import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -42,7 +43,8 @@ public record SelfBuffEffect(List<MobEffectInstance> effects, int durationPerLev
         for (MobEffectInstance effect : effects) {
             if (effect.getEffect().value().isInstantenous()) {
                 // An instant effect (Instant Health) happens now, as a potion would do it, instead of waiting for the next tick.
-                effect.getEffect().value().applyInstantenousEffect(context.caster(), context.caster(), context.caster(), effect.getAmplifier(), 1.0);
+                FormContributions.heal(context.caster(), context.caster(), () -> effect.getEffect().value()
+                        .applyInstantenousEffect(context.caster(), context.caster(), context.caster(), effect.getAmplifier(), 1.0));
                 continue;
             }
             context.caster().addEffect(new MobEffectInstance(effect.getEffect(), effect.getDuration() + extra,

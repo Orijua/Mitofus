@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.form;
 
+import com.orijua.mitofus.core.config.FormXpBalance;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
@@ -174,23 +175,73 @@ public final class FormService {
         }).orElse(false);
     }
 
-    /** The server tick of each player's last credited action, so one action that hits several targets credits once. Only in memory. */
-    private static final java.util.Map<java.util.UUID, Long> LAST_CREDIT = new java.util.concurrent.ConcurrentHashMap<>();
+    /** What a credited action was: damage is the baseline, the others weigh what {@link FormXpBalance} says. */
+    public enum Contribution { DAMAGE, HEALING, PROTECTION, CONTROL }
+
+    /** The weight of {@code kind} relative to a damage credit (damage itself is always 1). */
+    public static double weight(Contribution kind) {
+        FormXpBalance balance = FormXpBalance.current();
+        return switch (kind) {
+            case DAMAGE -> 1.0;
+            case HEALING -> balance.healingWeight();
+            case PROTECTION -> balance.protectionWeight();
+            case CONTROL -> balance.controlWeight();
+        };
+    }
 
     /**
-     * An effective damaging action of the player (a hit, an arrow or a skill that dealt damage): one credit of the equipped form,
-     * worth its use value. Several targets hit in the same tick count once. Returns true if the form gained a level.
+     * Each player's credit in the current server tick (the best weight already paid) and the fraction of XP carried to their
+     * next credit for {@code form}. {@code guarded}: a protection credit was paid since the player's last damaging action.
+     * Only in memory: a restart loses at most a fraction of one use.
      */
+    private record Tally(long tick, double best, ResourceLocation form, double carry, boolean guarded) {
+    }
+
+    private static final java.util.Map<java.util.UUID, Tally> TALLY = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** An effective damaging action: see {@link #credit}. Returns true if the form gained a level. */
     public static boolean creditAction(ServerPlayer player) {
-        if (equipped(player).isEmpty()) {
+        return credit(player, Contribution.DAMAGE);
+    }
+
+    /**
+     * An effective contribution of the player (damage dealt, a heal that restored health, damage blocked or absorbed, a harmful
+     * status that took effect): a credit of the equipped form. The callers pass only effective results. However many targets and
+     * kinds land in one server tick, the player gets one credit at the highest weight among them, whatever their order: a better
+     * one later in the tick pays only the difference. Protection pays once until the player's next damaging action, so standing
+     * behind a shield while a weak enemy strikes does not train the form. Returns true if the form gained a level.
+     */
+    public static boolean credit(ServerPlayer player, Contribution kind) {
+        double weight = weight(kind);
+        if (weight <= 0) {
             return false;
         }
+        Optional<FormCatalogue.Owned> equipped = equipped(player);
+        if (equipped.isEmpty()) {
+            return false;
+        }
+        FormCatalogue.Owned owned = equipped.get();
         long tick = player.server.getTickCount();
-        Long last = LAST_CREDIT.put(player.getUUID(), tick);
-        if (last != null && last == tick) {
+        Tally before = TALLY.get(player.getUUID());
+        boolean sameForm = before != null && before.form().equals(owned.id());
+        double best = sameForm && before.tick() == tick ? before.best() : 0;
+        // The guard outlives a change of form, so swapping forms does not win another credit.
+        boolean guarded = before != null && before.guarded() && kind != Contribution.DAMAGE;
+        if (weight <= best || guarded && kind == Contribution.PROTECTION) {
+            if (before != null && before.guarded() != guarded) {
+                TALLY.put(player.getUUID(), new Tally(before.tick(), before.best(), before.form(), before.carry(), guarded));
+            }
             return false;
         }
-        return addUse(player);
+        guarded |= kind == Contribution.PROTECTION;
+        if (owned.level() >= FormRules.MAX_LEVEL) {
+            TALLY.put(player.getUUID(), new Tally(tick, weight, owned.id(), 0, guarded));
+            return false;
+        }
+        int base = (int) Math.round(FormRules.useValue(owned.form().curve(), owned.level()));
+        FormRules.WeightedGain gain = FormRules.weightedGain(base, weight - best, sameForm ? before.carry() : 0);
+        TALLY.put(player.getUUID(), new Tally(tick, weight, owned.id(), gain.carry(), guarded));
+        return addXp(player, owned, gain.xp());
     }
 
     /** One use of the equipped form, in any world. Returns true if it gained a level. */
@@ -200,8 +251,14 @@ public final class FormService {
             return false;
         }
         FormCatalogue.Owned owned = equipped.get();
+        return addXp(player, owned, (int) Math.round(FormRules.useValue(owned.form().curve(), owned.level())));
+    }
+
+    private static boolean addXp(ServerPlayer player, FormCatalogue.Owned owned, int gain) {
+        if (gain <= 0) {
+            return false;
+        }
         PlayerForms before = forms(player);
-        int gain = (int) Math.round(FormRules.useValue(owned.form().curve(), owned.level()));
         int xp = before.xpOf(owned.id()) + gain;
         player.setData(ModAttachments.PLAYER_FORMS, before.withXp(owned.id(), xp));
         boolean levelled = FormRules.level(owned.form().curve(), xp) > owned.level();

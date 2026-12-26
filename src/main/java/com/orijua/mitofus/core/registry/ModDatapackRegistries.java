@@ -21,6 +21,7 @@ import com.orijua.mitofus.core.config.ApprenticeBalance;
 import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.config.ContestBalance;
 import com.orijua.mitofus.core.config.PassiveXpBalance;
+import com.orijua.mitofus.core.config.FormXpBalance;
 import com.orijua.mitofus.core.config.SkillBalance;
 import com.orijua.mitofus.core.config.MobBalance;
 import com.orijua.mitofus.core.config.AltamiraBalance;
@@ -116,6 +117,8 @@ public final class ModDatapackRegistries {
     // The tunable numbers of the RPG core (progression and mana, peaceful-mob XP, casting), in the same way.
     public static final ResourceKey<Registry<Balance>> PROGRESSION = key("progression");
     public static final ResourceKey<Registry<PassiveXpBalance>> PASSIVE_XP = key("passive_xp");
+    /** What a heal, a block or a status is worth in form use XP. */
+    public static final ResourceKey<Registry<FormXpBalance>> FORM_XP = key("form_xp");
     public static final ResourceKey<Registry<SkillBalance>> SKILL_CAST = key("skill_cast");
 
     private ModDatapackRegistries() {
@@ -176,6 +179,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(STORY, ContestBalance.CODEC, ContestBalance.CODEC);
         event.dataPackRegistry(PROGRESSION, Balance.CODEC, Balance.CODEC);
         event.dataPackRegistry(PASSIVE_XP, PassiveXpBalance.CODEC, PassiveXpBalance.CODEC);
+        event.dataPackRegistry(FORM_XP, FormXpBalance.CODEC, FormXpBalance.CODEC);
         event.dataPackRegistry(SKILL_CAST, SkillBalance.CODEC, SkillBalance.CODEC);
         // The limit is only read by the server: it is not sent to the clients.
         event.dataPackRegistry(WALLET_LIMIT, com.orijua.mitofus.feature.economy.WalletLimit.CODEC);

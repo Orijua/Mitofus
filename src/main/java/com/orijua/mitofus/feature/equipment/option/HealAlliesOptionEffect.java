@@ -3,6 +3,7 @@ package com.orijua.mitofus.feature.equipment.option;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.orijua.mitofus.feature.form.FormContributions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -33,10 +34,10 @@ public record HealAlliesOptionEffect(double radius, int cooldown) implements Opt
         if (OptionCooldowns.resting(attacker)) {
             return;
         }
-        attacker.heal(value);
+        FormContributions.heal(attacker, attacker, () -> attacker.heal(value));
         for (Player ally : attacker.level().getEntitiesOfClass(Player.class, attacker.getBoundingBox().inflate(radius),
                 p -> p != attacker && p.isAlive() && !p.isSpectator() && p.distanceTo(attacker) <= radius)) {
-            ally.heal(value);
+            FormContributions.heal(attacker, ally, () -> ally.heal(value));
         }
         OptionCooldowns.rest(attacker, cooldown);
     }
