@@ -76,7 +76,7 @@ public class BlacksmithNpc extends AbstractVillager implements PeacefulNpc {
     /** The Appraiser Eye's uses are refilled when a new Minecraft day starts. */
     private static final String EYE_DAY_TAG = "mitofus_eye_day";
     private long eyeDay = Long.MIN_VALUE;
-    // Prices in gold and stocks are in the server config (SmithShopBalance); the stones are 90 and 1,250.
+    // Prices in gold and stocks are data (SmithShopBalance); the stones are 90 and 1,250.
     private static final int RESPEC_SCROLL_STOCK = 4;
     private static final int MITHRIL_INGOTS_BOUGHT = 4;
     private static final int MITHRIL_STOCK = 16;
@@ -90,7 +90,7 @@ public class BlacksmithNpc extends AbstractVillager implements PeacefulNpc {
         shopVersion = SHOP_VERSION;
     }
 
-    /** Everything Smith sells or buys, with the prices and stocks of the config. */
+    /** Everything Smith sells or buys, with the prices and stocks of the data. */
     static List<MerchantOffer> catalogue(Level level, SmithShopBalance shop, ApprenticeBalance apprentices) {
         List<MerchantOffer> offers = new ArrayList<>();
         offers.add(goldOffer(shop.stonePrice(), ModItems.ENHANCEMENT_STONE.get(), shop.stoneStock()));
@@ -198,7 +198,7 @@ public class BlacksmithNpc extends AbstractVillager implements PeacefulNpc {
     }
 
     /**
-     * Saved offers keep the price and stock they were made with, so a change in the config would never reach a smith
+     * Saved offers keep the price and stock they were made with, so a change in the data would never reach a smith
      * already in the world. Each offer that differs from its catalogue twin takes the new price, payment and stock,
      * keeping the uses really spent, even above a smaller stock (the offer is then just sold out), so that restoring the stock gives back
      * exactly what was left.

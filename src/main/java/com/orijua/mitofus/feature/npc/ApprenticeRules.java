@@ -9,19 +9,9 @@ import com.orijua.mitofus.feature.equipment.ItemRating;
  * get better with every piece and cost a daily wage.
  */
 public final class ApprenticeRules {
-    /** What a new apprentice already knows: smithing level 5. */
-    public static final int STARTING_XP = 250;
-    /** Rating roll penalty: a bit worse than the master's own automatic forging. */
-    public static final double RATING_PENALTY = -10;
-    /** Chance of botching a piece (the materials are lost): high for a beginner, never below the minimum. */
-    public static final double MAX_FAIL_CHANCE = 0.30;
-    public static final double MIN_FAIL_CHANCE = 0.05;
-    private static final double FAIL_DROP_PER_LEVEL = 0.004;
-    /** Each smithing level shaves this off his time per piece, between the slowest and fastest of {@link ApprenticeBalance}. */
-    private static final int TICKS_SAVED_PER_LEVEL = 10;
     private static final int TICKS_PER_SECOND = 20;
     public static final long DAY_TICKS = 24000;
-    // How many apprentices, their wage, the contract price and their speed are in the apprentice data (ApprenticeBalance).
+    // Every number that is tuned (how many, wage, contract price, speed, botches, growth) is in the apprentice data (ApprenticeBalance).
 
     private ApprenticeRules() {
     }
@@ -47,8 +37,6 @@ public final class ApprenticeRules {
         return owned >= balance.maxApprentices() ? -1 : balance.firstLevel() + owned * balance.levelsPerApprentice();
     }
 
-    /** A Craftsman's pieces come out as good as his master's automatic forging. */
-    public static final double CRAFTSMAN_RATING_PENALTY = 0;
     /** How close to his master a forged Legendary must be to enlighten him. */
     public static final double ILLUMINATION_REACH = 8.0;
 
@@ -73,8 +61,16 @@ public final class ApprenticeRules {
         return piece.ordinal() >= (ownPiece ? ItemRating.UNIQUE : ItemRating.LEGENDARY).ordinal();
     }
 
+    /** Chance of botching a piece (the materials are lost): high for a beginner, never below the minimum. */
     public static double failChance(int level) {
-        return Math.clamp(MAX_FAIL_CHANCE - level * FAIL_DROP_PER_LEVEL, MIN_FAIL_CHANCE, MAX_FAIL_CHANCE);
+        ApprenticeBalance.Work work = ApprenticeBalance.current().work();
+        return Math.clamp(work.maxFailChance() - level * work.failChancePerLevel(), work.minFailChance(), work.maxFailChance());
+    }
+
+    /** Skill points added to the rating roll of his pieces: by default a bit worse than his master's own automatic forging, and as good once a Craftsman. */
+    public static double ratingPenalty(boolean craftsman) {
+        ApprenticeBalance.Work work = ApprenticeBalance.current().work();
+        return craftsman ? work.craftsmanRatingPenalty() : work.ratingPenalty();
     }
 
     public static int ticksPerPiece(int level) {
@@ -84,7 +80,7 @@ public final class ApprenticeRules {
     /** By default a minute for a beginner, ten ticks less per level, down to 20 s. */
     public static int ticksPerPiece(int level, ApprenticeBalance balance) {
         return Math.max(balance.fastestSecondsPerPiece() * TICKS_PER_SECOND,
-                balance.slowestSecondsPerPiece() * TICKS_PER_SECOND - level * TICKS_SAVED_PER_LEVEL);
+                balance.slowestSecondsPerPiece() * TICKS_PER_SECOND - level * balance.work().ticksSavedPerLevel());
     }
 
     /** {@link #failChance} as the percentage every view shows. */

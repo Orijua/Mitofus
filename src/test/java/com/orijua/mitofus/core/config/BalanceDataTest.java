@@ -149,6 +149,26 @@ class BalanceDataTest {
     }
 
     @Test
+    void apprenticeWorkAndGrowthRefuseBadNumbers() throws IOException {
+        Codec<ApprenticeBalance> a = ApprenticeBalance.CODEC;
+        assertRefused("apprentice", a, "a fail chance over 1", j -> j.getAsJsonObject("work").addProperty("max_fail_chance", 1.1));
+        assertRefused("apprentice", a, "a least fail chance above the most", j -> j.getAsJsonObject("work").addProperty("min_fail_chance", 0.31));
+        assertRefused("apprentice", a, "practice that makes him worse", j -> j.getAsJsonObject("work").addProperty("fail_chance_per_level", -0.01));
+        assertRefused("apprentice", a, "a penalty that helps", j -> j.getAsJsonObject("work").addProperty("rating_penalty", 1));
+        assertRefused("apprentice", a, "a craftsman penalty that is no number", j -> j.getAsJsonObject("work").addProperty("craftsman_rating_penalty", Double.NaN));
+        assertRefused("apprentice", a, "fractional ticks saved", j -> j.getAsJsonObject("work").addProperty("ticks_saved_per_level", 2.5));
+        assertRefused("apprentice", a, "negative starting XP", j -> j.getAsJsonObject("growth").addProperty("starting_xp", -1));
+        assertRefused("apprentice", a, "a grade that unlearns", j -> j.getAsJsonObject("growth").getAsJsonObject("normal").addProperty("xp_multiplier", -1));
+        assertRefused("apprentice", a, "a level cap of 0", j -> j.getAsJsonObject("growth").getAsJsonObject("normal").addProperty("level_cap", 0));
+        assertRefused("apprentice", a, "a fractional level cap", j -> j.getAsJsonObject("growth").getAsJsonObject("semi_named").addProperty("level_cap", 70.5));
+        assertRefused("apprentice", a, "a missing grade", j -> j.getAsJsonObject("growth").remove("named"));
+        JsonObject older = shipped("apprentice");
+        older.remove("work");
+        older.remove("growth");
+        assertEquals(ApprenticeBalance.DEFAULT, parse(a, older).getOrThrow(), "a file from before the groups still loads");
+    }
+
+    @Test
     void bestiaryRefusesBadNumbers() throws IOException {
         Codec<BestiaryBalance> b = BestiaryBalance.CODEC;
         assertRefused("bestiary", b, "no species needed", j -> j.addProperty("element_species", 0));

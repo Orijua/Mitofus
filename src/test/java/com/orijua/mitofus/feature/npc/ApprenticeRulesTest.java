@@ -73,9 +73,9 @@ class ApprenticeRulesTest {
 
     @Test
     void practiceMakesFewerBotchesAndFasterPieces() {
-        assertEquals(ApprenticeRules.MAX_FAIL_CHANCE, ApprenticeRules.failChance(0), 1e-9);
+        assertEquals(0.30, ApprenticeRules.failChance(0), 1e-9);
         assertEquals(0.10, ApprenticeRules.failChance(50), 1e-9);
-        assertEquals(ApprenticeRules.MIN_FAIL_CHANCE, ApprenticeRules.failChance(100), 1e-9, "never sure");
+        assertEquals(0.05, ApprenticeRules.failChance(100), 1e-9, "never sure");
         assertEquals(ApprenticeBalance.DEFAULT.slowestSecondsPerPiece() * 20, ApprenticeRules.ticksPerPiece(0));
         assertEquals(700, ApprenticeRules.ticksPerPiece(50));
         assertEquals(ApprenticeBalance.DEFAULT.fastestSecondsPerPiece() * 20, ApprenticeRules.ticksPerPiece(100));

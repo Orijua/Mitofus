@@ -4,9 +4,11 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 
+import java.util.Optional;
+
 /**
  * The tunable numbers of the apprentice blacksmiths, apart from {@link Balance}. The mod's own design (inspired by the
- * production system.
+ * production system).
  *
  * @param firstLevel             effective smithing level that allows the first apprentice
  * @param levelsPerApprentice    smithing levels for each apprentice after the first
@@ -22,11 +24,13 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
  * @param wagePerStep            gold added to {@code dailyWage} at each step
  * @param sellShare              share of the reference paid for a piece an apprentice forged (the master's pieces get the trade share)
  * @param dailySaleCap           gold a master may earn from apprentice pieces per game day, per apprentice hired (at least one)
+ * @param work                   how well and how fast he works by his level
+ * @param growth                 what he knows when hired and how each grade grows
  */
 public record ApprenticeBalance(int firstLevel, int levelsPerApprentice, int maxApprentices, int dailyWage, int maxPaidDays,
                                 int contractPrice, int slowestSecondsPerPiece, int fastestSecondsPerPiece,
                                 double namedChance, double semiNamedChance, int wageLevelStep, int wagePerStep,
-                                double sellShare, int dailySaleCap) {
+                                double sellShare, int dailySaleCap, Work work, Growth growth) {
     public static final int MAX_LEVEL = 1000;
     public static final int MAX_APPRENTICES = 50;
     public static final int MAX_GOLD = 100_000;
@@ -39,6 +43,10 @@ public record ApprenticeBalance(int firstLevel, int levelsPerApprentice, int max
     public static final int DEFAULT_WAGE_PER_STEP = 1;
     public static final double DEFAULT_SELL_SHARE = 0.3;
     public static final int DEFAULT_DAILY_SALE_CAP = 10;
+
+    public static final Work DEFAULT_WORK = new Work(0.30, 0.05, 0.004, -10, 0, 10);
+    public static final Growth DEFAULT_GROWTH = new Growth(250, new Grade(1.0, Optional.of(40)), new Grade(1.5, Optional.of(70)),
+            new Grade(2.0, Optional.empty()));
 
     public static final ApprenticeBalance DEFAULT = new ApprenticeBalance(50, 10, 5, 1, 14, 21, 60, 20);
 
@@ -56,6 +64,90 @@ public record ApprenticeBalance(int firstLevel, int levelsPerApprentice, int max
         this(firstLevel, levelsPerApprentice, maxApprentices, dailyWage, maxPaidDays, contractPrice, slowestSecondsPerPiece,
                 fastestSecondsPerPiece, namedChance, semiNamedChance, DEFAULT_WAGE_LEVEL_STEP, DEFAULT_WAGE_PER_STEP,
                 DEFAULT_SELL_SHARE, DEFAULT_DAILY_SALE_CAP);
+    }
+
+    /** The numbers of hiring, work, grades and money, with the default work and growth. */
+    public ApprenticeBalance(int firstLevel, int levelsPerApprentice, int maxApprentices, int dailyWage, int maxPaidDays,
+                             int contractPrice, int slowestSecondsPerPiece, int fastestSecondsPerPiece,
+                             double namedChance, double semiNamedChance, int wageLevelStep, int wagePerStep,
+                             double sellShare, int dailySaleCap) {
+        this(firstLevel, levelsPerApprentice, maxApprentices, dailyWage, maxPaidDays, contractPrice, slowestSecondsPerPiece,
+                fastestSecondsPerPiece, namedChance, semiNamedChance, wageLevelStep, wagePerStep, sellShare, dailySaleCap,
+                DEFAULT_WORK, DEFAULT_GROWTH);
+    }
+
+    /**
+     * How an apprentice works.
+     *
+     * @param maxFailChance          chance (0 to 1) that a beginner botches a piece and loses its materials
+     * @param minFailChance          the least it can be, however skilled he is (not above the maximum)
+     * @param failChancePerLevel     what each of his levels takes off it
+     * @param ratingPenalty          skill points added to the rating roll of his pieces (negative: worse than his master's automatic forging)
+     * @param craftsmanRatingPenalty the same once he is a Craftsman
+     * @param ticksSavedPerLevel     ticks each level takes off a piece, between the slowest and the fastest
+     */
+    public record Work(double maxFailChance, double minFailChance, double failChancePerLevel, double ratingPenalty,
+                       double craftsmanRatingPenalty, int ticksSavedPerLevel) {
+        public static final double MAX_PENALTY = 1000;
+        public static final int MAX_TICKS_SAVED = 1000;
+
+        public Work {
+            checkChance("work.max_fail_chance", maxFailChance);
+            RarityBalance.check("work.min_fail_chance", minFailChance, 0, maxFailChance);
+            checkChance("work.fail_chance_per_level", failChancePerLevel);
+            RarityBalance.check("work.rating_penalty", ratingPenalty, -MAX_PENALTY, 0);
+            RarityBalance.check("work.craftsman_rating_penalty", craftsmanRatingPenalty, -MAX_PENALTY, 0);
+            check("work.ticks_saved_per_level", ticksSavedPerLevel, 0, MAX_TICKS_SAVED);
+        }
+
+        static final Codec<Work> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.DOUBLE.fieldOf("max_fail_chance").forGetter(Work::maxFailChance),
+                Codec.DOUBLE.fieldOf("min_fail_chance").forGetter(Work::minFailChance),
+                Codec.DOUBLE.fieldOf("fail_chance_per_level").forGetter(Work::failChancePerLevel),
+                Codec.DOUBLE.fieldOf("rating_penalty").forGetter(Work::ratingPenalty),
+                Codec.DOUBLE.fieldOf("craftsman_rating_penalty").forGetter(Work::craftsmanRatingPenalty),
+                BalanceData.WHOLE.fieldOf("ticks_saved_per_level").forGetter(Work::ticksSavedPerLevel)
+        ).apply(instance, Work::new));
+    }
+
+    /**
+     * How an apprentice grows.
+     *
+     * @param startingXp smithing XP a new apprentice already has (250 = level 5)
+     */
+    public record Growth(int startingXp, Grade normal, Grade semiNamed, Grade named) {
+        public static final int MAX_STARTING_XP = 1_000_000;
+
+        public Growth {
+            check("growth.starting_xp", startingXp, 0, MAX_STARTING_XP);
+        }
+
+        static final Codec<Growth> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                BalanceData.WHOLE.fieldOf("starting_xp").forGetter(Growth::startingXp),
+                Grade.CODEC.fieldOf("normal").forGetter(Growth::normal),
+                Grade.CODEC.fieldOf("semi_named").forGetter(Growth::semiNamed),
+                Grade.CODEC.fieldOf("named").forGetter(Growth::named)
+        ).apply(instance, Growth::new));
+    }
+
+    /**
+     * How one grade grows.
+     *
+     * @param xpMultiplier what the XP of each piece is multiplied by
+     * @param levelCap     the highest level it can reach; none when the file leaves it out
+     */
+    public record Grade(double xpMultiplier, Optional<Integer> levelCap) {
+        public static final double MAX_XP_MULTIPLIER = 100;
+
+        public Grade {
+            RarityBalance.check("growth.xp_multiplier", xpMultiplier, 0, MAX_XP_MULTIPLIER);
+            levelCap.ifPresent(cap -> check("growth.level_cap", cap, 1, MAX_LEVEL));
+        }
+
+        static final Codec<Grade> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.DOUBLE.fieldOf("xp_multiplier").forGetter(Grade::xpMultiplier),
+                BalanceData.WHOLE.optionalFieldOf("level_cap").forGetter(Grade::levelCap)
+        ).apply(instance, Grade::new));
     }
 
     /** The wage in gold per game day of an apprentice at {@code level}: the base plus a step every {@code wageLevelStep} levels. */
@@ -121,7 +213,9 @@ public record ApprenticeBalance(int firstLevel, int levelsPerApprentice, int max
             BalanceData.WHOLE.optionalFieldOf("wage_level_step", DEFAULT_WAGE_LEVEL_STEP).forGetter(ApprenticeBalance::wageLevelStep),
             BalanceData.WHOLE.optionalFieldOf("wage_per_step", DEFAULT_WAGE_PER_STEP).forGetter(ApprenticeBalance::wagePerStep),
             Codec.DOUBLE.optionalFieldOf("sell_share", DEFAULT_SELL_SHARE).forGetter(ApprenticeBalance::sellShare),
-            BalanceData.WHOLE.optionalFieldOf("daily_sale_cap", DEFAULT_DAILY_SALE_CAP).forGetter(ApprenticeBalance::dailySaleCap)
+            BalanceData.WHOLE.optionalFieldOf("daily_sale_cap", DEFAULT_DAILY_SALE_CAP).forGetter(ApprenticeBalance::dailySaleCap),
+            Work.CODEC.optionalFieldOf("work", DEFAULT_WORK).forGetter(ApprenticeBalance::work),
+            Growth.CODEC.optionalFieldOf("growth", DEFAULT_GROWTH).forGetter(ApprenticeBalance::growth)
     ).apply(instance, ApprenticeBalance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */

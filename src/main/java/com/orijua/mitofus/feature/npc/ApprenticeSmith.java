@@ -126,7 +126,7 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
     /** Set when his master dismissed him: leaving is then no loss to report. */
     private boolean dismissed;
     private String baseName = "";
-    private int smithingXp = ApprenticeRules.STARTING_XP;
+    private int smithingXp = ApprenticeBalance.current().growth().startingXp();
     private int masterLevel = ApprenticeBalance.current().firstLevel();
     private Item order;
     private BlockPos anvil;
@@ -358,7 +358,7 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
         return InteractionResult.CONSUME;
     }
 
-    /** Pays as many days as the gold in hand buy (up to {@link ApprenticeRules#MAX_PAID_DAYS} ahead). */
+    /** Pays as many days as the gold in hand buy (up to {@link ApprenticeBalance#maxPaidDays} ahead). */
     public void pay(ServerPlayer master, ItemStack gold) {
         if (!gold.is(ModItems.GOLD_COIN.get())) {
             return;
@@ -721,7 +721,7 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
             return Status.WORKING;
         }
         ItemStack piece = recipe.result().copy();
-        double penalty = isCraftsman() ? ApprenticeRules.CRAFTSMAN_RATING_PENALTY : ApprenticeRules.RATING_PENALTY;
+        double penalty = ApprenticeRules.ratingPenalty(isCraftsman());
         EquipmentService.stampForged(level(), piece, recipe.requirements(), recipe.extras(), 0, smithingLevel(), penalty + hammerSkill + plankSkill, 0,
                 getRandom());
         // What an apprentice forges comes unappraised; judgePiece below still uses the real rating.
