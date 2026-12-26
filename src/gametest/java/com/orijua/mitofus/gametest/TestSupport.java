@@ -21,6 +21,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -30,6 +31,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -58,6 +60,30 @@ final class TestSupport {
         player.moveTo(origin.x, origin.y, origin.z, 0.0f, 0.0f);
         player.setYHeadRot(0.0f);
         return player;
+    }
+
+    /** The level that lets a player fight with a plain iron sword, a bow or a mace ({@code equip_level/default.json}). */
+    static final int IRON_LEVEL = 5;
+
+    /** A {@link #fakePlayer} at {@link #IRON_LEVEL}, for tests that hold a plain vanilla weapon and are not about its level. */
+    static ServerPlayer armedPlayer(GameTestHelper helper) {
+        ServerPlayer player = fakePlayer(helper);
+        characterLevel(player, IRON_LEVEL);
+        return player;
+    }
+
+    /**
+     * Gets every chunk within {@code blocks} of {@code local} ready with its entities, for a test that looks one up outside the
+     * template's own chunks: the framework only waits for those, and an entity in a chunk that is not ready is not found. Test
+     * positions change on every run, so the border can fall anywhere. The tickets expire by themselves (300 ticks).
+     */
+    static void loadAround(GameTestHelper helper, BlockPos local, int blocks) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = helper.absolutePos(local);
+        List<ChunkPos> chunks = ChunkPos.rangeClosed(new ChunkPos(center.offset(-blocks, 0, -blocks)),
+                new ChunkPos(center.offset(blocks, 0, blocks))).toList();
+        chunks.forEach(chunk -> level.getChunkSource().addRegionTicket(TicketType.PORTAL, chunk, 3, center));
+        chunks.forEach(chunk -> BoardTestSupport.waitUntilTicking(helper, chunk));
     }
 
     /** A fake player standing at the spawn of another level (e.g. the Nether), for tests that depend on the dimension. */
@@ -190,9 +216,9 @@ final class TestSupport {
         player.setData(ModAttachments.PLAYER_QUESTS, state);
     }
 
-    /** Attack damage {@code weapon} gives on top of a plain iron sword, for a level 1 player. */
+    /** Attack damage {@code weapon} gives on top of a plain iron sword, for a player of its level. */
     static double attackBonusOver(GameTestHelper helper, ItemStack weapon) {
-        return attackBonusOver(helper, weapon, 1);
+        return attackBonusOver(helper, weapon, IRON_LEVEL);
     }
 
     /** Like {@link #attackBonusOver(GameTestHelper, ItemStack)} for a player of the given level (a rated piece asks for one). */

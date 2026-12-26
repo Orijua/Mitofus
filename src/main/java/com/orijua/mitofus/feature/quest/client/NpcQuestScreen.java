@@ -10,6 +10,7 @@ import com.orijua.mitofus.feature.board.BoardQuestPayload;
 import com.orijua.mitofus.feature.board.BoardState;
 import com.orijua.mitofus.feature.board.CommissionBoards;
 import com.orijua.mitofus.feature.dialogue.NpcDialogue;
+import com.orijua.mitofus.feature.dialogue.client.NpcGreetings;
 import com.orijua.mitofus.feature.npc.ChiefWalkPayload;
 import com.orijua.mitofus.feature.npc.NpcTradePayload;
 import com.orijua.mitofus.feature.quest.NpcQuestPayload;
@@ -109,12 +110,12 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
 
     /** Client only: called from the NPC's interaction on the client side. */
     public static void open(Entity npc, boolean merchant) {
-        Minecraft.getInstance().setScreen(new NpcQuestScreen(npc, merchant, false));
+        NpcGreetings.open(new NpcQuestScreen(npc, merchant, false), npc);
     }
 
     /** Client only: the village chief's window, with the button to become a resident. */
     public static void openChief(Entity npc) {
-        Minecraft.getInstance().setScreen(new NpcQuestScreen(npc, false, true));
+        NpcGreetings.open(new NpcQuestScreen(npc, false, true), npc);
     }
 
     private Player player() {

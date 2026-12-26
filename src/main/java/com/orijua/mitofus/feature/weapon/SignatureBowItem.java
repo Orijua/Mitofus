@@ -40,6 +40,7 @@ public class SignatureBowItem extends BowItem {
     @Override
     public AbstractArrow customArrow(AbstractArrow arrow, ItemStack projectileStack, ItemStack weaponStack) {
         AbstractArrow shot = super.customArrow(arrow, projectileStack, weaponStack);
+        ArrowLooks.mark(shot, weaponStack, projectileStack);
         bowOf(weaponStack).ifPresent(bow -> {
             if (bow.markEvery() > 0 && bow.markEffect().isPresent()) {
                 int count = (weaponStack.getOrDefault(ModDataComponents.SHOT_COUNT, 0) + 1) % bow.markEvery();

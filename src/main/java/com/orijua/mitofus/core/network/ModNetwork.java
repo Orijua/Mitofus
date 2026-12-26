@@ -40,7 +40,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * attachments in ModAttachments. The exception is one-off events with no state, like system windows.
  */
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "13"; // 13: masteries instead of a current job
+    private static final String PROTOCOL_VERSION = "15"; // 15: free and paid attribute respec from Profile, and the Talent Scroll chooser
 
     private ModNetwork() {
     }
@@ -53,6 +53,15 @@ public final class ModNetwork {
                 (payload, context) -> com.orijua.mitofus.feature.form.client.FormsTab.showMessage(payload.key()));
         registrar.playToServer(EquipFormPayload.TYPE, EquipFormPayload.STREAM_CODEC, ServerPayloadHandler::equipForm);
         registrar.playToServer(AllocateStatPayload.TYPE, AllocateStatPayload.STREAM_CODEC, ServerPayloadHandler::allocateStat);
+        registrar.playToServer(com.orijua.mitofus.feature.progression.FreeRespecPayload.TYPE, com.orijua.mitofus.feature.progression.FreeRespecPayload.STREAM_CODEC,
+                ServerPayloadHandler::freeRespec);
+        registrar.playToServer(com.orijua.mitofus.feature.progression.PaidRespecPayload.TYPE, com.orijua.mitofus.feature.progression.PaidRespecPayload.STREAM_CODEC,
+                ServerPayloadHandler::paidRespec);
+        registrar.playToServer(com.orijua.mitofus.feature.talent.TalentScrollRefundPayload.TYPE, com.orijua.mitofus.feature.talent.TalentScrollRefundPayload.STREAM_CODEC,
+                ServerPayloadHandler::talentScrollRefund);
+        // The Talent Scroll chooser. The handler runs only on a client, so its client classes never load on a dedicated server.
+        registrar.playToClient(com.orijua.mitofus.feature.talent.TalentScrollChoicesPayload.TYPE, com.orijua.mitofus.feature.talent.TalentScrollChoicesPayload.STREAM_CODEC,
+                (payload, context) -> com.orijua.mitofus.feature.talent.client.TalentScrollScreen.show(payload));
         registrar.playToServer(ChooseClassPayload.TYPE, ChooseClassPayload.STREAM_CODEC, ServerPayloadHandler::chooseClass);
         registrar.playToServer(BuyTalentPayload.TYPE, BuyTalentPayload.STREAM_CODEC, ServerPayloadHandler::buyTalent);
         registrar.playToServer(ChangeBranchPayload.TYPE, ChangeBranchPayload.STREAM_CODEC, ServerPayloadHandler::changeBranch);
@@ -105,5 +114,8 @@ public final class ModNetwork {
         // Visual cue events. The handler runs only on a client, so its client classes never load on a dedicated server.
         registrar.playToClient(com.orijua.mitofus.feature.vfx.VfxPayload.TYPE, com.orijua.mitofus.feature.vfx.VfxPayload.STREAM_CODEC,
                 (payload, context) -> com.orijua.mitofus.feature.vfx.client.VfxPlayer.play(payload));
+        // The look of a named weapon's arrow. The handler only touches the arrow's data (no client classes).
+        registrar.playToClient(com.orijua.mitofus.feature.weapon.ArrowLooks.Payload.TYPE, com.orijua.mitofus.feature.weapon.ArrowLooks.Payload.STREAM_CODEC,
+                (payload, context) -> com.orijua.mitofus.feature.weapon.ArrowLooks.receive(payload, context.player()));
     }
 }

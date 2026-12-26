@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.skill;
 
+import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.feature.talent.SkillVariants;
 import com.orijua.mitofus.feature.talent.TalentEffects;
@@ -13,7 +14,9 @@ import com.orijua.mitofus.feature.effect.EffectEngine;
 import com.orijua.mitofus.feature.effect.EffectSource;
 import com.orijua.mitofus.feature.effect.EffectTargets;
 import com.orijua.mitofus.feature.equipment.AppraisalService;
+import com.orijua.mitofus.feature.equipment.EquipLock;
 import com.orijua.mitofus.feature.equipment.EquipmentEvents;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
 import com.orijua.mitofus.feature.mob.Restraint;
 import com.orijua.mitofus.feature.equipment.option.RolledOption;
 import com.orijua.mitofus.feature.progression.ProgressionService;
@@ -34,6 +37,9 @@ public final class SkillService {
     public static final int WEAPON_SLOT = SlotRules.MAX_SLOTS;
 
     public enum Result { SUCCESS, EMPTY_SLOT, UNKNOWN_SKILL, WRONG_ITEM, REQUIREMENTS_UNMET, ON_COOLDOWN, NO_MANA, RESTRAINED, CONDITION_UNMET }
+
+    /** What only the player hears when a skill reaches a new mastery rank; the levels inside a rank only show their message. */
+    public static final ResourceLocation MASTERY_RANK_CUE = Mitofus.id("mastery/rank_up");
 
     /** The game time of each player's last cast, for the pause between skills. Not saved: a restart simply starts with no pause. */
     private static final java.util.Map<java.util.UUID, Long> lastCast = new java.util.concurrent.ConcurrentHashMap<>();
@@ -134,7 +140,7 @@ public final class SkillService {
             return fail(player, Result.WRONG_ITEM, Component.translatable("message.mitofus.wrong_item", skill.name()));
         }
         if (!EquipmentEvents.meetsRequirements(player, player.getMainHandItem())) {
-            return fail(player, Result.REQUIREMENTS_UNMET, Component.translatable("message.mitofus.requirements_unmet"));
+            return fail(player, Result.REQUIREMENTS_UNMET, EquipLock.refusal(player, player.getMainHandItem()));
         }
         // One cast at a time: a short pause between two active skills, so they cannot all go off at once.
         if (now - lastCast.getOrDefault(player.getUUID(), Long.MIN_VALUE / 2) < SkillBalance.current().globalCooldownTicks()) {
@@ -207,6 +213,9 @@ public final class SkillService {
         if (levelAfter > levelBefore) {
             player.sendSystemMessage(Component.translatable("message.mitofus.skill_level_up", skill.name(),
                     MasteryText.rank(levelAfter), MasteryRules.levelInRank(levelAfter)));
+            if (MasteryRules.rank(levelAfter) > MasteryRules.rank(levelBefore)) {
+                VfxEvents.toSelf(player, MASTERY_RANK_CUE);
+            }
         }
     }
 

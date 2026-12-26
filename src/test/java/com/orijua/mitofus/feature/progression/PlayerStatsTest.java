@@ -40,4 +40,22 @@ class PlayerStatsTest {
         assertEquals(stats, roundTrip(stats));
     }
 
+    @Test
+    void theFreeRespecFlagRoundTripsAndSurvivesOtherChanges() {
+        PlayerStats used = new PlayerStats(12, 340, 5, 7, 6, 4, 3, 9, 1500, 2).withFreeRespecUsed();
+        assertEquals(used, roundTrip(used));
+        assertTrue(ProgressionRules.refundAll(used).freeRespecUsed(), "a paid respec keeps it spent");
+        assertTrue(used.withProgress(13, 0, 7).withSmithingXp(5).with(StatType.STRENGTH, 1).freeRespecUsed());
+    }
+
+    @Test
+    void anOlderSaveWithoutTheFlagStillHasItsFreeRespec() {
+        net.minecraft.nbt.CompoundTag saved = (net.minecraft.nbt.CompoundTag) PlayerStats.CODEC
+                .encodeStart(NbtOps.INSTANCE, new PlayerStats(12, 340, 5, 7, 6, 4, 3, 9, 1500, 2)).getOrThrow();
+        saved.remove("free_respec_used");
+        PlayerStats loaded = PlayerStats.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+        assertEquals(new PlayerStats(12, 340, 5, 7, 6, 4, 3, 9, 1500, 2), loaded);
+        assertTrue(!loaded.freeRespecUsed());
+        assertEquals(29, loaded.investedPoints());
+    }
 }

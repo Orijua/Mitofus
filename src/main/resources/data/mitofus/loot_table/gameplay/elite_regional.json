@@ -1,0 +1,164 @@
+{
+  "type": "minecraft:gift",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.1
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:group",
+          "conditions": [
+            {
+              "condition": "minecraft:any_of",
+              "terms": [
+                {
+                  "condition": "minecraft:location_check",
+                  "predicate": {
+                    "biomes": "minecraft:desert"
+                  }
+                },
+                {
+                  "condition": "minecraft:location_check",
+                  "predicate": {
+                    "biomes": "#minecraft:is_badlands"
+                  }
+                }
+              ]
+            }
+          ],
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "mitofus:dry_amber_sword"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:group",
+          "conditions": [
+            {
+              "condition": "minecraft:any_of",
+              "terms": [
+                {
+                  "condition": "minecraft:location_check",
+                  "predicate": {
+                    "biomes": "#minecraft:is_river"
+                  }
+                },
+                {
+                  "condition": "minecraft:location_check",
+                  "predicate": {
+                    "biomes": [
+                      "minecraft:swamp",
+                      "minecraft:mangrove_swamp"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "mitofus:riverbank_falcata"
+            },
+            {
+              "type": "minecraft:item",
+              "name": "mitofus:riverbank_harness_helmet"
+            },
+            {
+              "type": "minecraft:item",
+              "name": "mitofus:riverbank_harness_chestplate"
+            },
+            {
+              "type": "minecraft:item",
+              "name": "mitofus:riverbank_harness_leggings"
+            },
+            {
+              "type": "minecraft:item",
+              "name": "mitofus:riverbank_harness_boots"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:group",
+          "conditions": [
+            {
+              "condition": "minecraft:location_check",
+              "predicate": {
+                "biomes": [
+                  "minecraft:forest",
+                  "minecraft:flower_forest"
+                ]
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "mitofus:green_wicker_bow"
+            },
+            {
+              "type": "minecraft:item",
+              "name": "mitofus:leather_adarga"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:group",
+          "conditions": [
+            {
+              "condition": "minecraft:location_check",
+              "predicate": {
+                "biomes": [
+                  "minecraft:windswept_hills",
+                  "minecraft:windswept_gravelly_hills",
+                  "minecraft:windswept_forest",
+                  "minecraft:windswept_savanna",
+                  "minecraft:stony_peaks",
+                  "minecraft:jagged_peaks",
+                  "minecraft:frozen_peaks"
+                ]
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "mitofus:falconers_bow"
+            },
+            {
+              "type": "minecraft:item",
+              "name": "mitofus:watchtower_crossbow"
+            },
+            {
+              "type": "minecraft:item",
+              "name": "mitofus:wall_pavise"
+            },
+            {
+              "type": "minecraft:item",
+              "name": "mitofus:frontier_mail_helmet"
+            },
+            {
+              "type": "minecraft:item",
+              "name": "mitofus:frontier_mail_chestplate"
+            },
+            {
+              "type": "minecraft:item",
+              "name": "mitofus:frontier_mail_leggings"
+            },
+            {
+              "type": "minecraft:item",
+              "name": "mitofus:frontier_mail_boots"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

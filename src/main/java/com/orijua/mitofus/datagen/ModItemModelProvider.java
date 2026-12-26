@@ -96,6 +96,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         hammer3d(ModItems.JET_WAND.get());
         hammer3d(ModItems.ALMOND_STAFF.get());
         variantHammer3d(ModItems.ALMOND_STAFF.get(), "bloom", "casting");
+        flaskStaff3d(ModItems.ALCHEMISTS_STAFF.get());
         bow(ModItems.GREEN_WICKER_BOW.get());
         bow(ModItems.FALCONERS_BOW.get());
         shield(ModItems.TAIFA_RODELA.get());
@@ -125,7 +126,7 @@ final class ModItemModelProvider extends ItemModelProvider {
 
     /**
      * Flat 32x32 icon in the inventory and in frames, hand-made 3D model (models/item/<id>_3d.json) in hands and on
-     * the ground.
+     * the ground. The loader takes the crumbs of a breaking item only from the outer model's {@code particle}.
      */
     private void hammer3d(Item item) {
         solid3d(item, "minecraft:item/handheld");
@@ -142,7 +143,8 @@ final class ModItemModelProvider extends ItemModelProvider {
 
     private void solid3d(String id, String flatParent) {
         ModelFile solid = new ModelFile.UncheckedModelFile(modLoc("item/" + id + "_3d"));
-        ItemModelBuilder builder = getBuilder(id).parent(new ModelFile.UncheckedModelFile("minecraft:item/generated"));
+        ItemModelBuilder builder = getBuilder(id).parent(new ModelFile.UncheckedModelFile("minecraft:item/generated"))
+                .texture("particle", modLoc("item/" + id));
         SeparateTransformsModelBuilder<ItemModelBuilder> loader = builder.customLoader(SeparateTransformsModelBuilder::begin);
         loader.base(nested().parent(solid));
         for (ItemDisplayContext context : new ItemDisplayContext[] {ItemDisplayContext.GUI, ItemDisplayContext.FIXED}) {
@@ -210,7 +212,8 @@ final class ModItemModelProvider extends ItemModelProvider {
     /** {@link #solid3d} for a stage model named {@code <name>_stage} whose textures and 3D model are <name> and <name>_3d. */
     private ModelFile stageSolid3d(String name) {
         ModelFile solid = new ModelFile.UncheckedModelFile(modLoc("item/" + name + "_3d"));
-        ItemModelBuilder builder = getBuilder(name + "_stage").parent(new ModelFile.UncheckedModelFile("minecraft:item/generated"));
+        ItemModelBuilder builder = getBuilder(name + "_stage").parent(new ModelFile.UncheckedModelFile("minecraft:item/generated"))
+                .texture("particle", modLoc("item/" + name));
         SeparateTransformsModelBuilder<ItemModelBuilder> loader = builder.customLoader(SeparateTransformsModelBuilder::begin);
         loader.base(nested().parent(solid));
         for (ItemDisplayContext context : new ItemDisplayContext[] {ItemDisplayContext.GUI, ItemDisplayContext.FIXED}) {
@@ -266,6 +269,25 @@ final class ModItemModelProvider extends ItemModelProvider {
         String id = BuiltInRegistries.ITEM.getKey(item).getPath();
         solid3d(id + "_" + suffix, "minecraft:item/handheld");
         getBuilder(id).override().predicate(modLoc(property), 1).model(new ModelFile.UncheckedModelFile(modLoc("item/" + id + "_" + suffix))).end();
+    }
+
+    /** The liquids of a flask staff after the item id, in the order of the {@code mitofus:flask} property (1, 2). */
+    private static final String[] FLASK_LIQUIDS = {"_water", "_fire"};
+
+    /**
+     * A staff whose flask shows its liquid: <id> is the empty flask, <id>_water and <id>_fire the full ones, picked by
+     * {@code mitofus:flask}. They share the authored <id>_3d model; only the texture item/<id>_<liquid>_3d.png changes.
+     */
+    private void flaskStaff3d(Item item) {
+        String id = BuiltInRegistries.ITEM.getKey(item).getPath();
+        hammer3d(item);
+        for (int i = 0; i < FLASK_LIQUIDS.length; i++) {
+            String name = id + FLASK_LIQUIDS[i];
+            withExistingParent(name + "_3d", modLoc("item/" + id + "_3d")).texture("0", modLoc("item/" + name + "_3d"))
+                    .texture("particle", modLoc("item/" + name));
+            solid3d(name, "minecraft:item/handheld");
+            getBuilder(id).override().predicate(modLoc("flask"), i + 1).model(new ModelFile.UncheckedModelFile(modLoc("item/" + name))).end();
+        }
     }
 
     /** A named shield with a worn look: the worn models only change the particle; the renderer swaps the texture. */

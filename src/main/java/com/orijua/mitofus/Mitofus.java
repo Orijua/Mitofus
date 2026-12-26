@@ -117,7 +117,9 @@ public class Mitofus {
         SaveMigrations.register(NeoForge.EVENT_BUS);
         EquipmentEvents.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.weapon.Aging.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.effect.ProjectileElement.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.weapon.HomingArrows.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.weapon.ArrowLooks.register(NeoForge.EVENT_BUS);
         ProgressionEvents.register(NeoForge.EVENT_BUS);
         XpRateService.register(NeoForge.EVENT_BUS);
         SkillEvents.register(NeoForge.EVENT_BUS);
@@ -132,6 +134,7 @@ public class Mitofus {
         com.orijua.mitofus.feature.mob.BossRising.register(NeoForge.EVENT_BUS, com.orijua.mitofus.feature.mob.FallenFieldRising.SITE,
                 com.orijua.mitofus.feature.mob.TarascaRising.SITE);
         AltamiraKeeper.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.mob.ReadableAttacks.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.trial.DuelService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.trial.BrazierService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.effect.MirrorArrow.register(NeoForge.EVENT_BUS);
@@ -145,6 +148,7 @@ public class Mitofus {
         CoachService.register(NeoForge.EVENT_BUS);
         ContentValidationEvents.register(NeoForge.EVENT_BUS);
         NotificationEvents.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.danger.DangerNotices.register(NeoForge.EVENT_BUS);
         DebugCommands.register(NeoForge.EVENT_BUS);
         StartingVillage.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.board.CommissionBoards.register(NeoForge.EVENT_BUS);

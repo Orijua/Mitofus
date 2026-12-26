@@ -4,7 +4,7 @@ import com.orijua.mitofus.core.config.EquipLevelBalance;
 import net.minecraft.resources.ResourceLocation;
 
 
-/** The level a rated piece needs, pure: the material's level plus the extra of its rating, never below what a recipe stored. */
+/** The level a piece needs, pure: the material's level plus the extra of its rating, never below what a recipe stored. */
 public final class EquipLevelRules {
     private EquipLevelRules() {
     }
