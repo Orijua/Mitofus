@@ -1,0 +1,38 @@
+{
+  "pose": "mitofus:shadow_slash",
+  "layers": [
+    {
+      "type": "trail",
+      "texture": "mitofus:slash_shadow",
+      "style": "slash_mirrored",
+      "duration": 5,
+      "inner": 0.5,
+      "tilt": 34,
+      "offset_y": -0.15
+    },
+    {
+      "particle": {
+        "type": "mitofus:shadow_wisp"
+      },
+      "shape": "arc",
+      "points": 4,
+      "count": 1,
+      "spread": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "speed": 0.03,
+      "tilt": 34,
+      "offset_y": -0.5,
+      "secondary": true
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:entity.player.attack.sweep",
+      "volume": 1.0,
+      "pitch": 0.8
+    }
+  ]
+}

@@ -25,7 +25,7 @@
         }
       ],
       "vfx": {
-        "cast": "mitofus:shadow_sweep",
+        "cast": "mitofus:shadow_slash",
         "hit": "mitofus:shadow_impact"
       }
     }

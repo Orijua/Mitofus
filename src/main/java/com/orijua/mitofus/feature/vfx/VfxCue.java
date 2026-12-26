@@ -234,14 +234,20 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura
     /**
      * How a trail moves: a sweep across the cone (right to left, or mirrored), a straight thrust along the direction, or a
      * level ring around the event's position that expands to the reach ({@code ring}) or closes in from it ({@code ring_inward}).
+     * A {@code slash} (right to left, or mirrored) crosses the cone as a sweep does, but is drawn frame by frame.
      */
     public enum TrailStyle implements StringRepresentable {
-        SWEEP("sweep"), SWEEP_MIRRORED("sweep_mirrored"), THRUST("thrust"), RING("ring"), RING_INWARD("ring_inward");
+        SWEEP("sweep"), SWEEP_MIRRORED("sweep_mirrored"), THRUST("thrust"), RING("ring"), RING_INWARD("ring_inward"),
+        SLASH("slash"), SLASH_MIRRORED("slash_mirrored");
+
+        /** A slash drawn frame by frame: its texture is a sheet, not a strip. */
+        public boolean drawn() {
+            return this == SLASH || this == SLASH_MIRRORED;
+        }
 
         public boolean ring() {
             return this == RING || this == RING_INWARD;
         }
-
 
         public static final Codec<TrailStyle> CODEC = StringRepresentable.fromEnum(TrailStyle::values);
         private final String name;

@@ -1,0 +1,38 @@
+{
+  "pose": "mitofus:radiant_cut",
+  "layers": [
+    {
+      "type": "trail",
+      "texture": "mitofus:slash_radiant",
+      "style": "slash",
+      "duration": 5,
+      "inner": 0.5,
+      "tilt": 42,
+      "offset_y": -0.15
+    },
+    {
+      "particle": {
+        "type": "mitofus:light_mote"
+      },
+      "shape": "arc",
+      "points": 4,
+      "count": 1,
+      "spread": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "speed": 0.03,
+      "tilt": 42,
+      "offset_y": -0.5,
+      "secondary": true
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:entity.player.attack.sweep",
+      "volume": 1.0,
+      "pitch": 0.8
+    }
+  ]
+}

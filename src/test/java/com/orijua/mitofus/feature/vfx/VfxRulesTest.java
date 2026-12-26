@@ -32,6 +32,31 @@ class VfxRulesTest {
     }
 
     @Test
+    void aDrawnSlashWaitsForTheWindUpAndIsGoneAtTwiceItsDuration() {
+        assertEquals(-1, VfxRules.slashFrame(0, 5));
+        assertEquals(-1, VfxRules.slashFrame(0.9, 5));
+        assertEquals(0, VfxRules.slashFrame(1, 5));
+        assertEquals(VfxRules.SLASH_FRAMES - 1, VfxRules.slashFrame(9.9, 5));
+        assertEquals(-1, VfxRules.slashFrame(10, 5));
+        int previous = 0;
+        for (double ticks = 1; ticks < 10; ticks += 0.25) {
+            int frame = VfxRules.slashFrame(ticks, 5);
+            assertTrue(frame == previous || frame == previous + 1, "no frame is skipped at " + ticks);
+            previous = frame;
+        }
+    }
+
+    @Test
+    void aDrawnSlashLeavesTheWeaponTouchesTheReachAndNeverPassesIt() {
+        assertTrue(VfxRules.slashReach(0) < 0.5, "it starts near the weapon");
+        assertEquals(1, VfxRules.slashReach(0.5), 1e-9);
+        assertTrue(VfxRules.slashReach(1) < 1, "it draws back at the end");
+        for (int i = 0; i <= 100; i++) {
+            assertTrue(VfxRules.slashReach(i / 100.0) <= 1 + 1e-9, "the strike reaches no further than this");
+        }
+    }
+
+    @Test
     void offDrawsNothingButTheEssentialMinimum() {
         assertEquals(0, VfxRules.scaledCount(6, 0, false, Intensity.OFF, true, 0.5));
         assertEquals(2, VfxRules.scaledCount(6, 2, false, Intensity.OFF, true, 0.5));
