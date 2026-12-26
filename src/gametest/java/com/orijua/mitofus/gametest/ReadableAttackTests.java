@@ -50,6 +50,8 @@ import java.util.List;
 @PrefixGameTestTemplate(false)
 public final class ReadableAttackTests {
     private static final int AREA = 7;
+    /** How far past its floor a test keeps chunks ready: a leap or a lunge may land there, and in a chunk that is not ready it freezes. */
+    private static final int LANDING_ROOM = 8;
     /** Where the attacker stands, and its target one block in front of it (+Z). */
     private static final Vec3 ATTACKER = new Vec3(3.5, 1, 2.5);
     private static final Vec3 IN_REACH = new Vec3(3.5, 1, 3.5);
@@ -63,7 +65,8 @@ public final class ReadableAttackTests {
     /** A stone floor at y 0 with air above it, in chunks whose entities tick: it is wider than the template, which keeps only its own ready. */
     private static void floor(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        ChunkPos.rangeClosed(new ChunkPos(helper.absolutePos(BlockPos.ZERO)), new ChunkPos(helper.absolutePos(new BlockPos(AREA, 0, AREA + 1)))).forEach(chunk -> {
+        ChunkPos.rangeClosed(new ChunkPos(helper.absolutePos(new BlockPos(-LANDING_ROOM, 0, -LANDING_ROOM))),
+                new ChunkPos(helper.absolutePos(new BlockPos(AREA + LANDING_ROOM, 0, AREA + 1 + LANDING_ROOM)))).forEach(chunk -> {
             level.setChunkForced(chunk.x, chunk.z, true);
             BoardTestSupport.waitUntilTicking(helper, chunk);
         });
