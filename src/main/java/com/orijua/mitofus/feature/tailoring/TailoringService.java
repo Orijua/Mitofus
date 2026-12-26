@@ -1,8 +1,11 @@
 package com.orijua.mitofus.feature.tailoring;
 
+import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.JobXpBalance;
 import com.orijua.mitofus.feature.progression.ProfessionService;
 import com.orijua.mitofus.feature.quest.goal.JobActivity;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
@@ -17,6 +20,10 @@ import java.util.function.Predicate;
  * and for how much is in {@code job_xp/tailor.json}. The quests' own count of repairs is apart ({@link JobActivity}).
  */
 public final class TailoringService {
+    public static final ResourceLocation TAILOR = Mitofus.id("tailor");
+    /** A garment was made. Only the tailor hears it. A mended one has the vanilla anvil's own sound, so it gets no other. */
+    public static final ResourceLocation GARMENT_MADE_CUE = Mitofus.id("profession/garment_made");
+
     private TailoringService() {
     }
 
@@ -32,8 +39,11 @@ public final class TailoringService {
     private static void onCrafted(PlayerEvent.ItemCraftedEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             ItemStack made = event.getCrafting();
-            ProfessionService.worked(player, JobXpBalance.Activity.GARMENT_CRAFTED, made.getCount(),
-                    reward -> reward.counts(made) && !holds(event.getInventory(), reward::counts));
+            Predicate<JobXpBalance.Reward> counts = reward -> reward.counts(made) && !holds(event.getInventory(), reward::counts);
+            ProfessionService.worked(player, JobXpBalance.Activity.GARMENT_CRAFTED, made.getCount(), counts);
+            if (ProfessionService.counts(player, TAILOR, JobXpBalance.Activity.GARMENT_CRAFTED, counts)) {
+                VfxEvents.toSelfOnce(player, GARMENT_MADE_CUE);
+            }
         }
     }
 
