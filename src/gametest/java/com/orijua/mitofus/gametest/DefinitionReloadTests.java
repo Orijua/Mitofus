@@ -144,8 +144,13 @@ public final class DefinitionReloadTests {
             helper.assertTrue(skill(helper, FLAME_BOLT).conditions().isEmpty(), "the condition is gone");
             SkillService.Result result = SkillService.use(player, 0);
             helper.assertTrue(result == SkillService.Result.SUCCESS, "an ordinary cast succeeds again, got " + result);
-            helper.assertTrue(player.getData(ModAttachments.SKILL_MASTERY).uses(FLAME_BOLT) == 1, "and counts its use");
-            helper.succeed();
+            // The use counts once the bolts are gone: until then it is not known whether they hit a training dummy.
+            helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.projectile.SmallFireball.class, player.getBoundingBox().inflate(4),
+                    bolt -> bolt.getOwner() == player).forEach(net.minecraft.world.entity.Entity::discard);
+            helper.runAfterDelay(2, () -> {
+                helper.assertTrue(player.getData(ModAttachments.SKILL_MASTERY).uses(FLAME_BOLT) == 1, "and counts its use");
+                helper.succeed();
+            });
         } finally {
             DefinitionOverlay.clearServer();
         }

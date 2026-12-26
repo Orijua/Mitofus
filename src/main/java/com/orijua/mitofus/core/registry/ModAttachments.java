@@ -150,6 +150,14 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<LearnedToday>> VIEW_LEARNED =
             serverData("view_learned", () -> LearnedToday.EMPTY, LearnedToday.CODEC);
 
+    /** The name of {@link #BESTIARY} among the saved attachments (see save.PreservedAttachments). */
+    public static final String BESTIARY_NAME = "bestiary";
+
+    /** The species the player studied and the elements seen on them (see bestiary.Bestiary). Synced to its owner only, kept on death. */
+    public static final Supplier<AttachmentType<com.orijua.mitofus.feature.bestiary.PlayerBestiary>> BESTIARY =
+            playerData(BESTIARY_NAME, () -> com.orijua.mitofus.feature.bestiary.PlayerBestiary.EMPTY,
+                    com.orijua.mitofus.feature.bestiary.PlayerBestiary.CODEC, com.orijua.mitofus.feature.bestiary.PlayerBestiary.STREAM_CODEC, true);
+
     /** The villagers whose talent the player has found with Talent Search, for life (see view.TalentSearch). Server-only. */
     public static final Supplier<AttachmentType<List<UUID>>> TALENTS_FOUND =
             serverData("talents_found", List::of, UUIDUtil.CODEC.listOf());

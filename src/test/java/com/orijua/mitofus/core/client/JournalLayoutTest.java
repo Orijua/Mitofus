@@ -2,42 +2,55 @@ package com.orijua.mitofus.core.client;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JournalLayoutTest {
+    private static JournalLayout.Groups journal() {
+        return new JournalLayout.Groups(MitofusTabs.GROUPS.stream().map(group -> group.views().size()).toList());
+    }
+
+    /** The journal the player opens: a view added to a group in {@link MitofusTabs} is counted with nothing else to change. */
     @Test
-    void groupsHoldTheTenViewsInOrder() {
-        int[] expected = {0, 0, 0, 1, 1, 1, 2, 3, 3, 3};
-        for (int view = 0; view < JournalLayout.VIEW_COUNT; view++) {
-            assertEquals(expected[view], JournalLayout.groupOf(view), "view " + view);
+    void theJournalCountsItsOwnViews() {
+        JournalLayout.Groups groups = journal();
+        int listed = 0;
+        for (int group = 0; group < MitofusTabs.GROUPS.size(); group++) {
+            assertEquals(listed, groups.firstView(group));
+            for (int i = 0; i < groups.viewsIn(group); i++) {
+                assertEquals(group, groups.groupOf(listed++));
+            }
+            assertTrue(groups.viewsIn(group) > 0, "a group's icon needs a view to open");
         }
-        assertArrayEquals(new int[]{0, 3, 6, 7}, new int[]{JournalLayout.firstView(0), JournalLayout.firstView(1),
-                JournalLayout.firstView(2), JournalLayout.firstView(3)});
-        int total = 0;
-        for (int group = 0; group < JournalLayout.GROUP_NAMES.length; group++) {
-            total += JournalLayout.viewsIn(group);
+        assertEquals(listed, groups.viewCount());
+    }
+
+    /** Any number of views in any group: nothing expects a fixed total. */
+    @Test
+    void anotherViewInAnyGroupNeedsNoOtherChange() {
+        for (int grown = 0; grown < 4; grown++) {
+            List<Integer> sizes = new ArrayList<>(List.of(4, 3, 1, 3));
+            sizes.set(grown, sizes.get(grown) + 1);
+            JournalLayout.Groups groups = new JournalLayout.Groups(sizes);
+            assertEquals(12, groups.viewCount());
+            assertEquals(grown, groups.groupOf(groups.firstView(grown) + groups.viewsIn(grown) - 1));
+            assertEquals(3, groups.groupOf(11));
+            assertThrows(IllegalArgumentException.class, () -> groups.groupOf(12));
         }
-        assertEquals(JournalLayout.VIEW_COUNT, total);
-        assertThrows(IllegalArgumentException.class, () -> JournalLayout.groupOf(JournalLayout.VIEW_COUNT));
     }
 
     @Test
     void ctrlTabWalksEveryViewAndWraps() {
-        assertEquals(1, JournalLayout.step(0, 1));
-        assertEquals(0, JournalLayout.step(9, 1));
-        assertEquals(9, JournalLayout.step(0, -1));
-        int view = 0;
-        boolean[] seen = new boolean[JournalLayout.VIEW_COUNT];
-        for (int i = 0; i < JournalLayout.VIEW_COUNT; i++) {
-            seen[view] = true;
-            view = JournalLayout.step(view, 1);
-        }
-        for (boolean each : seen) {
-            assertTrue(each);
-        }
+        JournalLayout.Groups groups = journal();
+        int last = groups.viewCount() - 1;
+        assertEquals(1, groups.step(0, 1));
+        assertEquals(0, groups.step(last, 1));
+        assertEquals(last, groups.step(0, -1));
     }
 
     @Test
@@ -54,7 +67,7 @@ class JournalLayoutTest {
     void smallestScreenKeepsEveryPartReachable() {
         JournalLayout.Geometry g = JournalLayout.fit(0, 250, 162);
         assertTrue(g.left() >= 0 && g.right() <= 250 && g.top() >= 0 && g.bottom() <= 162);
-        int lastIcon = g.iconY(JournalLayout.GROUP_NAMES.length - 1) + JournalLayout.ICON_SIZE;
+        int lastIcon = g.iconY(MitofusTabs.GROUPS.size() - 1) + JournalLayout.ICON_SIZE;
         assertTrue(lastIcon <= g.barTop(), "group icons stay above the bottom bar");
         assertTrue(g.bodyBottom() - g.bodyTop() >= 60, "the body keeps room to scroll through");
         assertTrue(g.contentWidth() >= 180);

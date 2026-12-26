@@ -120,6 +120,32 @@ public final class VfxRules {
         return new double[]{Math.clamp(t - 1, 0.0, 1.0), Math.clamp(t, 0.0, 1.0)};
     }
 
+    /** Frames in the sheet of a drawn slash. */
+    public static final int SLASH_FRAMES = 18;
+    /** A drawn slash is at least this wide, so that a narrow cone still shows a curved cut; its thin tips are what goes past the cone. */
+    public static final double SLASH_MIN_ARC = 90;
+    private static final double SLASH_START = 0.42;
+    private static final double SLASH_END = 0.85;
+
+    /**
+     * The frame of a drawn slash at {@code ticks} after the cast, or -1 when there is none. The first tick is empty, while the
+     * weapon is drawn back; the slash is gone at twice the {@code duration}, like every other trail.
+     */
+    public static int slashFrame(double ticks, int duration) {
+        int frame = (int) Math.floor((ticks - 1) / Math.max(1, 2 * duration - 1) * SLASH_FRAMES);
+        return frame < 0 || frame >= SLASH_FRAMES ? -1 : frame;
+    }
+
+    /**
+     * How far a drawn slash gets, as a fraction of the reach, at {@code along} (0 to 1) of the cut: it leaves from near the
+     * weapon, touches the reach through the middle and draws back at the end.
+     */
+    public static double slashReach(double along) {
+        double out = 1 - Math.clamp(along / 0.42, 0.0, 1.0);
+        double back = Math.clamp((along - 0.72) / 0.28, 0.0, 1.0);
+        return (SLASH_START + (1 - SLASH_START) * (1 - out * out)) * (1 - (1 - SLASH_END) * back * back);
+    }
+
     /** Whether a trail is drawn: it is decorative, so Off and hidden effects draw none. */
     public static boolean drawTrail(Intensity intensity, boolean visible) {
         return visible && intensity != Intensity.OFF;

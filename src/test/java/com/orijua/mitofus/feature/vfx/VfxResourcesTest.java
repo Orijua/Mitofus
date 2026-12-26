@@ -10,11 +10,14 @@
 
 package com.orijua.mitofus.feature.vfx;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -40,11 +43,12 @@ class VfxResourcesTest {
     private static final Set<String> SHAPES = Set.of("point", "line", "arc", "ring");
     private static final Set<String> TYPES = Set.of("particles", "trail", "screen", "camera", "follow", "text", "ground_chips");
     private static final Path PARTICLES = RESOURCES.resolve("assets/mitofus/particles");
-    /** The cues named in code: the defaults the effect types fall back to, the final class reveal (VfxEvents), the weights of a hit (HitWeight), the weak hit (MatchupCues) and the Bone Lord's ground zone. */
+    /** The cues named in code: the defaults the effect types fall back to, the final class reveal (VfxEvents), the weights of a hit (HitWeight), the weak hit (MatchupCues), the Bone Lord's ground zone, finished orders (TradeFeedback) and two item options. */
     private static final List<String> DEFAULTS = List.of("mitofus:default_area_damage", "mitofus:default_projectile", "mitofus:default_self_buff",
             "mitofus:finisher", "mitofus:melee_crit", "mitofus:ranged_crit", "mitofus:hit_weight/light",
             "mitofus:hit_weight/medium", "mitofus:hit_weight/heavy", "mitofus:final_class/reveal", "mitofus:matchup/weak",
-            "mitofus:shadow_zone_warning", "mitofus:shadow_zone_active", "mitofus:shadow_zone_pulse");
+            "mitofus:shadow_zone_warning", "mitofus:shadow_zone_active", "mitofus:shadow_zone_pulse",
+            "mitofus:trade/done", "mitofus:trade/refused", "mitofus:option/heal_allies", "mitofus:option/cleanse");
 
     /** Also named in code: the healing on a kill (TraitEvents) and the statuses that newly land (StatusService). */
     private static final List<String> PROCS = List.of("mitofus:heal_on_kill", "mitofus:status/shock", "mitofus:status/bleed",
@@ -236,26 +240,60 @@ class VfxResourcesTest {
         assertTrue(missing.isEmpty(), "particle frames without a texture: " + missing);
     }
 
+    /** A drawn slash samples its sheet by frame: a sheet of another size would show slices of two frames at once. */
+    @Test
+    void everyDrawnSlashHasASheetWithAllItsFrames() throws IOException {
+        int sheets = 0;
+        try (Stream<Path> files = Files.walk(RESOURCES.resolve("assets/mitofus/vfx"))) {
+            for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
+                JsonObject cue = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+                for (JsonElement element : cue.has("layers") ? cue.getAsJsonArray("layers") : new JsonArray()) {
+                    JsonObject layer = element.getAsJsonObject();
+                    if (layer.has("style") && layer.get("style").getAsString().startsWith("slash")) {
+                        String texture = layer.get("texture").getAsString().split(":", 2)[1];
+                        BufferedImage sheet = ImageIO.read(RESOURCES.resolve("assets/mitofus/textures/particle/" + texture + ".png").toFile());
+                        assertEquals(128, sheet.getWidth(), texture);
+                        assertEquals(24 * VfxRules.SLASH_FRAMES, sheet.getHeight(), texture);
+                        sheets++;
+                    }
+                }
+            }
+        }
+        assertEquals(4, sheets, "the four form cuts");
+    }
+
+    /** The pose a cast cue plays and the skills that cast it. */
+    private record PosedCast(String pose, Set<String> skills) {
+    }
+
     /**
-     * Skill poses (#332, #342, #458): which skills cast a cue that carries a pose. Each pose has its own cue so that no other
-     * skill sharing a look gains the gesture; the three earlier poses keep the casts they were approved with.
+     * Skill poses (#332, #342, #458, #692): every cast cue that carries a pose, which pose, and which skills cast it. Each posed
+     * cue is its skill's own, so that no other skill sharing a look gains the gesture; the three earlier poses keep the casts
+     * they were approved with. The four form cuts have gestures made for them (the two water cuts share one); the last two
+     * reuse the gesture of a skill with the same straight blow.
      */
-    private static final Map<String, Set<String>> POSED_CASTS = Map.ofEntries(
-            Map.entry("mitofus:heavy_strike", Set.of("heavy_strike")),
-            Map.entry("mitofus:sweeping_strike", Set.of("heavy_strike_sweep", "sancho_link")),
-            Map.entry("mitofus:flame_slash", Set.of("flame_slash", "blazing_cut")),
-            Map.entry("mitofus:shield_bash", Set.of("shield_bash")),
-            Map.entry("mitofus:holy_smite", Set.of("holy_smite")),
-            Map.entry("mitofus:healing_light", Set.of("healing_light")),
-            Map.entry("mitofus:sanctuary", Set.of("sanctuary")),
-            Map.entry("mitofus:aimed_shot", Set.of("aimed_shot")),
-            Map.entry("mitofus:leap_back", Set.of("leap_back")),
-            Map.entry("mitofus:flame_bolt", Set.of("flame_bolt")),
-            Map.entry("mitofus:stone_burst", Set.of("stone_burst")));
+    private static final Map<String, PosedCast> POSED_CASTS = Map.ofEntries(
+            Map.entry("mitofus:heavy_strike", new PosedCast("mitofus:heavy_strike", Set.of("heavy_strike"))),
+            Map.entry("mitofus:sweeping_strike", new PosedCast("mitofus:sweeping_strike", Set.of("heavy_strike_sweep", "sancho_link"))),
+            Map.entry("mitofus:flame_slash", new PosedCast("mitofus:flame_slash", Set.of("flame_slash", "blazing_cut"))),
+            Map.entry("mitofus:shield_bash", new PosedCast("mitofus:shield_bash", Set.of("shield_bash"))),
+            Map.entry("mitofus:holy_smite", new PosedCast("mitofus:holy_smite", Set.of("holy_smite"))),
+            Map.entry("mitofus:healing_light", new PosedCast("mitofus:healing_light", Set.of("healing_light"))),
+            Map.entry("mitofus:sanctuary", new PosedCast("mitofus:sanctuary", Set.of("sanctuary"))),
+            Map.entry("mitofus:aimed_shot", new PosedCast("mitofus:aimed_shot", Set.of("aimed_shot"))),
+            Map.entry("mitofus:leap_back", new PosedCast("mitofus:leap_back", Set.of("leap_back"))),
+            Map.entry("mitofus:flame_bolt", new PosedCast("mitofus:flame_bolt", Set.of("flame_bolt"))),
+            Map.entry("mitofus:stone_burst", new PosedCast("mitofus:stone_burst", Set.of("stone_burst"))),
+            Map.entry("mitofus:tide_cut", new PosedCast("mitofus:tide_cut", Set.of("tide_cut"))),
+            Map.entry("mitofus:abyss_cut", new PosedCast("mitofus:tide_cut", Set.of("abyss_cut"))),
+            Map.entry("mitofus:radiant_cut", new PosedCast("mitofus:radiant_cut", Set.of("radiant_cut"))),
+            Map.entry("mitofus:shadow_slash", new PosedCast("mitofus:shadow_slash", Set.of("shadow_slash"))),
+            Map.entry("mitofus:heavy_strike_counter", new PosedCast("mitofus:flame_bolt", Set.of("heavy_strike_counter"))),
+            Map.entry("mitofus:shield_bash_rampart", new PosedCast("mitofus:shield_bash", Set.of("shield_bash_rampart"))));
 
     @Test
     void onlyTheChosenSkillsCastACueWithAPose() throws IOException {
-        TreeMap<String, Set<String>> posed = new TreeMap<>();
+        TreeMap<String, PosedCast> posed = new TreeMap<>();
         try (Stream<Path> files = Files.list(RESOURCES.resolve("data/mitofus/mitofus/skill"))) {
             for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
                 String skill = file.getFileName().toString().replace(".json", "");
@@ -267,18 +305,14 @@ class VfxResourcesTest {
                     String cast = vfx.get("cast").getAsString();
                     String[] id = cast.split(":", 2);
                     Path cue = RESOURCES.resolve("assets/" + id[0] + "/vfx/" + id[1] + ".json");
-                    if (Files.isRegularFile(cue) && JsonParser.parseString(Files.readString(cue)).getAsJsonObject().has("pose")) {
-                        posed.computeIfAbsent(cast, key -> new TreeSet<>()).add(skill);
+                    JsonObject json = Files.isRegularFile(cue) ? JsonParser.parseString(Files.readString(cue)).getAsJsonObject() : new JsonObject();
+                    if (json.has("pose")) {
+                        posed.computeIfAbsent(cast, key -> new PosedCast(json.get("pose").getAsString(), new TreeSet<>())).skills().add(skill);
                     }
                 }
             }
         }
-        assertEquals(new TreeMap<>(POSED_CASTS), posed, "skills whose cast plays a pose, by cue");
-        for (String cue : POSED_CASTS.keySet()) {
-            String[] id = cue.split(":", 2);
-            JsonObject json = JsonParser.parseString(Files.readString(CUES.resolve(id[1] + ".json"))).getAsJsonObject();
-            assertEquals(cue, json.get("pose").getAsString(), cue + " plays the pose of the same name");
-        }
+        assertEquals(new TreeMap<>(POSED_CASTS), posed, "the pose each cast cue plays and the skills that cast it");
     }
 
     @Test

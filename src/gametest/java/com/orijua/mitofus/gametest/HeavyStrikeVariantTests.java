@@ -17,6 +17,8 @@ import com.orijua.mitofus.feature.talent.SkillVariants;
 import com.orijua.mitofus.feature.talent.TalentEffects;
 import com.orijua.mitofus.feature.talent.TalentRules;
 import com.orijua.mitofus.feature.talent.TalentService;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
+import com.orijua.mitofus.feature.vfx.VfxPayload;
 import com.google.gson.JsonElement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -40,7 +42,9 @@ import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.minecraft.world.damagesource.DamageSource;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -193,7 +197,9 @@ public final class HeavyStrikeVariantTests {
         ServerPlayer player = swordsman(helper);
         TalentService.buy(player, 0, COUNTER);
         Zombie front = still(helper, 0.5, 2.5);
-        helper.assertTrue(cast(player) == SkillService.Result.CONDITION_UNMET, "no block, no counter");
+        List<VfxPayload> sent = new ArrayList<>();
+        VfxEvents.recording(sent::add, () -> helper.assertTrue(cast(player) == SkillService.Result.CONDITION_UNMET, "no block, no counter"));
+        helper.assertTrue(sent.isEmpty(), "a refused counter sends no cue, so no trail and no pose: " + sent);
         helper.assertTrue(player.getData(ModAttachments.MANA) == MANA, "no mana spent");
         helper.assertTrue(SkillService.get(player).cooldownRemaining(HEAVY, player.level().getGameTime()) == 0, "no cooldown started");
         helper.assertTrue(lost(front) == 0, "nobody is hit");

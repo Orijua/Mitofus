@@ -24,6 +24,8 @@ import com.orijua.mitofus.feature.smithing.BlueprintItem;
 import com.orijua.mitofus.feature.smithing.SmithingHammerItem;
 import com.orijua.mitofus.feature.eibar.TransferContractItem;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
 import com.orijua.mitofus.feature.tailoring.ClothGarmentItem;
 import com.orijua.mitofus.feature.woodcutting.RankedPlankItem;
 import com.orijua.mitofus.feature.weapon.AgingArmorItem;
@@ -34,6 +36,7 @@ import com.orijua.mitofus.feature.weapon.SignatureBowItem;
 import com.orijua.mitofus.feature.weapon.SignatureCrossbowItem;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.BannerPatternItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -103,6 +106,10 @@ public final class ModItems {
     public static final DeferredItem<com.orijua.mitofus.feature.combination.GoldenOrbItem> GOLDEN_ORB = ITEMS.registerItem("golden_orb",
             com.orijua.mitofus.feature.combination.GoldenOrbItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
 
+    // Placed like an armor stand; measures its owner's blows and pays nothing for them.
+    public static final DeferredItem<com.orijua.mitofus.feature.training.TrainingDummyItem> TRAINING_DUMMY = ITEMS.registerItem("training_dummy",
+            com.orijua.mitofus.feature.training.TrainingDummyItem::new, new Item.Properties().stacksTo(16));
+
     // An apprentice blacksmith's contract (mass production, phase 2): Smith gives the first at smithing 50 and sells the rest.
     public static final DeferredItem<ApprenticeContractItem> APPRENTICE_CONTRACT = ITEMS.registerItem("apprentice_contract",
             ApprenticeContractItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
@@ -115,10 +122,10 @@ public final class ModItems {
             properties -> new SmithingHammerItem(20, properties), new Item.Properties().durability(1000).rarity(Rarity.UNCOMMON));
     // Swords of observation: the Commander's (the chief's watch quest) and the Ruler's (lent by the chief).
     public static final DeferredItem<ViewSwordItem> COMMANDERS_SWORD = ITEMS.registerItem("commanders_sword",
-            properties -> new ViewSwordItem(Tiers.IRON, 100, 25, false, properties.attributes(SwordItem.createAttributes(Tiers.IRON, 3, -2.4f))),
+            properties -> new ViewSwordItem(Tiers.IRON, 50, 25, false, properties.attributes(SwordItem.createAttributes(Tiers.IRON, 3, -2.4f))),
             new Item.Properties().rarity(Rarity.UNCOMMON));
     public static final DeferredItem<ViewSwordItem> RULERS_SWORD = ITEMS.registerItem("rulers_sword",
-            properties -> new ViewSwordItem(Tiers.DIAMOND, 140, 10, true, properties.attributes(SwordItem.createAttributes(Tiers.DIAMOND, 3, -2.4f))),
+            properties -> new ViewSwordItem(Tiers.DIAMOND, 30, 10, true, properties.attributes(SwordItem.createAttributes(Tiers.DIAMOND, 3, -2.4f))),
             new Item.Properties().rarity(Rarity.RARE));
     // Named Iberian weapons and armor (Mitofus-docs #237): iron level, no requirements, no recipe yet (creative tab and
     // tests only). What each one does lives in data/mitofus/mitofus/signature/<id>.json.
@@ -170,6 +177,11 @@ public final class ModItems {
     // Block 3: the pavise roots its holder while raised.
     public static final DeferredItem<PaviseItem> WALL_PAVISE = ITEMS.register("wall_pavise",
             () -> new PaviseItem(new Item.Properties().durability(500).rarity(Rarity.UNCOMMON)));
+    // The four frontier banner patterns (#237 batch 9): each item unlocks its pattern in the vanilla loom.
+    public static final DeferredItem<BannerPatternItem> FRONTIER_CASTLE_BANNER_PATTERN = bannerPattern("frontier_castle");
+    public static final DeferredItem<BannerPatternItem> FRONTIER_TOWER_BANNER_PATTERN = bannerPattern("frontier_tower");
+    public static final DeferredItem<BannerPatternItem> FRONTIER_MOON_BANNER_PATTERN = bannerPattern("frontier_moon");
+    public static final DeferredItem<BannerPatternItem> FRONTIER_WHEAT_BANNER_PATTERN = bannerPattern("frontier_wheat");
     // A two-handed look: the same damage, swung slower (1.2 a second instead of 1.6); in the main hand it widens the
     // Heavy Strike sweep (signature sweep_extra_degrees).
     public static final DeferredItem<SwordItem> MESNADERO_GREATSWORD = namedSword("mesnadero_greatsword", -2.8f);
@@ -177,6 +189,9 @@ public final class ModItems {
     // Opens the Workshop tab: Smith gives it with the first contract; also crafted (book + iron ingot).
     public static final DeferredItem<WorkshopLedgerItem> WORKSHOP_LEDGER = ITEMS.registerItem("workshop_ledger",
             WorkshopLedgerItem::new, new Item.Properties().stacksTo(1));
+    // Opens the Bestiary view, which the K journal also has: optional, and it holds no progress (book + raw wolfram).
+    public static final DeferredItem<com.orijua.mitofus.feature.bestiary.FieldBookItem> FIELD_BOOK = ITEMS.registerItem("field_book",
+            com.orijua.mitofus.feature.bestiary.FieldBookItem::new, new Item.Properties().stacksTo(1));
 
     public static final DeferredItem<BlockItem> SMITHING_ANVIL = ITEMS.registerSimpleBlockItem(ModBlocks.SMITHING_ANVIL);
     public static final DeferredItem<BlockItem> SMELTER = ITEMS.registerSimpleBlockItem(ModBlocks.SMELTER);
@@ -326,5 +341,12 @@ public final class ModItems {
     private static DeferredItem<ArmorItem> frontierMail(String piece, ArmorItem.Type type) {
         return ITEMS.register("frontier_mail_" + piece, () -> new ArmorItem(ModArmorMaterials.FRONTIER_MAIL, type,
                 new Item.Properties().durability(type.getDurability(15)).rarity(Rarity.UNCOMMON)));
+    }
+
+    /** A pattern item like vanilla's: one per stack, tied to the data tag banner_pattern/pattern_item/<pattern>. */
+    private static DeferredItem<BannerPatternItem> bannerPattern(String pattern) {
+        TagKey<net.minecraft.world.level.block.entity.BannerPattern> tag =
+                TagKey.create(Registries.BANNER_PATTERN, Mitofus.id("pattern_item/" + pattern));
+        return ITEMS.register(pattern + "_banner_pattern", () -> new BannerPatternItem(tag, new Item.Properties().stacksTo(1)));
     }
 }

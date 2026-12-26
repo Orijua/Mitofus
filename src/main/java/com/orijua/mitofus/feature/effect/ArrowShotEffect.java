@@ -70,6 +70,7 @@ public record ArrowShotEffect(int count, double damageMultiplier, double damageM
             if (mirrorSeconds > 0) {
                 MirrorArrow.tag(arrow, mirrorSeconds, mirrorShare);
             }
+            com.orijua.mitofus.feature.training.TrainingTargets.launched(arrow);
             context.level().addFreshEntity(arrow);
             VfxEvents.launch(arrow, caster, vfx, direction, context.skillLevel());
         }

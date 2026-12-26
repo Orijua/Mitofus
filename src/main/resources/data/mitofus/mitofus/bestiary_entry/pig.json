@@ -1,0 +1,12 @@
+{
+  "species": "minecraft:pig",
+  "habitat": {
+    "translate": "bestiary.mitofus.pig.habitat"
+  },
+  "resources": {
+    "translate": "bestiary.mitofus.pig.resources"
+  },
+  "breeding": {
+    "translate": "bestiary.mitofus.pig.breeding"
+  }
+}
