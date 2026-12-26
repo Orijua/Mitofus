@@ -1,6 +1,8 @@
 package com.orijua.mitofus.feature.equipment;
 
+import com.orijua.mitofus.core.config.BowRarityBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +39,11 @@ public final class EquipmentRules {
     /** How many options a piece of this rating gets (data: {@code rarity} option_count). */
     public static int optionCount(ItemRating rating) {
         return com.orijua.mitofus.core.config.RarityBalance.current().optionCount(rating);
+    }
+
+    /** As above for a given piece: the ordinary bow has its own counts (data: {@code bow_rarity} option_count). */
+    public static int optionCount(ItemStack stack, ItemRating rating) {
+        return BowRarity.appliesTo(stack) ? BowRarityBalance.current().optionCount().get(rating) : optionCount(rating);
     }
 
     /** Better ratings roll closer to the top of the option's range. */

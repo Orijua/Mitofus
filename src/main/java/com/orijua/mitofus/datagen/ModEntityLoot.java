@@ -4,6 +4,8 @@ import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.equipment.RateEquipmentFunction;
+import com.orijua.mitofus.feature.world.MitofusWorld;
+import net.minecraft.advancements.critereon.LocationPredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.loot.EntityLootSubProvider;
 import net.minecraft.world.entity.EntityType;
@@ -14,6 +16,9 @@ import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
+import net.minecraft.world.level.storage.loot.predicates.LocationCheck;
+import net.minecraft.world.level.storage.loot.predicates.LootItemKilledByPlayerCondition;
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 
@@ -30,6 +35,9 @@ final class ModEntityLoot extends EntityLootSubProvider {
     private static final List<Item> TARASCA_REWARDS = List.of(Items.IRON_SWORD, Items.IRON_AXE,
             Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS);
 
+    /** Chance of the extra named piece of a boss (trial value). The Altamira Keeper has the same pool in its own hand-written table. */
+    private static final float NAMED_PIECE_CHANCE = 0.5f;
+
     ModEntityLoot(HolderLookup.Provider registries) {
         super(FeatureFlags.REGISTRY.allFlags(), registries);
     }
@@ -41,7 +49,9 @@ final class ModEntityLoot extends EntityLootSubProvider {
         add(ModEntities.BONE_LORD.get(), LootTable.lootTable()
                 .withPool(reward)
                 .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
-                        .add(LootItem.lootTableItem(Items.BONE).apply(SetItemCountFunction.setCount(UniformGenerator.between(4, 10))))));
+                        .add(LootItem.lootTableItem(Items.BONE).apply(SetItemCountFunction.setCount(UniformGenerator.between(4, 10)))))
+                .withPool(namedPiece(List.of(ModItems.BLACK_HEATHER_STEEL.get(), ModItems.TAIFA_SWORD.get(),
+                        ModItems.TAIFA_RODELA.get(), ModItems.MESNADERO_GREATSWORD.get()))));
         // La Tarasca (#403): her shell every kill, one rated piece and 3 gold coins.
         LootPool.Builder piece = LootPool.lootPool().setRolls(ConstantValue.exactly(1));
         TARASCA_REWARDS.forEach(item -> piece.add(LootItem.lootTableItem(item).apply(RateEquipmentFunction.rate(20, ItemRating.RARE))));
@@ -49,18 +59,32 @@ final class ModEntityLoot extends EntityLootSubProvider {
                 .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1)).add(LootItem.lootTableItem(ModItems.TARASCA_SHELL.get())))
                 .withPool(piece)
                 .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
-                        .add(LootItem.lootTableItem(ModItems.GOLD_COIN.get()).apply(SetItemCountFunction.setCount(ConstantValue.exactly(3))))));
+                        .add(LootItem.lootTableItem(ModItems.GOLD_COIN.get()).apply(SetItemCountFunction.setCount(ConstantValue.exactly(3)))))
+                .withPool(namedPiece(List.of(ModItems.BELL_MACE.get()))));
         // The region mobs of the northern plateau (#403): plain drops; rated pieces come from the elite rules.
         add(ModEntities.GUESTIA_WANDERER.get(), LootTable.lootTable()
                 .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
                         .add(LootItem.lootTableItem(Items.ROTTEN_FLESH).apply(SetItemCountFunction.setCount(UniformGenerator.between(0, 2)))))
                 .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
-                        .add(LootItem.lootTableItem(Items.CANDLE).when(net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition.randomChance(0.1f)))));
+                        .add(LootItem.lootTableItem(Items.CANDLE).when(LootItemRandomChanceCondition.randomChance(0.1f)))));
         add(ModEntities.LOBISHOME.get(), LootTable.lootTable()
                 .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
                         .add(LootItem.lootTableItem(Items.BONE).apply(SetItemCountFunction.setCount(UniformGenerator.between(0, 2)))))
                 .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
                         .add(LootItem.lootTableItem(Items.LEATHER).apply(SetItemCountFunction.setCount(UniformGenerator.between(0, 1))))));
+    }
+
+    /**
+     * A boss's bonus pool: with a chance, one of its named pieces (equal weights) on top of its other rewards, as it is, with no
+     * rating. Only for a kill credited to a player in Mitofus. It goes last in the table, so the other pools roll as before.
+     */
+    private static LootPool.Builder namedPiece(List<Item> pieces) {
+        LootPool.Builder pool = LootPool.lootPool().setRolls(ConstantValue.exactly(1))
+                .when(LootItemKilledByPlayerCondition.killedByPlayer())
+                .when(LocationCheck.checkLocation(LocationPredicate.Builder.location().setDimension(MitofusWorld.LEVEL)))
+                .when(LootItemRandomChanceCondition.randomChance(NAMED_PIECE_CHANCE));
+        pieces.forEach(piece -> pool.add(LootItem.lootTableItem(piece)));
+        return pool;
     }
 
     /** Only our entities: the blacksmith has no loot table on purpose. */

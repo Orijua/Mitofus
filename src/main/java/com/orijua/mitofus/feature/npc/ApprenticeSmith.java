@@ -161,6 +161,13 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
         builder.define(DATA_MISSING, ItemStack.EMPTY);
     }
 
+    /** Vanilla only advances the arm swing of players and monsters. */
+    @Override
+    public void aiStep() {
+        updateSwingTime();
+        super.aiStep();
+    }
+
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
