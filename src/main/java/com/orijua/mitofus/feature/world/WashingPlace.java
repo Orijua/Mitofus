@@ -35,8 +35,11 @@ public final class WashingPlace {
     public static final int SIZE = 21;
     private static final int HEIGHT = 10;
     private static final int MIDDLE = SIZE / 2;
-    /** The ground's level in the piece; the water lies at the same height, between blocks of granite. */
-    public static final int GROUND = 2;
+    /**
+     * The ground's level in the piece: one above its lowest layer, which is where the terrain around a piece is brought to, so
+     * the meadow joins the land. The water lies at the same height, between blocks of granite.
+     */
+    public static final int GROUND = 1;
     private static final int MAX_SLOPE = 5;
 
     private WashingPlace() {
@@ -77,13 +80,15 @@ public final class WashingPlace {
                 }
                 int mix = Math.floorMod(x * 7 + z * 11 + x * z, 13);
                 boolean path = dz > 0 && Math.abs(dx + (dz > 6 ? 1 : 0)) <= (dz < 3 ? 2 : 1) - (mix == 0 ? 1 : 0);
+                // The yard where the sheet is wrung: worn ground on which no grass grows, so nothing hides her.
+                boolean yard = dz >= 0 && dz <= 4 && Math.abs(dx) <= 3;
                 piece.fill(x, 0, z, x, GROUND - 1, z, "minecraft:dirt")
-                        .set(x, GROUND, z, path ? mix < 4 ? "minecraft:coarse_dirt" : "minecraft:dirt_path" : "minecraft:grass_block[snowy=false]")
+                        .set(x, GROUND, z, yard ? mix < 3 ? "minecraft:gravel" : "minecraft:dirt_path" : path ? mix < 4 ? "minecraft:coarse_dirt" : "minecraft:dirt_path" : "minecraft:grass_block[snowy=false]")
                         .fill(x, GROUND + 1, z, x, HEIGHT - 1, z, "minecraft:air");
-                if (!path && mix < 4) {
+                if (!path && mix < 3 && dx * dx + dz * dz > 42) {
                     piece.set(x, GROUND + 1, z, switch (mix) {
                         case 0 -> "minecraft:fern";
-                        case 1 -> dx * dx + dz * dz > 50 ? "minecraft:azure_bluet" : "minecraft:short_grass";
+                        case 1 -> "minecraft:azure_bluet";
                         default -> "minecraft:short_grass";
                     });
                 }
@@ -114,9 +119,9 @@ public final class WashingPlace {
         // The plank across, the lantern and a washing tub.
         piece.fill(12, top, 5, 12, top, 9, "minecraft:spruce_slab[type=bottom,waterlogged=false]")
                 .set(7, top, 9, "minecraft:lantern[hanging=false,waterlogged=false]")
+                .set(4, top, 13, "minecraft:lantern[hanging=false,waterlogged=false]")
                 .set(14, top, 9, "minecraft:barrel[facing=up,open=true]");
-        piece.fill(6, top, 10, 14, top, 10, "minecraft:air");
-    }
+            }
 
     /** Three sheets drying on a line at the west side; their stains never wash out. */
     private static void line(TemplateBuilder piece) {
@@ -129,9 +134,9 @@ public final class WashingPlace {
             boolean last = z == 13;
             piece.set(3, beam, z, "minecraft:spruce_fence[east=false,north=" + !first + ",south=" + !last + ",waterlogged=false,west=false]");
         }
-        piece.wallBanner(4, beam, 8, "east", "white", "minecraft:flower", "pink", "minecraft:gradient_up", "light_gray")
-                .wallBanner(4, beam, 10, "east", "white", "minecraft:mojang", "brown", "minecraft:gradient_up", "light_gray")
-                .wallBanner(4, beam, 12, "east", "white", "minecraft:gradient_up", "light_gray");
+        piece.wallBanner(4, beam, 8, "east", "white", "minecraft:globe", "brown", "minecraft:gradient_up", "light_gray")
+                .wallBanner(4, beam, 10, "east", "white", "minecraft:gradient_up", "light_gray")
+                .wallBanner(4, beam, 12, "east", "white", "minecraft:globe", "red", "minecraft:gradient_up", "light_gray");
     }
 
     private static void oak(TemplateBuilder piece, int x, int z, int trunk) {

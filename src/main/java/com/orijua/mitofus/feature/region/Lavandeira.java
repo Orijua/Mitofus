@@ -413,6 +413,9 @@ public class Lavandeira extends Monster {
         } else if (state.wringing()) {
             tickWringing(numbers);
         } else if (state == State.NODDING) {
+            if (partner != null && partner.level() == level()) {
+                faceTo(partner);
+            }
             if (stateTicks >= ticks(numbers.nodSeconds())) {
                 bless(numbers);
             }

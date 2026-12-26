@@ -14,7 +14,7 @@ class WashingPlaceTest {
     @Test
     void theWaterCannotLeaveTheBasin() {
         int water = 0;
-        for (int y = 0; y < 10; y++) {
+        for (int y = 1; y < 10; y++) {
             for (int z = 0; z < WashingPlace.SIZE; z++) {
                 for (int x = 0; x < WashingPlace.SIZE; x++) {
                     if (!isWater(PLACE.blockAt(x, y, z))) {
@@ -47,10 +47,10 @@ class WashingPlaceTest {
         assertEquals(List.of("minecraft:marker"), PLACE.entityIds());
         for (int z = 10; z <= 14; z++) {
             for (int x = 7; x <= 13; x++) {
-                for (int y = 3; y <= 4; y++) {
+                assertTrue(List.of("minecraft:gravel", "minecraft:dirt_path").contains(PLACE.blockAt(x, WashingPlace.GROUND, z)), "no grass grows here");
+                for (int y = WashingPlace.GROUND + 1; y <= WashingPlace.GROUND + 2; y++) {
                     String block = PLACE.blockAt(x, y, z);
-                    assertTrue(List.of("minecraft:air", "minecraft:short_grass", "minecraft:fern", "minecraft:azure_bluet").contains(block),
-                            block + " at " + x + " " + y + " " + z);
+                    assertEquals("minecraft:air", block, "at " + x + " " + y + " " + z);
                 }
             }
         }
