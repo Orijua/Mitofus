@@ -17,12 +17,17 @@ import com.orijua.mitofus.feature.vfx.VfxPayload;
 import com.orijua.mitofus.feature.vfx.VfxRules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -47,6 +52,13 @@ public final class VfxPlayer {
     }
 
     private static void play(ClientLevel level, Minecraft minecraft, VfxCue cue, VfxPayload payload) {
+        if (cue.lean().isPresent()) {
+            Entity target = level.getEntity(payload.target());
+            if (target == null || !VfxSettings.hitReaction()) {
+                return;
+            }
+            HitLeans.start(target, cue.lean().get(), payload);
+        }
         cue.sequence().ifPresent(sequence -> VfxTimelines.start(level, minecraft, sequence, payload.source()));
         cue.pose().ifPresent(pose -> SkillPoses.play(level.getEntity(payload.source()), pose));
         if (cue.heldLookTicks() > 0) {
@@ -133,6 +145,13 @@ public final class VfxPlayer {
                 }
                 continue;
             }
+            if (layer.type() == VfxCue.LayerType.TEXT) {
+                // Also only for the player who acted; it says a hit was critical, so it stays at every intensity.
+                if (own && visible && VfxSettings.criticalText()) {
+                    HitText.show(level, layer, payload);
+                }
+                continue;
+            }
             if (layer.type() == VfxCue.LayerType.FOLLOW) {
                 if (source != null) {
                     minecraft.particleEngine.add(new VfxFollowEmitter(level, source, layer, visible));
@@ -143,11 +162,24 @@ public final class VfxPlayer {
                 trail(level, minecraft, layer, payload, origin, d, own, visible, intensity);
                 continue;
             }
-            ParticleOptions particle = layer.particle().orElseThrow();
+            Vec3 from = origin;
+            ParticleOptions particle;
+            if (layer.type() == VfxCue.LayerType.GROUND_CHIPS) {
+                Entity target = level.getEntity(payload.target());
+                BlockState below = target == null ? null : level.getBlockState(BlockPos.containing(target.getX(), target.getY() - 0.2, target.getZ()));
+                // Air and water have no chips.
+                if (below == null || below.getRenderShape() == RenderShape.INVISIBLE) {
+                    continue;
+                }
+                particle = new BlockParticleOption(ParticleTypes.BLOCK, below);
+                from = target.position();
+            } else {
+                particle = layer.particle().orElseThrow();
+            }
             if (particle instanceof GroundParticleOptions ground) {
                 particle = ground.fitted(payload.reach());
             }
-            for (Vec3 point : points(layer, origin, direction, payload)) {
+            for (Vec3 point : points(layer, from, direction, payload)) {
                 int count = VfxRules.scaledCount(layer.count(), layer.essentialCount(), layer.secondary(), intensity, visible, random.nextDouble());
                 for (int i = 0; i < count; i++) {
                     // As a vanilla particle packet spreads its particles, so a cue matches the server particles it replaced.
@@ -156,7 +188,7 @@ public final class VfxPlayer {
                     double z = point.z + random.nextGaussian() * layer.spread().get(2);
                     if (layer.speed() < 0) {
                         // Gathers: straight towards the event's position.
-                        Vec3 inward = origin.subtract(x, y, z).normalize().scale(-layer.speed());
+                        Vec3 inward = from.subtract(x, y, z).normalize().scale(-layer.speed());
                         level.addParticle(particle, x, y, z, inward.x, inward.y, inward.z);
                     } else {
                         level.addParticle(particle, x, y, z, random.nextGaussian() * layer.speed(),

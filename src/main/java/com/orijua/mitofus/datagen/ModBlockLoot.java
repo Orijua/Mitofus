@@ -28,6 +28,7 @@ final class ModBlockLoot extends BlockLootSubProvider {
     protected void generate() {
         dropSelf(ModBlocks.SMITHING_ANVIL.get());
         dropSelf(ModBlocks.SMELTER.get());
+        dropSelf(ModBlocks.CUTTING_BLOCK.get());
         // The 3x2 board gives back one board, from its lower centre block: the others go with it.
         add(ModBlocks.COMMISSION_BOARD.get(), block -> LootTable.lootTable().withPool(applyExplosionCondition(block, LootPool.lootPool()
                 .setRolls(ConstantValue.exactly(1))

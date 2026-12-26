@@ -41,7 +41,7 @@ public record Balance(
     public static final Balance DEFAULT = new Balance(
             2, 1.0, 2.0, 1.0, 0.25, 50, 25,
             20.0f, 2.5f, 1.0f, 0.1f,
-            2, 3);
+            5, 3);
 
     public Balance {
         whole("statPointsPerLevel", statPointsPerLevel, 0, 100);

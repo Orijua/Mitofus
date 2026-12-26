@@ -28,7 +28,7 @@ import java.util.Optional;
  * intensity setting. Counts are written for Medium, the default intensity, so the default settings draw them as written.
  */
 public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura, Optional<Sequence> sequence,
-                     Optional<ResourceLocation> pose, int heldLookTicks) {
+                     Optional<ResourceLocation> pose, int heldLookTicks, Optional<Lean> lean) {
     public static final Codec<VfxCue> CODEC = RecordCodecBuilder.<VfxCue>create(instance -> instance.group(
             Layer.CODEC.listOf().optionalFieldOf("layers", List.of()).forGetter(VfxCue::layers),
             Sound.CODEC.listOf().optionalFieldOf("sound", List.of()).forGetter(VfxCue::sounds),
@@ -37,27 +37,42 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura
             // A body pose of the acting player, played only by clients with the optional Player Animation Library.
             ResourceLocation.CODEC.optionalFieldOf("pose").forGetter(VfxCue::pose),
             // Ticks the acting entity's main-hand item shows its cast look (item property mitofus:casting); 0 = none.
-            Codec.intRange(0, 40).optionalFieldOf("held_look_ticks", 0).forGetter(VfxCue::heldLookTicks)
+            Codec.intRange(0, 40).optionalFieldOf("held_look_ticks", 0).forGetter(VfxCue::heldLookTicks),
+            // The hit reaction of the entity the event names.
+            Lean.CODEC.optionalFieldOf("lean").forGetter(VfxCue::lean)
     ).apply(instance, VfxCue::new)).validate(VfxCue::validate);
 
     /** A cue played once per event. */
     public VfxCue(List<Layer> layers, List<Sound> sounds) {
-        this(layers, sounds, Optional.empty(), Optional.empty(), Optional.empty(), 0);
+        this(layers, sounds, Optional.empty(), Optional.empty(), Optional.empty(), 0, Optional.empty());
     }
 
     public VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura, Optional<Sequence> sequence, Optional<ResourceLocation> pose) {
-        this(layers, sounds, aura, sequence, pose, 0);
+        this(layers, sounds, aura, sequence, pose, 0, Optional.empty());
     }
 
     private static DataResult<VfxCue> validate(VfxCue cue) {
         if (cue.layers.isEmpty() && cue.sounds.isEmpty() && cue.aura.isEmpty() && cue.sequence.isEmpty()
-                && cue.pose.isEmpty() && cue.heldLookTicks == 0) {
-            return DataResult.error(() -> "a cue needs at least one layer, one sound, an aura, a sequence, a pose or a held look");
+                && cue.pose.isEmpty() && cue.heldLookTicks == 0 && cue.lean.isEmpty()) {
+            return DataResult.error(() -> "a cue needs at least one layer, one sound, an aura, a sequence, a pose, a held look or a lean");
         }
         if (cue.aura.isPresent() && cue.aura.get().firstPerson().stream().anyMatch(index -> index >= cue.layers.size())) {
             return DataResult.error(() -> "aura first_person names a layer the cue does not have");
         }
         return DataResult.success(cue);
+    }
+
+    /**
+     * Makes the cue a hit reaction: the model of the entity the event names leans {@code degrees} around its feet, away
+     * from the attacker and to their left, and settles with a small rebound within {@code ticks}. {@code squash} is the
+     * fraction of its height it loses at the peak. The hit reaction setting turns the whole cue off.
+     */
+    public record Lean(float degrees, float squash, int ticks) {
+        public static final Codec<Lean> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.floatRange(0, 45).fieldOf("degrees").forGetter(Lean::degrees),
+                Codec.floatRange(0, 0.5f).optionalFieldOf("squash", 0f).forGetter(Lean::squash),
+                Codec.intRange(1, 40).fieldOf("ticks").forGetter(Lean::ticks)
+        ).apply(instance, Lean::new));
     }
 
     /**
@@ -188,8 +203,8 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura
     }
 
     /**
-     * What a layer draws: particles, a slash trail, an impact frame on the screen, or a camera shake and hit-stop.
-     * {@code screen} and {@code camera} layers play only for the player who acted.
+     * What a layer draws: particles, a slash trail, an impact frame on the screen, a camera shake and hit-stop, or a word.
+     * {@code screen}, {@code camera} and {@code text} layers play only for the player who acted.
      */
     public enum LayerType implements StringRepresentable {
         PARTICLES("particles"),
@@ -197,7 +212,11 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura
         SCREEN("screen"),
         CAMERA("camera"),
         /** Emits {@code particle} each tick on the moving entity the event names (a projectile) for up to {@code duration} ticks. */
-        FOLLOW("follow");
+        FOLLOW("follow"),
+        /** A word above the entity the event follows, for {@code duration} ticks; {@code texture} names the word and its font. */
+        TEXT("text"),
+        /** Like {@code particles}, but chips of the block just below the feet of the entity the event names; none in the air. */
+        GROUND_CHIPS("ground_chips");
 
         public static final Codec<LayerType> CODEC = StringRepresentable.fromEnum(LayerType::values);
         private final String name;
@@ -250,6 +269,9 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura
      * <p>{@code screen}: an impact frame over the acting player's screen, frames
      * {@code assets/<namespace>/textures/gui/vfx/<texture path>_<n>.png}, one per tick for {@code duration} ticks, with a
      * stepped flash. {@code camera}: see {@link Camera}.
+     * <p>{@code ground_chips}: as {@code particles}, from the target's feet, with the look of the block below instead of a {@code particle}.
+     * <p>{@code text}: the translated word {@code vfx.<namespace>.<texture path>} in the font {@code texture}, on the acting
+     * player's HUD above the event's target; one at a time, the newest.
      *
      * @param secondary      dropped at Low intensity
      * @param essentialCount drawn at every point whatever the intensity and visibility settings (0: not essential)
@@ -295,7 +317,8 @@ public record VfxCue(List<Layer> layers, List<Sound> sounds, Optional<Aura> aura
             if ((layer.type == LayerType.PARTICLES || layer.type == LayerType.FOLLOW) && layer.particle.isEmpty()) {
                 return DataResult.error(() -> "a particles layer needs a particle");
             }
-            if ((layer.type == LayerType.TRAIL || layer.type == LayerType.SCREEN) && layer.texture.isEmpty()) {
+            if ((layer.type == LayerType.TRAIL || layer.type == LayerType.SCREEN || layer.type == LayerType.TEXT)
+                    && layer.texture.isEmpty()) {
                 return DataResult.error(() -> "a " + layer.type.getSerializedName() + " layer needs a texture");
             }
             if (layer.type == LayerType.CAMERA && layer.camera.isEmpty()) {

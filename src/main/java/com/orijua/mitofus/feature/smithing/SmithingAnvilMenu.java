@@ -1,7 +1,7 @@
 package com.orijua.mitofus.feature.smithing;
 
 import com.orijua.mitofus.core.config.EnhanceBalance;
-import com.orijua.mitofus.core.registry.ModAttachments;
+import com.orijua.mitofus.feature.progression.ProfessionService;
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModMenus;
@@ -12,6 +12,7 @@ import com.orijua.mitofus.feature.equipment.EquipmentService;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.eibar.VelascoContest;
+import com.orijua.mitofus.feature.woodcutting.RankedPlankItem;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
@@ -138,7 +139,7 @@ public class SmithingAnvilMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Server only (access is NULL on the client); the result slot then syncs by itself. A recipe for another job
+     * Server only (access is NULL on the client); the result slot then syncs by itself. A recipe for a job the player does not hold
      * (Guadalete's blueprint) shows no result, so it can't be forged; the screen tells the player why.
      */
     private void updateResult(Level level) {
@@ -150,7 +151,7 @@ public class SmithingAnvilMenu extends AbstractContainerMenu {
             forging.set(DATA_RECIPE_CHOICE, 0);
         }
         Optional<RecipeHolder<ForgingRecipe>> recipe = ForgingRecipe.find(level.getRecipeManager(), input, level, recipeChoice())
-                .filter(holder -> holder.value().extras().allows(player.getData(ModAttachments.PLAYER_CLASSES).job()));
+                .filter(holder -> holder.value().extras().allows(job -> ProfessionService.holds(player, job)));
         currentRecipe = recipe.orElse(null);
         result.setItem(0, recipe.map(holder -> holder.value().assemble(input, level.registryAccess())).orElse(ItemStack.EMPTY));
     }
@@ -349,9 +350,10 @@ public class SmithingAnvilMenu extends AbstractContainerMenu {
         ItemStack hammer = hammerHand.map(smith::getItemBySlot).orElse(ItemStack.EMPTY);
         double hammerSkill = SmithingHammers.skillBonus(smith.registryAccess(), hammer);
         double hammerXp = SmithingHammers.xpBonus(smith.registryAccess(), hammer);
+        int plankSkill = RankedPlankItem.forgeSkill(inputs.getItem(TOP_SLOT));
         double greatChance = ForgingRules.greatSuccessChance(ProgressionService.effectiveStats(smith).dexterity(),
                 ProgressionService.effectiveSmithingLevel(smith), precision);
-        boolean great = EquipmentService.stampForged(smith, forged, recipe.requirements(), recipe.extras(), skillBonus + hammerSkill,
+        boolean great = EquipmentService.stampForged(smith, forged, recipe.requirements(), recipe.extras(), skillBonus + hammerSkill + plankSkill,
                 extraOptionChance, greatChance);
         if (great) {
             access.execute((level, pos) -> GreatSuccess.celebrate(smith, forged, pos));

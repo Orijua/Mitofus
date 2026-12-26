@@ -163,6 +163,7 @@ public final class ViewSwordTests {
     /** The range is a sphere: 22 blocks along an axis is in, the corner of the cube (about 24.04 away) is out. */
     @GameTest(template = TestSupport.EMPTY)
     public static void talentSearchRangeIsASphere(GameTestHelper helper) {
+        TestSupport.loadAround(helper, new BlockPos(0, 1, 0), 24); // the villagers stand up to 24 blocks away
         ServerPlayer player = TestSupport.fakePlayer(helper);
         Villager in = helper.spawn(EntityType.VILLAGER, new BlockPos(22, 1, 0));
         Villager corner = helper.spawn(EntityType.VILLAGER, new BlockPos(17, 1, 17));

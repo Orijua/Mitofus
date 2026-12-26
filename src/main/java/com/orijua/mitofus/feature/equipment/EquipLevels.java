@@ -1,8 +1,11 @@
 package com.orijua.mitofus.feature.equipment;
 
+import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -14,6 +17,9 @@ import java.util.Optional;
  * never stored, so an old piece gets its level too. It touches no client class, so the tooltip and the server agree.
  */
 public final class EquipLevels {
+    /** The weapons that ask for the level of their material even with no rating (the vanilla ones, crafted or found). */
+    public static final TagKey<Item> LEVEL_LOCKED_WEAPONS = ItemTags.create(Mitofus.id("level_locked_weapons"));
+
     private EquipLevels() {
     }
 
@@ -83,8 +89,8 @@ public final class EquipLevels {
 
     /**
      * The requirements the piece really has, appraised or not: the stored ones with the level raised to the derived one if it
-     * is higher. A rated piece with none stored asks for the level alone; an unrated one keeps what it has (its requirements
-     * or nothing).
+     * is higher. A rated piece with none stored asks for the level alone. An unrated one keeps what it has (its requirements
+     * or nothing), except the {@link #LEVEL_LOCKED_WEAPONS}, which ask at least for the level of their material.
      */
     public static Optional<EquipRequirements> trueRequirements(ItemStack stack) {
         return trueRequirements(stack, EquipLevelBalance.current());
@@ -92,10 +98,13 @@ public final class EquipLevels {
 
     public static Optional<EquipRequirements> trueRequirements(ItemStack stack, EquipLevelBalance balance) {
         EquipRequirements stored = stack.get(ModDataComponents.REQUIREMENTS);
-        if (stack.get(ModDataComponents.ITEM_RATING) == null) {
+        boolean rated = stack.has(ModDataComponents.ITEM_RATING);
+        if (!rated && !stack.is(LEVEL_LOCKED_WEAPONS)) {
             return Optional.ofNullable(stored);
         }
-        int level = effectiveLevel(stack, balance);
+        // The price reads levels(), not this, so the level of an unrated weapon never changes what it is worth.
+        int level = rated ? effectiveLevel(stack, balance)
+                : EquipLevelRules.effectiveLevel(storedLevel(stack), materialLevel(stack.getItem(), balance));
         if (stored != null && stored.level() == level) {
             return Optional.of(stored);
         }

@@ -261,4 +261,135 @@ public final class VfxRules {
     public static boolean auraDue(long gameTime, int entityId, int interval) {
         return Math.floorMod(gameTime + entityId, (long) Math.max(1, interval)) == 0;
     }
+
+    /**
+     * How far a hit reaction leans at {@code t}, from 0 (the hit) to 1 (settled), as a fraction of its full lean: a fast
+     * push to 1 at a fifth of the time, then a swing back, once past upright, that dies out.
+     */
+    public static double leanCurve(double t) {
+        if (t <= 0 || t >= 1) {
+            return 0;
+        }
+        return t < 0.2 ? Math.sin(t / 0.2 * Math.PI / 2) : Math.cos((t - 0.2) / 0.8 * 1.5 * Math.PI) * (1 - t) / 0.8;
+    }
+
+    /** Height a hit reaction takes away at a point of its curve, as a fraction: only while leaning away, not in the rebound. */
+    public static double leanSquash(double squash, double curve) {
+        return squash * Math.max(0, curve);
+    }
+
+    /** Bosses and enemies this wide or this tall lean half as much, so their attack warnings stay readable. */
+    private static final double HUGE_WIDTH = 1.9;
+    private static final double HUGE_HEIGHT = 3;
+
+    /** Strength of a hit reaction on a body of this size: half for bosses and huge enemies, a ravager and larger. */
+    public static double leanStrength(boolean boss, double width, double height) {
+        return boss || width >= HUGE_WIDTH || height >= HUGE_HEIGHT ? 0.5 : 1;
+    }
+
+    /**
+     * Unit direction (x, z) in which a hit pushes the top of its target: away from the attacker, who looks at it along
+     * ({@code x}, {@code z}), and as much to the attacker's left.
+     */
+    public static double[] leanDirection(double x, double z) {
+        double length = Math.hypot(x, z);
+        if (length < 1.0E-6) {
+            return new double[]{0, 1};
+        }
+        double diagonal = length * Math.sqrt(2);
+        return new double[]{(x + z) / diagonal, (z - x) / diagonal};
+    }
+
+    /**
+     * The age of one hit reaction. It counts from the first frame that draws it, so the push is never cut short, but at
+     * most one tick after the hit, so a target seen later does not start late. A new hit takes a new clock: it never adds up.
+     */
+    public static final class LeanClock {
+        private final int hitTick;
+        private double start = Double.NaN;
+
+        public LeanClock(int hitTick) {
+            this.hitTick = hitTick;
+        }
+
+        /** Ticks since it started, at {@code now} in the same count as the hit's tick, with the partial tick. */
+        public double age(double now) {
+            if (Double.isNaN(start)) {
+                start = Math.min(now, hitTick + 1);
+            }
+            return now - start;
+        }
+    }
+
+    /** Size of a hit text {@code age} ticks after it appears: it drops in large, lands small, bounces once and settles. */
+    public static double textScale(double age) {
+        if (age < 1.5) {
+            return lerp(age / 1.5, 1.7, 0.9);
+        }
+        if (age < 3) {
+            return lerp((age - 1.5) / 1.5, 0.9, 1.05);
+        }
+        return age < 4 ? lerp(age - 3, 1.05, 1) : 1;
+    }
+
+    /** Tilt of a hit text in degrees, counter-clockwise: tilted while it bounces, then level. */
+    public static double textTilt(double age) {
+        return age < 3 ? 6 : 0;
+    }
+
+    /** Ticks at the end of a hit text in which it fades. */
+    private static final double TEXT_FADE = 4;
+    private static final int[] TEXT_FADE_STEPS = {0xC0, 0x80, 0x40};
+
+    /** Opacity (0-255) of a hit text that lasts {@code duration} ticks: full, then three equal steps, then gone. */
+    public static int textAlpha(double age, int duration) {
+        if (age >= duration) {
+            return 0;
+        }
+        double fading = age - (duration - TEXT_FADE);
+        return fading < 0 ? 255 : TEXT_FADE_STEPS[(int) (fading / TEXT_FADE * TEXT_FADE_STEPS.length)];
+    }
+
+    /** Height of a hit text: above the target's head, but near the attacker's eyes so a large target keeps it on screen. */
+    public static double textHeight(double targetTop, double attackerEyes) {
+        return Math.min(targetTop + 0.5, attackerEyes + 1.1);
+    }
+
+    /** The approved letters of the {@code mitofus:critical} font, in the order of its sheet. */
+    public static final String CRITICAL_LETTERS = "Críticalo!¡";
+    /** A space of -2 pixels in that font: with it, the outlines of two letters share one pixel column. */
+    public static final char LETTER_JOINER = '\uE000';
+
+    /** {@code word} with its neighbouring sheet letters joined; letters the sheet lacks keep their normal spacing. */
+    public static String joinLetters(String word) {
+        StringBuilder joined = new StringBuilder();
+        for (int i = 0; i < word.length(); i++) {
+            if (i > 0 && CRITICAL_LETTERS.indexOf(word.charAt(i - 1)) >= 0 && CRITICAL_LETTERS.indexOf(word.charAt(i)) >= 0) {
+                joined.append(LETTER_JOINER);
+            }
+            joined.append(word.charAt(i));
+        }
+        return joined.toString();
+    }
+
+    /** The age of the one hit text on screen. It counts from the first frame that asks, so the drop is never cut short. */
+    public static final class TextClock {
+        private double start = Double.NaN;
+
+        /** The next frame is age 0 again: a new critical takes the text over. */
+        public void restart() {
+            start = Double.NaN;
+        }
+
+        public double age(double now) {
+            if (Double.isNaN(start)) {
+                start = now;
+            }
+            return now - start;
+        }
+    }
+
+    private static double lerp(double t, double from, double to) {
+        return from + (to - from) * t;
+    }
 }

@@ -5,6 +5,7 @@ import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.equipment.LootEvents;
 import com.orijua.mitofus.feature.npc.ApprenticeMaterials;
 import com.orijua.mitofus.feature.smithing.SmithingHammers;
+import com.orijua.mitofus.feature.vfx.HitWeight;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.ItemTagsProvider;
@@ -35,6 +36,11 @@ final class ModItemTagsProvider extends ItemTagsProvider {
     protected void addTags(HolderLookup.Provider provider) {
         tag(WEAPONS).addTag(ItemTags.SWORDS).addTag(ItemTags.AXES)
                 .add(ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(), ModItems.JET_WAND.get(), ModItems.ALMOND_STAFF.get(), ModItems.ALCHEMISTS_STAFF.get());
+        // How heavy each melee weapon looks when it hits; a weapon in two tags uses the heavier one.
+        tag(HitWeight.LIGHT.tag()).add(ModItems.JET_WAND.get(), ModItems.ALMOND_STAFF.get(), ModItems.ALCHEMISTS_STAFF.get());
+        tag(HitWeight.MEDIUM.tag()).addTag(ItemTags.SWORDS).add(Items.TRIDENT);
+        tag(HitWeight.HEAVY.tag()).addTag(ItemTags.AXES).add(Items.MACE, ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(),
+                ModItems.SHEPHERDS_CUDGEL.get(), ModItems.MESNADERO_GREATSWORD.get());
         tag(ARMOR).addTag(ItemTags.HEAD_ARMOR).addTag(ItemTags.CHEST_ARMOR).addTag(ItemTags.LEG_ARMOR).addTag(ItemTags.FOOT_ARMOR);
 
         // What elites can drop: vanilla swords, axes and armor from wood and leather to netherite, never the mod's unique weapons.
@@ -68,13 +74,15 @@ final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ItemTags.HEAD_ARMOR).add(ModItems.FRONTIER_MAIL_HELMET.get(), ModItems.PILGRIMS_GAMBESON_HELMET.get(),
                 ModItems.RIVERBANK_HARNESS_HELMET.get());
         tag(ItemTags.CHEST_ARMOR).add(ModItems.FRONTIER_MAIL_CHESTPLATE.get(), ModItems.PILGRIMS_GAMBESON_CHESTPLATE.get(),
-                ModItems.RIVERBANK_HARNESS_CHESTPLATE.get());
+                ModItems.RIVERBANK_HARNESS_CHESTPLATE.get(), ModItems.CLOTH_TUNIC.get());
         tag(ItemTags.LEG_ARMOR).add(ModItems.FRONTIER_MAIL_LEGGINGS.get(), ModItems.PILGRIMS_GAMBESON_LEGGINGS.get(),
                 ModItems.RIVERBANK_HARNESS_LEGGINGS.get());
         tag(ItemTags.FOOT_ARMOR).add(ModItems.FRONTIER_MAIL_BOOTS.get(), ModItems.PILGRIMS_GAMBESON_BOOTS.get(),
                 ModItems.RIVERBANK_HARNESS_BOOTS.get());
 
         copy(Tags.Blocks.ORES, Tags.Items.ORES);
+        // Any recipe that takes any plank takes it; those that ask for one wood do not.
+        ModItems.RANKED_PLANKS.values().forEach(plank -> tag(ItemTags.PLANKS).add(plank.get()));
         tag(Tags.Items.INGOTS).add(ModItems.MITHRIL_INGOT.get(), ModItems.WOLFRAM_INGOT.get(), ModItems.AZURITE_INGOT.get());
         tag(Tags.Items.RAW_MATERIALS).add(ModItems.RAW_MITHRIL.get(), ModItems.RAW_WOLFRAM.get(), ModItems.RAW_AZURITE.get());
         // The vanilla tag holds raw and cooked fish; it also counts for the "fish caught" statistic.
