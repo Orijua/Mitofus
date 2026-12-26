@@ -493,7 +493,7 @@ public class ProfileTab extends MitofusTab {
                 List<Component> tooltip = new ArrayList<>(level.map(earned -> earned.tooltip(name))
                         .orElseGet(() -> List.of(line, Component.translatable("screen.mitofus.profession.how_to_learn"))));
                 ProfessionService.balance(player(), job.id()).ifPresent(balance -> balance.activities().forEach((activity, reward) ->
-                        tooltip.add(Component.translatable("screen.mitofus.profession.activity." + activity.getSerializedName(), reward.xp()))));
+                        tooltip.add(Component.translatable("screen.mitofus.profession.activity." + activity.getSerializedName(), reward.xp(), reward.per()))));
                 deferTooltip(tooltip.stream().flatMap(text -> font().split(text, 200).stream()).toList());
             }
             y += LINE;
