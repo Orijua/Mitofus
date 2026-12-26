@@ -3,6 +3,7 @@ package com.orijua.mitofus.core.registry;
 import com.orijua.mitofus.core.config.GuideBalance;
 import com.orijua.mitofus.core.config.JobPerkBalance;
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.ShieldBalance;
 import com.orijua.mitofus.feature.equipment.option.ItemOptionDefinition;
 import com.orijua.mitofus.feature.effect.BonusLimit;
 import com.orijua.mitofus.feature.effect.status.StatusDefinition;
@@ -87,6 +88,7 @@ public final class ModDatapackRegistries {
     // The tunable numbers of the world, in the same way.
     public static final ResourceKey<Registry<MobBalance>> MOB = key("mob");
     public static final ResourceKey<Registry<StunBalance>> STUN = key("stun");
+    public static final ResourceKey<Registry<ShieldBalance>> SHIELD = key("shield");
     public static final ResourceKey<Registry<OutsideBalance>> OUTSIDE = key("outside");
     /** The spotted trout: where it bites, how often and what it gives as food ({@code fishing/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.FishingBalance>> FISHING = key("fishing");
@@ -161,6 +163,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(APPRAISAL, AppraisalBalance.CODEC, AppraisalBalance.CODEC);
         event.dataPackRegistry(MOB, MobBalance.CODEC, MobBalance.CODEC);
         event.dataPackRegistry(STUN, StunBalance.CODEC, StunBalance.CODEC);
+        event.dataPackRegistry(SHIELD, ShieldBalance.CODEC, ShieldBalance.CODEC);
         event.dataPackRegistry(OUTSIDE, OutsideBalance.CODEC, OutsideBalance.CODEC);
         event.dataPackRegistry(FISHING, com.orijua.mitofus.core.config.FishingBalance.CODEC, com.orijua.mitofus.core.config.FishingBalance.CODEC);
         event.dataPackRegistry(WOODCUTTING, com.orijua.mitofus.core.config.WoodcuttingBalance.CODEC, com.orijua.mitofus.core.config.WoodcuttingBalance.CODEC);
