@@ -29,6 +29,7 @@ class TrainingRoundTest {
         assertEquals(24, result.damage());
         assertEquals(3, result.hits(), "ticks are not hits");
         assertEquals(1, result.criticals());
+        assertEquals(10, result.strongest());
         assertEquals(Map.of(FIRE, 12.0), result.byElement());
         assertEquals(10, result.plain());
         assertEquals(2, result.overTime());
@@ -40,6 +41,19 @@ class TrainingRoundTest {
         TrainingRound round = new TrainingRound(NEUTRAL, 15, 1000);
         assertFalse(round.over(1299));
         assertTrue(round.over(1300));
+    }
+
+    @Test
+    void theLiveFiguresFollowTheRound() {
+        TrainingRound round = new TrainingRound(NEUTRAL, 15, 1000);
+        round.hit(30, Optional.empty(), false);
+        assertEquals(15, round.secondsLeft(1000));
+        assertEquals(30, round.dpsAt(1000), "the first second counts whole");
+        assertEquals(10, round.dpsAt(1060));
+        assertEquals(12, round.secondsLeft(1060));
+        assertEquals(1, round.secondsLeft(1299));
+        assertEquals(0, round.secondsLeft(1300));
+        assertEquals(round.result().dps(), round.dpsAt(1300), "it ends on the result");
     }
 
     @Test

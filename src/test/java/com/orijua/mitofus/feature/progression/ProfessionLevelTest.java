@@ -10,18 +10,15 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The level, milestones and stored XP of a job with a level of its own. */
 class ProfessionLevelTest {
     private static final JobXpBalance BALANCE = new JobXpBalance(10, List.of(25, 50, 100), Map.of());
     private static final ResourceLocation FARMER = ResourceLocation.fromNamespaceAndPath("mitofus", "farmer");
-    private static final ResourceLocation FISHER = ResourceLocation.fromNamespaceAndPath("mitofus", "fisher");
 
     private static ProfessionLevel at(int xp) {
-        return ProfessionLevel.of(xp, 100, BALANCE);
+        return ProfessionLevel.of(xp, 100, true, BALANCE);
     }
 
     @Test
@@ -52,7 +49,7 @@ class ProfessionLevelTest {
         assertEquals(List.of(25, 50), at(25_000).reachedMilestones());
         assertEquals(List.of(25, 50, 100), at(100_000).reachedMilestones());
         assertEquals(0, at(100_000).nextMilestone());
-        assertEquals(List.of(25), ProfessionLevel.of(100_000, 30, BALANCE).milestones(), "none past the job's cap");
+        assertEquals(List.of(25), ProfessionLevel.of(100_000, 30, true, BALANCE).milestones(), "none past the job's cap");
     }
 
     @Test
@@ -70,10 +67,10 @@ class ProfessionLevelTest {
         JobXpBalance steep = new JobXpBalance(JobXpBalance.MAX_XP_PER_LEVEL_SQUARED, List.of(), Map.of());
         int start = ProgressionRules.quadraticXpFor(JobDefinition.MAX_LEVEL_LIMIT, steep.xpPerLevelSquared());
         assertEquals(2_000_000_000, start);
-        ProfessionLevel below = ProfessionLevel.of(start - 1, JobDefinition.MAX_LEVEL_LIMIT, steep);
+        ProfessionLevel below = ProfessionLevel.of(start - 1, JobDefinition.MAX_LEVEL_LIMIT, true, steep);
         assertEquals(999, below.level());
         assertEquals(below.xpForLevel() - 1, below.xpInLevel());
-        assertEquals(1000, ProfessionLevel.of(start, JobDefinition.MAX_LEVEL_LIMIT, steep).level());
+        assertEquals(1000, ProfessionLevel.of(start, JobDefinition.MAX_LEVEL_LIMIT, true, steep).level());
     }
 
     /** The shared formula gives the smithing curve exactly what its own one gave. */
@@ -89,22 +86,10 @@ class ProfessionLevelTest {
     }
 
     @Test
-    void aJobIsLearnedOnceAndOnlyLearnedJobsTakeXp() {
-        PlayerProfessions none = PlayerProfessions.EMPTY;
-        assertSame(none, none.addXp(FARMER, 10), "not learned: no XP");
-        PlayerProfessions farmer = none.learn(FARMER).addXp(FARMER, 10);
-        assertEquals(10, farmer.xp().get(FARMER));
-        assertSame(farmer, farmer.learn(FARMER), "learning again keeps the XP");
-        assertSame(farmer, farmer.addXp(FARMER, -5));
-        assertFalse(farmer.learned(FISHER));
-        assertEquals(Integer.MAX_VALUE, farmer.addXp(FARMER, Integer.MAX_VALUE).xp().get(FARMER), "XP never wraps around");
-    }
-
-    @Test
     void savedXpIsCheckedAndUnknownJobsAreKept() {
         PlayerProfessions saved = PlayerProfessions.CODEC.parse(JsonOps.INSTANCE,
                 JsonParser.parseString("{\"xp\": {\"mitofus:farmer\": 0, \"gone:job\": 7}}")).getOrThrow();
-        assertTrue(saved.learned(FARMER));
+        assertEquals(0, saved.xp(FARMER));
         assertEquals(7, saved.xp().get(ResourceLocation.parse("gone:job")));
         assertEquals(saved, PlayerProfessions.CODEC.parse(JsonOps.INSTANCE,
                 PlayerProfessions.CODEC.encodeStart(JsonOps.INSTANCE, saved).getOrThrow()).getOrThrow());

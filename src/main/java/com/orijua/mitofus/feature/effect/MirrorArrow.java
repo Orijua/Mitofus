@@ -87,6 +87,10 @@ public final class MirrorArrow {
         }
     }
 
+    public static boolean strike(ServerPlayer archer, float damage) {
+        return strike(archer, damage, false);
+    }
+
     /** The double repeats a melee hit of {@code damage} on the marked creature (or dummy, for {@code training}). @return whether it struck. */
     private static boolean strike(ServerPlayer archer, float damage, boolean training) {
         Optional<Mark> mark = mark(archer, training);
@@ -99,7 +103,9 @@ public final class MirrorArrow {
         }
         target.invulnerableTime = 0;
         boolean hurt = target.hurt(archer.damageSources().playerAttack(archer), (float) (damage * mark.get().share()));
-        VfxEvents.on(archer, STRIKE_CUE, target);
+        if (hurt) {
+            VfxEvents.on(archer, STRIKE_CUE, target);
+        }
         return hurt;
     }
 

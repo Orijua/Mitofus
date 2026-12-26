@@ -4,7 +4,7 @@ import com.orijua.mitofus.core.client.HudVisibility;
 import com.orijua.mitofus.core.client.UiStyle;
 import com.orijua.mitofus.feature.progression.BlacksmithLevel;
 import com.orijua.mitofus.feature.progression.ClassService;
-import com.orijua.mitofus.feature.progression.ProfessionLevel;
+import com.orijua.mitofus.feature.progression.PlayerProfessions;
 import com.orijua.mitofus.feature.progression.ProfessionService;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import java.util.HashMap;
@@ -78,11 +78,12 @@ public final class JobXpHudLayer implements LayeredDraw.Layer {
         return below;
     }
 
-    /** Every learned job with its own level, and the blacksmith, whose XP is saved apart. */
+    /** Every profession with its own level, also one with no XP yet, and the blacksmith, whose XP is saved apart. */
     private static Map<ResourceLocation, JobXpNotices.Standing> standings(LocalPlayer player) {
         Map<ResourceLocation, JobXpNotices.Standing> standings = new HashMap<>();
-        ProfessionService.get(player).xp().forEach((job, xp) -> standings.put(job,
-                new JobXpNotices.Standing(xp, ProfessionService.level(player, job).map(ProfessionLevel::level).orElse(0))));
+        PlayerProfessions professions = ProfessionService.get(player);
+        ProfessionService.all(player).forEach(job -> ProfessionService.level(player, job.id()).ifPresent(level ->
+                standings.put(job.id(), new JobXpNotices.Standing(professions.xp(job.id()), level.level()))));
         BlacksmithLevel smith = ProgressionService.blacksmith(player);
         standings.put(ClassService.BLACKSMITH, new JobXpNotices.Standing(smith.xp(), smith.base()));
         return standings;

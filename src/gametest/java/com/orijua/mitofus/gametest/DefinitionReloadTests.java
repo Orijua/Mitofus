@@ -128,7 +128,7 @@ public final class DefinitionReloadTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void reloadedConditionIsEnforcedAndThenRemoved(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         try {
             helper.assertTrue(SkillService.learn(player, FLAME_BOLT), "flame_bolt is defined");
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));

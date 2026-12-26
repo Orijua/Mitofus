@@ -101,6 +101,7 @@ public final class EibarTests {
 
     /** Sancho's successor who has met Velasco, with Velasco next to them: "The Blacksmith's Rage" is discovered. */
     private static VelascoNpc metVelasco(GameTestHelper helper, ServerPlayer player) {
+        TestSupport.loadAround(helper, new BlockPos(1, 1, 2), 8); // his quests bring people up to 7 blocks away
         VelascoNpc velasco = helper.spawn(ModEntities.VELASCO.get(), 1, 1, 2);
         GoalTracker.milestone(player, SanchoStory.READ);
         velasco.interact(player, InteractionHand.MAIN_HAND);

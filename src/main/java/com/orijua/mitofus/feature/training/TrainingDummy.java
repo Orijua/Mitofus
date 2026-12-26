@@ -308,6 +308,7 @@ public class TrainingDummy extends LivingEntity {
                 fireIsTheirs = true; // a flaming arrow lights it just before it hits
             }
         }
+        TrainingHitPayload.send(this, blow, dealt);
         TrainingRounds.record(this, blow, dealt);
     }
 

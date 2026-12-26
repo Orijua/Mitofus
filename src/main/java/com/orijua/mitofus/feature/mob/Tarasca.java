@@ -64,7 +64,7 @@ public class Tarasca extends Monster implements BossMob {
     public enum State { WALK, WINDUP, CHARGE, ROLL, DAZED }
 
     public static final ResourceLocation RUBBLE_CUE = Mitofus.id("earth_ring");
-    public static final ResourceLocation CLANK_CUE = Mitofus.id("steel_impact");
+    public static final ResourceLocation CLANK_CUE = Mitofus.id("tarasca_clank");
     private static final ResourceLocation ENRAGED_SPEED = Mitofus.id("tarasca_enraged");
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Tarasca.class, EntityDataSerializers.INT);
 

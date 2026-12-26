@@ -32,6 +32,9 @@ public final class TrainingRounds {
     private record Active(TrainingDummy dummy, ServerPlayer player, TrainingRound round, Loadout loadout) {
     }
 
+    /** Ticks between two refreshes of the live line when no blow lands; the seconds left tick with it. */
+    private static final int LIVE_TICKS = 20;
+
     private static final Map<UUID, Active> ACTIVE = new HashMap<>();
     /** The last comparable result of each player on each profile, until they log out. */
     private static final Map<UUID, Map<String, TrainingRound.Result>> LAST = new HashMap<>();
@@ -112,10 +115,10 @@ public final class TrainingRounds {
             }
             active = new Active(dummy, player, new TrainingRound(dummy.profile(), balance.roundSeconds(), now), Loadout.of(player));
             ACTIVE.put(player.getUUID(), active);
-            TrainingDummy.tell(player, Component.translatable("message.mitofus.training.started", dummy.profile().name(), balance.roundSeconds()));
         }
         if (blow.overTime) {
             active.round().tick(damage);
+            live(active, now);
             return;
         }
         Loadout loadout = active.loadout();
@@ -123,6 +126,14 @@ public final class TrainingRounds {
             active.round().notComparable();
         }
         active.round().hit(damage, blow.element, blow.critical);
+        live(active, now);
+    }
+
+    /** The round so far, above the hotbar. */
+    private static void live(Active active, long now) {
+        TrainingRound.Result soFar = active.round().result();
+        TrainingDummy.tell(active.player(), Component.translatable("message.mitofus.training.live", active.round().secondsLeft(now),
+                number(active.round().dpsAt(now)), number(soFar.damage()), soFar.hits()));
     }
 
     /** Whether {@code player} is still there to train on {@code dummy}. */
@@ -144,8 +155,11 @@ public final class TrainingRounds {
         if (!active.loadout().matches(player)) {
             active.round().notComparable();
         }
-        if (active.round().over(dummy.level().getGameTime())) {
+        long now = dummy.level().getGameTime();
+        if (active.round().over(now)) {
             finish(active);
+        } else if (active.round().age(now) % LIVE_TICKS == 0) {
+            live(active, now);
         }
     }
 
@@ -195,8 +209,9 @@ public final class TrainingRounds {
     private static void report(ServerPlayer player, TrainingRound.Result result, Optional<TrainingRound.Result> previous) {
         player.sendSystemMessage(Component.translatable("message.mitofus.training.result", result.profile().name(), result.seconds())
                 .withStyle(ChatFormatting.GOLD));
+        TrainingDummy.tell(player, Component.translatable("message.mitofus.training.retry"));
         player.sendSystemMessage(Component.translatable("message.mitofus.training.totals", number(result.dps()), number(result.damage()),
-                result.hits(), result.criticals()));
+                result.hits(), result.criticals(), number(result.strongest())));
         breakdown(player, result).ifPresent(player::sendSystemMessage);
         player.sendSystemMessage(comparison(result, previous).withStyle(ChatFormatting.GRAY));
     }

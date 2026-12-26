@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_masterwork_potato": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mitofus:masterwork_potato"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "mitofus:masterwork_baked_potato"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_masterwork_potato"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mitofus:masterwork_baked_potato"
+    ]
+  }
+}

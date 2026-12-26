@@ -20,6 +20,7 @@ import com.orijua.mitofus.feature.quest.goal.GoalTracker;
 import com.orijua.mitofus.feature.skill.PlayerSkills;
 import com.orijua.mitofus.feature.skill.SkillService;
 import com.orijua.mitofus.feature.training.TrainingDummy;
+import com.orijua.mitofus.feature.training.TrainingHitPayload;
 import com.orijua.mitofus.feature.training.TrainingRound;
 import com.orijua.mitofus.feature.training.TrainingRounds;
 import com.orijua.mitofus.feature.view.Observation;
@@ -60,6 +61,7 @@ import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -236,6 +238,29 @@ public final class TrainingDummyTests {
         helper.assertTrue(MobElements.of(dummy).equals(Optional.of(Mitofus.id("earth"))), "it defends as earth");
         dummy.setProfile(TrainingBalance.DEFAULT.profile("neutral"));
         helper.assertTrue(MobElements.of(dummy).isEmpty() && dummy.getArmorValue() == 0, "and neutral as nothing");
+        dummy.discard();
+        helper.succeed();
+    }
+
+    /** Every blow that deals damage tells its own number at once, measured or not; a refused one tells none. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void everyBlowTellsItsDamageAtOnce(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer other = TestSupport.fakePlayer(helper);
+        TrainingDummy dummy = dummy(helper, player);
+        List<TrainingHitPayload> told = new ArrayList<>();
+        TrainingHitPayload.recording(told::add, () -> {
+            hit(dummy, player, 5);
+            CommonHooks.fireCriticalHit(player, dummy, true, 1.5f);
+            TrainingDummy.element(dummy, Optional.of(FIRE));
+            hit(dummy, player, 7);
+            hit(dummy, other, 9);
+        });
+        helper.assertTrue(told.size() == 2, "the owner's two blows and not the stranger's: " + told);
+        double measured = now(helper, player).damage();
+        helper.assertTrue(Math.abs(told.get(0).damage() + told.get(1).damage() - measured) < 0.01, "the numbers add up to the round");
+        helper.assertTrue(!told.get(0).critical() && told.get(0).color() == TrainingHitPayload.NO_ELEMENT, "a plain blow");
+        helper.assertTrue(told.get(1).critical() && told.get(1).color() != TrainingHitPayload.NO_ELEMENT, "a critical blow of fire");
         dummy.discard();
         helper.succeed();
     }
@@ -606,7 +631,7 @@ public final class TrainingDummyTests {
 
     /** An archer with a bow, looking at a wall two blocks away that stops every shot. */
     private static ServerPlayer archer(GameTestHelper helper, ResourceLocation skill) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         for (int y = 1; y <= 2; y++) {
             for (int x = 0; x <= 2; x++) {
                 helper.setBlock(x, y, 2, Blocks.STONE);

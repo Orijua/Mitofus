@@ -32,7 +32,7 @@ public record EquipLevelBalance(
     private static final java.util.regex.Pattern MATERIAL_NAME = java.util.regex.Pattern.compile("[a-z0-9_/.-]+");
 
     public static final EquipLevelBalance DEFAULT = new EquipLevelBalance(
-            Map.of("wood", 1, "gold", 1, "leather", 1, "stone", 3, "chainmail", 3, "iron", 5, "diamond", 15, "netherite", 25),
+            Map.of("wood", 1, "gold", 1, "leather", 1, "cloth", 1, "stone", 3, "chainmail", 3, "iron", 5, "diamond", 15, "netherite", 25),
             5,
             Map.of(ItemRating.COMMON, 0, ItemRating.RARE, 2, ItemRating.EPIC, 5, ItemRating.EXCEPTIONAL, 7, ItemRating.UNIQUE, 10,
                     ItemRating.LEGENDARY, 20, ItemRating.ANCESTRAL, 40, ItemRating.MYTHIC, 60),

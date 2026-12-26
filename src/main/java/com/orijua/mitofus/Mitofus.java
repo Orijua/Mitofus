@@ -134,6 +134,7 @@ public class Mitofus {
         com.orijua.mitofus.feature.mob.BossRising.register(NeoForge.EVENT_BUS, com.orijua.mitofus.feature.mob.FallenFieldRising.SITE,
                 com.orijua.mitofus.feature.mob.TarascaRising.SITE);
         AltamiraKeeper.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.mob.ReadableAttacks.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.trial.DuelService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.trial.BrazierService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.effect.MirrorArrow.register(NeoForge.EVENT_BUS);
@@ -160,6 +161,8 @@ public class Mitofus {
         Illumination.register(NeoForge.EVENT_BUS);
         Observation.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.fishing.FishingService.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.tailoring.TailoringService.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.woodcutting.ActiveCuts.register(NeoForge.EVENT_BUS);
         NunoBetrayal.register(NeoForge.EVENT_BUS);
         EibarStory.register(NeoForge.EVENT_BUS);
         VelascoContest.register(NeoForge.EVENT_BUS);

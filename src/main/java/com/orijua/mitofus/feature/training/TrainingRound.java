@@ -12,12 +12,13 @@ public final class TrainingRound {
     /**
      * What a finished round came to.
      *
+     * @param strongest  damage of the hardest single hit
      * @param byElement  damage of the direct hits that carried an element
      * @param plain      damage of the direct hits with none
      * @param overTime   damage of bleeding, burning, poison and fire the player caused
      * @param comparable false when the equipment or the form changed during the round
      */
-    public record Result(TrainingBalance.Profile profile, int seconds, double damage, int hits, int criticals,
+    public record Result(TrainingBalance.Profile profile, int seconds, double damage, int hits, int criticals, double strongest,
                   Map<ResourceLocation, Double> byElement, double plain, double overTime, boolean comparable) {
         /** Damage per second of the whole window, pauses included. */
         public double dps() {
@@ -38,6 +39,7 @@ public final class TrainingRound {
     private double overTime;
     private int hits;
     private int criticals;
+    private double strongest;
     private boolean comparable = true;
 
     TrainingRound(TrainingBalance.Profile profile, int seconds, long start) {
@@ -48,11 +50,26 @@ public final class TrainingRound {
 
     /** Whether the window has closed at game time {@code now}. */
     boolean over(long now) {
-        return now - start >= seconds * 20L;
+        return age(now) >= seconds * 20L;
+    }
+
+    long age(long now) {
+        return now - start;
+    }
+
+    /** Whole seconds left at {@code now}, counting the one in progress. */
+    int secondsLeft(long now) {
+        return (int) Math.max(0, Math.ceilDiv(start + seconds * 20L - now, 20L));
+    }
+
+    /** Damage per second so far; the first second counts as a whole one, so the first blow does not read as a huge figure. */
+    double dpsAt(long now) {
+        return result().damage() / Math.clamp((now - start) / 20.0, 1, seconds);
     }
 
     void hit(double damage, Optional<ResourceLocation> element, boolean critical) {
         hits++;
+        strongest = Math.max(strongest, damage);
         if (critical) {
             criticals++;
         }
@@ -74,6 +91,6 @@ public final class TrainingRound {
 
     Result result() {
         double damage = plain + overTime + byElement.values().stream().mapToDouble(Double::doubleValue).sum();
-        return new Result(profile, seconds, damage, hits, criticals, Map.copyOf(byElement), plain, overTime, comparable);
+        return new Result(profile, seconds, damage, hits, criticals, strongest, Map.copyOf(byElement), plain, overTime, comparable);
     }
 }
