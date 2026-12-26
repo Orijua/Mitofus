@@ -29,7 +29,8 @@ public record MobElementBalance(Map<String, ResourceLocation> biomes, Map<Resour
         entities = Map.copyOf(entities);
     }
 
-    private static final Codec<String> BIOME_KEY = Codec.STRING.validate(key -> ResourceLocation.tryParse(key.startsWith("#") ? key.substring(1) : key) != null
+    /** A biome id, or {@code #} and a biome tag id; shared with {@link BiomeLevelBalance}. */
+    static final Codec<String> BIOME_KEY = Codec.STRING.validate(key -> ResourceLocation.tryParse(key.startsWith("#") ? key.substring(1) : key) != null
             ? DataResult.success(key) : DataResult.error(() -> "not a biome id or #tag: " + key));
 
     /** The shape of {@code data/mitofus/mitofus/mob_type/default.json}. */

@@ -1,5 +1,8 @@
 {
   "type": "mitofus:rate_equipment",
   "conditions": [],
+  "own_bows": [
+    "mitofus:chests/adventurer_camp_tent"
+  ],
   "table_prefix": "chests/"
 }

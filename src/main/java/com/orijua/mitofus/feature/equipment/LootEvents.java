@@ -4,13 +4,18 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.MobBalance;
 import com.orijua.mitofus.core.config.OutsideBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
+import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModItems;
+import com.orijua.mitofus.feature.mob.AltamiraKeeper;
 import com.orijua.mitofus.feature.mob.BoneLord;
+import com.orijua.mitofus.feature.mob.BossMob;
 import com.orijua.mitofus.feature.mob.MobLevelService;
 import com.orijua.mitofus.feature.progression.ProgressionEvents;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
@@ -19,6 +24,10 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 
@@ -36,6 +45,12 @@ import java.util.Optional;
 public final class LootEvents {
     /** The pieces an elite can drop (filled in datagen: wooden to netherite swords, axes and armor). Their material comes from the item id. */
     public static final TagKey<Item> ELITE_DROPS = ItemTags.create(Mitofus.id("elite_drops"));
+    /**
+     * The named pieces an elite can drop instead, by region: {@code data/mitofus/loot_table/gameplay/elite_regional.json}
+     * holds the chance, the biomes of each region and its pieces.
+     */
+    public static final ResourceKey<LootTable> ELITE_REGIONAL = ResourceKey.create(Registries.LOOT_TABLE, Mitofus.id("gameplay/elite_regional"));
+
     private LootEvents() {
     }
 
@@ -75,8 +90,9 @@ public final class LootEvents {
         if (random.nextDouble() >= chance) {
             return;
         }
-        eliteDrop((ServerLevel) mob.level(), random, MobLevelService.get(mob).level()).ifPresent(stack ->
-                event.getDrops().add(new ItemEntity(mob.level(), mob.getX(), mob.getY(), mob.getZ(), stack)));
+        eliteDrop((ServerLevel) mob.level(), random, MobLevelService.get(mob).level())
+                .map(stack -> regionalPiece(mob, stack, random).orElse(stack))
+                .ifPresent(stack -> event.getDrops().add(new ItemEntity(mob.level(), mob.getX(), mob.getY(), mob.getZ(), stack)));
     }
 
     /** How much of Mitofus's loot luck applies here: all of it in Mitofus, the dimension's loot share elsewhere. */
@@ -109,5 +125,29 @@ public final class LootEvents {
         ItemStack stack = new ItemStack(pieces.get(random.nextInt(pieces.size())));
         EquipmentService.rateLoot(level, stack, EliteDropRules.luck(mobLevel), EliteDropRules.minimumRating(mobLevel), random);
         return Optional.of(stack);
+    }
+
+    /**
+     * The named piece of the region where {@code elite} stands, to drop instead of {@code ordinary} when {@link #ELITE_REGIONAL}
+     * gives one: same rating, with its own options, unappraised. Only in Mitofus, and never from a boss (the Keeper of
+     * Altamira is an elite too). It rolls after the ordinary piece, so that one never changes.
+     */
+    public static Optional<ItemStack> regionalPiece(Mob elite, ItemStack ordinary, RandomSource random) {
+        ItemRating rating = ordinary.get(ModDataComponents.ITEM_RATING);
+        if (rating == null || !(elite.level() instanceof ServerLevel level) || !MitofusWorld.is(level)
+                || BossMob.is(elite) || AltamiraKeeper.is(elite)) {
+            return Optional.empty();
+        }
+        LootParams params = new LootParams.Builder(level)
+                .withParameter(LootContextParams.THIS_ENTITY, elite)
+                .withParameter(LootContextParams.ORIGIN, elite.position())
+                .create(LootContextParamSets.GIFT);
+        Optional<ItemStack> named = level.getServer().reloadableRegistries().getLootTable(ELITE_REGIONAL)
+                .getRandomItems(params, random).stream().filter(EquipmentService::isEquipment).findFirst();
+        named.ifPresent(stack -> {
+            EquipmentService.rateAs(level, stack, rating, random);
+            AppraisalService.markUnappraised(stack, random);
+        });
+        return named;
     }
 }

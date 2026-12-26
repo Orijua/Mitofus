@@ -1,4 +1,5 @@
 {
   "piercing": 1,
-  "extra_charge_ticks": 5
+  "extra_charge_ticks": 5,
+  "arrow_look": "mitofus:watchtower_bolt"
 }
