@@ -15,7 +15,6 @@ import com.orijua.mitofus.feature.progression.ClassSlotRules;
 import com.orijua.mitofus.feature.progression.PlayerClassDefinition;
 import com.orijua.mitofus.feature.progression.PlayerClasses;
 import com.orijua.mitofus.feature.progression.ProgressionService;
-import com.orijua.mitofus.feature.synergy.client.SynergyText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -89,7 +88,7 @@ public class BranchChangeScreen extends Screen implements MitofusStyledScreen {
     private void confirm(ClassSlot slot, Definitions.Entry<PlayerClassDefinition> option) {
         int cost = ClassSlotRules.swapCost(classes(), slot.slot(), option.value().changeCost());
         Component price = cost == 0 ? Component.translatable("screen.mitofus.branch_free") : MoneyText.iron(Money.iron(cost));
-        MutableComponent message = Component.translatable("screen.mitofus.branch_confirm", SynergyText.className(minecraft.level, slot.classId()),
+        MutableComponent message = Component.translatable("screen.mitofus.branch_confirm", PlayerClassDefinition.nameOf(minecraft.level, slot.classId()),
                 option.value().name(), price);
         // A final-class quest in progress restarts when the swap leaves its branches: say so before confirming.
         java.util.Set<ResourceLocation> before = java.util.Set.copyOf(classes().classIds());
@@ -122,7 +121,7 @@ public class BranchChangeScreen extends Screen implements MitofusStyledScreen {
         }
         int y = top + PADDING + UiStyle.LINE + 8;
         for (ClassSlot slot : classes.slots()) {
-            Component name = SynergyText.className(minecraft.level, slot.classId());
+            Component name = PlayerClassDefinition.nameOf(minecraft.level, slot.classId());
             graphics.drawString(font, Component.translatable("screen.mitofus.branch_slot", slot.slot() + 1, name, slot.classLevel()),
                     left + PADDING, y, UiStyle.TEXT);
             int cheapest = options.stream().mapToInt(o -> o.value().changeCost()).min().orElse(PlayerClassDefinition.DEFAULT_CHANGE_COST);

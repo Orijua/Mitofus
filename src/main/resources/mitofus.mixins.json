@@ -7,6 +7,8 @@
     "ItemStackMixin"
   ],
   "client": [
+    "ClientPacketListenerMixin",
+    "LocalPlayerMixin",
     "client.GuiMixin",
     "client.HumanoidArmorLayerMixin",
     "client.ItemRendererMixin",

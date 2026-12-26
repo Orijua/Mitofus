@@ -78,7 +78,7 @@ public final class HeavyStrikeVariantTests {
     }
 
     private static ServerPlayer swordsman(GameTestHelper helper) {
-        return swordsman(helper, TestSupport.fakePlayer(helper));
+        return swordsman(helper, TestSupport.armedPlayer(helper));
     }
 
     private static ClassSlot slot(ServerPlayer player) {
@@ -273,6 +273,7 @@ public final class HeavyStrikeVariantTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void aCounterWithNoValidTargetKeepsItsWindow(GameTestHelper helper) {
+        TestSupport.loadAround(helper, new BlockPos(0, 1, 2), 7); // the attacker steps 6 blocks away and back
         ServerPlayer player = blocker(helper);
         try {
             TalentService.buy(player, 0, COUNTER);

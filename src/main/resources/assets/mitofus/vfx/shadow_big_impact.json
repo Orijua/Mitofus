@@ -32,5 +32,15 @@
         "hit_stop": 3
       }
     }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:entity.phantom.bite",
+      "volume": 0.9,
+      "pitch": [
+        0.5,
+        0.6
+      ]
+    }
   ]
 }

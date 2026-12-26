@@ -38,7 +38,7 @@ public record PlayerCatchLog(Map<ResourceLocation, Entry> species) {
 
     /**
      * @param areas       where it was caught, in the order they were found
-     * @param bonusEarned whether its one-time discovery XP was already paid; it can still be pending for a fish caught before learning the job
+     * @param bonusEarned whether its one-time discovery XP was already paid; it can still be pending for a fish caught while the fisher could earn no XP
      */
     public record Entry(List<Area> areas, boolean bonusEarned) {
         static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(

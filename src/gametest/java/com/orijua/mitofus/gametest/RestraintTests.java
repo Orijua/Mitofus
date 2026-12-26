@@ -2,11 +2,9 @@ package com.orijua.mitofus.gametest;
 
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModAttachments;
-import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
 import com.orijua.mitofus.feature.mob.Restraint;
 import com.orijua.mitofus.core.registry.ModEffects;
 import net.minecraft.world.effect.MobEffectInstance;
-import com.orijua.mitofus.feature.progression.ClassService;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.skill.SkillService;
 import net.minecraft.core.BlockPos;
@@ -39,7 +37,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -192,7 +189,7 @@ public final class RestraintTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void aRestrainedPlayerCannotUseItems(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         ItemStack[] stacks = {new ItemStack(Items.BOW), new ItemStack(Items.SNOWBALL), new ItemStack(Items.TRIDENT)};
         in(helper, true, () -> {
             for (ItemStack stack : stacks) {
@@ -252,7 +249,7 @@ public final class RestraintTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void attackSkillsAreRefusedButBuffsAreNot(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         faceForward(player); // looks towards +Z: the zombie stands 2 blocks ahead
         SkillService.learn(player, SANCHO_LINK);
@@ -304,7 +301,7 @@ public final class RestraintTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void theWeaponSkillIsRefusedWhileRestrained(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        ClassService.grantJob(player, GuadaleteTests.SUCCESSOR);
+        TestSupport.heir(player);
         GuadaleteTests.hold(player, GuadaleteTests.forgedGuadalete(helper, player, ItemRating.LEGENDARY));
         GuadaleteTests.meetRequirements(player);
         player.setData(ModAttachments.MANA, 1000f);
@@ -346,7 +343,7 @@ public final class RestraintTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void enforceCutsSprintingAndUsingAnItem(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         in(helper, true, () -> {
             // Before the stun: LivingEntityUseItemEvent.Start would be cancelled once the player is held.
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOW));

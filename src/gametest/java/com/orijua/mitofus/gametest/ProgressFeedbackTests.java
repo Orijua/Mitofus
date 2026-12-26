@@ -145,7 +145,7 @@ public final class ProgressFeedbackTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void masterySoundsOnANewRankAndNotOnEveryLevelOrCast(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         SkillService.learn(player, IRON_GUARD);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         helper.assertValueEqual(castAfter(helper, player, 10), SILENT, "an ordinary cast");

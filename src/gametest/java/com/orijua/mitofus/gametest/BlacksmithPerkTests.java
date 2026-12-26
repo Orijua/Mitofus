@@ -5,12 +5,16 @@ import com.google.gson.JsonElement;
 import com.mojang.authlib.GameProfile;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.JobPerkBalance;
+import com.orijua.mitofus.core.config.MasteryBalance;
 import com.orijua.mitofus.core.registry.DefinitionOverlay;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.core.registry.ReloadableDefinitions;
 import com.orijua.mitofus.feature.progression.BlacksmithPerks;
+import com.orijua.mitofus.feature.progression.ClassService;
+import com.orijua.mitofus.feature.progression.PlayerProfessions;
+import com.orijua.mitofus.feature.progression.ProfessionService;
 import com.orijua.mitofus.feature.progression.ProgressionRules;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.skill.SkillService;
@@ -64,12 +68,15 @@ public final class BlacksmithPerkTests {
     private BlacksmithPerkTests() {
     }
 
+    /** The blacksmith earned up to {@code level}, as a mastery when it needs one to get there. */
     private static void earn(ServerPlayer player, int level) {
+        mastery(player, level > MasteryBalance.current().capWithoutMastery());
         ProgressionService.set(player, ProgressionService.get(player).withSmithingXp(ProgressionRules.smithingXpFor(level)));
     }
 
-    private static void job(ServerPlayer player, String job) {
-        player.setData(ModAttachments.PLAYER_CLASSES, player.getData(ModAttachments.PLAYER_CLASSES).withJob(Mitofus.id(job)));
+    private static void mastery(ServerPlayer player, boolean mastered) {
+        PlayerProfessions none = ProfessionService.get(player).withoutMasteries();
+        player.setData(ModAttachments.PLAYER_PROFESSIONS, mastered ? none.withMastery(ClassService.BLACKSMITH) : none);
     }
 
     /** A seed whose first roll is exactly {@code roll} out of 100: spared by any perk above it, worn by the rest. */
@@ -128,17 +135,19 @@ public final class BlacksmithPerkTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void onlyTheEarnedLevelCountsWhateverTheJob(GameTestHelper helper) {
+    public static void onlyTheEarnedLevelCountsNotTheMasteryBonus(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        job(player, "legendary_blacksmith");
         earn(player, 24);
-        helper.assertTrue(ProgressionService.blacksmith(player).total() >= 25, "the job's bonus lifts the shown level past 25");
-        assertPercent(helper, player, 0, "a job bonus");
+        mastery(player, true);
+        helper.assertTrue(ProgressionService.blacksmith(player).total() >= 25, "the mastery's bonus lifts the shown level past 25");
+        assertPercent(helper, player, 0, "a mastery bonus");
         earn(player, 25);
-        for (String job : List.of("legendary_blacksmith", "blacksmith", "farmer")) {
-            job(player, job);
-            assertPercent(helper, player, 15, "as " + job);
-        }
+        assertPercent(helper, player, 15, "without a mastery");
+        mastery(player, true);
+        assertPercent(helper, player, 15, "with the mastery");
+        earn(player, 100);
+        mastery(player, false);
+        assertPercent(helper, player, 25, "a mastery left at 100 works as level 50");
         helper.succeed();
     }
 
@@ -187,7 +196,7 @@ public final class BlacksmithPerkTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void aMeleeHitAndSkillWearAreReducedOnce(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         ItemStack sword = hold(player, new ItemStack(Items.IRON_SWORD));
         Zombie zombie = EntityType.ZOMBIE.create(helper.getLevel());
         assertSpared(helper, player, sword, "a sword hit", () -> sword.postHurtEnemy(zombie, player));

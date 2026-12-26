@@ -19,7 +19,7 @@ import java.util.Optional;
 
 /**
  * The blacksmith's milestone perk: the combat gear the player uses wears more slowly, forged or found, in every world. It follows
- * {@link BlacksmithLevel#base()}, the level earned with XP, so the job's temporary bonus never unlocks it and changing jobs keeps it.
+ * {@link BlacksmithLevel#base()}, the level earned with XP, so the bonus of the mastery never unlocks it.
  */
 public final class BlacksmithPerks {
     /** Weapons, armor and shields. Gathering tools and smithing hammers are not in it. */
