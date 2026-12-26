@@ -11,6 +11,7 @@ import com.orijua.mitofus.feature.smelting.MeltingRecipe;
 import com.orijua.mitofus.feature.smelting.SmelterRules;
 import com.orijua.mitofus.feature.smithing.ForgingExtras;
 import com.orijua.mitofus.feature.smithing.ForgingRecipe;
+import com.orijua.mitofus.feature.weapon.NamedShieldDecorationRecipe;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
@@ -21,6 +22,7 @@ import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.data.recipes.SmithingTransformRecipeBuilder;
+import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
@@ -75,6 +77,12 @@ final class ModRecipeProvider extends RecipeProvider {
                 .define('G', Items.GLASS).define('B', ItemTags.BEDS).define('I', Items.IRON_INGOT).define('R', Items.REDSTONE)
                 .unlockedBy("has_redstone", has(Items.REDSTONE))
                 .save(output, Mitofus.id("helmet"));
+        // The training dummy: a wooden frame stuffed with a hay bale and bound in leather.
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.TRAINING_DUMMY.get())
+                .pattern(" L ").pattern("SHS").pattern(" S ")
+                .define('L', Items.LEATHER).define('H', Items.HAY_BLOCK).define('S', Items.STICK)
+                .unlockedBy("has_hay_block", has(Items.HAY_BLOCK))
+                .save(output, Mitofus.id("training_dummy"));
         // The attuned helmet: the Ender Lens from an End City as the template, the helmet and an ender pearl.
         SmithingTransformRecipeBuilder.smithing(Ingredient.of(ModItems.ENDER_LENS.get()), Ingredient.of(ModItems.HELMET.get()),
                         Ingredient.of(Items.ENDER_PEARL), RecipeCategory.MISC, ModItems.ATTUNED_HELMET.get())
@@ -105,6 +113,20 @@ final class ModRecipeProvider extends RecipeProvider {
                 .requires(Items.PAPER).requires(Items.LAPIS_LAZULI).requires(Items.AMETHYST_SHARD)
                 .unlockedBy("has_amethyst_shard", has(Items.AMETHYST_SHARD))
                 .save(output, Mitofus.id("talent_scroll"));
+        // The frontier banner patterns (#237): paper and one themed ingredient each; the loom applies them as vanilla does.
+        bannerPattern(output, ModItems.FRONTIER_CASTLE_BANNER_PATTERN.get(), Items.BRICK);
+        bannerPattern(output, ModItems.FRONTIER_TOWER_BANNER_PATTERN.get(), Items.STONE_BRICKS);
+        bannerPattern(output, ModItems.FRONTIER_MOON_BANNER_PATTERN.get(), Items.AMETHYST_SHARD);
+        bannerPattern(output, ModItems.FRONTIER_WHEAT_BANNER_PATTERN.get(), Items.WHEAT);
+        // A banner's patterns on a named shield of #mitofus:decoratable_shields, like vanilla's shield decoration.
+        SpecialRecipeBuilder.special(NamedShieldDecorationRecipe::new).save(output, Mitofus.id("named_shield_decoration"));
+    }
+
+    private static void bannerPattern(RecipeOutput output, Item pattern, Item motif) {
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, pattern)
+                .requires(Items.PAPER).requires(motif)
+                .unlockedBy(getHasName(motif), has(motif))
+                .save(output, Mitofus.id(getItemName(pattern)));
     }
 
     /**

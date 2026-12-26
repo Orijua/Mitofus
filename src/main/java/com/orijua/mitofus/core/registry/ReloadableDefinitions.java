@@ -110,6 +110,7 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.DANGER_NOTICE, com.orijua.mitofus.core.config.DangerNoticeBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.REGION_MOB, com.orijua.mitofus.core.config.RegionMobBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.TARASCA, com.orijua.mitofus.core.config.TarascaBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.TRAINING_DUMMY, com.orijua.mitofus.core.config.TrainingBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.ALTAMIRA, AltamiraBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.READABLE_ATTACK, com.orijua.mitofus.core.config.ReadableAttackBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.COVADONGA, com.orijua.mitofus.core.config.CovadongaBalance.CODEC, true),

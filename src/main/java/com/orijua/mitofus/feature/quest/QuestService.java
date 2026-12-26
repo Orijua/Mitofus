@@ -232,6 +232,17 @@ public final class QuestService {
         }
     }
 
+    /**
+     * Starts a giver's quest because the player began it by deed: they killed one of the creatures placed for that quest alone
+     * before talking to its giver. Only if they could take it now. It is followed on the HUD.
+     */
+    public static void startByDeed(ServerPlayer player, ResourceLocation id) {
+        Definitions.get(player.level(), ModDatapackRegistries.QUEST, id).filter(quest -> canAccept(player, id, quest)).ifPresent(quest -> {
+            start(player, id, quest, true, null);
+            player.displayClientMessage(Component.translatable("message.mitofus.quest_started", quest.name()), false);
+        });
+    }
+
     /** From the Quests tab: only quests without a giver (taking up one the player set aside). */
     public static Result accept(ServerPlayer player, ResourceLocation id) {
         return accept(player, id, (Entity) null);

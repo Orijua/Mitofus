@@ -47,7 +47,7 @@ final class BoardTestSupport {
         BoardVillages.testArea(BoundingBox.fromCorners(helper.absolutePos(new BlockPos(4, 0, 0)), helper.absolutePos(new BlockPos(12, 4, 2))));
         CovadongaBalance base = CovadongaBalance.DEFAULT;
         CovadongaBalance.testOverride(new CovadongaBalance(base.walkPauseSeconds(), base.walkMaxSeconds(), base.walkLeashBlocks(),
-                base.walkSpeed(), base.fixtureRadiusBlocks(), base.stuck(), base.posting(), MARGIN, base.camp()));
+                base.walkSpeed(), base.fixtureRadiusBlocks(), base.stuck(), base.posting(), MARGIN, base.camp(), base.explorer()));
         CommissionBoards.forget(helper.getLevel().getServer());
     }
 

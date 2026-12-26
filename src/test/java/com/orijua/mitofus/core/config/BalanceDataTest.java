@@ -62,6 +62,7 @@ class BalanceDataTest {
         assertShippedIsDefault("appraisal", AppraisalBalance.CODEC, AppraisalBalance.DEFAULT);
         assertShippedIsDefault("mob", MobBalance.CODEC, MobBalance.DEFAULT);
         assertShippedIsDefault("stun", StunBalance.CODEC, StunBalance.DEFAULT);
+        assertShippedIsDefault("training_dummy", TrainingBalance.CODEC, TrainingBalance.DEFAULT);
         assertShippedIsDefault("shield", ShieldBalance.CODEC, ShieldBalance.DEFAULT);
         assertShippedIsDefault("profession_mastery", MasteryBalance.CODEC, MasteryBalance.DEFAULT);
         assertShippedIsDefault("fishing", FishingBalance.CODEC, FishingBalance.DEFAULT);
@@ -95,6 +96,25 @@ class BalanceDataTest {
         assertRefused("bestiary", b, "a study of no time", j -> j.addProperty("study_ticks", 0));
         assertRefused("bestiary", b, "a study over a minute", j -> j.addProperty("study_ticks", 1201));
         assertRefused("bestiary", b, "a missing number", j -> j.remove("hard_min"));
+    }
+
+    @Test
+    void trainingRefusesBadNumbers() throws IOException {
+        Codec<TrainingBalance> t = TrainingBalance.CODEC;
+        assertRefused("training_dummy", t, "a round with no time", j -> j.addProperty("round_seconds", 0));
+        assertRefused("training_dummy", t, "a round over five minutes", j -> j.addProperty("round_seconds", TrainingBalance.MAX_ROUND_SECONDS + 1));
+        assertRefused("training_dummy", t, "a fractional round", j -> j.addProperty("round_seconds", 1.5));
+        assertRefused("training_dummy", t, "no rounds allowed", j -> j.addProperty("max_active_rounds", 0));
+        assertRefused("training_dummy", t, "no profiles", j -> j.add("profiles", new com.google.gson.JsonArray()));
+        assertRefused("training_dummy", t, "the same profile twice", j -> j.getAsJsonArray("profiles").add(j.getAsJsonArray("profiles").get(0)));
+        assertRefused("training_dummy", t, "armor past the attribute's limit",
+                j -> j.getAsJsonArray("profiles").get(1).getAsJsonObject().addProperty("armor", 31));
+        assertRefused("training_dummy", t, "toughness past the attribute's limit",
+                j -> j.getAsJsonArray("profiles").get(1).getAsJsonObject().addProperty("armor_toughness", 21));
+        assertRefused("training_dummy", t, "an id that is not an id",
+                j -> j.getAsJsonArray("profiles").get(0).getAsJsonObject().addProperty("id", "Not An Id"));
+        assertRefused("training_dummy", t, "an element that is not an id",
+                j -> j.getAsJsonArray("profiles").get(2).getAsJsonObject().addProperty("element", "Not An Id"));
     }
 
     @Test
@@ -341,6 +361,21 @@ class BalanceDataTest {
                 j -> j.getAsJsonObject("posting").addProperty("fallback_seconds", CovadongaBalance.Posting.MIN_FALLBACK - 1));
         assertRefused("covadonga", c, "a posting fallback too long",
                 j -> j.getAsJsonObject("posting").addProperty("fallback_seconds", CovadongaBalance.Posting.MAX_FALLBACK + 1));
+        assertRefused("covadonga", c, "no explorer trail", j -> j.remove("explorer"));
+        assertRefused("covadonga", c, "a notice radius too short",
+                j -> j.getAsJsonObject("explorer").addProperty("notice_radius_blocks", CovadongaBalance.Explorer.MIN_RADIUS - 1));
+        assertRefused("covadonga", c, "a call radius beyond the limit",
+                j -> j.getAsJsonObject("explorer").addProperty("call_radius_blocks", CovadongaBalance.Explorer.MAX_RADIUS + 1));
+        assertRefused("covadonga", c, "a clearing too small",
+                j -> j.getAsJsonObject("explorer").addProperty("clearing_radius_blocks", CovadongaBalance.Explorer.MIN_CLEARING - 1));
+        assertRefused("covadonga", c, "a leash inside the clearing", j -> j.getAsJsonObject("explorer").addProperty("leash_blocks", 12.0));
+        assertRefused("covadonga", c, "no time to count as clear", j -> j.getAsJsonObject("explorer").addProperty("clear_seconds", 0));
+        assertRefused("covadonga", c, "a quiet time too short",
+                j -> j.getAsJsonObject("explorer").addProperty("respawn_quiet_seconds", CovadongaBalance.Explorer.MIN_QUIET - 1));
+        assertRefused("covadonga", c, "howls too often",
+                j -> j.getAsJsonObject("explorer").addProperty("howl_interval_seconds", CovadongaBalance.Explorer.MIN_HOWL - 1));
+        assertEquals(60, CovadongaBalance.DEFAULT.explorer().clearTicks());
+        assertEquals(12_000L, CovadongaBalance.DEFAULT.explorer().respawnQuietTicks());
         CovadongaBalance.Stuck stuck = CovadongaBalance.DEFAULT.stuck();
         assertEquals(CovadongaBalance.Step.NONE, stuck.step(59));
         assertEquals(CovadongaBalance.Step.RECALCULATE, stuck.step(60));

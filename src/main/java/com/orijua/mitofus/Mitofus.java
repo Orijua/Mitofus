@@ -138,6 +138,7 @@ public class Mitofus {
         com.orijua.mitofus.feature.trial.DuelService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.trial.BrazierService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.effect.MirrorArrow.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.training.TrainingRounds.register(NeoForge.EVENT_BUS);
         NpcLevels.register(NeoForge.EVENT_BUS);
         StunService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.accessory.ExplorerWristband.register(NeoForge.EVENT_BUS);
@@ -155,6 +156,7 @@ public class Mitofus {
         com.orijua.mitofus.feature.board.CommissionBoards.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.world.CovadongaFixtures.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.world.CovadongaCamp.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.world.ExplorerTrail.register(NeoForge.EVENT_BUS);
         AltamiraProtection.register(NeoForge.EVENT_BUS);
         ApprenticeAssignments.register(NeoForge.EVENT_BUS);
         ApprenticeRoster.register(NeoForge.EVENT_BUS);
