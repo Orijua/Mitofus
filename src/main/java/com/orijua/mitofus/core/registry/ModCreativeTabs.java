@@ -45,6 +45,8 @@ public final class ModCreativeTabs {
             ModItems.PILGRIMS_GAMBESON_HELMET, ModItems.PILGRIMS_GAMBESON_CHESTPLATE, ModItems.PILGRIMS_GAMBESON_LEGGINGS,
             ModItems.PILGRIMS_GAMBESON_BOOTS, ModItems.RIVERBANK_HARNESS_HELMET, ModItems.RIVERBANK_HARNESS_CHESTPLATE,
             ModItems.RIVERBANK_HARNESS_LEGGINGS, ModItems.RIVERBANK_HARNESS_BOOTS,
+            // Accessories
+            ModItems.EXPLORER_WRISTBAND,
             // Ordinary garments
             ModItems.CLOTH_TUNIC,
             // Enhancement

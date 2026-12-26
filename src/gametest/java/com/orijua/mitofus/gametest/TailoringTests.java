@@ -65,7 +65,9 @@ import java.util.Map;
 public final class TailoringTests {
     private static final ResourceLocation TAILOR = Mitofus.id("tailor");
     private static final ResourceLocation FARMER = Mitofus.id("farmer");
-    private static final int CRAFT_XP = 10;
+    private static final int CRAFT_XP = 55;
+    /** For every 10 points of durability restored. */
+    private static final int MEND_XP = 5;
     private static final int DURABILITY = 80;
     /** The recipe, slot by slot. */
     private static final String PATTERN = "W WSWSW W";
@@ -168,9 +170,9 @@ public final class TailoringTests {
         ServerPlayer player = player(helper);
         craft(helper, player);
         helper.assertValueEqual(xp(player), CRAFT_XP, "a tunic gives XP");
-        helper.assertValueEqual(ProfessionService.level(player, TAILOR).map(ProfessionLevel::level).orElse(-1), 1, "level 1");
+        helper.assertValueEqual(ProfessionService.level(player, TAILOR).map(ProfessionLevel::level).orElse(-1), 2, "level 2");
         helper.assertValueEqual(useAnvil(helper, player, wornTunic(60), wool(1), null).getDamageValue(), 40, "mended like any armor");
-        helper.assertValueEqual(xp(player), CRAFT_XP + 2, "and mending gives a little");
+        helper.assertValueEqual(xp(player), CRAFT_XP + 2 * MEND_XP, "and mending gives a little");
         helper.succeed();
     }
 
@@ -227,7 +229,7 @@ public final class TailoringTests {
         helper.succeed();
     }
 
-    /** One XP per 10 points of durability really restored in one go; mending in parts never pays more than all at once. */
+    /** One award per 10 points of durability really restored in one go; mending in parts never pays more than all at once. */
     @GameTest(template = TestSupport.EMPTY)
     public static void mendingPaysForTheWearReallyRestored(GameTestHelper helper) {
         int[][] cases = {{79, 4, 0, 7}, {80 - 1, 1, 59, 2}, {60, 3, 0, 6}, {60, 64, 0, 6}, {25, 2, 0, 2}, {10, 1, 0, 1}, {9, 1, 0, 0}, {1, 1, 0, 0}};
@@ -235,16 +237,16 @@ public final class TailoringTests {
             ServerPlayer player = tailor(helper);
             ItemStack mended = useAnvil(helper, player, wornTunic(row[0]), wool(row[1]), null);
             helper.assertValueEqual(mended.getDamageValue(), row[2], "wear left of " + row[0] + " with " + row[1] + " wool");
-            helper.assertValueEqual(xp(player), row[3], "XP for " + row[0] + " with " + row[1] + " wool");
+            helper.assertValueEqual(xp(player), row[3] * MEND_XP, "XP for " + row[0] + " with " + row[1] + " wool");
             helper.assertValueEqual(repairs(player), 1, "the quests count one repair as always");
 
             ServerPlayer quick = tailor(helper);
             AnvilMenu anvil = anvil(quick, wornTunic(row[0]), wool(row[1]));
             anvil.clicked(AnvilMenu.RESULT_SLOT, 0, ClickType.QUICK_MOVE, quick);
             helper.assertValueEqual(count(quick, ModItems.CLOTH_TUNIC.get()), 1, "shift-clicked");
-            helper.assertValueEqual(xp(quick), row[3], "the same with a shift-click");
+            helper.assertValueEqual(xp(quick), row[3] * MEND_XP, "the same with a shift-click");
             anvil.clicked(AnvilMenu.RESULT_SLOT, 0, ClickType.QUICK_MOVE, quick);
-            helper.assertValueEqual(xp(quick), row[3], "and nothing for a second click");
+            helper.assertValueEqual(xp(quick), row[3] * MEND_XP, "and nothing for a second click");
         }
         for (int wear = 1; wear < DURABILITY; wear++) {
             ServerPlayer atOnce = tailor(helper);
@@ -379,17 +381,17 @@ public final class TailoringTests {
             ServerPlayer player = TestSupport.realPlayer(helper.getLevel().getServer().getLevel(world), GameType.SURVIVAL);
             craft(helper, player);
             useAnvil(helper, player, wornTunic(60), wool(4), null);
-            helper.assertValueEqual(xp(player), CRAFT_XP + 6, "in " + world.location());
+            helper.assertValueEqual(xp(player), CRAFT_XP + 6 * MEND_XP, "in " + world.location());
 
             ServerPlayer respawned = player(helper);
             respawned.restoreFrom(player, false);
-            helper.assertValueEqual(xp(respawned), CRAFT_XP + 6, "kept after dying and coming home");
+            helper.assertValueEqual(xp(respawned), CRAFT_XP + 6 * MEND_XP, "kept after dying and coming home");
             CompoundTag saved = respawned.saveWithoutId(new CompoundTag());
             helper.assertTrue(saved.contains(AttachmentHolder.ATTACHMENTS_NBT_KEY), "saved");
             ServerPlayer rejoined = player(helper);
             rejoined.load(saved);
             login(rejoined);
-            helper.assertValueEqual(xp(rejoined), CRAFT_XP + 6, "and after joining again");
+            helper.assertValueEqual(xp(rejoined), CRAFT_XP + 6 * MEND_XP, "and after joining again");
         }
         ServerPlayer rich = tailor(helper);
         rich.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(TAILOR, Integer.MAX_VALUE - 1), List.of(TAILOR), List.of(), 0));

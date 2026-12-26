@@ -118,6 +118,8 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.BestiaryBalance>> BESTIARY = key("bestiary");
     /** What the bestiary tells about a species ({@code bestiary_entry/<id>.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.feature.bestiary.BestiaryEntryDefinition>> BESTIARY_ENTRY = key("bestiary_entry");
+    /** One file per accessory, named after it ({@code accessory/explorer_wristband.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.ExplorerWristbandBalance>> ACCESSORY = key("accessory");
     public static final ResourceKey<Registry<ApprenticeBalance>> APPRENTICE = key("apprentice");
     public static final ResourceKey<Registry<ContestBalance>> STORY = key("story");
     // The tunable numbers of the RPG core (progression and mana, peaceful-mob XP, casting), in the same way.
@@ -179,6 +181,8 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(REGION_MOB, com.orijua.mitofus.core.config.RegionMobBalance.CODEC, com.orijua.mitofus.core.config.RegionMobBalance.CODEC);
         event.dataPackRegistry(TARASCA, com.orijua.mitofus.core.config.TarascaBalance.CODEC, com.orijua.mitofus.core.config.TarascaBalance.CODEC);
         event.dataPackRegistry(ALTAMIRA, AltamiraBalance.CODEC, AltamiraBalance.CODEC);
+        event.dataPackRegistry(ACCESSORY, com.orijua.mitofus.core.config.ExplorerWristbandBalance.CODEC,
+                com.orijua.mitofus.core.config.ExplorerWristbandBalance.CODEC);
         event.dataPackRegistry(READABLE_ATTACK, com.orijua.mitofus.core.config.ReadableAttackBalance.CODEC,
                 com.orijua.mitofus.core.config.ReadableAttackBalance.CODEC);
         event.dataPackRegistry(COVADONGA, com.orijua.mitofus.core.config.CovadongaBalance.CODEC, com.orijua.mitofus.core.config.CovadongaBalance.CODEC);
