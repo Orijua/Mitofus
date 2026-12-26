@@ -1,16 +1,22 @@
 package com.orijua.mitofus.datagen;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.MaterialRank;
 import com.orijua.mitofus.core.registry.ModItems;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.neoforged.neoforge.client.model.generators.ItemModelProvider;
 import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
+import net.neoforged.neoforge.client.model.generators.loaders.ItemLayerModelBuilder;
 import net.neoforged.neoforge.client.model.generators.loaders.SeparateTransformsModelBuilder;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.neoforged.neoforge.registries.DeferredItem;
+
+import java.util.Map;
 
 /** Item models for plain items (block items come from ModBlockStateProvider). */
 final class ModItemModelProvider extends ItemModelProvider {
@@ -32,6 +38,11 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.AZURITE_INGOT.get());
         basicItem(ModItems.RAW_AZURITE.get());
         basicItem(ModItems.HELMET.get());
+        basicItem(ModItems.SPOTTED_TROUT.get());
+        basicItem(ModItems.COOKED_SPOTTED_TROUT.get());
+        ranked(ModItems.RANKED_PLANKS, modLoc("item/ranked_plank"));
+        ranked(ModItems.RANKED_POTATOES, mcLoc("item/potato"));
+        ranked(ModItems.RANKED_BAKED_POTATOES, mcLoc("item/baked_potato"));
         basicItem(ModItems.ATTUNED_HELMET.get());
         basicItem(ModItems.ENDER_LENS.get());
         hammer3d(ModItems.IRON_SMITHING_HAMMER.get());
@@ -85,6 +96,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         hammer3d(ModItems.JET_WAND.get());
         hammer3d(ModItems.ALMOND_STAFF.get());
         variantHammer3d(ModItems.ALMOND_STAFF.get(), "bloom", "casting");
+        flaskStaff3d(ModItems.ALCHEMISTS_STAFF.get());
         bow(ModItems.GREEN_WICKER_BOW.get());
         bow(ModItems.FALCONERS_BOW.get());
         basicItem(ModItems.FRONTIER_CASTLE_BANNER_PATTERN.get());
@@ -99,6 +111,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.PILGRIMS_GAMBESON_CHESTPLATE.get());
         basicItem(ModItems.PILGRIMS_GAMBESON_LEGGINGS.get());
         basicItem(ModItems.PILGRIMS_GAMBESON_BOOTS.get());
+        basicItem(ModItems.CLOTH_TUNIC.get());
         agingIcon(ModItems.RIVERBANK_HARNESS_HELMET.get());
         agingIcon(ModItems.RIVERBANK_HARNESS_CHESTPLATE.get());
         agingIcon(ModItems.RIVERBANK_HARNESS_LEGGINGS.get());
@@ -117,7 +130,7 @@ final class ModItemModelProvider extends ItemModelProvider {
 
     /**
      * Flat 32x32 icon in the inventory and in frames, hand-made 3D model (models/item/<id>_3d.json) in hands and on
-     * the ground.
+     * the ground. The loader takes the crumbs of a breaking item only from the outer model's {@code particle}.
      */
     private void hammer3d(Item item) {
         solid3d(item, "minecraft:item/handheld");
@@ -134,13 +147,33 @@ final class ModItemModelProvider extends ItemModelProvider {
 
     private void solid3d(String id, String flatParent) {
         ModelFile solid = new ModelFile.UncheckedModelFile(modLoc("item/" + id + "_3d"));
-        ItemModelBuilder builder = getBuilder(id).parent(new ModelFile.UncheckedModelFile("minecraft:item/generated"));
+        ItemModelBuilder builder = getBuilder(id).parent(new ModelFile.UncheckedModelFile("minecraft:item/generated"))
+                .texture("particle", modLoc("item/" + id));
         SeparateTransformsModelBuilder<ItemModelBuilder> loader = builder.customLoader(SeparateTransformsModelBuilder::begin);
         loader.base(nested().parent(solid));
         for (ItemDisplayContext context : new ItemDisplayContext[] {ItemDisplayContext.GUI, ItemDisplayContext.FIXED}) {
             loader.perspective(context, nested().parent(new ModelFile.UncheckedModelFile(flatParent))
                     .texture("layer0", modLoc("item/" + id)));
         }
+    }
+
+    /**
+     * The one look of ranked materials: {@code texture} with layer 1 tinted by core.client.RankColors, the marks of the rank on the icon, and
+     * everywhere else (hands, ground, frames) a glowing outline instead ({@code <texture>_aura}). The loader takes the
+     * crumbs of eating it only from the outer model's {@code particle}.
+     */
+    private void ranked(Map<MaterialRank, ? extends DeferredItem<?>> items, ResourceLocation texture) {
+        items.forEach((rank, item) -> ranked(item.getId().getPath(), texture, modLoc("item/rank_mark_" + rank.getSerializedName())));
+    }
+
+    private void ranked(String id, ResourceLocation texture, ResourceLocation mark) {
+        ModelFile flat = new ModelFile.UncheckedModelFile("minecraft:item/generated");
+        SeparateTransformsModelBuilder<ItemModelBuilder> loader = getBuilder(id).parent(flat).texture("particle", texture)
+                .customLoader(SeparateTransformsModelBuilder::begin);
+        loader.base(nested().parent(flat).texture("layer0", texture).texture("layer1", modLoc(texture.getPath() + "_aura"))
+                .customLoader(ItemLayerModelBuilder::begin).emissive(15, 15, 1).end());
+        loader.perspective(ItemDisplayContext.GUI, nested().parent(flat).texture("layer0", texture)
+                .texture("layer1", mark));
     }
 
     /**
@@ -183,7 +216,8 @@ final class ModItemModelProvider extends ItemModelProvider {
     /** {@link #solid3d} for a stage model named {@code <name>_stage} whose textures and 3D model are <name> and <name>_3d. */
     private ModelFile stageSolid3d(String name) {
         ModelFile solid = new ModelFile.UncheckedModelFile(modLoc("item/" + name + "_3d"));
-        ItemModelBuilder builder = getBuilder(name + "_stage").parent(new ModelFile.UncheckedModelFile("minecraft:item/generated"));
+        ItemModelBuilder builder = getBuilder(name + "_stage").parent(new ModelFile.UncheckedModelFile("minecraft:item/generated"))
+                .texture("particle", modLoc("item/" + name));
         SeparateTransformsModelBuilder<ItemModelBuilder> loader = builder.customLoader(SeparateTransformsModelBuilder::begin);
         loader.base(nested().parent(solid));
         for (ItemDisplayContext context : new ItemDisplayContext[] {ItemDisplayContext.GUI, ItemDisplayContext.FIXED}) {
@@ -239,6 +273,25 @@ final class ModItemModelProvider extends ItemModelProvider {
         String id = BuiltInRegistries.ITEM.getKey(item).getPath();
         solid3d(id + "_" + suffix, "minecraft:item/handheld");
         getBuilder(id).override().predicate(modLoc(property), 1).model(new ModelFile.UncheckedModelFile(modLoc("item/" + id + "_" + suffix))).end();
+    }
+
+    /** The liquids of a flask staff after the item id, in the order of the {@code mitofus:flask} property (1, 2). */
+    private static final String[] FLASK_LIQUIDS = {"_water", "_fire"};
+
+    /**
+     * A staff whose flask shows its liquid: <id> is the empty flask, <id>_water and <id>_fire the full ones, picked by
+     * {@code mitofus:flask}. They share the authored <id>_3d model; only the texture item/<id>_<liquid>_3d.png changes.
+     */
+    private void flaskStaff3d(Item item) {
+        String id = BuiltInRegistries.ITEM.getKey(item).getPath();
+        hammer3d(item);
+        for (int i = 0; i < FLASK_LIQUIDS.length; i++) {
+            String name = id + FLASK_LIQUIDS[i];
+            withExistingParent(name + "_3d", modLoc("item/" + id + "_3d")).texture("0", modLoc("item/" + name + "_3d"))
+                    .texture("particle", modLoc("item/" + name));
+            solid3d(name, "minecraft:item/handheld");
+            getBuilder(id).override().predicate(modLoc("flask"), i + 1).model(new ModelFile.UncheckedModelFile(modLoc("item/" + name))).end();
+        }
     }
 
     /** A named shield with a worn look: the worn models only change the particle; the renderer swaps the texture. */

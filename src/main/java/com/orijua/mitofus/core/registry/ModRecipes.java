@@ -1,10 +1,10 @@
 package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.feature.equipment.MakerRepairRecipe;
 import com.orijua.mitofus.feature.smelting.MeltingRecipe;
 import com.orijua.mitofus.feature.smithing.ForgingRecipe;
 import com.orijua.mitofus.feature.weapon.NamedShieldDecorationRecipe;
-import com.orijua.mitofus.feature.weapon.PatternKeepingRepairRecipe;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -35,9 +35,8 @@ public final class ModRecipes {
     public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<NamedShieldDecorationRecipe>> NAMED_SHIELD_DECORATION =
             RECIPE_SERIALIZERS.register("named_shield_decoration", () -> new SimpleCraftingRecipeSerializer<>(NamedShieldDecorationRecipe::new));
 
-    /** Vanilla's item repair, saved over minecraft:repair_item, that keeps a shield's banner patterns. */
-    public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<PatternKeepingRepairRecipe>> PATTERN_KEEPING_REPAIR =
-            RECIPE_SERIALIZERS.register("pattern_keeping_repair", () -> new SimpleCraftingRecipeSerializer<>(PatternKeepingRepairRecipe::new));
+    public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<MakerRepairRecipe>> MAKER_REPAIR_SERIALIZER =
+            RECIPE_SERIALIZERS.register("maker_repair", () -> new SimpleCraftingRecipeSerializer<>(MakerRepairRecipe::new));
 
     private ModRecipes() {
     }

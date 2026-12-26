@@ -1,6 +1,8 @@
 package com.orijua.mitofus.core.network;
 
 import com.orijua.mitofus.feature.guide.FirstStepsGuide;
+import com.orijua.mitofus.feature.progression.ProfessionService;
+import com.orijua.mitofus.feature.progression.MasteryPayload;
 import com.orijua.mitofus.feature.guide.StatusOpenedPayload;
 import com.orijua.mitofus.feature.economy.OfferBuyPayload;
 import com.orijua.mitofus.feature.economy.OfferRequestPayload;
@@ -26,8 +28,6 @@ import com.orijua.mitofus.feature.progression.ChooseClassPayload;
 import com.orijua.mitofus.feature.progression.ChangeBranchPayload;
 import com.orijua.mitofus.feature.talent.BuyTalentPayload;
 import com.orijua.mitofus.feature.talent.TalentService;
-import com.orijua.mitofus.feature.progression.ChangeJobPayload;
-import com.orijua.mitofus.feature.progression.ChooseJobPayload;
 import com.orijua.mitofus.feature.progression.ClassService;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.quest.NpcQuestPayload;
@@ -87,6 +87,27 @@ final class ServerPayloadHandler {
         }
     }
 
+    /** K, Profile: the one free attribute respec (ProgressionService checks that it is still available). */
+    static void freeRespec(com.orijua.mitofus.feature.progression.FreeRespecPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            ProgressionService.freeRespec(player);
+        }
+    }
+
+    /** K, Profile: the paid attribute respec (ProgressionService checks the scroll and the invested points). */
+    static void paidRespec(com.orijua.mitofus.feature.progression.PaidRespecPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            ProgressionService.paidRespec(player);
+        }
+    }
+
+    /** The branch confirmed in the Talent Scroll chooser (the scroll item checks the token, the scroll in hand and the branch). */
+    static void talentScrollRefund(com.orijua.mitofus.feature.talent.TalentScrollRefundPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            com.orijua.mitofus.feature.talent.TalentScrollItem.confirm(player, payload.token(), payload.branch());
+        }
+    }
+
     static void chooseClass(ChooseClassPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
             ClassService.chooseClass(player, payload.slot(), payload.playerClass());
@@ -115,22 +136,9 @@ final class ServerPayloadHandler {
         }
     }
 
-    static void changeJob(ChangeJobPayload payload, IPayloadContext context) {
+    static void mastery(MasteryPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
-            ClassService.changeJob(player, payload.job());
-        }
-    }
-
-    /** From an artisan's window; JobInvitations checks the NPC is near and offers that job. */
-    static void learnJob(com.orijua.mitofus.feature.progression.LearnJobPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player) {
-            com.orijua.mitofus.feature.progression.JobInvitations.learn(player, player.level().getEntity(payload.npc()), payload.job());
-        }
-    }
-
-    static void chooseJob(ChooseJobPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player) {
-            ClassService.chooseJob(player, payload.job());
+            ProfessionService.master(player, payload.profession(), payload.leaving());
         }
     }
 
@@ -149,6 +157,13 @@ final class ServerPayloadHandler {
                 && player.containerMenu instanceof SmelterMenu smelter
                 && smelter.containerId == payload.containerId()) {
             smelter.finishManual(player, payload.precision());
+        }
+    }
+
+    /** A strike at the cutting block; the cut the sender has in progress checks and scores it. */
+    static void cutStrike(com.orijua.mitofus.feature.woodcutting.CutStrikePayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            com.orijua.mitofus.feature.woodcutting.ActiveCuts.strike(player, payload);
         }
     }
 

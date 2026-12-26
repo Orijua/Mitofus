@@ -1,6 +1,7 @@
 package com.orijua.mitofus.datagen;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.MaterialRank;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.equipment.EquipRequirements;
 import com.orijua.mitofus.feature.equipment.ItemRating;
@@ -11,7 +12,6 @@ import com.orijua.mitofus.feature.smelting.SmelterRules;
 import com.orijua.mitofus.feature.smithing.ForgingExtras;
 import com.orijua.mitofus.feature.smithing.ForgingRecipe;
 import com.orijua.mitofus.feature.weapon.NamedShieldDecorationRecipe;
-import com.orijua.mitofus.feature.weapon.PatternKeepingRepairRecipe;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
@@ -46,6 +46,9 @@ final class ModRecipeProvider extends RecipeProvider {
     protected void buildRecipes(RecipeOutput output) {
         crafting(output);
         smelting(output);
+        for (MaterialRank rank : MaterialRank.values()) {
+            potatoes(output, rank);
+        }
         melting(output);
         forging(output);
     }
@@ -56,6 +59,18 @@ final class ModRecipeProvider extends RecipeProvider {
                 .define('B', Items.BRICKS).define('F', Items.BLAST_FURNACE).define('i', Items.IRON_INGOT)
                 .unlockedBy("has_blast_furnace", has(Items.BLAST_FURNACE))
                 .save(output, Mitofus.id("smelter"));
+        // Ordinary wood of any kind, so the first cutting block is within a new player's reach.
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModItems.CUTTING_BLOCK.get())
+                .pattern(" L ").pattern("PPP")
+                .define('L', ItemTags.LOGS).define('P', ItemTags.PLANKS)
+                .unlockedBy("has_log", has(ItemTags.LOGS))
+                .save(output, Mitofus.id("cutting_block"));
+        // Wool of any color: the first garment is within a new player's reach.
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CLOTH_TUNIC.get())
+                .pattern("W W").pattern("SWS").pattern("W W")
+                .define('W', ItemTags.WOOL).define('S', Items.STRING)
+                .unlockedBy("has_wool", has(ItemTags.WOOL))
+                .save(output, Mitofus.id("cloth_tunic"));
         // The basic helmet (own design): glass for the visor, a bed to lie on, iron and redstone for the circuits.
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.HELMET.get())
                 .pattern("GGG").pattern("IBI").pattern("IRI")
@@ -95,8 +110,6 @@ final class ModRecipeProvider extends RecipeProvider {
         bannerPattern(output, ModItems.FRONTIER_WHEAT_BANNER_PATTERN.get(), Items.WHEAT);
         // A banner's patterns on a named shield of #mitofus:decoratable_shields, like vanilla's shield decoration.
         SpecialRecipeBuilder.special(NamedShieldDecorationRecipe::new).save(output, Mitofus.id("named_shield_decoration"));
-        // Vanilla's repair recipe, replaced under its own id so combining two shields keeps the patterned one's layers.
-        SpecialRecipeBuilder.special(PatternKeepingRepairRecipe::new).save(output, ResourceLocation.withDefaultNamespace("repair_item"));
     }
 
     private static void bannerPattern(RecipeOutput output, Item pattern, Item motif) {
@@ -112,6 +125,31 @@ final class ModRecipeProvider extends RecipeProvider {
      */
     private void smelting(RecipeOutput output) {
         ingot(output, ModItems.WOLFRAM_INGOT.get(), 0.7f, ModItems.RAW_WOLFRAM.get(), ModItems.WOLFRAM_ORE.get(), ModItems.DEEPSLATE_WOLFRAM_ORE.get());
+        // Like vanilla's cooked salmon.
+        SimpleCookingRecipeBuilder.smelting(Ingredient.of(ModItems.SPOTTED_TROUT.get()), RecipeCategory.FOOD, ModItems.COOKED_SPOTTED_TROUT.get(), 0.35f, 200)
+                .unlockedBy("has_spotted_trout", has(ModItems.SPOTTED_TROUT.get()))
+                .save(output, Mitofus.id("cooked_spotted_trout"));
+    }
+
+    /** The potatoes of a rank cook like vanilla's (same times and XP) into those of the same rank, and each one can be made ordinary again. */
+    private static void potatoes(RecipeOutput output, MaterialRank rank) {
+        Item raw = ModItems.RANKED_POTATOES.get(rank).get();
+        Item baked = ModItems.RANKED_BAKED_POTATOES.get(rank).get();
+        String name = getItemName(baked);
+        SimpleCookingRecipeBuilder.smelting(Ingredient.of(raw), RecipeCategory.FOOD, baked, 0.35f, 200)
+                .unlockedBy(getHasName(raw), has(raw)).save(output, Mitofus.id(name));
+        SimpleCookingRecipeBuilder.smoking(Ingredient.of(raw), RecipeCategory.FOOD, baked, 0.35f, 100)
+                .unlockedBy(getHasName(raw), has(raw)).save(output, Mitofus.id(name + "_from_smoking"));
+        SimpleCookingRecipeBuilder.campfireCooking(Ingredient.of(raw), RecipeCategory.FOOD, baked, 0.35f, 600)
+                .unlockedBy(getHasName(raw), has(raw)).save(output, Mitofus.id(name + "_from_campfire_cooking"));
+        ordinary(output, raw, Items.POTATO);
+        ordinary(output, baked, Items.BAKED_POTATO);
+    }
+
+    private static void ordinary(RecipeOutput output, Item ranked, Item ordinary) {
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.FOOD, ordinary).requires(ranked).group(getItemName(ordinary))
+                .unlockedBy(getHasName(ranked), has(ranked))
+                .save(output, Mitofus.id(getItemName(ordinary) + "_from_" + getItemName(ranked)));
     }
 
     /** Smelting (10 s) and blasting (5 s) recipes from each source into the ingot, like vanilla's iron. */
@@ -194,7 +232,8 @@ final class ModRecipeProvider extends RecipeProvider {
             Optional<EquipRequirements> requirements = requiredLevel == null ? Optional.empty()
                     : Optional.of(new EquipRequirements(requiredLevel, Map.of(piece.armor() ? StatType.STAMINA : StatType.STRENGTH, 4)));
             ForgingRecipe recipe = new ForgingRecipe(material, piece.count(), piece.stick() ? Ingredient.of(Items.STICK) : Ingredient.EMPTY,
-                    new ItemStack(result), (int) Math.round(baseXp * piece.xpFactor()), requirements, ForgingExtras.NONE);
+                    new ItemStack(result), (int) Math.round(baseXp * piece.xpFactor()), requirements,
+                    ForgingExtras.NONE);
             output.accept(Mitofus.id("forging/" + name), recipe, null);
         }
     }

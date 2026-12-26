@@ -32,5 +32,15 @@
         "hit_stop": 3
       }
     }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:entity.lightning_bolt.impact",
+      "volume": 0.5,
+      "pitch": [
+        1.1,
+        1.2
+      ]
+    }
   ]
 }

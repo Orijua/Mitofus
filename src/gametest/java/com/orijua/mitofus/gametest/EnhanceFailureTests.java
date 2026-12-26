@@ -736,7 +736,7 @@ public final class EnhanceFailureTests {
         for (int i = 0; i < 5; i++) {
             stone.increaseUses();
         }
-        SmithShopBalance cheap = new SmithShopBalance(40, 1_250, 1_250, 3, 3, 4, 2, 5, 10, 4);
+        SmithShopBalance cheap = new SmithShopBalance(40, 1_250, 1_250, 3, 3, 4, 2, 5, 10, 4, 15, ItemRating.RARE);
         ApprenticeBalance contracts = new ApprenticeBalance(50, 10, 5, 1, 14, 30, 60, 20);
         SmithShopBalance.withOverride(cheap, () -> ApprenticeBalance.withOverride(contracts, () -> smith.startTrading(player)));
         MerchantOffers offers = smith.getOffers();
@@ -765,7 +765,7 @@ public final class EnhanceFailureTests {
         SmithShopBalance defaults = SmithShopBalance.DEFAULT;
         SmithShopBalance low = new SmithShopBalance(defaults.stonePrice(), defaults.blessedStonePrice(), defaults.blessedScrollPrice(), 3,
                 defaults.blessedStock(), defaults.respecScrollPrice(), defaults.mithrilSaleGold(), defaults.skillBookPrice(), defaults.eyePrice(),
-                defaults.eyeDailyStock());
+                defaults.eyeDailyStock(), defaults.bowPrice(), defaults.bowRating());
         SmithShopBalance.withOverride(low, smith::followCatalogue);
         MerchantOffer lowered = smith.getOffers().get(stone);
         helper.assertTrue(lowered.getMaxUses() == 3 && lowered.getUses() == 10 && lowered.isOutOfStock(),
@@ -871,7 +871,7 @@ public final class EnhanceFailureTests {
     public static void changingTheLevelOfAWornPieceReplacesItsModifier(GameTestHelper helper) {
         TestSupport.withAllDefaults(() -> {
             Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-            player.setData(ModAttachments.PLAYER_STATS, player.getData(ModAttachments.PLAYER_STATS).withProgress(1, 0, 0));
+            player.setData(ModAttachments.PLAYER_STATS, player.getData(ModAttachments.PLAYER_STATS).withProgress(TestSupport.IRON_LEVEL, 0, 0));
             ItemStack sword = sword(3);
             player.setItemInHand(InteractionHand.MAIN_HAND, sword);
             player.tick();

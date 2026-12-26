@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.feature.equipment.SignatureDefinition;
+import com.orijua.mitofus.feature.equipment.client.RatingGlints;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ShieldModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -43,6 +44,7 @@ public class ShieldItemRenderer extends BlockEntityWithoutLevelRenderer {
         ResourceLocation texture = Mitofus.id("textures/entity/shield/" + id.getPath() + worn + ".png");
         poseStack.pushPose();
         poseStack.scale(1.0f, -1.0f, -1.0f);
+        RatingGlints.plate(texture);
         VertexConsumer consumer = ItemRenderer.getFoilBufferDirect(buffer, RenderType.entityCutoutNoCull(texture), true, stack.hasFoil());
         model.handle().render(poseStack, consumer, packedLight, packedOverlay);
         model.plate().render(poseStack, consumer, packedLight, packedOverlay);

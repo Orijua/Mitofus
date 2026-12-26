@@ -19,5 +19,15 @@
       ],
       "speed": 0.03
     }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:entity.phantom.bite",
+      "volume": 0.6,
+      "pitch": [
+        0.8,
+        0.9
+      ]
+    }
   ]
 }

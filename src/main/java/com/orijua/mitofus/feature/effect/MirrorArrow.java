@@ -90,7 +90,9 @@ public final class MirrorArrow {
         }
         target.invulnerableTime = 0;
         boolean hurt = target.hurt(archer.damageSources().playerAttack(archer), (float) (damage * mark.get().share()));
-        VfxEvents.on(archer, STRIKE_CUE, target);
+        if (hurt) {
+            VfxEvents.on(archer, STRIKE_CUE, target);
+        }
         return hurt;
     }
 
