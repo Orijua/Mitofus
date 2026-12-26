@@ -1,0 +1,12 @@
+{
+  "sound": [
+    {
+      "event": "minecraft:entity.puffer_fish.blow_out",
+      "volume": 0.5,
+      "pitch": [
+        0.8,
+        0.9
+      ]
+    }
+  ]
+}

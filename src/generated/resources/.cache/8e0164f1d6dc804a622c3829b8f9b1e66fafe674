@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-26T02:06:35.193207742	Item Models: mitofus
+// 1.21.1	2026-12-26T11:03:58.716982016	Item Models: mitofus
 d211e5bf563d882ab320a134e7fd58be7b8bd7a8 assets/mitofus/models/item/alchemists_staff.json
 8b154cc4a14da49f00ef58af438aed26d8742838 assets/mitofus/models/item/alchemists_staff_fire.json
 e533b73fff069f21748e986a30a45cba6b12727a assets/mitofus/models/item/alchemists_staff_fire_3d.json
@@ -20,6 +20,7 @@ c47aac15458b8ac5f90c06103960c1bbf3cf70ca assets/mitofus/models/item/blacksmith_s
 3cef1d6bd04a188058b6d8ee2e80cc78b4bf6f63 assets/mitofus/models/item/blessed_enhancement_scroll.json
 0a686d4065cdac82b7ae20b0652e94743d7e56cd assets/mitofus/models/item/blessed_weapon_enhancement_stone.json
 6ec305f790c0f6637d957d79ce6b39683592a33b assets/mitofus/models/item/bone_lord_spawn_egg.json
+44fd20a1e1b2fb1521520e1a17c323f4cafbbb92 assets/mitofus/models/item/cloth_tunic.json
 69485c82ac47c46ae17287ebc9bd0e2af7b7e82e assets/mitofus/models/item/coachman_spawn_egg.json
 66c70f10dd149aeb2393ffe7cd4fc9aac1422481 assets/mitofus/models/item/commanders_sword.json
 b8a6749a61e234a19ae1c519bbd70e44f8b0ba88 assets/mitofus/models/item/cooked_spotted_trout.json
@@ -33,6 +34,9 @@ aed3e0b357f6657ad717fbe66973ef8da4f4d78b assets/mitofus/models/item/enhancement_
 951ec5e039841e960999043854e4ac463604627b assets/mitofus/models/item/falconers_bow_pulling_0.json
 3544e74d343ee0c0eae9137cfec2ac98e66f13f8 assets/mitofus/models/item/falconers_bow_pulling_1.json
 ab90e6c7a19c62adac5f965d2d049936829574f3 assets/mitofus/models/item/falconers_bow_pulling_2.json
+19b14491fe01607d3bf1ccb09e56f41f799ac3ab assets/mitofus/models/item/fine_baked_potato.json
+42af5ecdc2ccb9035a739dddc35a157b1177d975 assets/mitofus/models/item/fine_plank.json
+db811eb12dd9d76875419011988bb65ac08fc353 assets/mitofus/models/item/fine_potato.json
 c31d3187393a2cc82f8127f903a79a9356cf11ef assets/mitofus/models/item/frontier_mail_boots.json
 646b38e8c60561287b4ef34626b5d0090430bf4b assets/mitofus/models/item/frontier_mail_chestplate.json
 9f4892a3b74d211bc6a3790e5d32bb18c7aeaa12 assets/mitofus/models/item/frontier_mail_helmet.json
@@ -54,6 +58,9 @@ dc52a3007cd1c9a5000dd9d4f47bd05f1258fd99 assets/mitofus/models/item/jet_wand.jso
 e01d569c7dc4dcb828d590881f4b3d5442936e04 assets/mitofus/models/item/leather_adarga.json
 9e6927b1c53e2fd6eab5eb035ca2753cf7ca9fe0 assets/mitofus/models/item/leather_adarga_blocking.json
 b3375b061894f35f2d927575972ea824514560ac assets/mitofus/models/item/lobishome_spawn_egg.json
+17465c858bf30b3aa90e0128f222cbcd4e019c75 assets/mitofus/models/item/masterwork_baked_potato.json
+eb97754fedd8a74c842d23830e50e49828bbba64 assets/mitofus/models/item/masterwork_plank.json
+a5984c3553d12b736bcb33d23c3103ff86341049 assets/mitofus/models/item/masterwork_potato.json
 cea8701619c00d41a0ea0c9ac80122f8ea05da3f assets/mitofus/models/item/mesnadero_greatsword.json
 a7252638303f5a830668f47793e3fbba0a43cbd5 assets/mitofus/models/item/mithril_ingot.json
 4bed058a321c0276fb25a663849a505c1e97a30e assets/mitofus/models/item/mithril_smithing_hammer.json
@@ -84,11 +91,17 @@ b52aef29a2b5a18d501bbbf1b7b0a95b6a3cda15 assets/mitofus/models/item/riverbank_ha
 b54fbfe2578a5cd93ea6f95578a7c3fdbc5048a9 assets/mitofus/models/item/riverbank_harness_weathered_helmet.json
 06eaf417d66a7e56f928971a4f54654a9bf63eb8 assets/mitofus/models/item/riverbank_harness_weathered_leggings.json
 a7c27681aac65e95ac07daeedee04db2dc831cc8 assets/mitofus/models/item/rulers_sword.json
+11dbf4501115d5a34915e72be621dfed7258e542 assets/mitofus/models/item/select_baked_potato.json
+c7edaa03f9bc4111fabfc4bfe8aff90fdecb436d assets/mitofus/models/item/select_plank.json
+124477f91e092ac6232e0b012b65e0aca7637423 assets/mitofus/models/item/select_potato.json
 099228c8f53005ee9d1702ded5982384eefb80cc assets/mitofus/models/item/shepherds_cudgel.json
 eea585ce80e51ede9119b90d6e8fdf3b963c15fe assets/mitofus/models/item/shepherds_cudgel_worn.json
 9b18c5cced440c10c17d61be24017010f1213fdd assets/mitofus/models/item/skill_book.json
 edab593f97de63a840d973ca19b7ee35fa5e6cd2 assets/mitofus/models/item/spotted_trout.json
 d3be61041713d527b1a8b57b5ec62d49c9761f9f assets/mitofus/models/item/storekeeper_spawn_egg.json
+65489c82e3feebd41fa1073506923838061b88ce assets/mitofus/models/item/superior_baked_potato.json
+62bfd24c7b3ad8df9464cc4085134b76b38e3372 assets/mitofus/models/item/superior_plank.json
+eb15af6c15052cee22bce32f018c569e450c0cf3 assets/mitofus/models/item/superior_potato.json
 3bb28c9ba967169c3e915520c392f5c9c90486ea assets/mitofus/models/item/taifa_rodela.json
 15736a70364ca1ec00e8519f8c84a4a3ef0259ad assets/mitofus/models/item/taifa_rodela_blocking.json
 827a3e05959b62c60f4eb07a47471383eccbc7f3 assets/mitofus/models/item/taifa_sword.json

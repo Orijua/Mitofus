@@ -3,12 +3,9 @@ package com.orijua.mitofus.feature.talent.client;
 import com.orijua.mitofus.core.client.MitofusButton;
 import com.orijua.mitofus.core.client.MitofusTab;
 import com.orijua.mitofus.core.client.UiStyle;
-import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModAttachments;
-import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.progression.ClassSlot;
 import com.orijua.mitofus.feature.progression.PlayerClassDefinition;
-import com.orijua.mitofus.feature.synergy.client.SynergyText;
 import com.orijua.mitofus.feature.talent.BuyTalentPayload;
 import com.orijua.mitofus.feature.talent.SkillVariants;
 import com.orijua.mitofus.feature.talent.TalentDefinition;
@@ -76,7 +73,7 @@ public class TalentsTab extends MitofusTab {
         int buttonWidth = 78;
         for (int i = 0; i < slots.size(); i++) {
             int index = i;
-            Component name = SynergyText.className(player().level(), slots.get(i).classId());
+            Component name = PlayerClassDefinition.nameOf(player().level(), slots.get(i).classId());
             addWidget.accept(Button.builder(name, b -> {
                 selected = index;
                 pan.reset();

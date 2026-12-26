@@ -3,6 +3,7 @@ package com.orijua.mitofus.core.registry;
 import com.orijua.mitofus.Mitofus;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.Items;
@@ -41,6 +42,14 @@ public final class ModArmorMaterials {
                     ArmorItem.Type.HELMET, 2, ArmorItem.Type.BODY, 5)),
                     9, SoundEvents.ARMOR_EQUIP_IRON, () -> Ingredient.of(Items.COPPER_INGOT),
                     List.of(new ArmorMaterial.Layer(Mitofus.id("riverbank_harness"))), 0.0f, 0.0f));
+
+    /**
+     * Cloth, the family of the tailor's ordinary garments: mended with wool of any color. The armor, durability and enchantability of
+     * each garment come from {@code tailoring/default.json} (see tailoring.ClothGarmentItem), not from here.
+     */
+    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> CLOTH = ARMOR_MATERIALS.register("cloth",
+            () -> new ArmorMaterial(Map.of(), 0, SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.of(ItemTags.WOOL),
+                    List.of(new ArmorMaterial.Layer(Mitofus.id("cloth"))), 0.0f, 0.0f));
 
     private ModArmorMaterials() {
     }

@@ -250,7 +250,7 @@ public final class SaveTests {
         helper.assertValueEqual(player.getData(ModAttachments.SAVE_VERSION.get()), 7, "version after the reset");
         helper.assertValueEqual(player.getData(ModAttachments.VIEW.get()), 0, "view after the reset");
         helper.assertValueEqual(stats(player).level(), 1, "starting level after the reset");
-        helper.assertValueEqual(stats(player).freePoints(), 2, "starting points after the reset");
+        helper.assertValueEqual(stats(player).freePoints(), 5, "starting points after the reset");
         helper.succeed();
     }
 

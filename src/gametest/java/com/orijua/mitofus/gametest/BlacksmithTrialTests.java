@@ -1,28 +1,23 @@
 package com.orijua.mitofus.gametest;
 
-import com.mojang.serialization.JsonOps;
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.core.registry.Definitions;
-import com.orijua.mitofus.core.registry.ModAttachments;
-import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.feature.dialogue.NpcDialogue;
 import com.orijua.mitofus.feature.economy.Money;
 import com.orijua.mitofus.feature.economy.Wallet;
 import com.orijua.mitofus.feature.npc.BlacksmithNpc;
-import com.orijua.mitofus.feature.progression.ClassService;
-import com.orijua.mitofus.feature.progression.JobDefinition;
-import com.orijua.mitofus.feature.progression.JobInvitations;
-import com.orijua.mitofus.feature.quest.PlayerQuests;
 import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.quest.goal.GoalTracker;
 import com.orijua.mitofus.feature.quest.goal.JobActivity;
+import com.orijua.mitofus.feature.progression.ClassService;
+import com.orijua.mitofus.feature.progression.ProfessionService;
+import com.orijua.mitofus.feature.progression.ProgressionService;
+import com.orijua.mitofus.feature.progression.ProgressionRules;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
@@ -33,26 +28,21 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.Optional;
 
 /**
- * Ferrán's optional blacksmith trial (#444): accepting it changes nothing else, only a real repair after accepting counts (vanilla
- * anvil or crafting grid, per player), the completed trial is an invitation that waits and teaches the job once through the ordinary
- * job rules, and the Profile no longer opens the blacksmith job without it. Players who already are blacksmiths keep their job.
+ * Ferrán's optional blacksmith trial: accepting it changes nothing else, only a real repair after accepting counts (vanilla anvil or
+ * crafting grid, per player), and finishing it neither opens nor gives anything of the profession.
  */
 @GameTestHolder(Mitofus.MODID)
 @PrefixGameTestTemplate(false)
 public final class BlacksmithTrialTests {
     private static final ResourceLocation TRIAL = TestSupport.BLACKSMITH_TRIAL;
-    private static final ResourceLocation BLACKSMITH = ClassService.BLACKSMITH;
-    private static final ResourceLocation FARMER = Mitofus.id("farmer");
-    private static final ResourceLocation LEGENDARY = Mitofus.id("legendary_blacksmith");
     private static final ResourceLocation FIREWOOD = Mitofus.id("smith_firewood");
     private static final String SMITH_GREETING = "dialogue.mitofus.blacksmith.greeting";
     private static final String SMITH_READY = "dialogue.mitofus.blacksmith.quest_ready";
-    private static final String SMITH_INVITATION = "dialogue.mitofus.blacksmith.job_invitation";
 
     private BlacksmithTrialTests() {
     }
 
-    /** A1: the trial is one of Ferrán's quests to take; taking it sets no job, takes no money and leaves his other quests open. */
+    /** A1: the trial is one of Ferrán's quests to take; taking it assigns nothing, takes no money and leaves his other quests open. */
     @GameTest(template = TestSupport.EMPTY)
     public static void acceptingTheTrialChangesNothingElse(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
@@ -61,7 +51,7 @@ public final class BlacksmithTrialTests {
         long money = Wallet.totalCopper(player);
         helper.assertFalse(QuestService.get(player).isActive(TRIAL), "nothing starts on its own");
         helper.assertTrue(QuestService.accept(player, TRIAL, smith) == QuestService.Result.SUCCESS, "taken at Ferrán");
-        helper.assertTrue(ClassService.currentJob(player).isEmpty(), "no job yet");
+        helper.assertTrue(ProfessionService.get(player).masteries().isEmpty(), "no mastery");
         helper.assertValueEqual(Wallet.totalCopper(player), money, "no money taken");
         helper.assertTrue(QuestService.accept(player, FIREWOOD, smith) == QuestService.Result.SUCCESS, "his firewood quest is still there");
         helper.assertTrue(key(player).equals(SMITH_GREETING), "and he greets as usual: " + key(player));
@@ -131,96 +121,23 @@ public final class BlacksmithTrialTests {
         helper.succeed();
     }
 
-    /**
-     * A3: the claimed trial invites without teaching; the invitation waits (and survives saving), teaches the job once on
-     * confirmation and is then gone. The Profile could not open the job before the trial.
-     */
+    /** The trial is only an introduction: smithing works without it, and finishing it assigns no mastery and takes no money. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void theInvitationWaitsAndTeachesOnce(GameTestHelper helper) {
+    public static void theTrialLocksAndGrantsNothing(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         BlacksmithNpc smith = TestSupport.smith(helper);
-        EntityType<?> ferran = ModEntities.BLACKSMITH.get();
-        helper.assertFalse(ClassService.chooseJob(player, BLACKSMITH), "the Profile cannot choose it before the trial");
-        helper.assertTrue(JobInvitations.offered(player, ferran).isEmpty(), "no invitation yet");
+        ProgressionService.set(player, ProgressionService.get(player).withSmithingXp(ProgressionRules.smithingXpFor(50)));
+        helper.assertValueEqual(ProgressionService.effectiveSmithingLevel(player), 50, "the level counts without the trial");
+        helper.assertTrue(ProfessionService.master(player, ClassService.BLACKSMITH, Optional.empty()), "and so does the mastery");
+        ProfessionService.resetMasteries(player);
+
+        Wallet.add(player, Money.iron(5));
+        long money = Wallet.totalCopper(player);
         finishTrial(player, smith);
         helper.assertTrue(QuestService.claim(player, TRIAL, smith) == QuestService.Result.SUCCESS, "claimed at Ferrán");
-        helper.assertTrue(ClassService.currentJob(player).isEmpty(), "claiming does not teach the job");
-        helper.assertTrue(JobInvitations.offered(player, ferran).map(entry -> entry.id().equals(BLACKSMITH)).orElse(false), "he invites");
-        helper.assertTrue(key(player).equals(SMITH_INVITATION), "and says so: " + key(player));
-
-        PlayerQuests saved = PlayerQuests.CODEC.parse(JsonOps.INSTANCE,
-                PlayerQuests.CODEC.encodeStart(JsonOps.INSTANCE, QuestService.get(player)).getOrThrow()).getOrThrow();
-        helper.assertTrue(saved.isCompleted(TRIAL), "the invitation is saved with the quests");
-        helper.assertFalse(QuestService.canAccept(player, TRIAL,
-                Definitions.get(player.level(), ModDatapackRegistries.QUEST, TRIAL).orElseThrow()), "the trial is not repeated");
-
-        helper.assertTrue(JobInvitations.learn(player, smith, BLACKSMITH), "confirmed at Ferrán");
-        helper.assertTrue(ClassService.currentJob(player).filter(BLACKSMITH::equals).isPresent(), "now a blacksmith");
-        helper.assertFalse(JobInvitations.learn(player, smith, BLACKSMITH), "a second click changes nothing");
-        helper.assertFalse(player.getData(ModAttachments.PLAYER_CLASSES).jobFreeUsed(), "a first job uses no free change");
-        helper.assertTrue(JobInvitations.offered(player, ferran).isEmpty(), "nothing left to offer");
-        helper.assertTrue(key(player).equals(SMITH_GREETING), "back to the greeting");
-        helper.succeed();
-    }
-
-    /** A3: only at Ferrán, in reach, and only for the job he offers. */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void theInvitationIsAcceptedOnlyAtFerran(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        BlacksmithNpc smith = TestSupport.smith(helper);
-        TestSupport.passBlacksmithTrial(player);
-        helper.assertFalse(JobInvitations.learn(player, null, BLACKSMITH), "no NPC");
-        helper.assertFalse(JobInvitations.learn(player, TestSupport.chief(helper), BLACKSMITH), "the chief does not teach it");
-        helper.assertFalse(JobInvitations.learn(player, smith, FARMER), "Ferrán does not teach farming");
-        smith.teleportTo(smith.getX() + 20, smith.getY(), smith.getZ());
-        helper.assertFalse(JobInvitations.learn(player, smith, BLACKSMITH), "too far away");
-        helper.assertTrue(ClassService.currentJob(player).isEmpty(), "still no job");
-        helper.succeed();
-    }
-
-    /**
-     * A3: a player with another job sees the ordinary change rules: the first change is free; once it is used a purse that cannot
-     * pay keeps the old job and the invitation, and paying works. The Profile offers the other four jobs as before.
-     */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void learningReplacesAnotherJobByTheUsualRules(GameTestHelper helper) {
-        ServerPlayer free = TestSupport.fakePlayer(helper);
-        BlacksmithNpc smith = TestSupport.smith(helper);
-        helper.assertTrue(ClassService.chooseJob(free, FARMER), "the other jobs stay open in the Profile");
-        helper.assertFalse(ClassService.changeJob(free, BLACKSMITH), "the Profile cannot change to it before the trial");
-        TestSupport.passBlacksmithTrial(free);
-        helper.assertTrue(JobInvitations.learn(free, smith, BLACKSMITH), "the first change is free");
-        helper.assertTrue(ClassService.currentJob(free).filter(BLACKSMITH::equals).isPresent(), "a blacksmith now");
-
-        ServerPlayer poor = TestSupport.fakePlayer(helper);
-        ClassService.chooseJob(poor, FARMER);
-        ClassService.changeJob(poor, Mitofus.id("fisher"));
-        TestSupport.passBlacksmithTrial(poor);
-        helper.assertFalse(JobInvitations.learn(poor, smith, BLACKSMITH), "the second change needs gold");
-        helper.assertTrue(ClassService.currentJob(poor).filter(Mitofus.id("fisher")::equals).isPresent(), "the old job stays");
-        helper.assertTrue(JobInvitations.offered(poor, ModEntities.BLACKSMITH.get()).isPresent(), "and the invitation too");
-        Wallet.add(poor, Money.iron(JobDefinition.DEFAULT_CHANGE_COST));
-        helper.assertTrue(JobInvitations.learn(poor, smith, BLACKSMITH), "with the gold it works");
-        helper.assertValueEqual(Wallet.totalCopper(poor), 0L, "and the gold is paid");
-        helper.succeed();
-    }
-
-    /** Players who already are blacksmiths keep it, and a Legendary Blacksmith is never offered the ordinary job. */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void existingBlacksmithsKeepTheirJob(GameTestHelper helper) {
-        BlacksmithNpc smith = TestSupport.smith(helper);
-        EntityType<?> ferran = ModEntities.BLACKSMITH.get();
-        ServerPlayer old = TestSupport.fakePlayer(helper);
-        ClassService.grantJob(old, BLACKSMITH);
-        helper.assertTrue(ClassService.currentJob(old).filter(BLACKSMITH::equals).isPresent(), "kept without any trial");
-        helper.assertTrue(JobInvitations.offered(old, ferran).isEmpty(), "nothing to offer them");
-
-        ServerPlayer legend = TestSupport.fakePlayer(helper);
-        ClassService.grantJob(legend, LEGENDARY);
-        TestSupport.passBlacksmithTrial(legend);
-        helper.assertTrue(JobInvitations.offered(legend, ferran).isEmpty(), "no downgrade offered");
-        helper.assertFalse(JobInvitations.learn(legend, smith, BLACKSMITH), "nor accepted");
-        helper.assertTrue(ClassService.currentJob(legend).filter(LEGENDARY::equals).isPresent(), "still legendary");
+        helper.assertTrue(ProfessionService.get(player).masteries().isEmpty(), "no mastery is assigned");
+        helper.assertValueEqual(Wallet.totalCopper(player), money, "nothing is paid");
+        helper.assertTrue(key(player).equals(SMITH_GREETING), "and he greets as usual: " + key(player));
         helper.succeed();
     }
 

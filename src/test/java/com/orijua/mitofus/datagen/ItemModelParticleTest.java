@@ -17,7 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 /** An item with a flat icon and a 3D model throws crumbs of its icon: its loader reads them only from the outer model. */
 class ItemModelParticleTest {
     private static final Path MODELS = Path.of("src/generated/resources/assets/mitofus/models/item");
-    private static final String TEXTURES = "/assets/mitofus/textures/";
 
     @Test
     void everyIconAnd3dModelHasTheCrumbsOfItsIcon() throws IOException {
@@ -39,7 +38,8 @@ class ItemModelParticleTest {
             String particle = textures.get("particle").getAsString();
             String icon = model.getAsJsonObject("perspectives").getAsJsonObject("gui").getAsJsonObject("textures").get("layer0").getAsString();
             assertEquals(icon, particle, name);
-            assertNotNull(getClass().getResource(TEXTURES + particle.substring("mitofus:".length()) + ".png"), name + ": no texture " + particle);
+            String[] id = particle.split(":"); // the ranked potatoes use the game's own texture
+            assertNotNull(getClass().getResource("/assets/" + id[0] + "/textures/" + id[1] + ".png"), name + ": no texture " + particle);
         }
         assertFalse(checked == 0, "no model with the loader was found");
     }
