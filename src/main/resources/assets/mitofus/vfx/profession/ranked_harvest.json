@@ -1,0 +1,5 @@
+{
+  "sound": [
+    { "event": "minecraft:block.note_block.iron_xylophone", "volume": 0.7, "pitch": [1.4, 1.5] }
+  ]
+}

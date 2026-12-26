@@ -21,6 +21,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.RangedBowAttackGoal;
 import net.minecraft.world.entity.ai.goal.ZombieAttackGoal;
 import net.minecraft.world.entity.animal.Wolf;
@@ -108,7 +109,12 @@ public final class ReadableAttackTests {
         entity.setYHeadRot(180.0f);
     }
 
+    /**
+     * The warned strike of {@code mob}, which no longer strolls. On its first tick a spawned mob is still in the air and finds no
+     * way to its target, and vanilla looks again only 20 ticks later: a stroll in that gap can carry it next to the target.
+     */
     private static WarnedStrikeGoal strike(GameTestHelper helper, Mob mob) {
+        mob.goalSelector.removeAllGoals(goal -> goal instanceof RandomStrollGoal);
         return ReadableAttacks.strikeGoal(mob).orElseThrow(() -> new AssertionError(mob.getType() + " has no readable strike"));
     }
 

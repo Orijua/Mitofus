@@ -281,6 +281,18 @@ final class TestSupport {
         }
     }
 
+    /** The profession cues sent while {@code body} runs, each to the player who acted. */
+    static List<net.minecraft.resources.ResourceLocation> professionCues(GameTestHelper helper, ServerPlayer actor, Runnable body) {
+        List<net.minecraft.resources.ResourceLocation> sent = new java.util.ArrayList<>();
+        com.orijua.mitofus.feature.vfx.VfxEvents.recording(payload -> {
+            if (payload.cue().getPath().startsWith("profession/")) {
+                helper.assertValueEqual(payload.source(), actor.getId(), "whose cue it is");
+                sent.add(payload.cue());
+            }
+        }, body);
+        return sent;
+    }
+
     static void assertClose(GameTestHelper helper, double expected, double actual, String what) {
         helper.assertTrue(Math.abs(expected - actual) < 1e-4, what + ": expected " + expected + ", got " + actual);
     }

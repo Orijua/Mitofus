@@ -10,6 +10,10 @@ import com.orijua.mitofus.feature.economy.TradeSellPayload;
 import com.orijua.mitofus.feature.notification.ClientNotifications;
 import com.orijua.mitofus.feature.notification.SystemNotificationPayload;
 import com.orijua.mitofus.feature.npc.ApprenticeActionPayload;
+import com.orijua.mitofus.feature.npc.GeneralMerchantMenu;
+import com.orijua.mitofus.feature.npc.MerchantCommodityPayload;
+import com.orijua.mitofus.feature.npc.MerchantGearPayload;
+import com.orijua.mitofus.feature.npc.MerchantStatePayload;
 import com.orijua.mitofus.feature.npc.NpcTradePayload;
 import com.orijua.mitofus.feature.sancho.ReadOrbePayload;
 import com.orijua.mitofus.feature.eibar.StartContestPayload;
@@ -40,7 +44,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * attachments in ModAttachments. The exception is one-off events with no state, like system windows.
  */
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "16"; // 16: the materials bags are synced to their owner
+    private static final String PROTOCOL_VERSION = "17"; // 17: the materials bags are synced to their owner
 
     private ModNetwork() {
     }
@@ -91,7 +95,14 @@ public final class ModNetwork {
         registrar.playToServer(OfferBuyPayload.TYPE, OfferBuyPayload.STREAM_CODEC, ServerPayloadHandler::offerBuy);
         registrar.playToServer(OfferRequestPayload.TYPE, OfferRequestPayload.STREAM_CODEC, ServerPayloadHandler::offerRequest);
         registrar.playToServer(SmithBuyPayload.TYPE, SmithBuyPayload.STREAM_CODEC, ServerPayloadHandler::smithBuy);
-        // The handler only touches the menu (no client classes), so this is safe on a dedicated server.
+        registrar.playToServer(MerchantGearPayload.TYPE, MerchantGearPayload.STREAM_CODEC, ServerPayloadHandler::merchantGear);
+        registrar.playToServer(MerchantCommodityPayload.TYPE, MerchantCommodityPayload.STREAM_CODEC, ServerPayloadHandler::merchantCommodity);
+        // The two handlers below only touch the menu (no client classes), so they are safe on a dedicated server.
+        registrar.playToClient(MerchantStatePayload.TYPE, MerchantStatePayload.STREAM_CODEC, (payload, context) -> {
+            if (context.player().containerMenu instanceof GeneralMerchantMenu menu && menu.containerId == payload.containerId()) {
+                menu.receive(payload.quote(), payload.message());
+            }
+        });
         registrar.playToClient(SmithShopStatePayload.TYPE, SmithShopStatePayload.STREAM_CODEC, (payload, context) -> {
             if (context.player().containerMenu instanceof SmithShopMenu menu && menu.containerId == payload.containerId()) {
                 menu.receive(payload.offers(), payload.message());

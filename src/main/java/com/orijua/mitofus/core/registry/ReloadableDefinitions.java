@@ -87,6 +87,7 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.JOB_XP, com.orijua.mitofus.core.config.JobXpBalance.CODEC),
             new Kind<>(ModDatapackRegistries.TRADE, TradeBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.OFFER, OfferBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.COMMODITY, com.orijua.mitofus.core.config.CommodityBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.STORAGE, StorageBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.SMITH_SHOP, SmithShopBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.COACH, CoachBalance.CODEC, true),

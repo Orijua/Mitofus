@@ -186,6 +186,7 @@ public class MitofusClient {
         event.register(ModMenus.SMELTER.get(), SmelterScreen::new);
         event.register(ModMenus.SMITH_SHOP.get(), com.orijua.mitofus.feature.npc.client.SmithShopScreen::new);
         event.register(ModMenus.MATERIALS_BAG.get(), net.minecraft.client.gui.screens.inventory.ContainerScreen::new);
+        event.register(ModMenus.GENERAL_MERCHANT.get(), com.orijua.mitofus.feature.npc.client.GeneralMerchantScreen::new);
     }
 
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -206,6 +207,8 @@ public class MitofusClient {
                 context -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context, 0.75f, true));
         event.registerEntityRenderer(ModEntities.VELASCO.get(), context -> new NpcRenderer<>(context, NpcRenderer.VELASCO));
         event.registerEntityRenderer(ModEntities.EXPLORER.get(), context -> new NpcRenderer<>(context, NpcRenderer.EXPLORER));
+        // A borrowed look until the merchant has an approved one of its own.
+        event.registerEntityRenderer(ModEntities.GENERAL_MERCHANT.get(), context -> new NpcRenderer<>(context, NpcRenderer.STOREKEEPER));
         event.registerEntityRenderer(ModEntities.LEVANTE_THUG.get(), LevanteThugRenderer::new);
         event.registerEntityRenderer(ModEntities.MENCIA.get(), MenciaRenderer::new);
         event.registerEntityRenderer(ModEntities.GUESTIA_WANDERER.get(), com.orijua.mitofus.feature.region.client.GuestiaWandererRenderer::new);

@@ -90,6 +90,19 @@ public final class Wallet {
         return !PreservedAttachments.unresolved(player, "purse") && deliver(player, safeCopper(iron), false);
     }
 
+    /**
+     * As {@link #add} for an exact amount of copper, for a price under one iron: the same purse, limit and surplus coins, all
+     * or nothing. An amount under 0 is refused.
+     */
+    public static boolean addCopper(ServerPlayer player, long copper) {
+        return !frozen(player) && deliver(player, copper, true);
+    }
+
+    /** Whether {@link #addCopper} of {@code copper} would work now, with nothing changed. */
+    public static boolean canAddCopper(ServerPlayer player, long copper) {
+        return !PreservedAttachments.unresolved(player, "purse") && deliver(player, copper, false);
+    }
+
     private static long safeCopper(long iron) {
         try {
             return Math.multiplyExact(Math.max(0L, iron), WalletMath.COPPER_PER_IRON);

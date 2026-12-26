@@ -6,6 +6,7 @@ import com.orijua.mitofus.feature.form.ElementRules;
 import com.orijua.mitofus.feature.form.ElementTypeDefinition;
 import com.orijua.mitofus.feature.form.FormService;
 import com.orijua.mitofus.feature.form.MatchupCues;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -74,7 +75,8 @@ public final class BossSupport {
 
     /**
      * Hurts the survival players among {@code players} within {@code radius} blocks of {@code center} with {@code damage} of
-     * {@code element}, against each one's form, with the strong or weak cue. Returns those caught and the damage each was dealt.
+     * {@code element}, against each one's form, and shows each blow that lands ({@link #showLanded}). Returns
+     * those caught and the damage each was dealt.
      */
     public static Map<Player, Float> hitAround(Mob boss, Vec3 center, List<? extends Player> players, double radius, double damage,
                                                ResourceLocation element) {
@@ -97,10 +99,24 @@ public final class BossSupport {
                     defense.flatMap(id -> Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, id)));
             float dealt = (float) (damage * multiplier);
             if (player.hurt(boss.damageSources().mobAttack(boss), dealt)) {
-                MatchupCues.hit(level, boss, player, attack, multiplier);
+                showLanded(level, boss, player, element, multiplier);
             }
             caught.put(player, dealt);
         }
         return caught;
+    }
+
+    /**
+     * One cue for a boss's blow that landed on {@code player}: the strong or weak matchup cue, which already draws an impact,
+     * or else the plain impact of the {@code element}. Call it only when the player's {@code hurt} accepted the damage, so a
+     * blocked, immune or repeated blow shows nothing.
+     */
+    static void showLanded(ServerLevel level, Mob boss, Player player, ResourceLocation element, double multiplier) {
+        VfxEvents.blow(boss, MatchupCues.cue(level, Optional.of(element), multiplier).orElseGet(() -> impactCue(element)), player);
+    }
+
+    /** The impact cue the skills of {@code element} share, by name: {@code mitofus:shadow} has {@code mitofus:shadow_impact}. */
+    public static ResourceLocation impactCue(ResourceLocation element) {
+        return element.withSuffix("_impact");
     }
 }

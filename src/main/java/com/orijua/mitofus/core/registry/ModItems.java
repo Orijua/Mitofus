@@ -5,6 +5,7 @@ import com.orijua.mitofus.core.config.FishingBalance;
 import com.orijua.mitofus.core.config.MaterialRank;
 import com.orijua.mitofus.core.config.TailoringBalance;
 import com.orijua.mitofus.feature.bag.MaterialsBagItem;
+import com.orijua.mitofus.feature.farming.HerbCuttingItem;
 import com.orijua.mitofus.feature.farming.RankedPotatoItem;
 import com.orijua.mitofus.feature.fishing.TroutItem;
 import com.orijua.mitofus.feature.vrhelmet.EnderLensItem;
@@ -289,6 +290,11 @@ public final class ModItems {
     /** The better potatoes (see farming.CropQuality): items of their own, so vanilla cooking keeps the rank. */
     public static final Map<MaterialRank, DeferredItem<RankedPotatoItem>> RANKED_POTATOES = ranked("potato", rank -> new RankedPotatoItem(rank, false));
     public static final Map<MaterialRank, DeferredItem<RankedPotatoItem>> RANKED_BAKED_POTATOES = ranked("baked_potato", rank -> new RankedPotatoItem(rank, true));
+
+    /** The first herb (see farming.HerbCropBlock): its leaves, and the cutting that plants it. */
+    public static final DeferredItem<Item> MOUNTAIN_THYME_LEAVES = ITEMS.registerSimpleItem("mountain_thyme_leaves");
+    public static final DeferredItem<HerbCuttingItem> MOUNTAIN_THYME_CUTTING = ITEMS.registerItem("mountain_thyme_cutting",
+            p -> new HerbCuttingItem(ModBlocks.MOUNTAIN_THYME.get(), p));
 
     /** The tailor's first ordinary garment (see tailoring.ClothGarmentItem): no requirements, for everyone. */
     public static final DeferredItem<ClothGarmentItem> CLOTH_TUNIC = ITEMS.register("cloth_tunic",

@@ -1,0 +1,23 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:water_impact"
+      },
+      "count": 1,
+      "essential_count": 1
+    },
+    {
+      "particle": {
+        "type": "minecraft:snowflake"
+      },
+      "count": 6,
+      "spread": [
+        0.25,
+        0.35,
+        0.25
+      ],
+      "speed": 0.05
+    }
+  ]
+}
