@@ -25,6 +25,11 @@
         "shake": 0.5,
         "shake_ticks": 3
       }
+    },
+    {
+      "type": "text",
+      "texture": "mitofus:critical",
+      "duration": 16
     }
   ]
 }

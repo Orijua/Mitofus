@@ -1,0 +1,23 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\ue000": -2
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "mitofus:font/critical.png",
+      "height": 19,
+      "ascent": 14,
+      "chars": [
+        "Críticalo!¡"
+      ]
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

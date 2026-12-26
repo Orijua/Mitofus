@@ -7,24 +7,23 @@ import com.orijua.mitofus.core.client.ScrollList;
 import com.orijua.mitofus.core.client.UiStyle;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.config.Balance;
+import com.orijua.mitofus.core.config.MasteryBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.combination.CombinationText;
-import com.orijua.mitofus.feature.economy.Money;
-import com.orijua.mitofus.feature.economy.MoneyText;
-import com.orijua.mitofus.feature.synergy.client.SynergyText;
-import com.orijua.mitofus.feature.progression.ChangeJobPayload;
+import com.orijua.mitofus.feature.progression.ClassService;
 import com.orijua.mitofus.feature.progression.ChooseClassPayload;
-import com.orijua.mitofus.feature.progression.ChooseJobPayload;
 import com.orijua.mitofus.feature.progression.FreeRespecPayload;
 import com.orijua.mitofus.feature.progression.PaidRespecPayload;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ClassSlot;
+import com.orijua.mitofus.feature.progression.MasteryPayload;
+import com.orijua.mitofus.feature.progression.MasteryRules;
+import com.orijua.mitofus.feature.progression.ProfessionLevel;
 import com.orijua.mitofus.feature.progression.DefenseRules;
 import com.orijua.mitofus.feature.progression.ProgressionRules;
 import com.orijua.mitofus.feature.progression.ClassSlotRules;
 import com.orijua.mitofus.feature.progression.JobDefinition;
-import com.orijua.mitofus.feature.progression.JobInvitations;
 import com.orijua.mitofus.feature.progression.BlacksmithLevel;
 import com.orijua.mitofus.feature.progression.PlayerClassDefinition;
 import com.orijua.mitofus.feature.progression.PlayerClasses;
@@ -55,11 +54,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 
-/** Classes (one per open slot, chosen once) and job (chosen once) on top, earned titles below. As in the original design, a title stays secret until it is earned. */
+/** Classes (one per open slot, chosen once), then the professions with their masteries, earned titles below. As in the original design, a title stays secret until it is earned. */
 public class ProfileTab extends MitofusTab {
     private static final int TITLE_ROW = 12;
     /** A section heading and its rule, up to the first line under it. */
@@ -92,7 +92,7 @@ public class ProfileTab extends MitofusTab {
     private static final int LINE = 11;
     private static final int BUTTON_HEIGHT = 18;
 
-    /** What the widgets were built for: the classes, the job and the open slots; a change rebuilds the tab. */
+    /** What the widgets were built for: the classes, the open slots and the masteries; a change rebuilds the tab. */
     private String builtFor = "";
 
     private static PlayerClasses classes() {
@@ -101,7 +101,8 @@ public class ProfileTab extends MitofusTab {
 
     private static String signature() {
         PlayerStats stats = ProgressionService.get(player());
-        return classes() + "/" + ClassSlotRules.unlockedSlots(stats.level()) + "/" + jobChoices().size() + "/" + professions().size()
+        return classes() + "/" + ClassSlotRules.unlockedSlots(stats.level()) + "/" + ProfessionService.get(player()).masteries()
+                + "/" + masteryChoices().size() + "/" + professions().size()
                 + "/" + stats.freeRespecUsed() + "/" + (stats.investedPoints() > 0) + "/" + respecScrolls();
     }
 
@@ -113,8 +114,8 @@ public class ProfileTab extends MitofusTab {
      * Vertical offsets (from the top of the tab) of each section: a heading with a rule, a short muted help where the
      * player has something to do, then its content. The buttons are built where the render draws the labels.
      */
-    private record Layout(int classLines, int classHelp, int classButtons, int jobHeading, int jobRow, int blacksmithRow, int professionRows, int jobHelp,
-                          int jobButtons, int respecHeading, int respecHelp, int respecButton, int paidRespecButton, int defenseHeading, int viewHeading, int titles) {
+    private record Layout(int classLines, int classHelp, int classButtons, int professionHeading, int professionRows, int masteryHelp,
+                          int masteryButtons, int respecHeading, int respecHelp, int respecButton, int paidRespecButton, int defenseHeading, int viewHeading, int titles) {
     }
 
     private Layout layout() {
@@ -130,15 +131,14 @@ public class ProfileTab extends MitofusTab {
         return Component.translatable("screen.mitofus.choose_class", freeSlot() + 1);
     }
 
-    /** The help over the job buttons, then where to learn each job an artisan still has to teach the player. */
-    private static Component jobHelp() {
-        MutableComponent help = Component.translatable(classes().job().isEmpty() ? "screen.mitofus.choose_job"
-                : classes().jobFreeUsed() ? "screen.mitofus.job_change_paid" : "screen.mitofus.job_change_first_free");
-        Definitions.all(player().level(), ModDatapackRegistries.JOB).stream()
-                .filter(entry -> entry.value().selectable() && !JobInvitations.invited(player(), entry.value())
-                        && classes().job().map(current -> !current.equals(entry.id())).orElse(true))
-                .forEach(entry -> help.append("\n").append(JobInvitations.hint(entry.id())));
-        return help;
+    /** How the masteries work while there is nothing to choose; else what the buttons under it do and cost. */
+    private static Component masteryHelp() {
+        MasteryBalance balance = MasteryBalance.current();
+        if (masteryChoices().isEmpty()) {
+            return Component.translatable("screen.mitofus.mastery.help", balance.capWithoutMastery(), balance.masteries());
+        }
+        return MasteryRules.placeFree(ProfessionService.get(player()), balance) ? Component.translatable("screen.mitofus.mastery.take")
+                : Component.translatable("screen.mitofus.mastery.change", MasteryChangeScreen.price(player()));
     }
 
     /** Whether the one free attribute respec is still there to use. */
@@ -168,22 +168,16 @@ public class ProfileTab extends MitofusTab {
             classButtons = y;
             y += rowsHeight(classChoices().size(), perRow(names(classChoices(), PlayerClassDefinition::name), width));
         }
-        int jobHeading = y + SECTION_GAP;
-        y = jobHeading + HEADING;
-        int jobRow = y;
-        if (classes().job().isPresent()) {
-            // Its name and what it gives, then the other jobs to change to.
-            y += 2 * LINE;
-        }
-        // The blacksmith level, whatever the job: everyone earns it at the forge and the smelter.
-        int blacksmithRow = y;
-        y += LINE;
+        int professionHeading = y + SECTION_GAP;
+        y = professionHeading + HEADING;
         int professionRows = y;
         y += professions().size() * LINE;
-        int jobHelp = y;
-        y += lines(jobHelp(), width) * LINE + 2;
-        int jobButtons = y;
-        y += rowsHeight(jobChoices().size(), perRow(names(jobChoices(), JobDefinition::name), width));
+        int masteryHelp = y;
+        y += lines(masteryHelp(), width) * LINE + 2;
+        int masteryButtons = y;
+        if (!masteryChoices().isEmpty()) {
+            y += rowsHeight(masteryChoices().size(), perRow(names(masteryChoices(), JobDefinition::name), width));
+        }
         // The attribute respec: what the free one does, and its button while it is unused.
         int respecHeading = y + SECTION_GAP;
         y = respecHeading + HEADING;
@@ -202,7 +196,7 @@ public class ProfileTab extends MitofusTab {
         int viewHeading = defenseHeading + HEADING + 2 * LINE + SECTION_GAP;
         // The view: its value, then how it grows.
         int titlesHeading = viewHeading + HEADING + LINE + lines(Component.translatable("screen.mitofus.view.help"), width) * LINE + SECTION_GAP;
-        return new Layout(classLines, classHelp, classButtons, jobHeading, jobRow, blacksmithRow, professionRows, jobHelp, jobButtons, respecHeading, respecHelp,
+        return new Layout(classLines, classHelp, classButtons, professionHeading, professionRows, masteryHelp, masteryButtons, respecHeading, respecHelp,
                 respecButton, paidRespecButton, defenseHeading,
                 viewHeading, titlesHeading + HEADING);
     }
@@ -214,18 +208,15 @@ public class ProfileTab extends MitofusTab {
                 .toList();
     }
 
-    /** The jobs to choose, or to change to when one is chosen; a job an artisan teaches only once they have invited the player. */
-    private static List<Definitions.Entry<JobDefinition>> jobChoices() {
-        return Definitions.all(player().level(), ModDatapackRegistries.JOB).stream()
-                .filter(entry -> entry.value().selectable() && classes().job().map(current -> !current.equals(entry.id())).orElse(true))
-                .filter(entry -> JobInvitations.invited(player(), entry.value()))
-                .toList();
+    /** The professions that could be a mastery now. */
+    private static List<Definitions.Entry<JobDefinition>> masteryChoices() {
+        return ProfessionService.all(player()).stream().filter(entry -> ProfessionService.ready(player(), entry.id())).toList();
     }
 
-    /** The jobs that are learned once and keep their own level, learned or not. */
+    /** The professions with a level: the blacksmith, and those with their own XP data. */
     private static List<Definitions.Entry<JobDefinition>> professions() {
-        return Definitions.all(player().level(), ModDatapackRegistries.JOB).stream()
-                .filter(entry -> ProfessionService.balance(player(), entry.id()).isPresent())
+        return ProfessionService.all(player()).stream()
+                .filter(entry -> entry.id().equals(ClassService.BLACKSMITH) || ProfessionService.balance(player(), entry.id()).isPresent())
                 .toList();
     }
 
@@ -262,26 +253,15 @@ public class ProfileTab extends MitofusTab {
                 Definitions.Entry<PlayerClassDefinition> entry = classes.get(i);
                 return Button.builder(entry.value().name(), b -> confirm(Component.translatable("screen.mitofus.class_choice_title", entry.value().name()),
                                 classChoiceText(entry.value()), () -> PacketDistributor.sendToServer(new ChooseClassPayload(slot, entry.id()))))
-                        .tooltip(Tooltip.create(classTooltip(entry.id(), entry.value())));
+                        .tooltip(Tooltip.create(classTooltip(entry.value())));
             });
         }
-        classes().job().ifPresent(current -> {
-            List<Definitions.Entry<JobDefinition>> others = jobChoices();
-            addRow(addWidget, names(others, JobDefinition::name), layout.jobButtons(), i -> {
-                Definitions.Entry<JobDefinition> entry = others.get(i);
-                return Button.builder(entry.value().name(), b -> confirm(Component.translatable("screen.mitofus.job_change_title", entry.value().name()),
-                                jobChoiceText(entry.value()).copy().append("\n").append(Component.translatable("screen.mitofus.job_change_price",
-                                        jobChangePrice(entry.value()))), () -> PacketDistributor.sendToServer(new ChangeJobPayload(entry.id()))))
-                        .tooltip(Tooltip.create(jobTooltip(entry.id(), entry.value())));
-            });
-        });
-        if (classes().job().isEmpty()) {
-            List<Definitions.Entry<JobDefinition>> jobs = jobChoices();
-            addRow(addWidget, names(jobs, JobDefinition::name), layout.jobButtons(), i -> {
-                Definitions.Entry<JobDefinition> entry = jobs.get(i);
-                return Button.builder(entry.value().name(), b -> confirm(Component.translatable("screen.mitofus.job_choice_title", entry.value().name()),
-                                jobChoiceText(entry.value()), () -> PacketDistributor.sendToServer(new ChooseJobPayload(entry.id()))))
-                        .tooltip(Tooltip.create(jobTooltip(entry.id(), entry.value())));
+        List<Definitions.Entry<JobDefinition>> choices = masteryChoices();
+        if (!choices.isEmpty()) {
+            addRow(addWidget, names(choices, JobDefinition::name), layout.masteryButtons(), i -> {
+                Definitions.Entry<JobDefinition> entry = choices.get(i);
+                return Button.builder(entry.value().name(), b -> chooseMastery(entry))
+                        .tooltip(Tooltip.create(masteryText(entry)));
             });
         }
         if (layout.respecButton() >= 0) {
@@ -308,6 +288,17 @@ public class ProfileTab extends MitofusTab {
         paid.setTooltip(Tooltip.create(Component.translatable(invested <= 0 ? "message.mitofus.respec_nothing"
                 : scrolls <= 0 ? "message.mitofus.respec_no_scroll" : "screen.mitofus.paid_respec_tooltip", scrolls)));
         addWidget.accept(paid);
+    }
+
+    /** A free place asks for a yes; with none, the player first picks the mastery that leaves. */
+    private static void chooseMastery(Definitions.Entry<JobDefinition> entry) {
+        if (MasteryRules.placeFree(ProfessionService.get(player()), MasteryBalance.current())) {
+            confirm(Component.translatable("screen.mitofus.mastery.take_title", entry.value().name()),
+                    masteryText(entry).copy().append("\n\n").append(Component.translatable("screen.mitofus.mastery.take_free")),
+                    () -> PacketDistributor.sendToServer(new MasteryPayload(entry.id(), Optional.empty())));
+        } else {
+            Minecraft.getInstance().setScreen(new MasteryChangeScreen(Minecraft.getInstance().screen, entry.id(), masteryText(entry)));
+        }
     }
 
     /**
@@ -353,33 +344,21 @@ public class ProfileTab extends MitofusTab {
         return text.append("\n\n").append(Component.translatable("screen.mitofus.class_choice_change"));
     }
 
-    /** Everything a job gives, visible before choosing it. */
-    static Component jobChoiceText(JobDefinition definition) {
-        MutableComponent text = definition.description().copy();
-        if (!definition.bonusStats().isEmpty()) {
-            text.append("\n\n").append(Component.translatable("screen.mitofus.choice_bonuses")).append(" ").append(bonusText(definition.bonusStats()));
+    /** What {@code entry} gives as a mastery: a higher maximum and, if it has any, its blacksmith levels, skills and attributes. */
+    private static Component masteryText(Definitions.Entry<JobDefinition> entry) {
+        JobDefinition form = ProfessionService.legendaryForm(player(), entry.id()).map(Definitions.Entry::value).orElse(entry.value());
+        MutableComponent text = form.description().copy().append("\n").append(Component.translatable("screen.mitofus.mastery.rises", entry.value().maxLevel()));
+        if (form.smithingBonus() > 0) {
+            text.append("\n").append(Component.translatable("screen.mitofus.mastery.smithing_bonus", form.smithingBonus()));
         }
-        text.append("\n").append(Component.translatable("screen.mitofus.choice_skills")).append(" ").append(names(ModDatapackRegistries.SKILL, definition.skills(), SkillDefinition::name));
-        return text.append("\n\n").append(Component.translatable("screen.mitofus.job_choice_once"));
-    }
-
-    /** What a job gives, in one line: its bonuses, the blacksmith levels it adds and its skills. No perks yet (phase F). */
-    static Component jobGives(JobDefinition definition) {
-        MutableComponent text = Component.translatable("screen.mitofus.job_gives").append(" ");
-        if (!definition.bonusStats().isEmpty()) {
-            text.append(bonusText(definition.bonusStats()));
+        if (!form.skills().isEmpty()) {
+            text.append("\n").append(Component.translatable("screen.mitofus.choice_skills")).append(" ")
+                    .append(names(ModDatapackRegistries.SKILL, form.skills(), SkillDefinition::name));
         }
-        if (definition.smithingBonus() > 0) {
-            text.append(Component.translatable("screen.mitofus.job_smithing_bonus", definition.smithingBonus())).append("  ");
+        if (!form.bonusStats().isEmpty()) {
+            text.append("\n").append(Component.translatable("screen.mitofus.choice_bonuses")).append(" ").append(bonusText(form.bonusStats()));
         }
-        return text.append(Component.translatable("screen.mitofus.choice_skills")).append(" ")
-                .append(names(ModDatapackRegistries.SKILL, definition.skills(), SkillDefinition::name));
-    }
-
-    /** What changing to {@code job} costs now: "free" for the first change, else its price. */
-    private static Component jobChangePrice(JobDefinition job) {
-        int gold = ClassSlotRules.jobChangeCost(classes(), job.changeCost());
-        return gold == 0 ? Component.translatable("screen.mitofus.job_change_free") : MoneyText.iron(Money.iron(gold));
+        return text;
     }
 
     /** The names of {@code ids} in {@code registry}, joined with commas, or "none". */
@@ -398,21 +377,11 @@ public class ProfileTab extends MitofusTab {
         return text;
     }
 
-    /** The class description and bonuses, then what it would give with the player's job at each step. */
-    private static Component classTooltip(ResourceLocation id, PlayerClassDefinition definition) {
+    /** The class description and bonuses. */
+    private static Component classTooltip(PlayerClassDefinition definition) {
         MutableComponent text = definition.description().copy();
         if (!definition.bonusStats().isEmpty()) {
             text.append("\n").append(bonusText(definition.bonusStats()));
-        }
-        classes().job().ifPresent(job -> text.append(SynergyText.synergyLines(player().level(), id, job)));
-        return text;
-    }
-
-    /** The job description, then what each class the player has placed would give with it at each step. */
-    private static Component jobTooltip(ResourceLocation id, JobDefinition definition) {
-        MutableComponent text = definition.description().copy().append("\n").append(jobGives(definition));
-        for (ClassSlot placed : classes().slots()) {
-            text.append(SynergyText.synergyLines(player().level(), placed.classId(), id));
         }
         return text;
     }
@@ -529,28 +498,29 @@ public class ProfileTab extends MitofusTab {
         });
     }
 
-    /** The blacksmith level with its stage and XP; the tooltip gives what makes it up. */
-    private void renderBlacksmith(GuiGraphics graphics, int y, int mouseX, int mouseY) {
-        BlacksmithLevel level = ProgressionService.blacksmith(player());
-        UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), level.summary(), width), left, y, UiStyle.TEXT);
-        if (mouseX >= left && mouseX < left + width && mouseY >= y - 1 && mouseY < y + LINE - 1) {
-            deferTooltip(level.tooltip().stream().flatMap(line -> font().split(line, 200).stream()).toList());
-        }
-    }
-
-    /** One line per job with a level of its own: its level, XP and milestone, or that it is still to be learned. */
+    /** One line per profession: its level, XP and milestone or stage; a mastery has a star and is gold. The hover explains it. */
     private void renderProfessions(GuiGraphics graphics, int y, int mouseX, int mouseY) {
         for (Definitions.Entry<JobDefinition> job : professions()) {
+            boolean mastery = ProfessionService.get(player()).mastered(job.id());
             Component name = job.value().name();
-            var level = ProfessionService.level(player(), job.id());
-            Component line = level.map(earned -> earned.summary(name))
-                    .orElseGet(() -> Component.translatable("screen.mitofus.profession.unlearned", name));
-            UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), line, width), left, y, level.isPresent() ? UiStyle.TEXT : UiStyle.MUTED);
+            Optional<Component> legendary = ProfessionService.legendaryForm(player(), job.id()).filter(form -> mastery).map(form -> form.value().name());
+            boolean smith = job.id().equals(ClassService.BLACKSMITH);
+            BlacksmithLevel blacksmith = ProgressionService.blacksmith(player());
+            Optional<ProfessionLevel> level = ProfessionService.level(player(), job.id());
+            Component summary = smith ? blacksmith.summary() : level.map(earned -> earned.summary(name)).orElse(name);
+            MutableComponent line = Component.literal(mastery ? "★ " : "");
+            legendary.ifPresent(form -> line.append(form).append(" · "));
+            line.append(summary);
+            UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), line, width), left, y, mastery ? UiStyle.GOLD : UiStyle.TEXT);
             if (mouseX >= left && mouseX < left + width && mouseY >= y - 1 && mouseY < y + LINE - 1) {
-                List<Component> tooltip = new ArrayList<>(level.map(earned -> earned.tooltip(name))
-                        .orElseGet(() -> List.of(line, Component.translatable("screen.mitofus.profession.how_to_learn"))));
+                List<Component> tooltip = new ArrayList<>(smith ? blacksmith.tooltip() : level.map(earned -> earned.tooltip(name)).orElse(List.of(name)));
+                if (mastery) {
+                    tooltip.add(Component.translatable("screen.mitofus.mastery.held", legendary.orElse(name)));
+                } else if (smith ? blacksmith.maxed() : level.filter(ProfessionLevel::maxed).isPresent()) {
+                    tooltip.add(Component.translatable("screen.mitofus.mastery.waits", ProfessionService.cap(player(), job.id())));
+                }
                 ProfessionService.balance(player(), job.id()).ifPresent(balance -> balance.activities().forEach((activity, reward) ->
-                        tooltip.add(Component.translatable("screen.mitofus.profession.activity." + activity.getSerializedName(), reward.xp()))));
+                        tooltip.add(Component.translatable("screen.mitofus.profession.activity." + activity.getSerializedName(), reward.xp(), reward.per()))));
                 deferTooltip(tooltip.stream().flatMap(text -> font().split(text, 200).stream()).toList());
             }
             y += LINE;
@@ -592,7 +562,7 @@ public class ProfileTab extends MitofusTab {
         }
         int classY = top + layout.classLines();
         for (ClassSlot placed : classes().slots()) {
-            Component name = SynergyText.className(player().level(), placed.classId());
+            Component name = PlayerClassDefinition.nameOf(player().level(), placed.classId());
             Component xp = Component.translatable("screen.mitofus.class_xp", placed.classXp(),
                     ProgressionRules.xpToNextLevel(Balance.current(), placed.classLevel()));
             int xpWidth = font().width(xp);
@@ -604,18 +574,10 @@ public class ProfileTab extends MitofusTab {
         if (layout.classHelp() >= 0) {
             help(graphics, chooseClassHelp(), top + layout.classHelp());
         }
-        heading(graphics, Component.translatable("screen.mitofus.job"), top + layout.jobHeading());
-        classes().job().ifPresent(id -> {
-            UiStyle.text(graphics, font(), Definitions.get(player().level(), ModDatapackRegistries.JOB, id)
-                    .map(JobDefinition::name).orElse(Component.literal(id.toString())), left, top + layout.jobRow(), UiStyle.TEXT);
-            Definitions.get(player().level(), ModDatapackRegistries.JOB, id).ifPresent(job -> {
-                Component gives = jobGives(job);
-                UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), gives, width), left, top + layout.jobRow() + LINE, UiStyle.GOOD);
-            });
-        });
-        renderBlacksmith(graphics, top + layout.blacksmithRow(), mouseX, mouseY);
+        heading(graphics, Component.translatable("screen.mitofus.professions", ProfessionService.get(player()).masteries().size(),
+                MasteryBalance.current().masteries()), top + layout.professionHeading());
         renderProfessions(graphics, top + layout.professionRows(), mouseX, mouseY);
-        help(graphics, jobHelp(), top + layout.jobHelp());
+        help(graphics, masteryHelp(), top + layout.masteryHelp());
         heading(graphics, Component.translatable("screen.mitofus.respec"), top + layout.respecHeading());
         help(graphics, respecHelp(), top + layout.respecHelp());
         renderDefense(graphics, layout.defenseHeading(), mouseX, mouseY);

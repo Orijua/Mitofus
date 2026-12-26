@@ -20,6 +20,7 @@ import com.orijua.mitofus.feature.skill.SkillService;
 import com.orijua.mitofus.feature.world.TorreDelOro;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import com.orijua.mitofus.feature.world.WorldSites;
+import com.orijua.mitofus.feature.progression.ProfessionService;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -160,7 +161,7 @@ public final class SanchoStoryTests {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         ClassService.chooseClass(player, 0, Mitofus.id("swordsman"));
         SkillService.learn(player, Mitofus.id("rending_slash"));
-        ProgressionService.set(player, new PlayerStats(12, 40, 3, 9, 4, 2, 1, 5, 700));
+        ProgressionService.set(player, new PlayerStats(12, 40, 3, 9, 4, 2, 1, 5, 700, 2));
         helper.assertFalse(OrbeAurifero.read(player), "no book, nothing to read");
         player.getInventory().add(new ItemStack(ModItems.ORBE_AURIFERO.get()));
         helper.assertTrue(OrbeAurifero.read(player), "read");
@@ -170,7 +171,7 @@ public final class SanchoStoryTests {
         helper.assertTrue(stats.freePoints() == PlayerStats.DEFAULT.freePoints() + SanchoStory.BONUS_POINTS, "starting points plus the legacy bonus: " + stats.freePoints());
         helper.assertTrue(stats.strength() == 0 && stats.dexterity() == 0, "spent points are gone: " + stats);
         helper.assertTrue(stats.smithingXp() == 700, "smithing stays");
-        helper.assertTrue(ClassService.currentJob(player).filter(SanchoStory.SUCCESSOR_JOB::equals).isPresent(), "Sancho's successor job");
+        helper.assertTrue(ProfessionService.holds(player, SanchoStory.SUCCESSOR_JOB) && ProfessionService.get(player).mastered(Mitofus.id("blacksmith")), "Sancho's successor");
         helper.assertFalse(SkillService.get(player).knows(Mitofus.id("rending_slash")), "old skills are forgotten");
         helper.assertTrue(SkillService.get(player).knows(Mitofus.id("iron_guard")), "the successor's skills are learned");
         helper.assertTrue(player.getInventory().countItem(ModItems.GUADALETE_BLUEPRINT.get()) == 1, "Guadalete's blueprint");

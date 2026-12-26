@@ -29,24 +29,40 @@ public record JobXpBalance(int xpPerLevelSquared, List<Integer> milestones, Map<
     /** With the highest {@code max_level} a job may have (1000), the XP of the last level still fits an int. */
     public static final int MAX_XP_PER_LEVEL_SQUARED = 2000;
 
-    /** The kinds of finished work the mod can recognise (see {@code quest.goal.JobActivity} and {@code fishing.FishingService}). */
+    /**
+     * The kinds of finished work the mod can recognise (see {@code quest.goal.JobActivity}, {@code fishing.FishingService},
+     * {@code woodcutting.CuttingBlockEntity} and {@code tailoring.TailoringService}).
+     */
     public enum Activity implements StringRepresentable {
         /** A ripe crop harvested by a player: one per plant, whatever it drops. */
         MATURE_CROP("mature_crop", false),
         /** A fish pulled out of the water with a rod: one per retrieval, however many come out. */
         FISH_CAUGHT("fish_caught", true),
         /** The first catch of a rare species, once per species and player. Only the fisher is paid for it. */
-        RARE_FISH_DISCOVERED("rare_fish_discovered", true);
+        RARE_FISH_DISCOVERED("rare_fish_discovered", true),
+        /** A log cut into planks by hand at the cutting block: one per finished cut, whatever the quality. */
+        LOG_CUT("log_cut", true),
+        /** A garment made by a player at a crafting table or in their own grid: one per garment, whatever it turns out like. */
+        GARMENT_CRAFTED("garment_crafted", true),
+        /** Wear a player took off a garment with cloth at a vanilla anvil, measured in durability points. */
+        GARMENT_MENDED("garment_mended", true, true);
 
         public static final Codec<Activity> CODEC = StringRepresentable.fromEnum(Activity::values);
 
         private final String name;
         /** Whether what it counts are items, not blocks. */
         private final boolean ofItems;
+        /** Whether it is work of any size, paid by how much of it was done ({@link Reward#per}), not one piece at a time. */
+        private final boolean measured;
 
         Activity(String name, boolean ofItems) {
+            this(name, ofItems, false);
+        }
+
+        Activity(String name, boolean ofItems, boolean measured) {
             this.name = name;
             this.ofItems = ofItems;
+            this.measured = measured;
         }
 
         @Override
@@ -58,12 +74,16 @@ public record JobXpBalance(int xpPerLevelSquared, List<Integer> milestones, Map<
     /**
      * The XP one piece of work gives, and what it counts for: {@code blocks} or {@code items}, whichever the activity is about.
      * Another mod's crop or fish joins by being added to the tag, a crop only if it is a {@code CropBlock}.
+     *
+     * @param per how much measured work gives {@code xp} once; what is left over gives nothing, so a job done in parts never pays more
+     *            than done at once. Always 1 for work that is counted by the piece
      */
-    public record Reward(Optional<TagKey<Block>> blocks, Optional<TagKey<Item>> items, int xp) {
+    public record Reward(Optional<TagKey<Block>> blocks, Optional<TagKey<Item>> items, int xp, int per) {
         static final Codec<Reward> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 TagKey.hashedCodec(Registries.BLOCK).optionalFieldOf("blocks").forGetter(Reward::blocks),
                 TagKey.hashedCodec(Registries.ITEM).optionalFieldOf("items").forGetter(Reward::items),
-                BalanceData.whole(0, 100_000).fieldOf("xp").forGetter(Reward::xp)
+                BalanceData.whole(0, 100_000).fieldOf("xp").forGetter(Reward::xp),
+                BalanceData.whole(1, 100_000).optionalFieldOf("per", 1).forGetter(Reward::per)
         ).apply(instance, Reward::new));
 
         public boolean counts(BlockState state) {
@@ -72,6 +92,11 @@ public record JobXpBalance(int xpPerLevelSquared, List<Integer> milestones, Map<
 
         public boolean counts(ItemStack stack) {
             return items.filter(stack::is).isPresent();
+        }
+
+        /** The XP of {@code amount} of this work. */
+        public int xpFor(int amount) {
+            return (int) Math.min(Integer.MAX_VALUE, (long) xp * (amount / per));
         }
     }
 
@@ -89,6 +114,9 @@ public record JobXpBalance(int xpPerLevelSquared, List<Integer> milestones, Map<
         activities.forEach((activity, reward) -> {
             if (reward.items().isPresent() != activity.ofItems || reward.blocks().isPresent() == activity.ofItems) {
                 throw new IllegalArgumentException(activity.getSerializedName() + " counts " + (activity.ofItems ? "items" : "blocks") + ", and only those");
+            }
+            if (reward.per() != 1 && !activity.measured) {
+                throw new IllegalArgumentException(activity.getSerializedName() + " is paid by the piece, so it takes no per");
             }
         });
     }

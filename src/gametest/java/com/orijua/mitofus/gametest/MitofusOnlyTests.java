@@ -237,7 +237,7 @@ public final class MitofusOnlyTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void skillsCastInEveryWorld(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         SkillService.learn(player, SANCHO_LINK);
         player.setData(ModAttachments.MANA, 100.0f);

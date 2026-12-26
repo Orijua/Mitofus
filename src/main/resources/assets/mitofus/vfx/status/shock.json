@@ -1,0 +1,12 @@
+{
+  "sound": [
+    {
+      "event": "minecraft:block.redstone_torch.burnout",
+      "volume": 0.4,
+      "pitch": [
+        1.6,
+        1.8
+      ]
+    }
+  ]
+}

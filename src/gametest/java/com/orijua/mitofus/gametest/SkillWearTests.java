@@ -43,7 +43,7 @@ public final class SkillWearTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void requiredSkillWearsTheSword(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         ItemStack sword = hold(player, new ItemStack(Items.IRON_SWORD));
         SkillService.learn(player, SANCHO_LINK);
         player.setData(ModAttachments.MANA, 1000f);
@@ -56,7 +56,7 @@ public final class SkillWearTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void cooldownRefusalWearsNothing(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         ItemStack sword = hold(player, new ItemStack(Items.IRON_SWORD));
         SkillService.learn(player, SANCHO_LINK);
         player.setData(ModAttachments.MANA, 1000f);
@@ -84,7 +84,7 @@ public final class SkillWearTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void manaRefusalWearsNothing(GameTestHelper helper) {
-        ServerPlayer poor = TestSupport.fakePlayer(helper);
+        ServerPlayer poor = TestSupport.armedPlayer(helper);
         ItemStack other = hold(poor, new ItemStack(Items.IRON_SWORD));
         SkillService.learn(poor, SANCHO_LINK);
         poor.setData(ModAttachments.MANA, sancho(poor).manaCost() - 1);
@@ -95,7 +95,7 @@ public final class SkillWearTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void creativeWearsNothing(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         player.setGameMode(GameType.CREATIVE);
         ItemStack sword = hold(player, new ItemStack(Items.IRON_SWORD));
         SkillService.learn(player, SANCHO_LINK);
@@ -107,7 +107,7 @@ public final class SkillWearTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void breakingWeaponIsHarmless(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         ItemStack sword = hold(player, new ItemStack(Items.IRON_SWORD));
         sword.setDamageValue(sword.getMaxDamage() - 1);
         SkillService.learn(player, SANCHO_LINK);
@@ -126,7 +126,7 @@ public final class SkillWearTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void skillWithoutRequiredItemWearsNothing(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         ItemStack sword = hold(player, new ItemStack(Items.IRON_SWORD));
         SkillService.learn(player, IRON_GUARD);
         player.setData(ModAttachments.MANA, 1000f);
@@ -137,7 +137,7 @@ public final class SkillWearTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void unbreakableWeaponWearsNothing(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         ItemStack sword = hold(player, new ItemStack(Items.IRON_SWORD));
         sword.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
         SkillService.learn(player, SANCHO_LINK);

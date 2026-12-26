@@ -1,6 +1,7 @@
 package com.orijua.mitofus.gametest;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.MaterialRank;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModDataComponents;
@@ -19,6 +20,7 @@ import com.orijua.mitofus.feature.npc.Workshop;
 import com.orijua.mitofus.feature.npc.WorkshopEntry;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionService;
+import com.orijua.mitofus.feature.progression.ProfessionService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -66,10 +68,13 @@ public final class ApprenticeTests {
     private ApprenticeTests() {
     }
 
-    /** A player whose smithing level (no class, so effective = own) is exactly {@code level}. */
+    /** A player whose smithing level is exactly {@code level}: his own up to 50, and above that as a mastery, which adds five. */
     static ServerPlayer smithOfLevel(GameTestHelper helper, int level) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        setSmithing(player, level);
+        setSmithing(player, level > 50 ? level - 5 : level);
+        if (level > 50) {
+            TestSupport.master(player, Mitofus.id("blacksmith"));
+        }
         return player;
     }
 
@@ -88,9 +93,16 @@ public final class ApprenticeTests {
         helper.assertTrue(first.isPresent(), "the first at 50");
         helper.assertTrue(ApprenticeContractItem.hire(player, at).isEmpty(), "only one at 50");
         setSmithing(player, 60);
+        helper.assertTrue(ApprenticeContractItem.hire(player, at).isEmpty(), "nor with the XP of 60, while the blacksmith is no mastery");
+        // Level 55 and the 5 of the mastery.
+        setSmithing(player, 55);
+        TestSupport.master(player, Mitofus.id("blacksmith"));
         Optional<ApprenticeSmith> second = ApprenticeContractItem.hire(player, at);
         helper.assertTrue(second.isPresent(), "a second at 60");
         helper.assertTrue(player.getData(ModAttachments.APPRENTICES).size() == 2, "two hired");
+        ProfessionService.resetMasteries(player);
+        helper.assertTrue(ProgressionService.effectiveSmithingLevel(player) == 50 && player.getData(ModAttachments.APPRENTICES).size() == 2
+                && first.get().isAlive() && second.get().isAlive(), "leaving the mastery sends nobody away");
         helper.assertTrue(first.get().isOwnedBy(player) && first.get().smithingLevel() == 5, "a beginner who works for the player");
         first.get().discard();
         second.get().discard();
@@ -217,7 +229,7 @@ public final class ApprenticeTests {
         helper.getLevel().players().add(player);
         var commands = helper.getLevel().getServer().getCommands();
         var source = player.createCommandSourceStack().withPermission(4);
-        commands.performPrefixedCommand(source, "mitofus set job blacksmith");
+        commands.performPrefixedCommand(source, "mitofus set mastery blacksmith");
         commands.performPrefixedCommand(source, "mitofus set blacksmith 60");
         commands.performPrefixedCommand(source, "mitofus spawn apprentice named 64");
         ApprenticeSmith apprentice = helper.getLevel().getEntitiesOfClass(ApprenticeSmith.class, new AABB(helper.absolutePos(STAND)).inflate(2))
@@ -313,6 +325,44 @@ public final class ApprenticeTests {
         apprentice.forgeOne(0.99);
         helper.assertTrue(barrel.getItem(0).isEmpty(), "nothing forged from an incomplete reservation");
         helper.assertTrue(returnedCount(helper, player, ModItems.WOLFRAM_INGOT.get()) == 4, "the rest of it was given back too");
+        apprentice.discard();
+        helper.succeed();
+    }
+
+    /** Ranked planks add their skill to his pieces too; in a mix, the worst of them counts. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void selectPlanksHelpTheApprenticeToo(GameTestHelper helper) {
+        helper.setBlock(ANVIL, ModBlocks.SMITHING_ANVIL.get());
+        helper.setBlock(CHEST, Blocks.CHEST);
+        helper.setBlock(BARREL, Blocks.BARREL);
+        ServerPlayer player = smithOfLevel(helper, 50);
+        ApprenticeSmith apprentice = ApprenticeContractItem.hire(player, helper.absolutePos(STAND)).orElseThrow();
+        apprentice.setSmithingXp(50 * 50 * 10); // a new one only makes Common pieces
+        apprentice.takeOrder(player, Items.WOODEN_SWORD);
+        Container chest = helper.getBlockEntity(CHEST);
+        Container barrel = helper.getBlockEntity(BARREL);
+        ItemStack select = new ItemStack(ModItems.RANKED_PLANKS.get(MaterialRank.SELECT).get());
+        ItemStack best = new ItemStack(ModItems.RANKED_PLANKS.get(MaterialRank.MASTERWORK).get());
+        ItemStack oak = new ItemStack(Items.OAK_PLANKS);
+        CompoundTag asHired = new CompoundTag();
+        apprentice.addAdditionalSaveData(asHired);
+        int[] total = new int[4];
+        for (int seed = 0; seed < 1000; seed++) {
+            List<List<ItemStack>> materials = List.of(List.of(oak, oak), List.of(select, oak), List.of(select, select), List.of(best, select));
+            for (int i = 0; i < materials.size(); i++) {
+                apprentice.readAdditionalSaveData(asHired); // with no more practice than the others had
+                chest.setItem(0, materials.get(i).get(0).copy());
+                chest.setItem(1, materials.get(i).get(1).copy());
+                chest.setItem(2, new ItemStack(Items.STICK));
+                apprentice.getRandom().setSeed(seed * 0x9E3779B97F4A7C15L); // seeds in a row would all roll alike
+                helper.assertTrue(apprentice.forgeOne(0.99) == ApprenticeSmith.Status.WORKING && barrel.getItem(0).is(Items.WOODEN_SWORD) && chest.isEmpty(), "one sword");
+                total[i] += barrel.getItem(0).get(ModDataComponents.ITEM_RATING).ordinal();
+                barrel.setItem(0, ItemStack.EMPTY);
+            }
+        }
+        helper.assertValueEqual(total[1], total[0], "a mix is worth the same as ordinary planks");
+        helper.assertValueEqual(total[3], total[2], "Masterwork with Select is worth the same as Select");
+        helper.assertTrue(total[2] > total[0], "Select planks come out better: " + total[2] + " against " + total[0]);
         apprentice.discard();
         helper.succeed();
     }

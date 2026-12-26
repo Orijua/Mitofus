@@ -5,7 +5,7 @@ import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.feature.effect.BonusType;
 import com.orijua.mitofus.feature.effect.ActiveTraits;
 import com.orijua.mitofus.core.registry.ModAttachments;
-import com.orijua.mitofus.feature.synergy.SynergyService;
+import com.orijua.mitofus.core.save.PreservedAttachments;
 import com.orijua.mitofus.feature.talent.TalentEffects;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.equipment.AppraisalService;
@@ -24,7 +24,6 @@ import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Progression of a player: the only place that writes PlayerStats, and the one place that
@@ -44,21 +43,16 @@ public final class ProgressionService {
         return ProgressionRules.effective(get(player), modifiers(player));
     }
 
-    /** The blacksmith job level with the current job's bonus: what every forge, smelter and apprentice rule uses. */
+    /** The blacksmith level with what its mastery adds: what every forge, smelter and apprentice rule uses. */
     public static int effectiveSmithingLevel(Player player) {
         return blacksmith(player).total();
     }
 
-    /** The blacksmith job level: smithing XP (earned by everyone) capped by the blacksmith job, plus the current job's bonus. */
+    /** The blacksmith level: smithing XP (earned by everyone) up to what the profession may reach now, plus what its mastery adds. */
     public static BlacksmithLevel blacksmith(Player player) {
-        int cap = Definitions.get(player.level(), ModDatapackRegistries.JOB, ClassService.BLACKSMITH)
-                .map(JobDefinition::maxLevel).orElse(JobDefinition.DEFAULT_MAX_LEVEL);
-        return BlacksmithLevel.of(get(player).smithingXp(), job(player).map(JobDefinition::smithingBonus).orElse(0), cap);
-    }
-
-    public static Optional<JobDefinition> job(Player player) {
-        return player.getData(ModAttachments.PLAYER_CLASSES).job()
-                .flatMap(id -> Definitions.get(player.level(), ModDatapackRegistries.JOB, id));
+        int bonus = ProfessionService.activeForms(player).stream().mapToInt(JobDefinition::smithingBonus).sum();
+        return BlacksmithLevel.of(get(player).smithingXp(), bonus, ProfessionService.cap(player, ClassService.BLACKSMITH),
+                ProfessionService.get(player).mastered(ClassService.BLACKSMITH));
     }
 
     /** The definitions of the classes the player has placed in their slots, in slot order. */
@@ -95,10 +89,9 @@ public final class ProgressionService {
     private static List<StatModifier> baseModifiers(Player player) {
         List<StatModifier> modifiers = new ArrayList<>(StatModifier.base());
         modifiers.addAll(StatModifier.allocated(get(player)));
-        // The bonuses of every class in a slot and of the job add up.
+        // The bonuses of every class in a slot add up. Of the professions only a legendary form has any, while its mastery is held.
         classes(player).forEach(c -> modifiers.addAll(StatModifier.fromBonuses(new StatSource(c.name()), c.bonusStats())));
-        job(player).ifPresent(j -> modifiers.addAll(StatModifier.fromBonuses(new StatSource(j.name()), j.bonusStats())));
-        modifiers.addAll(SynergyService.modifiers(player));
+        ProfessionService.activeForms(player).forEach(form -> modifiers.addAll(StatModifier.fromBonuses(new StatSource(form.name()), form.bonusStats())));
         modifiers.addAll(TalentEffects.statModifiers(player));
         for (var titleId : player.getData(ModAttachments.PLAYER_IDENTITY).titles()) {
             Definitions.get(player.level(), ModDatapackRegistries.TITLE, titleId)
@@ -250,6 +243,15 @@ public final class ProgressionService {
         }
     }
 
+    /** At login: a character created with fewer starting points gets the missing ones, once. */
+    static void grantMissingStartingPoints(ServerPlayer player) {
+        PlayerStats before = get(player);
+        PlayerStats after = before.withStartingPoints(Balance.current().startingStatPoints());
+        if (after != before && !PreservedAttachments.unresolved(player, "player_stats")) {
+            set(player, after);
+        }
+    }
+
     /** Adds smithing experience, raised by the titles that boost it (Velasco's Disciple); outside Mitofus, the dimension's share. */
     public static void addSmithingXp(ServerPlayer player, int amount) {
         if (!MitofusWorld.is(player.level())) {
@@ -257,7 +259,10 @@ public final class ProgressionService {
         }
         PlayerStats stats = get(player);
         long total = (long) stats.smithingXp() + ProgressionRules.boostedSmithingXp(amount, titleSmithingXpBonus(player));
-        set(player, stats.withSmithingXp((int) Math.min(Integer.MAX_VALUE, total)));
+        // What was earned past the limit before the masteries stays: it wakes up with the mastery.
+        int limit = Math.max(stats.smithingXp(), ProfessionService.smithingXpLimit(player));
+        set(player, stats.withSmithingXp((int) Math.min(limit, total)));
+        ProfessionService.tellIfReady(player, ClassService.BLACKSMITH, stats.smithingLevel());
     }
 
     /** The sum of the {@code smithing_xp_bonus} of every title the player holds. */

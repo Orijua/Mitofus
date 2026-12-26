@@ -4,7 +4,7 @@ import com.orijua.mitofus.core.client.MitofusButton;
 import com.orijua.mitofus.core.client.MitofusConfirmScreen;
 import com.orijua.mitofus.core.client.MitofusStyledScreen;
 import com.orijua.mitofus.core.client.UiStyle;
-import com.orijua.mitofus.feature.synergy.client.SynergyText;
+import com.orijua.mitofus.feature.progression.PlayerClassDefinition;
 import com.orijua.mitofus.feature.talent.TalentScrollChoicesPayload;
 import com.orijua.mitofus.feature.talent.TalentScrollRefundPayload;
 import net.minecraft.client.Minecraft;
@@ -56,7 +56,7 @@ public final class TalentScrollScreen extends Screen implements MitofusStyledScr
         for (int i = 0; i < choices.branches().size(); i++) {
             ResourceLocation branch = choices.branches().get(i);
             int points = choices.points().get(i);
-            Component name = SynergyText.className(Minecraft.getInstance().level, branch);
+            Component name = PlayerClassDefinition.nameOf(Minecraft.getInstance().level, branch);
             Button button = addRenderableWidget(Button.builder(Component.translatable("screen.mitofus.talent_scroll_branch", name, points),
                             b -> confirm(branch, name, points))
                     .bounds(left + PADDING, y, WIDTH - 2 * PADDING, BUTTON_HEIGHT).build(MitofusButton::new));
