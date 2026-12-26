@@ -1,0 +1,12 @@
+{
+  "species": "minecraft:chicken",
+  "habitat": {
+    "translate": "bestiary.mitofus.chicken.habitat"
+  },
+  "resources": {
+    "translate": "bestiary.mitofus.chicken.resources"
+  },
+  "breeding": {
+    "translate": "bestiary.mitofus.chicken.breeding"
+  }
+}

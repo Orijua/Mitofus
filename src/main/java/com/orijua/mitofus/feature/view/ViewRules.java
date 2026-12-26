@@ -2,14 +2,14 @@ package com.orijua.mitofus.feature.view;
 
 /**
  * Pure rules of View. Here it
- * grows by observing: sneaking (the concentration) while looking at an NPC or a monster for {@link #OBSERVE_TICKS}
+ * grows by observing: sneaking (the concentration) while looking at an NPC or a monster for the study time
  * gives one point, once per target and Minecraft day. The more View, the more an NPC's window shows
- * ({@link Detail}). Own design: the ten seconds, the point per target and day, and the 15/40 thresholds.
+ * ({@link Detail}). Own design: the study time, the point per target and day, and the 15/40 thresholds.
  * Own design: aim margin and look grace (fast targets are easier to keep in sight; the time to observe doesn't change).
  */
 public final class ViewRules {
-    /** Ten seconds of steady observation. */
-    public static final int OBSERVE_TICKS = 200;
+    /** Default steady observation: two seconds. The one in force is {@code study_ticks} in {@code bestiary/default.json}. */
+    public static final int OBSERVE_TICKS = 40;
     /** How far you can study someone. */
     public static final double REACH = 16.0;
     /** View needed for each level of detail. */
@@ -18,7 +18,7 @@ public final class ViewRules {
     public static final long DAY_TICKS = 24000;
     /** View that halves the time to observe; it never drops under {@link #FASTEST_OBSERVE_TICKS}. */
     public static final int HALVING_VIEW = 50;
-    public static final int FASTEST_OBSERVE_TICKS = 40;
+    public static final int FASTEST_OBSERVE_TICKS = 20;
 
     /** Aim margin of a target standing still, in blocks added around its hitbox. */
     public static final double AIM_MARGIN_BASE = 0.25;
@@ -56,7 +56,7 @@ public final class ViewRules {
     }
 
     /**
-     * Ticks of steady looking for a point, from {@code baseTicks} (ten seconds, or a sword of observation's): the more
+     * Ticks of steady looking for a point, from {@code baseTicks} (the study time, or a sword of observation's): the more
      * View, the faster the bar fills. 0 View: the whole base; {@link #HALVING_VIEW}: half; never under
      * {@link #FASTEST_OBSERVE_TICKS}.
      */

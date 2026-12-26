@@ -161,6 +161,7 @@ public class Mitofus {
         ApprenticeRoster.register(NeoForge.EVENT_BUS);
         Illumination.register(NeoForge.EVENT_BUS);
         Observation.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.bestiary.Bestiary.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.fishing.FishingService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.tailoring.TailoringService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.woodcutting.ActiveCuts.register(NeoForge.EVENT_BUS);

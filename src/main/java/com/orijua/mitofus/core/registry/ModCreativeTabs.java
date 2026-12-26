@@ -55,7 +55,7 @@ public final class ModCreativeTabs {
             ModItems.ANCIENT_WEAPON_ENHANCEMENT_SCROLL, ModItems.ANCIENT_ARMOR_ENHANCEMENT_SCROLL,
             // Appraisal, progression and workshop items
             ModItems.UNAPPRAISED_BOOK, ModItems.APPRAISER_EYE, ModItems.ORBE_AURIFERO, ModItems.RESPEC_SCROLL,
-            ModItems.TALENT_SCROLL, ModItems.TRANSFER_CONTRACT, ModItems.APPRENTICE_CONTRACT, ModItems.WORKSHOP_LEDGER,
+            ModItems.TALENT_SCROLL, ModItems.TRANSFER_CONTRACT, ModItems.APPRENTICE_CONTRACT, ModItems.WORKSHOP_LEDGER, ModItems.FIELD_BOOK,
             // Food
             ModItems.SPOTTED_TROUT, ModItems.COOKED_SPOTTED_TROUT),
             ModItems.RANKED_POTATOES.values(), ModItems.RANKED_BAKED_POTATOES.values(), List.of(

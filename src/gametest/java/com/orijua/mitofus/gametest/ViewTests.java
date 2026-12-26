@@ -49,10 +49,10 @@ public final class ViewTests {
         Villager first = helper.spawn(EntityType.VILLAGER, new BlockPos(1, 1, 1));
         Villager second = helper.spawn(EntityType.VILLAGER, new BlockPos(2, 1, 1));
 
-        helper.assertTrue(observeFor(player, first, ViewRules.OBSERVE_TICKS - 1) == 0, "not before ten seconds");
+        helper.assertTrue(observeFor(player, first, ViewRules.OBSERVE_TICKS - 1) == 0, "not before the whole study");
         Observation.stop(player);
         helper.assertTrue(observeFor(player, first, ViewRules.OBSERVE_TICKS - 1) == 0, "stopping starts it again");
-        helper.assertTrue(observeFor(player, first, 1) == 1 && Observation.view(player) == 1, "a point after ten steady seconds");
+        helper.assertTrue(observeFor(player, first, 1) == 1 && Observation.view(player) == 1, "a point after a steady study");
         helper.assertTrue(observeFor(player, first, ViewRules.OBSERVE_TICKS * 2) == 0, "the same villager teaches once a day");
         helper.assertTrue(observeFor(player, second, ViewRules.OBSERVE_TICKS) == 1 && Observation.view(player) == 2, "another one does");
 
@@ -152,7 +152,7 @@ public final class ViewTests {
         int needed = ViewRules.OBSERVE_TICKS;
         Villager first = still(helper, new BlockPos(1, 1, 1));
         Villager second = still(helper, new BlockPos(2, 1, 1));
-        helper.assertTrue(observeFor(player, first, 150, FIXED_TIME) == 0, "first studied");
+        helper.assertTrue(observeFor(player, first, needed - 10, FIXED_TIME) == 0, "first studied");
         missFor(player, 1, FIXED_TIME);
         helper.assertTrue(observeFor(player, second, 1, FIXED_TIME) == 0, "second starts");
         helper.assertTrue(observeFor(player, first, needed - 1, FIXED_TIME) == 0, "the first one starts again from nothing");

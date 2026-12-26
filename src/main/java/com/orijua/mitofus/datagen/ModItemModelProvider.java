@@ -74,6 +74,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.APPRENTICE_CONTRACT.get());
         basicItem(ModItems.TRANSFER_CONTRACT.get());
         basicItem(ModItems.WORKSHOP_LEDGER.get());
+        basicItem(ModItems.FIELD_BOOK.get());
         basicItem(ModItems.RESPEC_SCROLL.get());
         basicItem(ModItems.TALENT_SCROLL.get());
         basicItem(ModItems.EXPLORER_WRISTBAND.get());

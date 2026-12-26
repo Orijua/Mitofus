@@ -1,7 +1,9 @@
 package com.orijua.mitofus.feature.view;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.BestiaryBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
+import com.orijua.mitofus.feature.bestiary.Bestiary;
 import com.orijua.mitofus.feature.notification.NotificationEvents;
 import com.orijua.mitofus.feature.notification.SystemNotification;
 import com.orijua.mitofus.feature.quest.goal.GoalTracker;
@@ -27,8 +29,9 @@ import java.util.UUID;
 
 /**
  * Observing to grow View: while a player sneaks looking at an NPC or a monster, a bar fills on the action bar; after
- * {@link ViewRules#OBSERVE_TICKS} of steady looking he gains a point. Each target teaches once per Minecraft day.
- * Crossing a detail threshold opens a system window saying what can be seen now.
+ * {@link #observeTicks} of steady looking he gains a point. Each target teaches once per Minecraft day.
+ * Crossing a detail threshold opens a system window saying what can be seen now. The same finished study is what the
+ * {@link Bestiary} records; the two are judged apart, so a target that has nothing left to teach one may still teach the other.
  * <p>
  * Targets are aimed at with a margin around their hitbox that grows with their speed, and a short look grace
  * ({@link ViewRules#lookGraceTicks}) keeps the progress when the target slips out of sight; the grace adds no study
@@ -40,9 +43,14 @@ public final class Observation {
     /** Milestone of every View point gained by observing. */
     public static final ResourceLocation OBSERVED = Mitofus.id("observed");
     private static final int BAR_SEGMENTS = 10;
+    /** Ticks between two steps of the bar. */
+    private static final int BAR_TICKS = 5;
 
-    /** Who a player is studying, for how long, ticks in a row without seeing it, and the grace allowed (from its speed). */
-    private record Study(UUID target, int ticks, int missed, int grace) {
+    /**
+     * Who a player is studying, for how long, how much of it the target was not invisible to them (all the {@link Bestiary}
+     * counts), ticks in a row without seeing it, and the grace allowed (from its speed).
+     */
+    private record Study(UUID target, int ticks, int visible, int missed, int grace) {
     }
 
     private static final Map<UUID, Study> STUDYING = new HashMap<>();
@@ -66,7 +74,8 @@ public final class Observation {
 
     /** Ticks of steady looking for a point: shorter with a sword of observation in the main hand, and with more View. */
     public static int observeTicks(Player player) {
-        int base = player.getMainHandItem().getItem() instanceof ViewSwordItem sword ? sword.observeTicks() : ViewRules.OBSERVE_TICKS;
+        int study = BestiaryBalance.current().studyTicks();
+        int base = player.getMainHandItem().getItem() instanceof ViewSwordItem sword ? sword.observeTicks(study) : study;
         return ViewRules.observeTicks(base, view(player));
     }
 
@@ -93,9 +102,9 @@ public final class Observation {
      * The living creature (not a player) the player looks at, within reach and in sight, or null. Each candidate's hitbox
      * is widened by {@link #aimMargin(Entity)}; the nearest cut of the view ray wins among the candidates that are in
      * line of sight (distances are squared). With the eye inside the real hitbox the distance is 0; inside only the
-     * widened one, the real hitbox must be looked at.
+     * widened one, the real hitbox must be looked at. The client uses it too, for the display over the targeted creature.
      */
-    public static LivingEntity lookedAt(ServerPlayer player) {
+    public static LivingEntity lookedAt(Player player) {
         Vec3 eye = player.getEyePosition();
         Vec3 reach = player.getViewVector(1.0f).scale(ViewRules.REACH);
         Vec3 end = eye.add(reach);
@@ -147,7 +156,7 @@ public final class Observation {
     }
 
     /**
-     * One tick of observing {@code target} (null: not observing). Returns whether this tick gave a point. Public so tests
+     * One tick of observing {@code target} (null: not observing). Returns whether this tick gave a point of View. Public so tests
      * can drive it without a real client.
      */
     public static boolean observe(ServerPlayer player, Entity target) {
@@ -161,7 +170,7 @@ public final class Observation {
             if (study != null) {
                 int missed = study.missed() + 1;
                 if (ViewRules.keepsProgress(missed, study.grace())) {
-                    STUDYING.put(player.getUUID(), new Study(study.target(), study.ticks(), missed, study.grace()));
+                    STUDYING.put(player.getUUID(), new Study(study.target(), study.ticks(), study.visible(), missed, study.grace()));
                 } else {
                     stop(player);
                 }
@@ -169,19 +178,23 @@ public final class Observation {
             return false;
         }
         long today = ViewRules.day(gameTime);
-        int ticks = study != null && study.target().equals(target.getUUID()) ? study.ticks() + 1 : 1;
+        boolean same = study != null && study.target().equals(target.getUUID());
+        int ticks = same ? study.ticks() + 1 : 1;
+        int visible = (same ? study.visible() : 0) + (target.isInvisibleTo(player) ? 0 : 1);
         int grace = ViewRules.lookGraceTicks(horizontalSpeed(target));
-        STUDYING.put(player.getUUID(), new Study(target.getUUID(), ticks, 0, grace));
-        if (player.getData(ModAttachments.VIEW_LEARNED).has(target.getUUID(), today)) {
+        STUDYING.put(player.getUUID(), new Study(target.getUUID(), ticks, visible, 0, grace));
+        boolean teachesView = !player.getData(ModAttachments.VIEW_LEARNED).has(target.getUUID(), today);
+        if (!teachesView && !Bestiary.teaches(player, target)) {
             if (ticks == 1) {
                 player.displayClientMessage(Component.translatable("message.mitofus.observed_today", target.getDisplayName()), true);
             }
             return false;
         }
         int needed = observeTicks(player);
-        if (ticks < needed) {
-            if (ticks % 10 == 1) {
-                double fraction = ticks / (double) needed;
+        int done = teachesView ? ticks : visible;
+        if (done < needed) {
+            if (done % BAR_TICKS == 1) {
+                double fraction = done / (double) needed;
                 player.displayClientMessage(Component.translatable("message.mitofus.observing", target.getDisplayName(),
                         bar(fraction)), true);
                 // A soft tick that rises as the bar fills.
@@ -189,16 +202,26 @@ public final class Observation {
             }
             return false;
         }
+        if (visible >= needed) {
+            Bestiary.record(player, target);
+        }
+        if (!teachesView) {
+            // Only the bestiary learned: the full bar and a soft sound, with no notice for each discovery.
+            player.displayClientMessage(Component.translatable("message.mitofus.observing", target.getDisplayName(), bar(1.0)), true);
+            player.playNotifySound(SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0f, 1.2f);
+            return false;
+        }
         player.setData(ModAttachments.VIEW_LEARNED, player.getData(ModAttachments.VIEW_LEARNED).with(target.getUUID(), today));
         // Still studying the same target: looking on doesn't replace the "gained" message with "already observed today".
-        STUDYING.put(player.getUUID(), new Study(target.getUUID(), ticks, 0, grace));
+        STUDYING.put(player.getUUID(), new Study(target.getUUID(), ticks, visible, 0, grace));
         gain(player, target);
         return true;
     }
 
     private static void gain(ServerPlayer player, Entity target) {
         int after = raise(player, 1);
-        player.displayClientMessage(Component.translatable("message.mitofus.view_gained", target.getDisplayName(), after), true);
+        player.displayClientMessage(Component.translatable(
+                Bestiary.isCreature(target) ? "message.mitofus.view_gained" : "message.mitofus.view_gained.character", target.getDisplayName(), after), true);
         player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8f, 1.4f);
         player.playNotifySound(SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0f, 1.2f);
         GoalTracker.milestone(player, OBSERVED);

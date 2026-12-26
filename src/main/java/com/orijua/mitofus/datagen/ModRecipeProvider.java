@@ -89,6 +89,10 @@ final class ModRecipeProvider extends RecipeProvider {
                 .requires(Items.BOOK).requires(Items.IRON_INGOT)
                 .unlockedBy("has_apprentice_contract", has(ModItems.APPRENTICE_CONTRACT.get()))
                 .save(output, Mitofus.id("workshop_ledger"));
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.FIELD_BOOK.get())
+                .requires(Items.BOOK).requires(ModItems.RAW_WOLFRAM.get())
+                .unlockedBy("has_raw_wolfram", has(ModItems.RAW_WOLFRAM.get()))
+                .save(output, Mitofus.id("field_book"));
         ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.ENHANCEMENT_STONE.get(), 2)
                 .requires(ModItems.MITHRIL_INGOT.get()).requires(Items.AMETHYST_SHARD)
                 .unlockedBy("has_mithril_ingot", has(ModItems.MITHRIL_INGOT.get()))

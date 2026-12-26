@@ -114,6 +114,8 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.READABLE_ATTACK, com.orijua.mitofus.core.config.ReadableAttackBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.COVADONGA, com.orijua.mitofus.core.config.CovadongaBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.BOSS, BossBalance.CODEC),
+            new Kind<>(ModDatapackRegistries.BESTIARY, com.orijua.mitofus.core.config.BestiaryBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.BESTIARY_ENTRY, com.orijua.mitofus.feature.bestiary.BestiaryEntryDefinition.CODEC),
             new Kind<>(ModDatapackRegistries.ACCESSORY, com.orijua.mitofus.core.config.ExplorerWristbandBalance.CODEC),
             new Kind<>(ModDatapackRegistries.APPRENTICE, ApprenticeBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.STORY, ContestBalance.CODEC, true),

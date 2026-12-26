@@ -21,29 +21,30 @@ import java.util.List;
 
 /**
  * A sword that sharpens its bearer's eye. The
- * speeds, the View bonuses and "only for recognised lords" are own design. Held in the main hand, observing starts from {@code observeTicks} instead of ten seconds (and View
+ * speeds, the View bonuses and "only for recognised lords" are own design. Held in the main hand, observing takes {@code observeSpeedPercent} less time (and View
  * shortens it further, see {@link ViewRules#observeTicks}), and NPC windows show
  * as much as {@code viewBonus} more View would. With Talent Search, using it reveals the talents around.
  */
 public class ViewSwordItem extends SwordItem {
-    private final int observeTicks;
+    private final int observeSpeedPercent;
     private final int viewBonus;
     private final boolean talentSearch;
 
-    public ViewSwordItem(Tier tier, int observeTicks, int viewBonus, boolean talentSearch, Properties properties) {
+    public ViewSwordItem(Tier tier, int observeSpeedPercent, int viewBonus, boolean talentSearch, Properties properties) {
         super(tier, properties);
-        this.observeTicks = observeTicks;
+        this.observeSpeedPercent = observeSpeedPercent;
         this.viewBonus = viewBonus;
         this.talentSearch = talentSearch;
     }
 
-    public int observeTicks() {
-        return observeTicks;
+    /** What a study of {@code studyTicks} takes with it in hand. */
+    public int observeTicks(int studyTicks) {
+        return Math.max(1, Math.round(studyTicks * (100 - observeSpeedPercent) / 100.0f));
     }
 
     /** How much faster it makes observing than bare-handed, in percent: the same at any View (both shrink alike) until the 2 s floor. */
     public int observeSpeedPercent() {
-        return (int) Math.round((1 - observeTicks / (double) ViewRules.OBSERVE_TICKS) * 100);
+        return observeSpeedPercent;
     }
 
     public int viewBonus() {
