@@ -47,18 +47,16 @@ public final class ViewSwordTests {
         Observation.forget(player);
         Villager villager = helper.spawn(EntityType.VILLAGER, new BlockPos(1, 1, 1));
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.COMMANDERS_SWORD.get()));
-        helper.assertTrue(Observation.observeTicks(player) == 100 && Observation.effectiveView(player) == 25, "5 s and +25 with the Commander's");
+        helper.assertTrue(Observation.observeTicks(player) == 50 && Observation.effectiveView(player) == 25, "2.5 s and +25 with the Commander's");
         helper.assertTrue(((ViewSwordItem) ModItems.COMMANDERS_SWORD.get()).observeSpeedPercent() == 50
                 && ((ViewSwordItem) ModItems.RULERS_SWORD.get()).observeSpeedPercent() == 30, "what the tooltips say: 50 % and 30 % faster");
-        helper.assertTrue(((ViewSwordItem) ModItems.COMMANDERS_SWORD.get()).observeTicks() < ((ViewSwordItem) ModItems.RULERS_SWORD.get()).observeTicks(),
-                "the Commander observes faster than the Ruler");
-        for (int i = 0; i < 99; i++) {
-            helper.assertTrue(!Observation.observe(player, villager), "no point before five seconds (tick " + (i + 1) + ")");
+        for (int i = 0; i < 49; i++) {
+            helper.assertTrue(!Observation.observe(player, villager), "no point before 2.5 seconds (tick " + (i + 1) + ")");
         }
-        helper.assertTrue(Observation.observe(player, villager) && Observation.view(player) == 1, "the point comes on tick 100");
+        helper.assertTrue(Observation.observe(player, villager) && Observation.view(player) == 1, "the point comes on tick 50");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RULERS_SWORD.get()));
-        // 7 s for the sword, a little less with the point just learned (more View, faster).
-        helper.assertTrue(Observation.observeTicks(player) == 137 && Observation.effectiveView(player) == 11, "137 ticks and +10 with the Ruler's");
+        // 3.5 s for the sword, a little less with the point just learned (more View, faster).
+        helper.assertTrue(Observation.observeTicks(player) == 69 && Observation.effectiveView(player) == 11, "69 ticks and +10 with the Ruler's");
         villager.discard();
         helper.succeed();
     }

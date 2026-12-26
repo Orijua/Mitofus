@@ -1,19 +1,12 @@
 package com.orijua.mitofus.core.client;
 
+import java.util.List;
+
 /**
- * The character journal (key K): which views each of its four groups holds and where its parts sit. Kept apart from
- * the screen, with no game classes, so it can be tested.
- * <p>
- * The views are numbered in the order of {@link MitofusTabs}: Character (Status, Profile, Bestiary, Catch log), Power (Skills, Talents,
- * Forms), Quests (Quests) and Economy (Trade, Shop, Workshop). Ctrl+Tab walks them in that order.
+ * The character journal (key K): how its views are numbered over its groups and where its parts sit. Kept apart from
+ * the screen, with no game classes, so it can be tested. Which views each group holds is in {@link MitofusTabs}.
  */
 public final class JournalLayout {
-    /** Translation key suffixes of the groups: {@code journal.mitofus.<name>}. */
-    public static final String[] GROUP_NAMES = {"character", "power", "quests", "economy"};
-    /** How many views each group holds, in the order of {@link MitofusTabs}. */
-    private static final int[] GROUP_SIZES = {4, 3, 1, 3};
-    public static final int VIEW_COUNT = 11;
-
     public static final int WANTED_WIDTH = 448;
     public static final int WANTED_HEIGHT = 248;
     /** Left column with the four group icons; the content starts to its right. */
@@ -36,34 +29,44 @@ public final class JournalLayout {
     private JournalLayout() {
     }
 
-    /** The group that holds {@code view}. */
-    public static int groupOf(int view) {
-        int first = 0;
-        for (int group = 0; group < GROUP_SIZES.length; group++) {
-            first += GROUP_SIZES[group];
-            if (view < first) {
-                return group;
+    /**
+     * The views numbered in a row, group after group: Ctrl+Tab walks them in that order. The sizes are counted from the
+     * groups themselves, so a new view needs no number changed anywhere.
+     */
+    public record Groups(List<Integer> sizes) {
+        public Groups {
+            sizes = List.copyOf(sizes);
+        }
+
+        public int viewCount() {
+            return sizes.stream().mapToInt(Integer::intValue).sum();
+        }
+
+        /** The group that holds {@code view}. */
+        public int groupOf(int view) {
+            int first = 0;
+            for (int group = 0; group < sizes.size(); group++) {
+                first += sizes.get(group);
+                if (view < first) {
+                    return group;
+                }
             }
+            throw new IllegalArgumentException("Unknown journal view " + view);
         }
-        throw new IllegalArgumentException("Unknown journal view " + view);
-    }
 
-    /** The first view of {@code group}, where its icon leads. */
-    public static int firstView(int group) {
-        int first = 0;
-        for (int i = 0; i < group; i++) {
-            first += GROUP_SIZES[i];
+        /** The first view of {@code group}, where its icon leads. */
+        public int firstView(int group) {
+            return sizes.subList(0, group).stream().mapToInt(Integer::intValue).sum();
         }
-        return first;
-    }
 
-    public static int viewsIn(int group) {
-        return GROUP_SIZES[group];
-    }
+        public int viewsIn(int group) {
+            return sizes.get(group);
+        }
 
-    /** The view {@code delta} places after {@code view}, wrapping around (Ctrl+Tab is +1, Ctrl+Shift+Tab is -1). */
-    public static int step(int view, int delta) {
-        return Math.floorMod(view + delta, VIEW_COUNT);
+        /** The view {@code delta} places after {@code view}, wrapping around (Ctrl+Tab is +1, Ctrl+Shift+Tab is -1). */
+        public int step(int view, int delta) {
+            return Math.floorMod(view + delta, viewCount());
+        }
     }
 
     /** Where the journal window sits on a screen of the given size, for a view that wants {@code wantedWidth}. */

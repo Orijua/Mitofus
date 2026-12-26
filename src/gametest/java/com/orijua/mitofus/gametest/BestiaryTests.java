@@ -398,6 +398,28 @@ public final class BestiaryTests {
         helper.succeed();
     }
 
+    /** The study time is data, one for creatures and characters, and the swords of observation shorten whatever it is. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aReloadChangesTheStudyTime(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Mob cow = mob(helper, EntityType.COW);
+        helper.assertValueEqual(Observation.observeTicks(player), 100, "five seconds");
+        try {
+            Map<ResourceKey<?>, Map<ResourceLocation, JsonElement>> files = shipped(helper);
+            edit(files, ModDatapackRegistries.BESTIARY, json -> json.addProperty("study_ticks", 60));
+            reload(helper, files);
+            for (int i = 0; i < 59; i++) {
+                Observation.observe(player, cow, TIME);
+            }
+            helper.assertValueEqual(Bestiary.get(player).count(), 0, "one tick short");
+            helper.assertTrue(Observation.observe(player, cow, TIME) && Bestiary.get(player).count() == 1, "the View point and the species at 60");
+            cow.discard();
+            helper.succeed();
+        } finally {
+            DefinitionOverlay.clearServer();
+        }
+    }
+
     /** The threshold is data: a reload applies it to what was already studied, on both sides, and a bad file changes nothing. */
     @GameTest(template = TestSupport.EMPTY)
     public static void aReloadMovesTheThreshold(GameTestHelper helper) {

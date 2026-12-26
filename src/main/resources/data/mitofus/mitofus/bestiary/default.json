@@ -3,5 +3,6 @@
   "even_min": 3,
   "even_percent": 5,
   "hard_min": 6,
-  "hard_percent": 20
+  "hard_percent": 20,
+  "study_ticks": 100
 }

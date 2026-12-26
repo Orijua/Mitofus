@@ -103,10 +103,10 @@ public final class ModItems {
             properties -> new SmithingHammerItem(20, properties), new Item.Properties().durability(1000).rarity(Rarity.UNCOMMON));
     // Swords of observation: the Commander's (the chief's watch quest) and the Ruler's (lent by the chief).
     public static final DeferredItem<ViewSwordItem> COMMANDERS_SWORD = ITEMS.registerItem("commanders_sword",
-            properties -> new ViewSwordItem(Tiers.IRON, 100, 25, false, properties.attributes(SwordItem.createAttributes(Tiers.IRON, 3, -2.4f))),
+            properties -> new ViewSwordItem(Tiers.IRON, 50, 25, false, properties.attributes(SwordItem.createAttributes(Tiers.IRON, 3, -2.4f))),
             new Item.Properties().rarity(Rarity.UNCOMMON));
     public static final DeferredItem<ViewSwordItem> RULERS_SWORD = ITEMS.registerItem("rulers_sword",
-            properties -> new ViewSwordItem(Tiers.DIAMOND, 140, 10, true, properties.attributes(SwordItem.createAttributes(Tiers.DIAMOND, 3, -2.4f))),
+            properties -> new ViewSwordItem(Tiers.DIAMOND, 30, 10, true, properties.attributes(SwordItem.createAttributes(Tiers.DIAMOND, 3, -2.4f))),
             new Item.Properties().rarity(Rarity.RARE));
     // Named Iberian weapons and armor (Mitofus-docs #237): iron level, no requirements, no recipe yet (creative tab and
     // tests only). What each one does lives in data/mitofus/mitofus/signature/<id>.json.

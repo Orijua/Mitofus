@@ -1,6 +1,7 @@
 package com.orijua.mitofus.feature.view;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.BestiaryBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.bestiary.Bestiary;
 import com.orijua.mitofus.feature.notification.NotificationEvents;
@@ -28,7 +29,7 @@ import java.util.UUID;
 
 /**
  * Observing to grow View: while a player sneaks looking at an NPC or a monster, a bar fills on the action bar; after
- * {@link ViewRules#OBSERVE_TICKS} of steady looking he gains a point. Each target teaches once per Minecraft day.
+ * {@link #observeTicks} of steady looking he gains a point. Each target teaches once per Minecraft day.
  * Crossing a detail threshold opens a system window saying what can be seen now. The same finished study is what the
  * {@link Bestiary} records; the two are judged apart, so a target that has nothing left to teach one may still teach the other.
  * <p>
@@ -71,7 +72,8 @@ public final class Observation {
 
     /** Ticks of steady looking for a point: shorter with a sword of observation in the main hand, and with more View. */
     public static int observeTicks(Player player) {
-        int base = player.getMainHandItem().getItem() instanceof ViewSwordItem sword ? sword.observeTicks() : ViewRules.OBSERVE_TICKS;
+        int study = BestiaryBalance.current().studyTicks();
+        int base = player.getMainHandItem().getItem() instanceof ViewSwordItem sword ? sword.observeTicks(study) : study;
         return ViewRules.observeTicks(base, view(player));
     }
 

@@ -86,6 +86,8 @@ class BalanceDataTest {
         assertRefused("bestiary", b, "an even margin above the hard one", j -> j.addProperty("even_min", 7));
         assertRefused("bestiary", b, "an even share above the hard one", j -> j.addProperty("even_percent", 21));
         assertRefused("bestiary", b, "a share above 100", j -> j.addProperty("hard_percent", 101));
+        assertRefused("bestiary", b, "a study of no time", j -> j.addProperty("study_ticks", 0));
+        assertRefused("bestiary", b, "a study over a minute", j -> j.addProperty("study_ticks", 1201));
         assertRefused("bestiary", b, "a missing number", j -> j.remove("hard_min"));
     }
 
