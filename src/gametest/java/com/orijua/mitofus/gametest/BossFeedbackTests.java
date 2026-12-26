@@ -27,6 +27,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -63,6 +64,18 @@ public final class BossFeedbackTests {
         return sent.stream().filter(payload -> payload.cue().equals(cue)).count();
     }
 
+    /** Every mark of a boss's blow is outside the hurt player's body, on the boss's side, near the eyes, and moves with them. */
+    private static void assertInSight(GameTestHelper helper, List<VfxPayload> sent, ResourceLocation cue, Mob boss, Player hurt) {
+        VfxPayload mark = sent.stream().filter(p -> p.cue().equals(cue) && p.target() == hurt.getId()).findFirst().orElseThrow();
+        Vec3 at = new Vec3(mark.x(), mark.y(), mark.z());
+        Vec3 eyes = hurt.getEyePosition();
+        Vec3 towards = boss.position().subtract(hurt.position()).multiply(1, 0, 1).normalize();
+        helper.assertTrue(!hurt.getBoundingBox().contains(at), "outside the body: " + mark);
+        helper.assertTrue(at.subtract(eyes).dot(towards) > hurt.getBbWidth() / 2, "on the boss's side: " + mark);
+        helper.assertTrue(at.y > eyes.y && at.y < eyes.y + 0.5, "beside the head: " + mark);
+        helper.assertTrue((mark.flags() & VfxPayload.FLAG_CARRIED) != 0, "it moves with the player: " + mark);
+    }
+
     private static BoneLord boneLord(GameTestHelper helper, double health) {
         BoneLord boss = BossTests.spawnBoss(helper);
         BossTests.hitTo(helper, boss, health);
@@ -89,6 +102,8 @@ public final class BossFeedbackTests {
         float full = first.getHealth();
         List<VfxPayload> landed = sent(() -> AltamiraKeeper.burstAmong(keeper, players));
         helper.assertTrue(landed.size() == 2 && count(landed, AltamiraKeeper.FROST_HIT_CUE) == 2, "one mark on each of the two hurt: " + landed);
+        assertInSight(helper, landed, AltamiraKeeper.FROST_HIT_CUE, keeper, first);
+        assertInSight(helper, landed, AltamiraKeeper.FROST_HIT_CUE, keeper, second);
         TestSupport.assertClose(helper, full - balance.burstDamage(), first.getHealth(), "the burst's own damage");
         TestSupport.assertClose(helper, full, far.getHealth(), "none beyond the ring");
 
@@ -111,10 +126,24 @@ public final class BossFeedbackTests {
         List<VfxPayload> landed = sent(() -> boss.waveAmong(players));
         helper.assertTrue(count(landed, BoneLord.WAVE_CUE) == 1 && count(landed, SHADOW_IMPACT) == 2 && landed.size() == 3,
                 "one wave and two impacts: " + landed);
+        assertInSight(helper, landed, SHADOW_IMPACT, boss, first);
+        assertInSight(helper, landed, SHADOW_IMPACT, boss, second);
         TestSupport.assertClose(helper, full - B.phaseTwoWaveDamage(), first.getHealth(), "the wave's own damage");
         List<VfxPayload> refused = sent(() -> boss.waveAmong(players));
         helper.assertTrue(refused.size() == 1 && count(refused, BoneLord.WAVE_CUE) == 1, "a refused wave shows only the wave: " + refused);
         BossTests.cleanUp(boss);
+        helper.succeed();
+    }
+
+    /** Only the bosses' blows moved: any other cue on a target still plays at the centre of its body. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void otherCuesStayOnTheBody(GameTestHelper helper) {
+        Stray attacker = helper.spawn(EntityType.STRAY, 1, 1, 1);
+        Player target = beside(helper, attacker, 2);
+        List<VfxPayload> sent = sent(() -> VfxEvents.on(attacker, EARTH_IMPACT, target));
+        Vec3 centre = target.getBoundingBox().getCenter();
+        helper.assertTrue(sent.size() == 1 && centre.distanceToSqr(sent.get(0).x(), sent.get(0).y(), sent.get(0).z()) < 1.0E-6
+                && sent.get(0).flags() == VfxPayload.FLAG_HIT && sent.get(0).target() == VfxPayload.NO_TARGET, "the centre, as before: " + sent);
         helper.succeed();
     }
 
@@ -178,6 +207,7 @@ public final class BossFeedbackTests {
         boss.startCharge(T, hit);
         List<VfxPayload> landed = sent(() -> boss.strike(hit, T.charge().damage(), T.charge().knockback()));
         helper.assertTrue(landed.size() == 1 && count(landed, EARTH_IMPACT) == 1, "one Earth impact: " + landed);
+        assertInSight(helper, landed, EARTH_IMPACT, boss, hit);
         TestSupport.assertClose(helper, full - T.charge().damage(), hit.getHealth(), "the charge's own damage");
 
         // Another player: a blow this strong stuns the one it hurts, and a stunned player cannot raise a shield.

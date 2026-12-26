@@ -111,7 +111,7 @@ public final class AltamiraKeeper {
         }
         for (Player player : caught) {
             if (balance.burstDamage() > 0 && player.hurt(level.damageSources().freeze(), (float) balance.burstDamage())) {
-                VfxEvents.on(keeper, FROST_HIT_CUE, player);
+                VfxEvents.blow(keeper, FROST_HIT_CUE, player);
             }
             if (balance.burstSlowSeconds() > 0) {
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, balance.burstSlowSeconds() * 20,

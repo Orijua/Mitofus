@@ -112,7 +112,7 @@ public final class BossSupport {
      * blocked, immune or repeated blow shows nothing.
      */
     static void showLanded(ServerLevel level, Mob boss, Player player, ResourceLocation element, double multiplier) {
-        VfxEvents.on(boss, MatchupCues.cue(level, Optional.of(element), multiplier).orElseGet(() -> impactCue(element)), player);
+        VfxEvents.blow(boss, MatchupCues.cue(level, Optional.of(element), multiplier).orElseGet(() -> impactCue(element)), player);
     }
 
     /** The impact cue the skills of {@code element} share, by name: {@code mitofus:shadow} has {@code mitofus:shadow_impact}. */
