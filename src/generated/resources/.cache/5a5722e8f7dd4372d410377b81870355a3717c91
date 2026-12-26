@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-22T16:34:40.678305663	Block States: mitofus
+// 1.21.1	2026-12-26T17:03:37.478567316	Block States: mitofus
 7cffadfff1460d364cf0cfca609ff09bc9e5346e assets/mitofus/blockstates/azurite_ore.json
 689fe419b7a9ce9469506878ea06e91ac0a4ea73 assets/mitofus/blockstates/commission_board.json
 374c175f942335166434f02757fc76e5d514b88e assets/mitofus/blockstates/cutting_block.json
@@ -7,8 +7,10 @@
 0164dda1b4d2eec370c0cd6e77c3fbc650fb73d7 assets/mitofus/blockstates/deepslate_wolfram_ore.json
 a340a9b5b1aed71571d2b270e6881f0e12329dbe assets/mitofus/blockstates/golden_table.json
 23b4e1690369edcd1ffa412fc3c47dba29c2829d assets/mitofus/blockstates/mithril_ore.json
+95b1ef35c2669a8ceb4a3d6fa3e8553a6e619196 assets/mitofus/blockstates/mountain_thyme.json
 30284cdaa06426fdf3d47478cee1245a89783aa1 assets/mitofus/blockstates/smelter.json
 568045299885fd42a6deb2dac6b52f9ac6599ec8 assets/mitofus/blockstates/smithing_anvil.json
+7c5a5554b39ab4dbf71b7f178d897c624f24c0a6 assets/mitofus/blockstates/wild_mountain_thyme.json
 f21070d74bad011e34dbe3b1439f0b761451e3b2 assets/mitofus/blockstates/wolfram_ore.json
 d49c14dfcc141bc305c4e3e50b55aba20c6a2d33 assets/mitofus/models/block/azurite_ore.json
 001223dcc9b541687f7f9e92b339e65c2f3fdedd assets/mitofus/models/block/commission_board_center_lower_0.json
@@ -42,9 +44,14 @@ e6cba43d006aa4e5b3c9a694cd31e11d3e61d8aa assets/mitofus/models/block/deepslate_w
 70430a2e89d5ec1fb848972773cd23492ee11b43 assets/mitofus/models/block/golden_table.json
 d457113150a8ea062551ceb10d1d38e5118a8518 assets/mitofus/models/block/golden_table_book.json
 73af2a9abf9e84f2b42a57e53f1ea014106127f5 assets/mitofus/models/block/mithril_ore.json
+f8ef7c6a2d23538cb6585b2f2661a10514fd4271 assets/mitofus/models/block/mountain_thyme_stage0.json
+ead6c0b9c25b0a25cefe847ce2bceb9ecb9e5a19 assets/mitofus/models/block/mountain_thyme_stage1.json
+c73502315c40d102edef9924fa72d14af236b5d6 assets/mitofus/models/block/mountain_thyme_stage2.json
+67d6d39e1ca762d88785aba89e1034a01d230cb3 assets/mitofus/models/block/mountain_thyme_stage3.json
 99d4b1db002b5aab9edb16f1a365e0acd3bc4817 assets/mitofus/models/block/smelter.json
 506340eeaecf3ceefd521dca93834a973c09023f assets/mitofus/models/block/smelter_on.json
 0278004ee97e41769ed711adafeb25439be6537e assets/mitofus/models/block/smithing_anvil.json
+c42a003024b2037f9e0915d18953d4d1e69f7c53 assets/mitofus/models/block/wild_mountain_thyme.json
 ff2851f2ca4a31fe942dcb790fb63bbae8c471cf assets/mitofus/models/block/wolfram_ore.json
 a0a155cf100793aaf7ac2acfb74f31541096b3a9 assets/mitofus/models/item/azurite_ore.json
 4e887c7f74f1d9dd1f251c6cf209017acd05c7e7 assets/mitofus/models/item/commission_board.json

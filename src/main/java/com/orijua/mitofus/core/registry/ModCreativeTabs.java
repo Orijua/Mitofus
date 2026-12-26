@@ -59,6 +59,8 @@ public final class ModCreativeTabs {
             // Food
             ModItems.SPOTTED_TROUT, ModItems.COOKED_SPOTTED_TROUT),
             ModItems.RANKED_POTATOES.values(), ModItems.RANKED_BAKED_POTATOES.values(), List.of(
+            // Herbs
+            ModItems.MOUNTAIN_THYME_CUTTING, ModItems.MOUNTAIN_THYME_LEAVES,
             // Coins
             ModItems.COPPER_COIN, ModItems.IRON_COIN, ModItems.GOLD_COIN, ModItems.DIAMOND_COIN,
             // Spawn eggs
@@ -131,6 +133,7 @@ public final class ModCreativeTabs {
             event.accept(ModItems.RAW_MITHRIL);
             event.accept(ModItems.MITHRIL_INGOT);
             ModItems.RANKED_PLANKS.values().forEach(event::accept);
+            event.accept(ModItems.MOUNTAIN_THYME_LEAVES);
         }
         if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(ModItems.WOLFRAM_ORE);
@@ -139,6 +142,7 @@ public final class ModCreativeTabs {
             event.accept(ModItems.DEEPSLATE_AZURITE_ORE);
             event.accept(ModItems.MITHRIL_ORE);
             event.accept(ModItems.DEEPSLATE_MITHRIL_ORE);
+            event.accept(ModItems.MOUNTAIN_THYME_CUTTING);
         }
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(ModItems.BLACKSMITH_SPAWN_EGG);

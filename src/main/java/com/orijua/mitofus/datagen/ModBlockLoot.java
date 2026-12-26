@@ -3,6 +3,7 @@ package com.orijua.mitofus.datagen;
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.board.CommissionBoardBlock;
+import com.orijua.mitofus.feature.farming.HerbCropBlock;
 import net.minecraft.advancements.critereon.StatePropertiesPredicate;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -13,8 +14,10 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
+import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 
 import java.util.Set;
 
@@ -36,6 +39,15 @@ final class ModBlockLoot extends BlockLootSubProvider {
                         .setProperties(StatePropertiesPredicate.Builder.properties()
                                 .hasProperty(CommissionBoardBlock.COLUMN, CommissionBoardBlock.Column.CENTER)
                                 .hasProperty(CommissionBoardBlock.HALF, DoubleBlockHalf.LOWER)))))));
+        // The herb: always its cutting, and one or two leaves once ripe. Fortune does nothing. The wild plant gives one of each.
+        LootPool.Builder cutting = LootPool.lootPool().add(LootItem.lootTableItem(ModItems.MOUNTAIN_THYME_CUTTING));
+        add(ModBlocks.MOUNTAIN_THYME.get(), block -> applyExplosionDecay(block, LootTable.lootTable().withPool(cutting)
+                .withPool(LootPool.lootPool().add(LootItem.lootTableItem(ModItems.MOUNTAIN_THYME_LEAVES)
+                        .apply(SetItemCountFunction.setCount(UniformGenerator.between(1, 2))))
+                        .when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block).setProperties(
+                                StatePropertiesPredicate.Builder.properties().hasProperty(HerbCropBlock.AGE, HerbCropBlock.MAX_AGE))))));
+        add(ModBlocks.WILD_MOUNTAIN_THYME.get(), block -> applyExplosionDecay(block, LootTable.lootTable().withPool(cutting)
+                .withPool(LootPool.lootPool().add(LootItem.lootTableItem(ModItems.MOUNTAIN_THYME_LEAVES)))));
         // Like iron ore: the raw material (more with Fortune), the ore itself with Silk Touch.
         add(ModBlocks.WOLFRAM_ORE.get(), block -> createOreDrop(block, ModItems.RAW_WOLFRAM.get()));
         add(ModBlocks.DEEPSLATE_WOLFRAM_ORE.get(), block -> createOreDrop(block, ModItems.RAW_WOLFRAM.get()));
