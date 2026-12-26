@@ -1,7 +1,10 @@
 package com.orijua.mitofus.feature.equipment.option;
 
 import com.mojang.serialization.MapCodec;
+import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -13,6 +16,8 @@ import java.util.Comparator;
  * The value is the rest in seconds; it shows as the item cooldown.
  */
 public record CleanseOptionEffect() implements OptionEffect {
+    /** Played for the wearer when a status was really removed. */
+    public static final ResourceLocation CUE = Mitofus.id("option/cleanse");
     public static final MapCodec<CleanseOptionEffect> CODEC = MapCodec.unit(new CleanseOptionEffect());
 
     @Override
@@ -34,8 +39,11 @@ public record CleanseOptionEffect() implements OptionEffect {
                 .filter(effect -> effect.getEffect().value().getCategory() == MobEffectCategory.HARMFUL)
                 .max(Comparator.comparingInt(MobEffectInstance::getDuration))
                 .ifPresent(effect -> {
-                    wearer.removeEffect(effect.getEffect());
+                    boolean removed = wearer.removeEffect(effect.getEffect());
                     OptionCooldowns.rest(wearer, Math.round(value * 20));
+                    if (removed) {
+                        VfxEvents.toSelf(wearer, CUE);
+                    }
                 });
     }
 }

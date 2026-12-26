@@ -3,6 +3,7 @@ package com.orijua.mitofus.feature.npc;
 import com.orijua.mitofus.feature.economy.CarriedItems;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.economy.Money;
+import com.orijua.mitofus.feature.economy.TradeFeedback;
 import com.orijua.mitofus.feature.economy.Wallet;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,6 +50,15 @@ public final class SmithShop {
      * Checked in this order: that Smith trades with this player, the index, what was seen, and the money.
      */
     public static Result buy(ServerPlayer player, BlacksmithNpc smith, int index, ItemStack seenResult, int seenCostA, int seenCostB) {
+        Result result = close(player, smith, index, seenResult, seenCostA, seenCostB);
+        if (result != Result.NOT_TRADING) {
+            // Not trading: the window is closing anyway, so nothing is said either (see message).
+            TradeFeedback.play(player, result == Result.OK);
+        }
+        return result;
+    }
+
+    private static Result close(ServerPlayer player, BlacksmithNpc smith, int index, ItemStack seenResult, int seenCostA, int seenCostB) {
         if (smith.getTradingPlayer() != player) {
             return Result.NOT_TRADING;
         }

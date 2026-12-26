@@ -143,8 +143,10 @@ public final class OfferShop {
 
     /** The order of the shop tab: what the player saw, checked against the offer the server rebuilds. */
     public static Outcome buyOffer(ServerPlayer player, OfferBuyPayload payload) {
-        return buyOffer(player, payload.position(), payload.seen(), payload.seenPrice(), OfferService.today(player),
+        Outcome outcome = buyOffer(player, payload.position(), payload.seen(), payload.seenPrice(), OfferService.today(player),
                 OfferBalance.current(), TradeBalance.current());
+        TradeFeedback.play(player, outcome.result() == Result.OK);
+        return outcome;
     }
 
     /**

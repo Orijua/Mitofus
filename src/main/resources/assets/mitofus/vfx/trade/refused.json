@@ -1,0 +1,9 @@
+{
+  "sound": [
+    {
+      "event": "minecraft:block.note_block.bass",
+      "volume": 0.4,
+      "pitch": 0.7
+    }
+  ]
+}

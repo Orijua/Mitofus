@@ -98,7 +98,9 @@ public final class TradeService {
             // A zero id or one already seen: a replayed or forged order. Nothing moves and nothing is said (the first one did).
             return new Batch(0, 0L, payload.entries().size(), 0, Result.DUPLICATE);
         }
-        return sellAll(player, payload.entries(), TradeRules.day(player.serverLevel().getGameTime()), TradeService::give);
+        Batch batch = sellAll(player, payload.entries(), TradeRules.day(player.serverLevel().getGameTime()), TradeService::give);
+        TradeFeedback.play(player, batch.sold() > 0);
+        return batch;
     }
 
     /**
