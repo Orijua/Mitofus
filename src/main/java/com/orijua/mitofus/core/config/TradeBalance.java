@@ -10,8 +10,8 @@ import java.util.Map;
 
 /**
  * The tunable numbers of the trade (selling equipment for gold), apart from {@link Balance}. Rules take it as a
- * parameter so they stay pure; the game passes {@link #current()} (the server config), tests pass {@link #DEFAULT}.
- * Every number is.
+ * parameter so they stay pure; the game passes {@link #current()} (the data, see {@link BalanceData}), tests pass {@link #DEFAULT}.
+ * Every number is the mod's own design.
  *
  * @param basePrice          reference price in gold of a piece of each rating, before material and enhancement
  * @param materialMultiplier multiplier by material (wood, stone, iron, gold, diamond, netherite, leather, chainmail)

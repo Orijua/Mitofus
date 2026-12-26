@@ -59,20 +59,20 @@ public final class BossTests {
     }
 
     /** Leaves it at {@code fraction} of its max health with one more (harmless) hit, so the phase rules run. */
-    private static void hitTo(GameTestHelper helper, BoneLord boss, double fraction) {
+    static void hitTo(GameTestHelper helper, BoneLord boss, double fraction) {
         boss.invulnerableTime = 0;
         boss.setHealth((float) (boss.getMaxHealth() * fraction));
         boss.hurt(helper.getLevel().damageSources().generic(), 0.0f);
     }
 
-    private static void cleanUp(BoneLord boss) {
+    static void cleanUp(BoneLord boss) {
         boss.summonedMinions().forEach(Skeleton::discard);
         boss.raisedGuards().forEach(Skeleton::discard);
         boss.discard();
     }
 
     /** Spawned the way a spawn egg does it, so the spawn events (and mob levels) run. */
-    private static BoneLord spawnBoss(GameTestHelper helper) {
+    static BoneLord spawnBoss(GameTestHelper helper) {
         BoneLord boss = ModEntities.BONE_LORD.get().spawn(helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 1)), MobSpawnType.SPAWN_EGG);
         helper.assertTrue(boss != null, "the boss should spawn");
         return boss;

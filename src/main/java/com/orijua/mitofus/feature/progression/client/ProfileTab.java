@@ -28,6 +28,7 @@ import com.orijua.mitofus.feature.progression.BlacksmithPerks;
 import com.orijua.mitofus.feature.progression.PlayerClassDefinition;
 import com.orijua.mitofus.feature.progression.PlayerClasses;
 import com.orijua.mitofus.feature.progression.PlayerIdentity;
+import com.orijua.mitofus.feature.progression.ProfessionService;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.progression.StatType;
 import com.orijua.mitofus.feature.progression.TitleDefinition;
@@ -98,7 +99,7 @@ public class ProfileTab extends MitofusTab {
     }
 
     private static String signature() {
-        return classes() + "/" + ClassSlotRules.unlockedSlots(ProgressionService.get(player()).level()) + "/" + jobChoices().size();
+        return classes() + "/" + ClassSlotRules.unlockedSlots(ProgressionService.get(player()).level()) + "/" + jobChoices().size() + "/" + professions().size();
     }
 
     private static int freeSlot() {
@@ -109,7 +110,7 @@ public class ProfileTab extends MitofusTab {
      * Vertical offsets (from the top of the tab) of each section: a heading with a rule, a short muted help where the
      * player has something to do, then its content. The buttons are built where the render draws the labels.
      */
-    private record Layout(int classLines, int classHelp, int classButtons, int jobHeading, int jobRow, int blacksmithRow, int jobHelp,
+    private record Layout(int classLines, int classHelp, int classButtons, int jobHeading, int jobRow, int blacksmithRow, int professionRows, int jobHelp,
                           int jobButtons, int defenseHeading, int viewHeading, int titles) {
     }
 
@@ -160,6 +161,8 @@ public class ProfileTab extends MitofusTab {
         // The blacksmith level and its perks, whatever the job: everyone earns them at the forge and the smelter.
         int blacksmithRow = y;
         y += 2 * LINE;
+        int professionRows = y;
+        y += professions().size() * LINE;
         int jobHelp = y;
         y += lines(jobHelp(), width) * LINE + 2;
         int jobButtons = y;
@@ -169,7 +172,7 @@ public class ProfileTab extends MitofusTab {
         int viewHeading = defenseHeading + HEADING + 2 * LINE + SECTION_GAP;
         // The view: its value, then how it grows.
         int titlesHeading = viewHeading + HEADING + LINE + lines(Component.translatable("screen.mitofus.view.help"), width) * LINE + SECTION_GAP;
-        return new Layout(classLines, classHelp, classButtons, jobHeading, jobRow, blacksmithRow, jobHelp, jobButtons, defenseHeading,
+        return new Layout(classLines, classHelp, classButtons, jobHeading, jobRow, blacksmithRow, professionRows, jobHelp, jobButtons, defenseHeading,
                 viewHeading, titlesHeading + HEADING);
     }
 
@@ -185,6 +188,13 @@ public class ProfileTab extends MitofusTab {
         return Definitions.all(player().level(), ModDatapackRegistries.JOB).stream()
                 .filter(entry -> entry.value().selectable() && classes().job().map(current -> !current.equals(entry.id())).orElse(true))
                 .filter(entry -> JobInvitations.invited(player(), entry.value()))
+                .toList();
+    }
+
+    /** The jobs that are learned once and keep their own level, learned or not. */
+    private static List<Definitions.Entry<JobDefinition>> professions() {
+        return Definitions.all(player().level(), ModDatapackRegistries.JOB).stream()
+                .filter(entry -> ProfessionService.balance(player(), entry.id()).isPresent())
                 .toList();
     }
 
@@ -478,6 +488,25 @@ public class ProfileTab extends MitofusTab {
         }
     }
 
+    /** One line per job with a level of its own: its level, XP and milestone, or that it is still to be learned. */
+    private void renderProfessions(GuiGraphics graphics, int y, int mouseX, int mouseY) {
+        for (Definitions.Entry<JobDefinition> job : professions()) {
+            Component name = job.value().name();
+            var level = ProfessionService.level(player(), job.id());
+            Component line = level.map(earned -> earned.summary(name))
+                    .orElseGet(() -> Component.translatable("screen.mitofus.profession.unlearned", name));
+            UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), line, width), left, y, level.isPresent() ? UiStyle.TEXT : UiStyle.MUTED);
+            if (mouseX >= left && mouseX < left + width && mouseY >= y - 1 && mouseY < y + LINE - 1) {
+                List<Component> tooltip = new ArrayList<>(level.map(earned -> earned.tooltip(name))
+                        .orElseGet(() -> List.of(line, Component.translatable("screen.mitofus.profession.how_to_learn"))));
+                ProfessionService.balance(player(), job.id()).ifPresent(balance -> balance.activities().forEach((activity, reward) ->
+                        tooltip.add(Component.translatable("screen.mitofus.profession.activity." + activity.getSerializedName(), reward.xp()))));
+                deferTooltip(tooltip.stream().flatMap(text -> font().split(text, 200).stream()).toList());
+            }
+            y += LINE;
+        }
+    }
+
     /** A section heading in gold with a thin rule to the right edge. */
     private void heading(GuiGraphics graphics, Component text, int y) {
         UiStyle.heading(graphics, font(), text, left, y);
@@ -535,6 +564,7 @@ public class ProfileTab extends MitofusTab {
             });
         });
         renderBlacksmith(graphics, top + layout.blacksmithRow(), mouseX, mouseY);
+        renderProfessions(graphics, top + layout.professionRows(), mouseX, mouseY);
         help(graphics, jobHelp(), top + layout.jobHelp());
         renderDefense(graphics, layout.defenseHeading(), mouseX, mouseY);
         renderView(graphics, layout.viewHeading(), mouseX, mouseY);

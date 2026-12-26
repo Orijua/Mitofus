@@ -36,6 +36,7 @@ public final class ModCreativeTabs {
             ModItems.WATCHTOWER_CROSSBOW, ModItems.FRONTIER_MAIL_HELMET, ModItems.FRONTIER_MAIL_CHESTPLATE,
             ModItems.FRONTIER_MAIL_LEGGINGS, ModItems.FRONTIER_MAIL_BOOTS,
             ModItems.TAIFA_SWORD, ModItems.PILGRIMS_BLADE, ModItems.BELL_MACE, ModItems.HERMITAGE_MORNING_STAR, ModItems.JET_WAND, ModItems.ALMOND_STAFF,
+            ModItems.ALCHEMISTS_STAFF,
             ModItems.GREEN_WICKER_BOW, ModItems.FALCONERS_BOW, ModItems.TAIFA_RODELA, ModItems.LEATHER_ADARGA, ModItems.WALL_PAVISE, ModItems.TARASCA_SHELL,
             ModItems.MESNADERO_GREATSWORD,
             ModItems.PILGRIMS_GAMBESON_HELMET, ModItems.PILGRIMS_GAMBESON_CHESTPLATE, ModItems.PILGRIMS_GAMBESON_LEGGINGS,
@@ -48,6 +49,8 @@ public final class ModCreativeTabs {
             // Appraisal, progression and workshop items
             ModItems.UNAPPRAISED_BOOK, ModItems.APPRAISER_EYE, ModItems.ORBE_AURIFERO, ModItems.RESPEC_SCROLL,
             ModItems.TALENT_SCROLL, ModItems.TRANSFER_CONTRACT, ModItems.APPRENTICE_CONTRACT, ModItems.WORKSHOP_LEDGER,
+            // Food
+            ModItems.SPOTTED_TROUT, ModItems.COOKED_SPOTTED_TROUT,
             // Coins
             ModItems.COPPER_COIN, ModItems.IRON_COIN, ModItems.GOLD_COIN, ModItems.DIAMOND_COIN,
             // Spawn eggs
@@ -94,6 +97,7 @@ public final class ModCreativeTabs {
             event.accept(ModItems.HERMITAGE_MORNING_STAR);
             event.accept(ModItems.JET_WAND);
             event.accept(ModItems.ALMOND_STAFF);
+            event.accept(ModItems.ALCHEMISTS_STAFF);
             event.accept(ModItems.GREEN_WICKER_BOW);
             event.accept(ModItems.FALCONERS_BOW);
             event.accept(ModItems.TAIFA_RODELA);
@@ -136,6 +140,10 @@ public final class ModCreativeTabs {
             event.accept(ModItems.GUESTIA_WANDERER_SPAWN_EGG);
             event.accept(ModItems.LOBISHOME_SPAWN_EGG);
             event.accept(ModItems.TARASCA_SPAWN_EGG);
+        }
+        if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
+            event.accept(ModItems.SPOTTED_TROUT);
+            event.accept(ModItems.COOKED_SPOTTED_TROUT);
         }
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(ModItems.SMITHING_ANVIL);

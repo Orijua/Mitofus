@@ -69,6 +69,26 @@ final class TestSupport {
     }
 
     /**
+     * A ServerPlayer the game does not take for a machine (a {@link #fakePlayer} is one), in {@code mode} at the spawn of
+     * {@code level}. It is never added to the world, and what is sent to it goes nowhere.
+     */
+    static ServerPlayer realPlayer(ServerLevel level, GameType mode) {
+        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "mitofus-real"), false);
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(connection);
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(), connection, player, cookie) {
+            @Override
+            public void send(net.minecraft.network.protocol.Packet<?> packet, @org.jetbrains.annotations.Nullable net.minecraft.network.PacketSendListener listener) {
+            }
+        };
+        player.gameMode.changeGameModeForPlayer(mode);
+        BlockPos spawn = level.getSharedSpawnPos();
+        player.moveTo(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, 0.0f, 0.0f);
+        return player;
+    }
+
+    /**
      * Posts a zombie kill, as a real kill would after awarding XP (the zombie is never added to the world). It skips the
      * world filter of {@code ProgressionEvents.onLivingDeath}: don't use it in real-world tests (post a LivingDeathEvent).
      */
