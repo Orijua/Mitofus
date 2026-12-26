@@ -1,0 +1,12 @@
+{
+  "species": "minecraft:sheep",
+  "habitat": {
+    "translate": "bestiary.mitofus.sheep.habitat"
+  },
+  "resources": {
+    "translate": "bestiary.mitofus.sheep.resources"
+  },
+  "breeding": {
+    "translate": "bestiary.mitofus.sheep.breeding"
+  }
+}

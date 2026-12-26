@@ -1,0 +1,9 @@
+{
+  "species": "minecraft:spider",
+  "habitat": {
+    "translate": "bestiary.mitofus.spider.habitat"
+  },
+  "resources": {
+    "translate": "bestiary.mitofus.spider.resources"
+  }
+}

@@ -41,7 +41,8 @@ public record SystemNotification(Kind kind, List<Component> lines, Optional<Item
         /** The player entered land whose enemies are above them (amber, one chevron)... */
         DANGEROUS_LAND("dangerous_land", false),
         /** ...or far above them (red, two chevrons). */
-        VERY_DANGEROUS_LAND("very_dangerous_land", false);
+        VERY_DANGEROUS_LAND("very_dangerous_land", false),
+        BESTIARY("bestiary", false);
 
         // CLAMP: a bogus id can never index outside the enum.
         public static final StreamCodec<ByteBuf, Kind> STREAM_CODEC = ByteBufCodecs.idMapper(
