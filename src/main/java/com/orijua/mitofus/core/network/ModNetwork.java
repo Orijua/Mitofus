@@ -40,7 +40,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * attachments in ModAttachments. The exception is one-off events with no state, like system windows.
  */
 public final class ModNetwork {
-    private static final String PROTOCOL_VERSION = "14"; // 14: masteries instead of a current job
+    private static final String PROTOCOL_VERSION = "15"; // 15: the materials bags are synced to their owner
 
     private ModNetwork() {
     }

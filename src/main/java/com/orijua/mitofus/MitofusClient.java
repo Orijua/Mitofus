@@ -118,6 +118,11 @@ public class MitofusClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.feature.vfx.client.VfxTimelines.clear());
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) ->
                 com.orijua.mitofus.core.client.RankColors.register(event));
+        modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) ->
+                com.orijua.mitofus.feature.bag.client.BagPreview.registerColor(event));
+        modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent event) ->
+                com.orijua.mitofus.feature.bag.client.BagPreview.registerTooltip(event));
+        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.bag.client.BagPreview::onTooltip);
         modEventBus.addListener(MitofusClient::onRegisterKeys);
         modEventBus.addListener(MitofusClient::onRegisterScreens);
         modEventBus.addListener(MitofusClient::onRegisterGuiLayers);

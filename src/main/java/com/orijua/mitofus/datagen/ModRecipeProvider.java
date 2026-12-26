@@ -3,6 +3,7 @@ package com.orijua.mitofus.datagen;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.MaterialRank;
 import com.orijua.mitofus.core.registry.ModItems;
+import com.orijua.mitofus.feature.bag.BagDyeingRecipe;
 import com.orijua.mitofus.feature.equipment.EquipRequirements;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.equipment.option.FixedOption;
@@ -21,6 +22,7 @@ import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.data.recipes.SmithingTransformRecipeBuilder;
+import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
@@ -75,6 +77,7 @@ final class ModRecipeProvider extends RecipeProvider {
                 .define('W', ItemTags.WOOL).define('S', Items.STRING)
                 .unlockedBy("has_wool", has(ItemTags.WOOL))
                 .save(output, Mitofus.id("materials_bag"));
+        SpecialRecipeBuilder.special(BagDyeingRecipe::new).save(output, Mitofus.id("bag_dyeing"));
         // The basic helmet (own design): glass for the visor, a bed to lie on, iron and redstone for the circuits.
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.HELMET.get())
                 .pattern("GGG").pattern("IBI").pattern("IRI")

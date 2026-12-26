@@ -175,9 +175,9 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<Storage>> STORAGE =
             serverData("storage", () -> Storage.NONE, Storage.CODEC);
 
-    /** What the character keeps in the materials bag, whichever bag item opens it (see bag.SavedBag). Server-only, kept on death. */
+    /** What the character keeps in the materials bags, by color (see bag.SavedBag). Synced to its owner for the item's preview, kept on death. */
     public static final Supplier<AttachmentType<MaterialsBag>> MATERIALS_BAG =
-            serverData("materials_bag", () -> MaterialsBag.EMPTY, MaterialsBag.CODEC);
+            playerData("materials_bag", () -> MaterialsBag.EMPTY, MaterialsBag.CODEC, MaterialsBag.STREAM_CODEC, true);
 
     /** How many forges and finds in a row gave less than Epic (the anti-bad-luck bonus, see equipment.RarityPity). Saved and kept on death, never synced. */
     public static final Supplier<AttachmentType<RarityPity>> RARITY_PITY =

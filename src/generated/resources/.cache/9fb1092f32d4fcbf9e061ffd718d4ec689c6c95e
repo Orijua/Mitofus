@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-25T02:34:44.341053313	Recipes
+// 1.21.1	2026-12-26T11:17:47.529874578	Recipes
 6fe98931c7cac69f28c82ed7c386078b0307a001 data/mitofus/advancement/recipes/combat/cloth_tunic.json
 86790140ff51a9ec5aee995c46275306f9369c59 data/mitofus/advancement/recipes/decorations/cutting_block.json
 ef5cb78555630cbe27c21a0ec6d891a03ce4c2dd data/mitofus/advancement/recipes/food/baked_potato_from_fine_baked_potato.json
@@ -38,6 +38,7 @@ c14c34a58c8def349ea2c647fcb6d813c7a0b532 data/mitofus/advancement/recipes/misc/w
 2b45eda9a589d90c57ebc2b14c71a1100b9a84cc data/mitofus/advancement/recipes/misc/workshop_ledger.json
 16fd13163fe9904ed4a7fa96d508b4e083dc96bd data/mitofus/advancement/recipes/tools/materials_bag.json
 6d0b43c0c7820d3f95a75da0f93c6541d5c7ec65 data/mitofus/recipe/attuned_helmet.json
+9b75aee919fe1abae9e819b76a89a887b35b44d4 data/mitofus/recipe/bag_dyeing.json
 f9d829eec42e3c95cbc54cf82dc4499ae017b268 data/mitofus/recipe/baked_potato_from_fine_baked_potato.json
 bb2fabaed7d190a08a25413013faf9c057665802 data/mitofus/recipe/baked_potato_from_masterwork_baked_potato.json
 be198b42da264b3f48b0ac617ed65b6985a3ec49 data/mitofus/recipe/baked_potato_from_select_baked_potato.json

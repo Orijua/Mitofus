@@ -38,7 +38,7 @@
     rarity_pity: {forge: 7, loot: 3},
     purse: {iron: 250L},
     storage: {rows: 2, number: 123456, items: {Items: [{Slot: 0b, id: "minecraft:stone", count: 3}]}},
-    materials_bag: {entries: [{slot: 3, item: {id: "minecraft:oak_log", count: 12}}, {slot: 4, item: {id: "othermod:gone", count: 5}}]},
+    materials_bag: {entries: [{slot: 3, item: {id: "minecraft:oak_log", count: 12}}, {slot: 4, item: {id: "othermod:gone", count: 5}}], dyed: {red: [{slot: 0, item: {id: "minecraft:coal", count: 9}}]}},
     xp_rate: {minutes: [I; 12, 30], current_xp: 5, current_seconds: 20},
     starter_vrhelmet_given: 1b,
     guide: {status_opened: 1b, k_hints_shown: 3},

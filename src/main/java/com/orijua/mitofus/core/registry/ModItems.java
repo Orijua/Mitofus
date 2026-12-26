@@ -274,9 +274,9 @@ public final class ModItems {
     /** The tailor's first ordinary garment (see tailoring.ClothGarmentItem): no requirements, for everyone. */
     public static final DeferredItem<ClothGarmentItem> CLOTH_TUNIC = ITEMS.register("cloth_tunic",
             () -> new ClothGarmentItem(ArmorItem.Type.CHESTPLATE, TailoringBalance::clothTunic));
-    /** Opens the character's own materials, wherever they are (see bag.MaterialsBag). */
+    /** Opens the character's own materials, those of its color, wherever they are (see bag.MaterialsBag). */
     public static final DeferredItem<MaterialsBagItem> MATERIALS_BAG = ITEMS.registerItem("materials_bag",
-            MaterialsBagItem::new, new Item.Properties().stacksTo(1));
+            MaterialsBagItem::new, new Item.Properties());
 
     private ModItems() {
     }
