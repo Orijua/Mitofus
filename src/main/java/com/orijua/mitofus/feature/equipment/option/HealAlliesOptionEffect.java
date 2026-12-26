@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.feature.form.FormContributions;
 import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -38,10 +39,10 @@ public record HealAlliesOptionEffect(double radius, int cooldown) implements Opt
         if (OptionCooldowns.resting(attacker)) {
             return;
         }
-        boolean healed = heal(attacker, value);
+        boolean healed = heal(attacker, attacker, value);
         for (Player ally : attacker.level().getEntitiesOfClass(Player.class, attacker.getBoundingBox().inflate(radius),
                 p -> p != attacker && p.isAlive() && !p.isSpectator() && p.distanceTo(attacker) <= radius)) {
-            healed |= heal(ally, value);
+            healed |= heal(attacker, ally, value);
         }
         OptionCooldowns.rest(attacker, cooldown);
         if (healed) {
@@ -49,10 +50,10 @@ public record HealAlliesOptionEffect(double radius, int cooldown) implements Opt
         }
     }
 
-    /** Heals {@code player} and tells whether their health really went up. */
-    private static boolean heal(Player player, float value) {
+    /** {@code healer} heals {@code player}: tells whether their health really went up. */
+    private static boolean heal(ServerPlayer healer, Player player, float value) {
         float before = player.getHealth();
-        player.heal(value);
+        FormContributions.heal(healer, player, () -> player.heal(value));
         return player.getHealth() > before;
     }
 }
