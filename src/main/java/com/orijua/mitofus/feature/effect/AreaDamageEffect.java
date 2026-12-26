@@ -125,6 +125,7 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
         for (LivingEntity target : hit) {
             double undead = target.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD) ? undeadMultiplier : 1.0;
             double matchup = elementMultiplier(level, target);
+            com.orijua.mitofus.feature.training.TrainingDummy.element(target, element);
             boolean accepted = target.hurt(EffectTargets.attackSource(caster), (float) (damage * matchup * undead));
             anyAccepted |= accepted;
             if (accepted) {

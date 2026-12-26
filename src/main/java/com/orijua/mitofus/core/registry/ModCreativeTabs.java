@@ -23,7 +23,7 @@ public final class ModCreativeTabs {
     /** Every Mitofus item except the skill book, grouped in display order. */
     public static final List<DeferredItem<? extends Item>> TAB_ITEMS = Stream.<Collection<? extends DeferredItem<? extends Item>>>of(List.of(
             // Workstations and placeable blocks
-            ModItems.SMITHING_ANVIL, ModItems.SMELTER, ModItems.CUTTING_BLOCK, ModItems.GOLDEN_TABLE, ModItems.COMMISSION_BOARD, ModItems.HELMET, ModItems.ATTUNED_HELMET, ModItems.ENDER_LENS,
+            ModItems.SMITHING_ANVIL, ModItems.SMELTER, ModItems.CUTTING_BLOCK, ModItems.GOLDEN_TABLE, ModItems.COMMISSION_BOARD, ModItems.TRAINING_DUMMY, ModItems.HELMET, ModItems.ATTUNED_HELMET, ModItems.ENDER_LENS,
             // Ores and materials
             ModItems.WOLFRAM_ORE, ModItems.DEEPSLATE_WOLFRAM_ORE, ModItems.RAW_WOLFRAM, ModItems.WOLFRAM_INGOT,
             ModItems.AZURITE_ORE, ModItems.DEEPSLATE_AZURITE_ORE, ModItems.RAW_AZURITE, ModItems.AZURITE_INGOT,
@@ -41,6 +41,8 @@ public final class ModCreativeTabs {
             ModItems.TAIFA_SWORD, ModItems.PILGRIMS_BLADE, ModItems.BELL_MACE, ModItems.HERMITAGE_MORNING_STAR, ModItems.JET_WAND, ModItems.ALMOND_STAFF,
             ModItems.ALCHEMISTS_STAFF,
             ModItems.GREEN_WICKER_BOW, ModItems.FALCONERS_BOW, ModItems.TAIFA_RODELA, ModItems.LEATHER_ADARGA, ModItems.WALL_PAVISE, ModItems.TARASCA_SHELL,
+            ModItems.FRONTIER_CASTLE_BANNER_PATTERN, ModItems.FRONTIER_TOWER_BANNER_PATTERN, ModItems.FRONTIER_MOON_BANNER_PATTERN,
+            ModItems.FRONTIER_WHEAT_BANNER_PATTERN,
             ModItems.MESNADERO_GREATSWORD,
             ModItems.PILGRIMS_GAMBESON_HELMET, ModItems.PILGRIMS_GAMBESON_CHESTPLATE, ModItems.PILGRIMS_GAMBESON_LEGGINGS,
             ModItems.PILGRIMS_GAMBESON_BOOTS, ModItems.RIVERBANK_HARNESS_HELMET, ModItems.RIVERBANK_HARNESS_CHESTPLATE,
@@ -55,7 +57,7 @@ public final class ModCreativeTabs {
             ModItems.ANCIENT_WEAPON_ENHANCEMENT_SCROLL, ModItems.ANCIENT_ARMOR_ENHANCEMENT_SCROLL,
             // Appraisal, progression and workshop items
             ModItems.UNAPPRAISED_BOOK, ModItems.APPRAISER_EYE, ModItems.ORBE_AURIFERO, ModItems.RESPEC_SCROLL,
-            ModItems.TALENT_SCROLL, ModItems.TRANSFER_CONTRACT, ModItems.APPRENTICE_CONTRACT, ModItems.WORKSHOP_LEDGER,
+            ModItems.TALENT_SCROLL, ModItems.TRANSFER_CONTRACT, ModItems.APPRENTICE_CONTRACT, ModItems.WORKSHOP_LEDGER, ModItems.FIELD_BOOK,
             // Food
             ModItems.SPOTTED_TROUT, ModItems.COOKED_SPOTTED_TROUT),
             ModItems.RANKED_POTATOES.values(), ModItems.RANKED_BAKED_POTATOES.values(), List.of(
@@ -130,6 +132,10 @@ public final class ModCreativeTabs {
             event.accept(ModItems.AZURITE_INGOT);
             event.accept(ModItems.RAW_MITHRIL);
             event.accept(ModItems.MITHRIL_INGOT);
+            event.accept(ModItems.FRONTIER_CASTLE_BANNER_PATTERN);
+            event.accept(ModItems.FRONTIER_TOWER_BANNER_PATTERN);
+            event.accept(ModItems.FRONTIER_MOON_BANNER_PATTERN);
+            event.accept(ModItems.FRONTIER_WHEAT_BANNER_PATTERN);
             ModItems.RANKED_PLANKS.values().forEach(event::accept);
         }
         if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {

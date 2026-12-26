@@ -3,6 +3,7 @@ package com.orijua.mitofus.feature.effect;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.orijua.mitofus.feature.form.FormContributions;
 import com.orijua.mitofus.feature.vfx.Vfx;
 import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -51,7 +52,8 @@ public record AreaBuffEffect(double radius, List<MobEffectInstance> effects, int
         for (LivingEntity receiver : receivers(context.caster(), context.level().players())) {
             for (MobEffectInstance effect : effects) {
                 if (effect.getEffect().value().isInstantenous()) {
-                    effect.getEffect().value().applyInstantenousEffect(context.caster(), context.caster(), receiver, effect.getAmplifier(), 1.0);
+                    FormContributions.heal(context.caster(), receiver, () -> effect.getEffect().value()
+                            .applyInstantenousEffect(context.caster(), context.caster(), receiver, effect.getAmplifier(), 1.0));
                 } else {
                     receiver.addEffect(new MobEffectInstance(effect.getEffect(), effect.getDuration() + extra,
                             effect.getAmplifier(), effect.isAmbient(), effect.isVisible(), effect.showIcon()), context.caster());

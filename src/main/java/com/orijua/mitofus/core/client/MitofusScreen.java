@@ -34,10 +34,9 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
     private static final int SURFACE = 0xff141210;
     private static final int PANEL = 0xff241e18;
     private static final int GOLD = 0xffdfbd80;
-    /** Placeholder icons until the journal's own art is drawn. */
-    /** The group icons (16 x 16 GUI sprites, #353): bust, crossed swords, sealed scroll and coin stack. */
-    private static final ResourceLocation[] ICONS = {sprite("character"), sprite("power"), sprite("quests"), sprite("economy")};
-
+    /** The groups, each with its icon (16 x 16 GUI sprites, #353): bust, crossed swords, sealed scroll and coin stack. */
+    private final List<MitofusTabs.Group> groups;
+    private final JournalLayout.Groups layout;
     private final List<MitofusTab> tabs;
     /** Widgets of a view taller than the body: they move with the scroll and are drawn clipped to the body. */
     private final List<AbstractWidget> bodyWidgets = new ArrayList<>();
@@ -46,12 +45,11 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
     private int maxScroll;
     private JournalLayout.Geometry geometry = new JournalLayout.Geometry(0, 0, 0, 0);
 
-    public MitofusScreen(List<Supplier<MitofusTab>> tabFactories) {
+    public MitofusScreen(List<MitofusTabs.Group> groups) {
         super(Component.translatable("screen.mitofus.status"));
-        this.tabs = tabFactories.stream().map(Supplier::get).toList();
-        if (tabs.size() != JournalLayout.VIEW_COUNT) {
-            throw new IllegalStateException("The journal groups expect " + JournalLayout.VIEW_COUNT + " views, got " + tabs.size());
-        }
+        this.groups = groups;
+        this.layout = new JournalLayout.Groups(groups.stream().map(group -> group.views().size()).toList());
+        this.tabs = groups.stream().flatMap(group -> group.views().stream()).map(Supplier::get).toList();
     }
 
     /** Opens on the first view of the given type, e.g. Quests when talking to an NPC. K always opens on Status. */
@@ -73,7 +71,7 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
     }
 
     private int group() {
-        return JournalLayout.groupOf(view);
+        return layout.groupOf(view);
     }
 
     @Override
@@ -82,8 +80,8 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
         geometry = JournalLayout.fit(current().panelWidth() - OLD_MARGINS + JournalLayout.RAIL_WIDTH + 8, width, height);
         JournalLayout.Geometry g = geometry;
         int group = group();
-        for (int i = 0; i < JournalLayout.GROUP_NAMES.length; i++) {
-            int destination = JournalLayout.firstView(i);
+        for (int i = 0; i < groups.size(); i++) {
+            int destination = layout.firstView(i);
             Component name = groupNeedsAttention(i)
                     ? Component.translatable("journal.mitofus.attention", groupName(i)) : groupName(i);
             MitofusButton button = (MitofusButton) Button.builder(Component.empty(), b -> select(destination))
@@ -124,11 +122,11 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
         JournalLayout.Geometry g = geometry;
         Component heading = groupName(group);
         int x = g.contentLeft() + font.width(heading) + 10;
-        int count = JournalLayout.viewsIn(group);
+        int count = layout.viewsIn(group);
         if (count < 2) {
             return;
         }
-        int first = JournalLayout.firstView(group);
+        int first = layout.firstView(group);
         int[] natural = new int[count];
         for (int i = 0; i < count; i++) {
             natural[i] = font.width(tabs.get(first + i).title()) + JournalLayout.TAB_PADDING;
@@ -151,8 +149,8 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
     }
 
     private boolean groupNeedsAttention(int group) {
-        int first = JournalLayout.firstView(group);
-        for (int i = first; i < first + JournalLayout.viewsIn(group); i++) {
+        int first = layout.firstView(group);
+        for (int i = first; i < first + layout.viewsIn(group); i++) {
             if (tabs.get(i).needsAttention()) {
                 return true;
             }
@@ -160,8 +158,8 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
         return false;
     }
 
-    private static Component groupName(int group) {
-        return Component.translatable("journal.mitofus." + JournalLayout.GROUP_NAMES[group]);
+    private Component groupName(int group) {
+        return Component.translatable("journal.mitofus." + groups.get(group).name());
     }
 
     private void select(int index) {
@@ -229,7 +227,7 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
         if (keyCode == GLFW.GLFW_KEY_TAB && hasControlDown()) {
             // Buttons click when pressed; moving by keyboard turns a quiet page instead. Never on a rebuild or resize.
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0f));
-            select(JournalLayout.step(view, hasShiftDown() ? -1 : 1));
+            select(layout.step(view, hasShiftDown() ? -1 : 1));
             return true;
         }
         // Enter belongs to the focused button, if any; the arrows and pages go to the view before vanilla moves the focus with them.
@@ -306,12 +304,12 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         JournalLayout.Geometry g = geometry;
-        for (int i = 0; i < ICONS.length; i++) {
-            graphics.blitSprite(ICONS[i], g.left() + 7, g.iconY(i) + 3, 16, 16);
+        for (int i = 0; i < groups.size(); i++) {
+            graphics.blitSprite(sprite(groups.get(i).name()), g.left() + 7, g.iconY(i) + 3, 16, 16);
         }
         int mark = g.iconY(group());
         graphics.fill(g.left() + 1, mark, g.left() + 3, mark + JournalLayout.ICON_SIZE, GOLD);
-        for (int i = 0; i < ICONS.length; i++) {
+        for (int i = 0; i < groups.size(); i++) {
             if (groupNeedsAttention(i)) {
                 // A small diamond in the icon's corner: a shape, not only a colour.
                 int x = g.left() + 4 + JournalLayout.ICON_SIZE - 5;

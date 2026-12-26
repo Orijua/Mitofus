@@ -126,6 +126,7 @@ public class Mitofus {
         com.orijua.mitofus.core.registry.ReloadableDefinitions.register(NeoForge.EVENT_BUS);
         TraitEvents.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.effect.StoneSkinEffect.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.form.FormContributions.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.vfx.VfxCombatEvents.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.form.FormLooks.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.mob.BossLooks.register(NeoForge.EVENT_BUS);
@@ -138,6 +139,7 @@ public class Mitofus {
         com.orijua.mitofus.feature.trial.DuelService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.trial.BrazierService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.effect.MirrorArrow.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.training.TrainingRounds.register(NeoForge.EVENT_BUS);
         NpcLevels.register(NeoForge.EVENT_BUS);
         StunService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.accessory.ExplorerWristband.register(NeoForge.EVENT_BUS);
@@ -162,6 +164,7 @@ public class Mitofus {
         Illumination.register(NeoForge.EVENT_BUS);
         Observation.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.farming.CropQuality.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.bestiary.Bestiary.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.fishing.FishingService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.tailoring.TailoringService.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.woodcutting.ActiveCuts.register(NeoForge.EVENT_BUS);
