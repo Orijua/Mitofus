@@ -3,68 +3,46 @@ package com.orijua.mitofus.core.config;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
-import com.orijua.mitofus.feature.equipment.ItemRating;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 /**
- * What a farmer's crops are like: the odds of each grade and what a grade adds as food. Each crop has its own entry; the potato is the
+ * What a farmer's crops are like: the chance of a better one and what it adds as food. Each crop has its own entry; the potato is the
  * only one so far. The XP of a harvest is not here but in {@code job_xp/farmer.json} ({@link JobXpBalance}).
  */
 public record FarmingBalance(Potato potato) {
     /**
-     * @param bands                the odds by the farmer's earned level (see {@link GradeBand})
-     * @param bakedExtraSaturation what a graded baked potato gives over an ordinary one
+     * @param bands                the rank that comes out and its chance by the farmer's earned level (see {@link RankBand})
+     * @param bakedExtraSaturation the share of an ordinary baked potato's saturation that each rank adds: 0.2 is 20% more
      */
-    public record Potato(List<GradeBand> bands, ExtraSaturation bakedExtraSaturation) {
+    public record Potato(List<RankBand> bands, Map<MaterialRank, Double> bakedExtraSaturation) {
         static final Codec<Potato> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                GradeBand.CODEC.listOf().fieldOf("bands").forGetter(Potato::bands),
-                ExtraSaturation.CODEC.fieldOf("baked_extra_saturation").forGetter(Potato::bakedExtraSaturation)
+                RankBand.CODEC.listOf().fieldOf("bands").forGetter(Potato::bands),
+                Codec.unboundedMap(MaterialRank.CODEC, Codec.DOUBLE).fieldOf("baked_extra_saturation").forGetter(Potato::bakedExtraSaturation)
         ).apply(instance, Potato::new));
 
         public Potato {
-            bands = GradeBand.checked(bands);
-        }
-
-        /** The odds of a plant harvested by a farmer of this earned level (0 without the job). */
-        public GradeBand odds(int level) {
-            return GradeBand.at(bands, level);
-        }
-    }
-
-    /** The share of an ordinary one's saturation that each grade adds: 0.1 is 10% more. A better grade never gives less. */
-    public record ExtraSaturation(double rare, double epic, double exceptional) {
-        static final Codec<ExtraSaturation> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                Codec.DOUBLE.fieldOf("rare").forGetter(ExtraSaturation::rare),
-                Codec.DOUBLE.fieldOf("epic").forGetter(ExtraSaturation::epic),
-                Codec.DOUBLE.fieldOf("exceptional").forGetter(ExtraSaturation::exceptional)
-        ).apply(instance, ExtraSaturation::new));
-
-        public ExtraSaturation {
-            // Written so that NaN is refused too.
-            if (!(rare >= 0 && rare <= epic && epic <= exceptional && exceptional <= 1)) {
-                throw new IllegalArgumentException("the extra saturation must go up with the grade, from 0 to 1: " + rare + ", " + epic + ", " + exceptional);
+            bands = RankBand.checked(bands);
+            bakedExtraSaturation = RankBand.ascending("baked_extra_saturation", bakedExtraSaturation);
+            if (bakedExtraSaturation.get(MaterialRank.MASTERWORK) > 1) {
+                throw new IllegalArgumentException("baked_extra_saturation must be 1 at most: " + bakedExtraSaturation);
             }
         }
 
-        public double of(ItemRating grade) {
-            return switch (grade) {
-                case RARE -> rare;
-                case EPIC -> epic;
-                case EXCEPTIONAL -> exceptional;
-                default -> 0;
-            };
+        /**
+         * The rank of the potatoes of a plant, from one {@code roll} in [0, 1), or empty if they are ordinary.
+         *
+         * @param level the earned farmer level, 0 without the job
+         */
+        public Optional<MaterialRank> rank(int level, double roll) {
+            return RankBand.roll(bands, level, 0, roll);
         }
     }
 
-    public static final FarmingBalance DEFAULT = new FarmingBalance(new Potato(List.of(
-            new GradeBand(0, 100, 0, 0, 0),
-            new GradeBand(1, 92, 8, 0, 0),
-            new GradeBand(25, 82, 16, 2, 0),
-            new GradeBand(50, 72, 23, 5, 0),
-            new GradeBand(75, 62, 29, 8, 1),
-            new GradeBand(100, 55, 32, 11, 2)),
-            new ExtraSaturation(0.1, 0.2, 0.3)));
+    public static final FarmingBalance DEFAULT = new FarmingBalance(new Potato(RankBand.DEFAULT, Map.of(
+            MaterialRank.FINE, 0.1, MaterialRank.SELECT, 0.2, MaterialRank.SUPERIOR, 0.3, MaterialRank.MASTERWORK, 0.4)));
 
     /** The shape of {@code data/mitofus/mitofus/farming/default.json}. */
     public static final Codec<FarmingBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(

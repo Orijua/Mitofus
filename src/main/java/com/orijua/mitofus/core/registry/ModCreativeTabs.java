@@ -12,20 +12,23 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.stream.Stream;
 
 public final class ModCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Mitofus.MODID);
 
     /** Every Mitofus item except the skill book, grouped in display order. */
-    public static final List<DeferredItem<? extends Item>> TAB_ITEMS = List.of(
+    public static final List<DeferredItem<? extends Item>> TAB_ITEMS = Stream.<Collection<? extends DeferredItem<? extends Item>>>of(List.of(
             // Workstations and placeable blocks
             ModItems.SMITHING_ANVIL, ModItems.SMELTER, ModItems.CUTTING_BLOCK, ModItems.GOLDEN_TABLE, ModItems.COMMISSION_BOARD, ModItems.HELMET, ModItems.ATTUNED_HELMET, ModItems.ENDER_LENS,
             // Ores and materials
             ModItems.WOLFRAM_ORE, ModItems.DEEPSLATE_WOLFRAM_ORE, ModItems.RAW_WOLFRAM, ModItems.WOLFRAM_INGOT,
             ModItems.AZURITE_ORE, ModItems.DEEPSLATE_AZURITE_ORE, ModItems.RAW_AZURITE, ModItems.AZURITE_INGOT,
-            ModItems.MITHRIL_ORE, ModItems.DEEPSLATE_MITHRIL_ORE, ModItems.RAW_MITHRIL, ModItems.MITHRIL_INGOT, ModItems.GRADED_PLANKS,
+            ModItems.MITHRIL_ORE, ModItems.DEEPSLATE_MITHRIL_ORE, ModItems.RAW_MITHRIL, ModItems.MITHRIL_INGOT),
+            ModItems.RANKED_PLANKS.values(), List.of(
             // Smithing tools
             ModItems.IRON_SMITHING_HAMMER, ModItems.WOLFRAM_SMITHING_HAMMER, ModItems.MITHRIL_SMITHING_HAMMER,
             // Weapons and blueprints
@@ -52,15 +55,14 @@ public final class ModCreativeTabs {
             ModItems.UNAPPRAISED_BOOK, ModItems.APPRAISER_EYE, ModItems.ORBE_AURIFERO, ModItems.RESPEC_SCROLL,
             ModItems.TALENT_SCROLL, ModItems.TRANSFER_CONTRACT, ModItems.APPRENTICE_CONTRACT, ModItems.WORKSHOP_LEDGER,
             // Food
-            ModItems.SPOTTED_TROUT, ModItems.COOKED_SPOTTED_TROUT,
-            ModItems.RARE_POTATO, ModItems.EPIC_POTATO, ModItems.EXCEPTIONAL_POTATO,
-            ModItems.RARE_BAKED_POTATO, ModItems.EPIC_BAKED_POTATO, ModItems.EXCEPTIONAL_BAKED_POTATO,
+            ModItems.SPOTTED_TROUT, ModItems.COOKED_SPOTTED_TROUT),
+            ModItems.RANKED_POTATOES.values(), ModItems.RANKED_BAKED_POTATOES.values(), List.of(
             // Coins
             ModItems.COPPER_COIN, ModItems.IRON_COIN, ModItems.GOLD_COIN, ModItems.DIAMOND_COIN,
             // Spawn eggs
             ModItems.BLACKSMITH_SPAWN_EGG, ModItems.VILLAGE_CHIEF_SPAWN_EGG, ModItems.COACHMAN_SPAWN_EGG,
             ModItems.STOREKEEPER_SPAWN_EGG, ModItems.VELASCO_SPAWN_EGG, ModItems.BONE_LORD_SPAWN_EGG,
-            ModItems.GUESTIA_WANDERER_SPAWN_EGG, ModItems.LOBISHOME_SPAWN_EGG, ModItems.TARASCA_SPAWN_EGG);
+            ModItems.GUESTIA_WANDERER_SPAWN_EGG, ModItems.LOBISHOME_SPAWN_EGG, ModItems.TARASCA_SPAWN_EGG)).<DeferredItem<? extends Item>>flatMap(Collection::stream).toList();
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MITOFUS_TAB = CREATIVE_MODE_TABS.register("mitofus",
             () -> CreativeModeTab.builder()
@@ -126,7 +128,7 @@ public final class ModCreativeTabs {
             event.accept(ModItems.AZURITE_INGOT);
             event.accept(ModItems.RAW_MITHRIL);
             event.accept(ModItems.MITHRIL_INGOT);
-            event.accept(ModItems.GRADED_PLANKS);
+            ModItems.RANKED_PLANKS.values().forEach(event::accept);
         }
         if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(ModItems.WOLFRAM_ORE);
@@ -150,7 +152,8 @@ public final class ModCreativeTabs {
         if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
             event.accept(ModItems.SPOTTED_TROUT);
             event.accept(ModItems.COOKED_SPOTTED_TROUT);
-            ModItems.GRADED_POTATOES.forEach(event::accept);
+            ModItems.RANKED_POTATOES.values().forEach(event::accept);
+            ModItems.RANKED_BAKED_POTATOES.values().forEach(event::accept);
         }
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(ModItems.SMITHING_ANVIL);

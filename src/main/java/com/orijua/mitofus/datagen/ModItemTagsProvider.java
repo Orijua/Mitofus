@@ -81,6 +81,8 @@ final class ModItemTagsProvider extends ItemTagsProvider {
                 ModItems.RIVERBANK_HARNESS_BOOTS.get());
 
         copy(Tags.Blocks.ORES, Tags.Items.ORES);
+        // Any recipe that takes any plank takes it; those that ask for one wood do not.
+        ModItems.RANKED_PLANKS.values().forEach(plank -> tag(ItemTags.PLANKS).add(plank.get()));
         tag(Tags.Items.INGOTS).add(ModItems.MITHRIL_INGOT.get(), ModItems.WOLFRAM_INGOT.get(), ModItems.AZURITE_INGOT.get());
         tag(Tags.Items.RAW_MATERIALS).add(ModItems.RAW_MITHRIL.get(), ModItems.RAW_WOLFRAM.get(), ModItems.RAW_AZURITE.get());
         // The vanilla tag holds raw and cooked fish; it also counts for the "fish caught" statistic.

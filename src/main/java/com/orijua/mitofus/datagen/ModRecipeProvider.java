@@ -1,17 +1,16 @@
 package com.orijua.mitofus.datagen;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.MaterialRank;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.equipment.EquipRequirements;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.equipment.option.FixedOption;
-import com.orijua.mitofus.feature.farming.CropQuality;
 import com.orijua.mitofus.feature.progression.StatType;
 import com.orijua.mitofus.feature.smelting.MeltingRecipe;
 import com.orijua.mitofus.feature.smelting.SmelterRules;
 import com.orijua.mitofus.feature.smithing.ForgingExtras;
 import com.orijua.mitofus.feature.smithing.ForgingRecipe;
-import com.orijua.mitofus.feature.woodcutting.PlankConversionRecipe;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
@@ -22,7 +21,6 @@ import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.data.recipes.SmithingTransformRecipeBuilder;
-import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
@@ -46,7 +44,9 @@ final class ModRecipeProvider extends RecipeProvider {
     protected void buildRecipes(RecipeOutput output) {
         crafting(output);
         smelting(output);
-        potatoes(output);
+        for (MaterialRank rank : MaterialRank.values()) {
+            potatoes(output, rank);
+        }
         melting(output);
         forging(output);
     }
@@ -69,7 +69,6 @@ final class ModRecipeProvider extends RecipeProvider {
                 .define('W', ItemTags.WOOL).define('S', Items.STRING)
                 .unlockedBy("has_wool", has(ItemTags.WOOL))
                 .save(output, Mitofus.id("cloth_tunic"));
-        SpecialRecipeBuilder.special(PlankConversionRecipe::new).save(output, Mitofus.id("plank_conversion"));
         // The basic helmet (own design): glass for the visor, a bed to lie on, iron and redstone for the circuits.
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.HELMET.get())
                 .pattern("GGG").pattern("IBI").pattern("IRI")
@@ -116,27 +115,25 @@ final class ModRecipeProvider extends RecipeProvider {
                 .save(output, Mitofus.id("cooked_spotted_trout"));
     }
 
-    /** Graded potatoes cook like vanilla's (same times and XP) into the same grade, and each one can be made ordinary again. */
-    private static void potatoes(RecipeOutput output) {
-        for (ItemRating grade : List.of(ItemRating.RARE, ItemRating.EPIC, ItemRating.EXCEPTIONAL)) {
-            Item raw = CropQuality.potato(grade, false);
-            Item baked = CropQuality.potato(grade, true);
-            String name = getItemName(baked);
-            SimpleCookingRecipeBuilder.smelting(Ingredient.of(raw), RecipeCategory.FOOD, baked, 0.35f, 200)
-                    .unlockedBy(getHasName(raw), has(raw)).save(output, Mitofus.id(name));
-            SimpleCookingRecipeBuilder.smoking(Ingredient.of(raw), RecipeCategory.FOOD, baked, 0.35f, 100)
-                    .unlockedBy(getHasName(raw), has(raw)).save(output, Mitofus.id(name + "_from_smoking"));
-            SimpleCookingRecipeBuilder.campfireCooking(Ingredient.of(raw), RecipeCategory.FOOD, baked, 0.35f, 600)
-                    .unlockedBy(getHasName(raw), has(raw)).save(output, Mitofus.id(name + "_from_campfire_cooking"));
-            ordinary(output, raw, Items.POTATO);
-            ordinary(output, baked, Items.BAKED_POTATO);
-        }
+    /** The potatoes of a rank cook like vanilla's (same times and XP) into those of the same rank, and each one can be made ordinary again. */
+    private static void potatoes(RecipeOutput output, MaterialRank rank) {
+        Item raw = ModItems.RANKED_POTATOES.get(rank).get();
+        Item baked = ModItems.RANKED_BAKED_POTATOES.get(rank).get();
+        String name = getItemName(baked);
+        SimpleCookingRecipeBuilder.smelting(Ingredient.of(raw), RecipeCategory.FOOD, baked, 0.35f, 200)
+                .unlockedBy(getHasName(raw), has(raw)).save(output, Mitofus.id(name));
+        SimpleCookingRecipeBuilder.smoking(Ingredient.of(raw), RecipeCategory.FOOD, baked, 0.35f, 100)
+                .unlockedBy(getHasName(raw), has(raw)).save(output, Mitofus.id(name + "_from_smoking"));
+        SimpleCookingRecipeBuilder.campfireCooking(Ingredient.of(raw), RecipeCategory.FOOD, baked, 0.35f, 600)
+                .unlockedBy(getHasName(raw), has(raw)).save(output, Mitofus.id(name + "_from_campfire_cooking"));
+        ordinary(output, raw, Items.POTATO);
+        ordinary(output, baked, Items.BAKED_POTATO);
     }
 
-    private static void ordinary(RecipeOutput output, Item graded, Item ordinary) {
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.FOOD, ordinary).requires(graded).group(getItemName(ordinary))
-                .unlockedBy(getHasName(graded), has(graded))
-                .save(output, Mitofus.id(getItemName(ordinary) + "_from_" + getItemName(graded)));
+    private static void ordinary(RecipeOutput output, Item ranked, Item ordinary) {
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.FOOD, ordinary).requires(ranked).group(getItemName(ordinary))
+                .unlockedBy(getHasName(ranked), has(ranked))
+                .save(output, Mitofus.id(getItemName(ordinary) + "_from_" + getItemName(ranked)));
     }
 
     /** Smelting (10 s) and blasting (5 s) recipes from each source into the ingot, like vanilla's iron. */
@@ -182,10 +179,6 @@ final class ModRecipeProvider extends RecipeProvider {
     private record GearPiece(String name, int count, boolean stick, double xpFactor, boolean armor) {
     }
 
-    /** The one recipe that takes planks above Common, as a first use for them. */
-    private static final ForgingExtras GRADED_PLANKS =
-            new ForgingExtras(Optional.empty(), ItemRating.COMMON, ItemRating.HIGHEST, List.of(), true);
-
     private static final List<GearPiece> GEAR_PIECES = List.of(
             new GearPiece("sword", 2, true, 1, false), new GearPiece("pickaxe", 3, true, 1.5, false),
             new GearPiece("axe", 3, true, 1.5, false), new GearPiece("shovel", 1, true, 0.5, false),
@@ -224,7 +217,7 @@ final class ModRecipeProvider extends RecipeProvider {
                     : Optional.of(new EquipRequirements(requiredLevel, Map.of(piece.armor() ? StatType.STAMINA : StatType.STRENGTH, 4)));
             ForgingRecipe recipe = new ForgingRecipe(material, piece.count(), piece.stick() ? Ingredient.of(Items.STICK) : Ingredient.EMPTY,
                     new ItemStack(result), (int) Math.round(baseXp * piece.xpFactor()), requirements,
-                    name.equals("wooden_sword") ? GRADED_PLANKS : ForgingExtras.NONE);
+                    ForgingExtras.NONE);
             output.accept(Mitofus.id("forging/" + name), recipe, null);
         }
     }

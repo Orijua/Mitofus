@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.BalanceData;
+import com.orijua.mitofus.core.config.MaterialRank;
 import com.orijua.mitofus.core.registry.DefinitionOverlay;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDataComponents;
@@ -13,9 +14,8 @@ import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.core.registry.ReloadableDefinitions;
 import com.orijua.mitofus.feature.economy.TradeGoods;
 import com.orijua.mitofus.feature.equipment.EquipmentService;
-import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.farming.CropQuality;
-import com.orijua.mitofus.feature.farming.GradedPotatoItem;
+import com.orijua.mitofus.feature.farming.RankedPotatoItem;
 import com.orijua.mitofus.feature.progression.ClassService;
 import com.orijua.mitofus.feature.progression.PlayerProfessions;
 import com.orijua.mitofus.feature.progression.ProfessionService;
@@ -64,6 +64,7 @@ import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.registries.DeferredItem;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -71,16 +72,21 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 /**
- * The grade of the potatoes a farmer harvests, and how it survives stacking, cooking and saving. Harvests are real block breaks, cooking
- * happens in real blocks, and the odds are made certain where the grade matters.
+ * The rank of the potatoes a farmer harvests, and how it survives stacking, cooking and saving. Harvests are real block breaks, cooking
+ * happens in real blocks, and the chance is made certain where the quality matters.
  */
 @GameTestHolder(Mitofus.MODID)
 @PrefixGameTestTemplate(false)
 public final class CropQualityTests {
     private static final ResourceLocation FARMER = CropQuality.FARMER;
-    private static final List<ItemRating> GRADES = List.of(ItemRating.RARE, ItemRating.EPIC, ItemRating.EXCEPTIONAL);
+    /** The one most tests harvest and cook; the others behave alike. */
+    private static final DeferredItem<RankedPotatoItem> RAW = ModItems.RANKED_POTATOES.get(MaterialRank.SELECT);
+    private static final DeferredItem<RankedPotatoItem> BAKED = ModItems.RANKED_BAKED_POTATOES.get(MaterialRank.SELECT);
+    private static final List<DeferredItem<RankedPotatoItem>> RANKED = Stream.of(ModItems.RANKED_POTATOES, ModItems.RANKED_BAKED_POTATOES)
+            .flatMap(items -> items.values().stream()).toList();
     private static final int INPUT = 0;
     private static final int FUEL = 1;
     private static final int OUTPUT = 2;
@@ -139,8 +145,8 @@ public final class CropQualityTests {
         return stacks.stream().filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
     }
 
-    private static boolean anyGraded(List<ItemStack> stacks) {
-        return stacks.stream().anyMatch(stack -> stack.getItem() instanceof GradedPotatoItem);
+    private static boolean anyRanked(List<ItemStack> stacks) {
+        return stacks.stream().anyMatch(stack -> stack.getItem() instanceof RankedPotatoItem);
     }
 
     private static void withData(GameTestHelper helper, Consumer<JsonObject> edit, Runnable body) {
@@ -160,12 +166,13 @@ public final class CropQualityTests {
         ReloadableDefinitions.apply(files, helper.getLevel().registryAccess());
     }
 
-    /** From level 1 on, every plant gives {@code grade}. */
-    private static Consumer<JsonObject> always(ItemRating grade) {
-        return potato -> potato.add("bands", JsonParser.parseString("""
-                [{"level": 0, "common": 100, "rare": 0, "epic": 0, "exceptional": 0},
-                 {"level": 1, "common": 0, "rare": %d, "epic": %d, "exceptional": %d}]""".formatted(
-                grade == ItemRating.RARE ? 100 : 0, grade == ItemRating.EPIC ? 100 : 0, grade == ItemRating.EXCEPTIONAL ? 100 : 0)));
+    /** From level 1 on, every plant is Select. */
+    private static Consumer<JsonObject> always() {
+        return bands("[{\"level\": 1, \"rank\": \"select\", \"chance\": 100}]");
+    }
+
+    private static Consumer<JsonObject> bands(String json) {
+        return potato -> potato.add("bands", JsonParser.parseString(json));
     }
 
     private static <T extends net.neoforged.bus.api.Event> void listening(EventPriority priority, Class<T> type, Consumer<T> listener, Runnable body) {
@@ -179,80 +186,83 @@ public final class CropQualityTests {
 
     // ---- The harvest ----
 
-    /** Whatever the plant drops, with Fortune or without: the same amounts, all of one grade, and one award of XP. */
+    /** Whatever the plant drops, with Fortune or without: the same amounts, all of one quality, and one award of XP. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void aRipePlantGivesItsPotatoesOneGrade(GameTestHelper helper) {
+    public static void aRipePlantGivesAllItsPotatoesSelect(GameTestHelper helper) {
         ItemStack hoe = new ItemStack(Items.DIAMOND_HOE);
         hoe.enchant(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FORTUNE), 3);
-        for (ItemRating grade : GRADES) {
-            withData(helper, always(grade), () -> {
-                ServerPlayer player = farmer(helper, 10);
-                int[] before = new int[2];
-                Consumer<BlockDropsEvent> watch = event -> {
-                    if (event.getBreaker() == player) {
-                        List<ItemStack> drops = event.getDrops().stream().map(ItemEntity::getItem).toList();
-                        before[0] = count(drops, Items.POTATO);
-                        before[1] = count(drops, Items.POISONOUS_POTATO);
-                    }
-                };
-                listening(EventPriority.HIGHEST, BlockDropsEvent.class, watch, () -> {
-                    for (int plant = 1; plant <= 100; plant++) {
-                        player.setItemInHand(InteractionHand.MAIN_HAND, plant % 2 == 0 ? hoe.copy() : ItemStack.EMPTY);
-                        List<ItemStack> drops = harvest(player, field(helper), ripe(Blocks.POTATOES));
-                        helper.assertTrue(before[0] > 0, "a ripe plant has potatoes");
-                        helper.assertValueEqual(count(drops, CropQuality.potato(grade, false)), before[0], "as many " + grade + " potatoes as it dropped");
-                        helper.assertValueEqual(count(drops, Items.POTATO), 0, "none left ordinary");
-                        helper.assertValueEqual(count(drops, Items.POISONOUS_POTATO), before[1], "the poisonous one stays as it was");
-                        helper.assertValueEqual(drops.stream().mapToInt(ItemStack::getCount).sum(), before[0] + before[1], "and nothing else falls");
-                        helper.assertValueEqual(xp(player), 10 + 10 * plant, "one award for each plant");
-                    }
-                });
-                helper.assertValueEqual(player.getData(ModAttachments.PLAYER_COUNTERS).get(MilestoneGoal.counterKey(JobActivity.CROPS_HARVESTED)), 100,
-                        "the quests' own count moves as before");
-            });
-        }
-        helper.succeed();
-    }
-
-    /** With the shipped odds: only the grades the level has, and one grade per plant. */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void theShippedOddsOpenGradesByLevel(GameTestHelper helper) {
-        int[] levelXp = {10, 6250, 25_000, 100_000};
-        ItemRating[] best = {ItemRating.RARE, ItemRating.EPIC, ItemRating.EPIC, ItemRating.EXCEPTIONAL};
-        for (int i = 0; i < levelXp.length; i++) {
-            ServerPlayer player = farmer(helper, 0);
-            int ordinary = 0;
-            for (int plant = 0; plant < 60; plant++) {
-                player.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(FARMER, levelXp[i])));
-                List<ItemStack> drops = harvest(player, field(helper), ripe(Blocks.POTATOES)).stream().filter(stack -> !stack.is(Items.POISONOUS_POTATO)).toList();
-                helper.assertValueEqual((int) drops.stream().map(ItemStack::getItem).distinct().count(), 1, "one grade in a plant");
-                if (drops.getFirst().getItem() instanceof GradedPotatoItem potato) {
-                    helper.assertTrue(potato.grade().compareTo(best[i]) <= 0, potato.grade() + " with " + levelXp[i] + " XP");
-                } else {
-                    ordinary++;
+        withData(helper, always(), () -> {
+            ServerPlayer player = farmer(helper, 10);
+            int[] before = new int[2];
+            Consumer<BlockDropsEvent> watch = event -> {
+                if (event.getBreaker() == player) {
+                    List<ItemStack> drops = event.getDrops().stream().map(ItemEntity::getItem).toList();
+                    before[0] = count(drops, Items.POTATO);
+                    before[1] = count(drops, Items.POISONOUS_POTATO);
                 }
+            };
+            listening(EventPriority.HIGHEST, BlockDropsEvent.class, watch, () -> {
+                for (int plant = 1; plant <= 100; plant++) {
+                    player.setItemInHand(InteractionHand.MAIN_HAND, plant % 2 == 0 ? hoe.copy() : ItemStack.EMPTY);
+                    List<ItemStack> drops = harvest(player, field(helper), ripe(Blocks.POTATOES));
+                    helper.assertTrue(before[0] > 0, "a ripe plant has potatoes");
+                    helper.assertValueEqual(count(drops, RAW.get()), before[0], "as many Select potatoes as it dropped");
+                    helper.assertValueEqual(count(drops, Items.POTATO), 0, "none left ordinary");
+                    helper.assertValueEqual(count(drops, Items.POISONOUS_POTATO), before[1], "the poisonous one stays as it was");
+                    helper.assertValueEqual(drops.stream().mapToInt(ItemStack::getCount).sum(), before[0] + before[1], "and nothing else falls");
+                    helper.assertValueEqual(xp(player), 10 + 10 * plant, "one award for each plant");
+                }
+            });
+            helper.assertValueEqual(player.getData(ModAttachments.PLAYER_COUNTERS).get(MilestoneGoal.counterKey(JobActivity.CROPS_HARVESTED)), 100,
+                    "the quests' own count moves as before");
+        });
+        helper.succeed();
+    }
+
+    /** With the shipped chance: some plants at every level and never all, and one quality per plant. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theShippedChanceGivesSomeSelectPlants(GameTestHelper helper) {
+        for (int xp : new int[]{10, 100_000}) {
+            ServerPlayer player = farmer(helper, xp);
+            player.getRandom().setSeed(833);
+            int select = 0;
+            for (int plant = 0; plant < 80; plant++) {
+                player.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(FARMER, xp)));
+                List<ItemStack> drops = harvest(player, field(helper), ripe(Blocks.POTATOES)).stream().filter(stack -> !stack.is(Items.POISONOUS_POTATO)).toList();
+                helper.assertValueEqual((int) drops.stream().map(ItemStack::getItem).distinct().count(), 1, "one quality in a plant");
+                select += anyRanked(drops) ? 1 : 0;
             }
-            helper.assertTrue(ordinary > 0, "most are still ordinary");
+            helper.assertTrue(select > 0 && select < 80, select + " Select plants of 80 with " + xp + " XP");
         }
         helper.succeed();
     }
 
-    /** With a different certain grade in each band, real harvests one XP point below each level and right at it. */
+    /** Each milestone replaces the rank of the one before in what comes out, and what was harvested earlier keeps its own. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void eachMilestoneGivesItsOwnRank(GameTestHelper helper) {
+        withData(helper, potato -> potato.getAsJsonArray("bands").forEach(band -> band.getAsJsonObject().addProperty("chance", 100)), () -> {
+            ServerPlayer player = farmer(helper, 0);
+            Map<Integer, MaterialRank> byLevel = Map.of(1, MaterialRank.FINE, 24, MaterialRank.FINE, 25, MaterialRank.SELECT, 49, MaterialRank.SELECT,
+                    50, MaterialRank.SUPERIOR, 75, MaterialRank.SUPERIOR, 99, MaterialRank.SUPERIOR, 100, MaterialRank.MASTERWORK);
+            byLevel.forEach((level, rank) -> {
+                player.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(FARMER, 10 * level * level)));
+                List<ItemStack> drops = harvest(player, field(helper), ripe(Blocks.POTATOES)).stream().filter(stack -> !stack.is(Items.POISONOUS_POTATO)).toList();
+                helper.assertTrue(!drops.isEmpty() && drops.stream().allMatch(stack -> stack.is(ModItems.RANKED_POTATOES.get(rank))), rank + " at level " + level + ": " + drops);
+                drops.forEach(stack -> player.getInventory().add(stack));
+            });
+            ModItems.RANKED_POTATOES.forEach((rank, item) -> helper.assertTrue(player.getInventory().countItem(item.get()) > 0, "still " + rank));
+        });
+        helper.succeed();
+    }
+
+    /** With the chance certain from one level on, real harvests one XP point below that level and right at it. */
     @GameTest(template = TestSupport.EMPTY)
     public static void eachLevelBandDecidesFromItsFirstPointOfXp(GameTestHelper helper) {
-        for (int[] level : new int[][]{{25, 6250, 50, 25_000}, {75, 56_250, 100, 100_000}}) {
-            withData(helper, potato -> potato.add("bands", JsonParser.parseString("""
-                    [{"level": 0, "common": 100, "rare": 0, "epic": 0, "exceptional": 0},
-                     {"level": 1, "common": 0, "rare": 100, "epic": 0, "exceptional": 0},
-                     {"level": %d, "common": 0, "rare": 0, "epic": 100, "exceptional": 0},
-                     {"level": %d, "common": 0, "rare": 0, "epic": 0, "exceptional": 100}]""".formatted(level[0], level[2]))), () -> {
-                int[] xp = {9, 10, level[1] - 1, level[1], level[3] - 1, level[3], 500_000};
-                List<ItemRating> expected = List.of(ItemRating.COMMON, ItemRating.RARE, ItemRating.RARE, ItemRating.EPIC, ItemRating.EPIC,
-                        ItemRating.EXCEPTIONAL, ItemRating.EXCEPTIONAL);
-                for (int i = 0; i < xp.length; i++) {
-                    List<ItemStack> drops = harvest(farmer(helper, xp[i]), field(helper), ripe(Blocks.POTATOES));
-                    helper.assertTrue(count(drops, CropQuality.potato(expected.get(i), false)) > 0, expected.get(i) + " with " + xp[i] + " XP: " + drops);
-                }
+        for (int[] level : new int[][]{{1, 10}, {25, 6250}, {50, 25_000}, {75, 56_250}, {100, 100_000}}) {
+            withData(helper, bands("[{\"level\": %d, \"rank\": \"select\", \"chance\": 100}]".formatted(level[0])), () -> {
+                helper.assertFalse(anyRanked(harvest(farmer(helper, level[1] - 1), field(helper), ripe(Blocks.POTATOES))), "not yet at level " + level[0]);
+                helper.assertTrue(anyRanked(harvest(farmer(helper, level[1]), field(helper), ripe(Blocks.POTATOES))), "Select at level " + level[0]);
+                helper.assertTrue(anyRanked(harvest(farmer(helper, 500_000), field(helper), ripe(Blocks.POTATOES))), "and past every level");
             });
         }
         helper.succeed();
@@ -260,36 +270,36 @@ public final class CropQualityTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void theLevelBeforeTheHarvestDecidesWhateverTheJobNow(GameTestHelper helper) {
-        withData(helper, always(ItemRating.EPIC), () -> {
+        withData(helper, always(), () -> {
             ServerPlayer player = farmer(helper, 0);
-            helper.assertFalse(anyGraded(harvest(player, field(helper), ripe(Blocks.POTATOES))), "the harvest that reaches level 1 is still at level 0");
+            helper.assertFalse(anyRanked(harvest(player, field(helper), ripe(Blocks.POTATOES))), "the harvest that reaches level 1 is still at level 0");
             helper.assertValueEqual(xp(player), 10, "it is level 1 now");
-            helper.assertTrue(anyGraded(harvest(player, field(helper), ripe(Blocks.POTATOES))), "so the next one has a grade");
+            helper.assertTrue(anyRanked(harvest(player, field(helper), ripe(Blocks.POTATOES))), "so the next one is Select");
             helper.assertTrue(ClassService.changeJob(player, Mitofus.id("tailor")), "another job");
-            helper.assertTrue(anyGraded(harvest(player, field(helper), ripe(Blocks.POTATOES))), "what was learned stays");
+            helper.assertTrue(anyRanked(harvest(player, field(helper), ripe(Blocks.POTATOES))), "what was learned stays");
 
             ServerPlayer unlearned = player(helper);
-            helper.assertFalse(anyGraded(harvest(unlearned, field(helper), ripe(Blocks.POTATOES))), "without the job they are ordinary");
-            helper.assertTrue(anyGraded(harvest(player, field(helper), ripe(Blocks.POTATOES))), "each player harvests with their own level");
+            helper.assertFalse(anyRanked(harvest(unlearned, field(helper), ripe(Blocks.POTATOES))), "without the job they are ordinary");
+            helper.assertTrue(anyRanked(harvest(player, field(helper), ripe(Blocks.POTATOES))), "each player harvests with their own level");
         });
         helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void onlyARealHarvestOfRipePotatoesHasAGrade(GameTestHelper helper) {
-        withData(helper, always(ItemRating.EXCEPTIONAL), () -> {
+    public static void onlyARealHarvestOfRipePotatoesIsSelect(GameTestHelper helper) {
+        withData(helper, always(), () -> {
             BlockPos pos = field(helper);
             ServerLevel level = helper.getLevel();
             ServerPlayer player = farmer(helper, 10);
             for (int age = 0; age < 7; age++) {
-                helper.assertFalse(anyGraded(harvest(player, pos, ((CropBlock) Blocks.POTATOES).getStateForAge(age))), "unripe at " + age);
+                helper.assertFalse(anyRanked(harvest(player, pos, ((CropBlock) Blocks.POTATOES).getStateForAge(age))), "unripe at " + age);
             }
             for (Block crop : List.of(Blocks.WHEAT, Blocks.CARROTS, Blocks.BEETROOTS)) {
-                helper.assertFalse(anyGraded(harvest(player, pos, ripe(crop))), "no other crop");
+                helper.assertFalse(anyRanked(harvest(player, pos, ripe(crop))), "no other crop");
             }
             for (GameType mode : List.of(GameType.CREATIVE, GameType.SPECTATOR)) {
                 player.gameMode.changeGameModeForPlayer(mode);
-                helper.assertFalse(anyGraded(harvest(player, pos, ripe(Blocks.POTATOES))), "nothing in " + mode);
+                helper.assertFalse(anyRanked(harvest(player, pos, ripe(Blocks.POTATOES))), "nothing in " + mode);
             }
             player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
 
@@ -303,20 +313,20 @@ public final class CropQualityTests {
             plant(level, pos, ripe(Blocks.POTATOES));
             level.destroyBlock(pos, true);
             List<ItemStack> world = pickUp(level, pos);
-            helper.assertTrue(count(world, Items.POTATO) > 0 && !anyGraded(world), "broken by the world they are ordinary");
+            helper.assertTrue(count(world, Items.POTATO) > 0 && !anyRanked(world), "broken by the world they are ordinary");
 
             ServerPlayer machine = TestSupport.fakePlayer(helper);
             machine.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(FARMER, 100_000)));
             List<ItemStack> automatic = harvest(machine, pos, ripe(Blocks.POTATOES));
-            helper.assertTrue(count(automatic, Items.POTATO) > 0 && !anyGraded(automatic), "a machine's are ordinary");
+            helper.assertTrue(count(automatic, Items.POTATO) > 0 && !anyRanked(automatic), "a machine's are ordinary");
         });
         helper.succeed();
     }
 
-    /** Other mods' changes to the drops are kept: extra potatoes take the plant's grade, anything marked or different is not touched. */
+    /** Other mods' changes to the drops are kept: extra potatoes take the plant's quality, anything marked or different is not touched. */
     @GameTest(template = TestSupport.EMPTY)
     public static void changedDropsAreRespected(GameTestHelper helper) {
-        withData(helper, always(ItemRating.RARE), () -> {
+        withData(helper, always(), () -> {
             ServerPlayer player = farmer(helper, 10);
             BlockPos pos = field(helper);
             ItemStack named = new ItemStack(Items.POTATO, 2);
@@ -331,7 +341,7 @@ public final class CropQualityTests {
             };
             listening(EventPriority.LOW, BlockDropsEvent.class, change, () -> {
                 List<ItemStack> drops = harvest(player, pos, ripe(Blocks.POTATOES));
-                helper.assertValueEqual(count(drops, ModItems.RARE_POTATO.get()), 43, "every ordinary potato takes the grade");
+                helper.assertValueEqual(count(drops, RAW.get()), 43, "every ordinary potato becomes Select");
                 helper.assertTrue(drops.stream().anyMatch(stack -> ItemStack.matches(stack, named)), "a marked one stays as it is");
                 helper.assertValueEqual(count(drops, Items.DIAMOND), 1, "and so does everything else");
             });
@@ -340,11 +350,11 @@ public final class CropQualityTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void theGradeIsTheSameInEveryWorld(GameTestHelper helper) {
-        withData(helper, always(ItemRating.EPIC), () -> {
+    public static void theChanceIsTheSameInEveryWorld(GameTestHelper helper) {
+        withData(helper, always(), () -> {
             for (boolean mitofus : new boolean[]{true, false}) {
                 TestSupport.inWorld(helper, mitofus, () -> helper.assertTrue(
-                        anyGraded(harvest(farmer(helper, 10), field(helper), ripe(Blocks.POTATOES))), mitofus ? "in Mitofus" : "outside Mitofus"));
+                        anyRanked(harvest(farmer(helper, 10), field(helper), ripe(Blocks.POTATOES))), mitofus ? "in Mitofus" : "outside Mitofus"));
             }
             for (ResourceKey<Level> world : List.of(Level.NETHER, Level.END)) {
                 ServerPlayer player = TestSupport.realPlayer(helper.getLevel().getServer().getLevel(world), GameType.SURVIVAL);
@@ -361,7 +371,7 @@ public final class CropQualityTests {
                 } finally {
                     NeoForge.EVENT_BUS.unregister(watch);
                 }
-                helper.assertTrue(anyGraded(drops), "in " + world.location());
+                helper.assertTrue(anyRanked(drops), "in " + world.location());
             }
         });
         helper.succeed();
@@ -375,21 +385,21 @@ public final class CropQualityTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void gradedPotatoesStackApartAndConvertOneToOne(GameTestHelper helper) {
+    public static void selectPotatoesStackApartAndConvertOneToOne(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer player = player(helper);
-        for (var holder : ModItems.GRADED_POTATOES) {
-            GradedPotatoItem item = holder.get();
+        for (var holder : RANKED) {
+            RankedPotatoItem item = holder.get();
             ItemStack stack = new ItemStack(item, 5);
-            helper.assertTrue(stack.getMaxStackSize() == 64 && CropQuality.potato(item.grade(), item.baked()) == item, "stacks like a potato");
+            helper.assertTrue(stack.getMaxStackSize() == 64, "stacks like a potato");
             player.getInventory().clearContent();
-            for (var other : ModItems.GRADED_POTATOES) {
+            for (var other : RANKED) {
                 player.getInventory().add(new ItemStack(other.get(), 3));
             }
             player.getInventory().add(new ItemStack(item.ordinary(), 3));
             player.getInventory().add(stack.copy());
             helper.assertValueEqual(player.getInventory().countItem(item), 8, "only its own kind joins the stack");
-            helper.assertValueEqual((int) player.getInventory().items.stream().filter(slot -> !slot.isEmpty()).count(), 7, "one slot for each kind");
+            helper.assertValueEqual((int) player.getInventory().items.stream().filter(slot -> !slot.isEmpty()).count(), RANKED.size() + 1, "one slot for each kind");
 
             ItemStack ordinary = craft(level, stack).orElse(ItemStack.EMPTY);
             helper.assertTrue(ordinary.is(item.ordinary()) && ordinary.getCount() == 1 && ordinary.getComponentsPatch().isEmpty(), "one gives one ordinary: " + ordinary);
@@ -406,7 +416,7 @@ public final class CropQualityTests {
         helper.succeed();
     }
 
-    /** The farmer variants of the Expert grade take crops: graded potatoes are left alone, and made ordinary they are accepted. */
+    /** The farmer variants of the Expert grade take crops: Select ones are left alone, and made ordinary they are accepted. */
     @GameTest(template = TestSupport.EMPTY)
     public static void theExpertQuestTakesOnlyOrdinaryPotatoes(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -415,25 +425,25 @@ public final class CropQualityTests {
             ServerPlayer player = TestSupport.fakePlayer(helper);
             ResourceLocation quest = Mitofus.id("grade_" + branch + "_expert_farmer");
             player.setData(ModAttachments.PLAYER_QUESTS, PlayerQuests.EMPTY.accept(quest, 0));
-            for (var holder : ModItems.GRADED_POTATOES) {
+            for (var holder : RANKED) {
                 player.getInventory().add(new ItemStack(holder.get(), 16));
             }
-            helper.assertTrue(QuestService.deliver(player, quest, chief) == QuestService.Result.NOTHING_TO_DELIVER, quest + " takes no graded potato");
-            for (var holder : ModItems.GRADED_POTATOES) {
+            helper.assertTrue(QuestService.deliver(player, quest, chief) == QuestService.Result.NOTHING_TO_DELIVER, quest + " takes no Select potato");
+            for (var holder : RANKED) {
                 helper.assertValueEqual(player.getInventory().countItem(holder.get()), 16, quest + " leaves every " + holder.getId());
             }
 
-            // Sixteen of one grade, made ordinary one by one in the crafting grid.
-            Item epic = ModItems.EPIC_POTATO.get();
+            // The sixteen raw ones, made ordinary one by one in the crafting grid.
+            Item raw = RAW.get();
             for (int i = 0; i < 16; i++) {
-                player.getInventory().clearOrCountMatchingItems(stack -> stack.is(epic), 1, player.inventoryMenu.getCraftSlots());
-                player.getInventory().add(craft(level, new ItemStack(epic)).orElseThrow());
+                player.getInventory().clearOrCountMatchingItems(stack -> stack.is(raw), 1, player.inventoryMenu.getCraftSlots());
+                player.getInventory().add(craft(level, new ItemStack(raw)).orElseThrow());
             }
             helper.assertValueEqual(player.getInventory().countItem(Items.POTATO), 16, "sixteen ordinary potatoes");
             helper.assertTrue(QuestService.deliver(player, quest, chief) == QuestService.Result.SUCCESS, quest + " takes them made ordinary");
             helper.assertValueEqual(QuestService.get(player).active().get(quest), 16, "all of them count");
             helper.assertValueEqual(player.getInventory().countItem(Items.POTATO), 0, "and are handed over");
-            helper.assertValueEqual(player.getInventory().countItem(ModItems.RARE_POTATO.get()), 16, "the graded ones are still there");
+            helper.assertValueEqual(player.getInventory().countItem(BAKED.get()), 16, "the baked ones are still there");
         }
         helper.succeed();
     }
@@ -444,7 +454,7 @@ public final class CropQualityTests {
         ServerPlayer player = player(helper);
         BlockPos pos = field(helper);
         player.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() - 0.5, 0, 0);
-        for (Item item : List.of(ModItems.RARE_POTATO.get(), ModItems.EPIC_POTATO.get(), ModItems.EXCEPTIONAL_POTATO.get(), Items.POTATO)) {
+        for (Item item : List.of(RAW.get(), Items.POTATO)) {
             plant(level, pos, Blocks.AIR.defaultBlockState());
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item, 2));
             player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND,
@@ -473,13 +483,13 @@ public final class CropQualityTests {
         for (boolean baked : new boolean[]{false, true}) {
             float[] vanilla = eaten(player, baked ? Items.BAKED_POTATO : Items.POTATO);
             helper.assertTrue(vanilla[1] > 0 && vanilla[2] == 1, "one ordinary potato is eaten");
-            for (int i = 0; i < GRADES.size(); i++) {
-                Item item = CropQuality.potato(GRADES.get(i), baked);
-                float[] graded = eaten(player, item);
-                helper.assertTrue(graded[0] == vanilla[0] && graded[2] == 1 && graded[3] == 0, "the same hunger, one eaten and no effect: " + item);
-                TestSupport.assertClose(helper, vanilla[1] * (baked ? 1.1 + 0.1 * i : 1), graded[1], "saturation of " + item);
+            FoodProperties ordinary = new ItemStack(baked ? Items.BAKED_POTATO : Items.POTATO).getFoodProperties(player);
+            for (MaterialRank rank : MaterialRank.values()) {
+                Item item = (baked ? ModItems.RANKED_BAKED_POTATOES : ModItems.RANKED_POTATOES).get(rank).get();
+                float[] ranked = eaten(player, item);
+                helper.assertTrue(ranked[0] == vanilla[0] && ranked[2] == 1 && ranked[3] == 0, "the same hunger, one eaten and no effect: " + item);
+                TestSupport.assertClose(helper, vanilla[1] * (baked ? 1 + 0.1 * (rank.ordinal() + 1) : 1), ranked[1], "saturation of " + item);
                 FoodProperties food = new ItemStack(item).getFoodProperties(player);
-                FoodProperties ordinary = new ItemStack(baked ? Items.BAKED_POTATO : Items.POTATO).getFoodProperties(player);
                 helper.assertTrue(food.eatSeconds() == ordinary.eatSeconds() && food.canAlwaysEat() == ordinary.canAlwaysEat(), "eaten in the same way");
             }
         }
@@ -489,14 +499,14 @@ public final class CropQualityTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void aReloadChangesTheNumbersAndNeverTheItems(GameTestHelper helper) {
         ServerPlayer player = farmer(helper, 10);
-        ItemStack kept = new ItemStack(ModItems.EPIC_BAKED_POTATO.get(), 9);
+        ItemStack kept = new ItemStack(BAKED.get(), 9);
         float vanilla = eaten(player, Items.BAKED_POTATO)[1];
         try {
-            reload(helper, potato -> potato.getAsJsonObject("baked_extra_saturation").addProperty("epic", 0.3));
+            reload(helper, potato -> potato.getAsJsonObject("baked_extra_saturation").addProperty("select", 0.3));
             TestSupport.assertClose(helper, vanilla * 1.3, eaten(player, kept.getItem())[1], "the new benefit");
-            reload(helper, potato -> potato.getAsJsonObject("baked_extra_saturation").addProperty("epic", 5));
+            reload(helper, potato -> potato.addProperty("baked_extra_saturation", 5));
             TestSupport.assertClose(helper, vanilla * 1.3, eaten(player, kept.getItem())[1], "a broken file leaves the last good one");
-            helper.assertTrue(kept.is(ModItems.EPIC_BAKED_POTATO.get()) && kept.getCount() == 9 && kept.getComponentsPatch().isEmpty(), "the stack is as it was");
+            helper.assertTrue(kept.is(BAKED.get()) && kept.getCount() == 9 && kept.getComponentsPatch().isEmpty(), "the stack is as it was");
         } finally {
             DefinitionOverlay.clearServer();
         }
@@ -527,22 +537,21 @@ public final class CropQualityTests {
         return count == 0 ? stack.isEmpty() : stack.is(item) && stack.getCount() == count && stack.getComponentsPatch().isEmpty();
     }
 
-    /** Vanilla's time and fuel, for the ordinary potato and for every grade. */
+    /** Vanilla's time and fuel, for the ordinary potato and for those of each rank. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void furnaceAndSmokerKeepTheGrade(GameTestHelper helper) {
-        List<ItemRating> all = List.of(ItemRating.COMMON, ItemRating.RARE, ItemRating.EPIC, ItemRating.EXCEPTIONAL);
+    public static void furnaceAndSmokerKeepTheQuality(GameTestHelper helper) {
         for (Block block : List.of(Blocks.FURNACE, Blocks.SMOKER)) {
             int time = block == Blocks.FURNACE ? 200 : 100;
-            for (ItemRating grade : all) {
-                Item raw = CropQuality.potato(grade, false);
-                Item baked = CropQuality.potato(grade, true);
+            for (int kind = -1; kind < MaterialRank.values().length; kind++) {
+                Item raw = kind < 0 ? Items.POTATO : ModItems.RANKED_POTATOES.get(MaterialRank.values()[kind]).get();
+                Item baked = kind < 0 ? Items.BAKED_POTATO : ModItems.RANKED_BAKED_POTATOES.get(MaterialRank.values()[kind]).get();
                 AbstractFurnaceBlockEntity furnace = furnace(helper, block, new ItemStack(raw, 3), 1);
                 ticks(furnace, time - 1);
-                helper.assertTrue(holds(furnace, INPUT, raw, 3) && holds(furnace, OUTPUT, baked, 0), "not ready before its time: " + grade);
+                helper.assertTrue(holds(furnace, INPUT, raw, 3) && holds(furnace, OUTPUT, baked, 0), "not ready before its time: " + raw);
                 ticks(furnace, 1);
-                helper.assertTrue(holds(furnace, INPUT, raw, 2) && holds(furnace, OUTPUT, baked, 1), "one in, one out of the same grade: " + grade);
+                helper.assertTrue(holds(furnace, INPUT, raw, 2) && holds(furnace, OUTPUT, baked, 1), "one in, one out of the same quality: " + raw);
                 ticks(furnace, 2 * time);
-                helper.assertTrue(holds(furnace, INPUT, raw, 0) && holds(furnace, OUTPUT, baked, 3), "and so the rest: " + grade);
+                helper.assertTrue(holds(furnace, INPUT, raw, 0) && holds(furnace, OUTPUT, baked, 3), "and so the rest: " + raw);
                 helper.assertTrue(holds(furnace, FUEL, Items.COAL, 0), "one piece of fuel was used");
             }
         }
@@ -550,33 +559,36 @@ public final class CropQualityTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void aFurnaceWaitsRatherThanMixGrades(GameTestHelper helper) {
-        Item epic = ModItems.EPIC_POTATO.get();
-        for (ItemStack blocking : List.of(new ItemStack(ModItems.RARE_BAKED_POTATO.get(), 2), new ItemStack(Items.BAKED_POTATO, 2),
-                new ItemStack(ModItems.EPIC_BAKED_POTATO.get(), 64))) {
-            AbstractFurnaceBlockEntity furnace = furnace(helper, Blocks.FURNACE, new ItemStack(epic, 2), 2);
-            furnace.setItem(OUTPUT, blocking.copy());
-            ticks(furnace, 500);
-            helper.assertTrue(holds(furnace, INPUT, epic, 2) && ItemStack.matches(furnace.getItem(OUTPUT), blocking) && holds(furnace, FUEL, Items.COAL, 2),
-                    "nothing is used or mixed with " + blocking);
-            furnace.setItem(OUTPUT, ItemStack.EMPTY);
-            ticks(furnace, 400);
-            helper.assertTrue(holds(furnace, OUTPUT, ModItems.EPIC_BAKED_POTATO.get(), 2), "it goes on once there is room");
+    public static void aFurnaceWaitsRatherThanMixQualities(GameTestHelper helper) {
+        for (boolean select : new boolean[]{true, false}) {
+            Item raw = select ? RAW.get() : Items.POTATO;
+            Item baked = select ? BAKED.get() : Items.BAKED_POTATO;
+            Item other = select ? Items.BAKED_POTATO : BAKED.get();
+            for (ItemStack blocking : List.of(new ItemStack(other, 2), new ItemStack(baked, 64))) {
+                AbstractFurnaceBlockEntity furnace = furnace(helper, Blocks.FURNACE, new ItemStack(raw, 2), 2);
+                furnace.setItem(OUTPUT, blocking.copy());
+                ticks(furnace, 500);
+                helper.assertTrue(holds(furnace, INPUT, raw, 2) && ItemStack.matches(furnace.getItem(OUTPUT), blocking) && holds(furnace, FUEL, Items.COAL, 2),
+                        "nothing is used or mixed with " + blocking);
+                furnace.setItem(OUTPUT, ItemStack.EMPTY);
+                ticks(furnace, 400);
+                helper.assertTrue(holds(furnace, OUTPUT, baked, 2), "it goes on once there is room");
+            }
         }
         AbstractFurnaceBlockEntity swapped = furnace(helper, Blocks.FURNACE, new ItemStack(Items.POTATO), 1);
         ticks(swapped, 199);
-        swapped.setItem(INPUT, new ItemStack(ModItems.EXCEPTIONAL_POTATO.get()));
+        swapped.setItem(INPUT, new ItemStack(RAW.get()));
         ticks(swapped, 1);
-        helper.assertTrue(holds(swapped, OUTPUT, Items.AIR, 0), "another grade put in halfway starts again");
+        helper.assertTrue(holds(swapped, OUTPUT, Items.AIR, 0), "the other quality put in halfway starts again");
         ticks(swapped, 200);
-        helper.assertTrue(holds(swapped, OUTPUT, ModItems.EXCEPTIONAL_BAKED_POTATO.get(), 1), "and comes out as what went in");
+        helper.assertTrue(holds(swapped, OUTPUT, BAKED.get(), 1), "and comes out as what went in");
         helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void aSavedFurnaceGoesOnWithTheSameGrade(GameTestHelper helper) {
+    public static void aSavedFurnaceGoesOnWithTheSameQuality(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        AbstractFurnaceBlockEntity furnace = furnace(helper, Blocks.FURNACE, new ItemStack(ModItems.EPIC_POTATO.get(), 2), 1);
+        AbstractFurnaceBlockEntity furnace = furnace(helper, Blocks.FURNACE, new ItemStack(RAW.get(), 2), 1);
         ticks(furnace, 300);
         CompoundTag saved = furnace.saveWithFullMetadata(level.registryAccess());
         BlockPos pos = furnace.getBlockPos();
@@ -584,16 +596,16 @@ public final class CropQualityTests {
         level.removeBlockEntity(pos);
         level.setBlockEntity(BlockEntity.loadStatic(pos, state, saved, level.registryAccess()));
         AbstractFurnaceBlockEntity loaded = (AbstractFurnaceBlockEntity) level.getBlockEntity(pos);
-        helper.assertTrue(loaded != furnace && holds(loaded, INPUT, ModItems.EPIC_POTATO.get(), 1) && holds(loaded, OUTPUT, ModItems.EPIC_BAKED_POTATO.get(), 1),
+        helper.assertTrue(loaded != furnace && holds(loaded, INPUT, RAW.get(), 1) && holds(loaded, OUTPUT, BAKED.get(), 1),
                 "loaded as it was");
         ticks(loaded, 100);
-        helper.assertTrue(holds(loaded, INPUT, Items.AIR, 0) && holds(loaded, OUTPUT, ModItems.EPIC_BAKED_POTATO.get(), 2), "the second one was halfway");
+        helper.assertTrue(holds(loaded, INPUT, Items.AIR, 0) && holds(loaded, OUTPUT, BAKED.get(), 2), "the second one was halfway");
         helper.succeed();
     }
 
-    /** Hopper, furnace, hopper, with nobody around: three grades go in and the same three come out. */
+    /** Hopper, furnace, hopper, with nobody around: both qualities go in and the same come out. */
     @GameTest(template = TestSupport.EMPTY, timeoutTicks = 1200)
-    public static void hoppersFeedAndEmptyAFurnaceWithoutLosingGrades(GameTestHelper helper) {
+    public static void hoppersFeedAndEmptyAFurnaceWithoutMixingQualities(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos middle = field(helper);
         level.setBlock(middle.below(), Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN), Block.UPDATE_ALL);
@@ -601,25 +613,24 @@ public final class CropQualityTests {
         level.setBlock(middle.above(), Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN), Block.UPDATE_ALL);
         HopperBlockEntity in = (HopperBlockEntity) level.getBlockEntity(middle.above());
         HopperBlockEntity out = (HopperBlockEntity) level.getBlockEntity(middle.below());
-        in.setItem(0, new ItemStack(ModItems.EPIC_POTATO.get()));
+        in.setItem(0, new ItemStack(RAW.get()));
         in.setItem(1, new ItemStack(Items.POTATO));
-        in.setItem(2, new ItemStack(ModItems.RARE_POTATO.get()));
+        in.setItem(2, new ItemStack(RAW.get()));
         helper.succeedWhen(() -> {
-            for (Item baked : List.of(ModItems.EPIC_BAKED_POTATO.get(), Items.BAKED_POTATO, ModItems.RARE_BAKED_POTATO.get())) {
-                helper.assertValueEqual(out.countItem(baked), 1, "baked " + baked);
-            }
+            helper.assertValueEqual(out.countItem(BAKED.get()), 2, "the Select ones");
+            helper.assertValueEqual(out.countItem(Items.BAKED_POTATO), 1, "and the ordinary one");
             helper.assertTrue(in.isEmpty() && furnace.getItem(INPUT).isEmpty() && furnace.getItem(OUTPUT).isEmpty(), "nothing left behind");
         });
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void aCampfireCooksFourGradesAtOnce(GameTestHelper helper) {
+    public static void aCampfireCooksBothQualitiesAtOnce(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer player = player(helper);
         BlockPos pos = field(helper);
         level.setBlock(pos, Blocks.CAMPFIRE.defaultBlockState(), Block.UPDATE_CLIENTS);
         CampfireBlockEntity campfire = (CampfireBlockEntity) level.getBlockEntity(pos);
-        List<Item> raw = List.of(Items.POTATO, ModItems.RARE_POTATO.get(), ModItems.EPIC_POTATO.get(), ModItems.EXCEPTIONAL_POTATO.get());
+        List<Item> raw = List.of(Items.POTATO, RAW.get(), Items.POTATO, RAW.get());
         for (Item item : raw) {
             ItemStack held = new ItemStack(item, 2);
             int time = campfire.getCookableRecipe(held).orElseThrow().value().getCookingTime();
@@ -632,9 +643,8 @@ public final class CropQualityTests {
         helper.assertTrue(pickUp(level, pos).isEmpty(), "not ready before its time");
         CampfireBlockEntity.cookTick(level, pos, level.getBlockState(pos), campfire);
         List<ItemStack> cooked = pickUp(level, pos);
-        for (ItemRating grade : List.of(ItemRating.COMMON, ItemRating.RARE, ItemRating.EPIC, ItemRating.EXCEPTIONAL)) {
-            helper.assertValueEqual(count(cooked, CropQuality.potato(grade, true)), 1, "one baked " + grade);
-        }
+        helper.assertValueEqual(count(cooked, Items.BAKED_POTATO), 2, "two ordinary ones");
+        helper.assertValueEqual(count(cooked, BAKED.get()), 2, "and two Select ones");
         helper.assertValueEqual(cooked.stream().mapToInt(ItemStack::getCount).sum(), 4, "and nothing else");
         helper.succeed();
     }

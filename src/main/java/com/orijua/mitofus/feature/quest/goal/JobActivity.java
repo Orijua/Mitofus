@@ -145,7 +145,7 @@ public final class JobActivity {
      */
     private static void onHarvested(BlockDropsEvent event) {
         if (event.getBreaker() instanceof ServerPlayer player && ripeCrop(event.getState())) {
-            CropQuality.gradeHarvest(player, event);
+            CropQuality.rollHarvest(player, event);
             ProfessionService.worked(player, JobXpBalance.Activity.MATURE_CROP, reward -> reward.counts(event.getState()));
         }
     }

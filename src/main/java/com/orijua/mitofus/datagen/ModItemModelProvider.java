@@ -1,9 +1,11 @@
 package com.orijua.mitofus.datagen;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.MaterialRank;
 import com.orijua.mitofus.core.registry.ModItems;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.neoforged.neoforge.client.model.generators.ItemModelProvider;
@@ -12,6 +14,9 @@ import net.neoforged.neoforge.client.model.generators.ModelFile;
 import net.neoforged.neoforge.client.model.generators.loaders.ItemLayerModelBuilder;
 import net.neoforged.neoforge.client.model.generators.loaders.SeparateTransformsModelBuilder;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.neoforged.neoforge.registries.DeferredItem;
+
+import java.util.Map;
 
 /** Item models for plain items (block items come from ModBlockStateProvider). */
 final class ModItemModelProvider extends ItemModelProvider {
@@ -35,9 +40,9 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.HELMET.get());
         basicItem(ModItems.SPOTTED_TROUT.get());
         basicItem(ModItems.COOKED_SPOTTED_TROUT.get());
-        // Two layers, tinted by wood and grade (woodcutting.client.GradedPlanksColors).
-        basicItem(ModItems.GRADED_PLANKS.get()).texture("layer1", modLoc("item/graded_planks_band"));
-        ModItems.GRADED_POTATOES.forEach(potato -> gradedPotato(potato.getId().getPath(), BuiltInRegistries.ITEM.getKey(potato.get().ordinary()).getPath()));
+        ranked(ModItems.RANKED_PLANKS, modLoc("item/ranked_plank"));
+        ranked(ModItems.RANKED_POTATOES, mcLoc("item/potato"));
+        ranked(ModItems.RANKED_BAKED_POTATOES, mcLoc("item/baked_potato"));
         basicItem(ModItems.ATTUNED_HELMET.get());
         basicItem(ModItems.ENDER_LENS.get());
         hammer3d(ModItems.IRON_SMITHING_HAMMER.get());
@@ -148,16 +153,22 @@ final class ModItemModelProvider extends ItemModelProvider {
     }
 
     /**
-     * The game's own potato, with layer 1 tinted by grade (farming.client.GradedPotatoColors): a mark on the icon, and
-     * everywhere else (hands, ground, frames) a glowing outline instead.
+     * The one look of ranked materials: {@code texture} with layer 1 tinted by core.client.RankColors, the marks of the rank on the icon, and
+     * everywhere else (hands, ground, frames) a glowing outline instead ({@code <texture>_aura}). The loader takes the
+     * crumbs of eating it only from the outer model's {@code particle}.
      */
-    private void gradedPotato(String id, String potato) {
+    private void ranked(Map<MaterialRank, ? extends DeferredItem<?>> items, ResourceLocation texture) {
+        items.forEach((rank, item) -> ranked(item.getId().getPath(), texture, modLoc("item/rank_mark_" + rank.getSerializedName())));
+    }
+
+    private void ranked(String id, ResourceLocation texture, ResourceLocation mark) {
         ModelFile flat = new ModelFile.UncheckedModelFile("minecraft:item/generated");
-        SeparateTransformsModelBuilder<ItemModelBuilder> loader = getBuilder(id).parent(flat).customLoader(SeparateTransformsModelBuilder::begin);
-        loader.base(nested().parent(flat).texture("layer0", mcLoc("item/" + potato)).texture("layer1", modLoc("item/" + potato + "_aura"))
+        SeparateTransformsModelBuilder<ItemModelBuilder> loader = getBuilder(id).parent(flat).texture("particle", texture)
+                .customLoader(SeparateTransformsModelBuilder::begin);
+        loader.base(nested().parent(flat).texture("layer0", texture).texture("layer1", modLoc(texture.getPath() + "_aura"))
                 .customLoader(ItemLayerModelBuilder::begin).emissive(15, 15, 1).end());
-        loader.perspective(ItemDisplayContext.GUI, nested().parent(flat).texture("layer0", mcLoc("item/" + potato))
-                .texture("layer1", modLoc("item/produce_grade_mark")));
+        loader.perspective(ItemDisplayContext.GUI, nested().parent(flat).texture("layer0", texture)
+                .texture("layer1", mark));
     }
 
     /**

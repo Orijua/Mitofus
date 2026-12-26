@@ -1,6 +1,7 @@
 package com.orijua.mitofus.gametest;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.MaterialRank;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModDataComponents;
@@ -313,6 +314,44 @@ public final class ApprenticeTests {
         apprentice.forgeOne(0.99);
         helper.assertTrue(barrel.getItem(0).isEmpty(), "nothing forged from an incomplete reservation");
         helper.assertTrue(returnedCount(helper, player, ModItems.WOLFRAM_INGOT.get()) == 4, "the rest of it was given back too");
+        apprentice.discard();
+        helper.succeed();
+    }
+
+    /** Ranked planks add their skill to his pieces too; in a mix, the worst of them counts. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void selectPlanksHelpTheApprenticeToo(GameTestHelper helper) {
+        helper.setBlock(ANVIL, ModBlocks.SMITHING_ANVIL.get());
+        helper.setBlock(CHEST, Blocks.CHEST);
+        helper.setBlock(BARREL, Blocks.BARREL);
+        ServerPlayer player = smithOfLevel(helper, 50);
+        ApprenticeSmith apprentice = ApprenticeContractItem.hire(player, helper.absolutePos(STAND)).orElseThrow();
+        apprentice.setSmithingXp(50 * 50 * 10); // a new one only makes Common pieces
+        apprentice.takeOrder(player, Items.WOODEN_SWORD);
+        Container chest = helper.getBlockEntity(CHEST);
+        Container barrel = helper.getBlockEntity(BARREL);
+        ItemStack select = new ItemStack(ModItems.RANKED_PLANKS.get(MaterialRank.SELECT).get());
+        ItemStack best = new ItemStack(ModItems.RANKED_PLANKS.get(MaterialRank.MASTERWORK).get());
+        ItemStack oak = new ItemStack(Items.OAK_PLANKS);
+        CompoundTag asHired = new CompoundTag();
+        apprentice.addAdditionalSaveData(asHired);
+        int[] total = new int[4];
+        for (int seed = 0; seed < 1000; seed++) {
+            List<List<ItemStack>> materials = List.of(List.of(oak, oak), List.of(select, oak), List.of(select, select), List.of(best, select));
+            for (int i = 0; i < materials.size(); i++) {
+                apprentice.readAdditionalSaveData(asHired); // with no more practice than the others had
+                chest.setItem(0, materials.get(i).get(0).copy());
+                chest.setItem(1, materials.get(i).get(1).copy());
+                chest.setItem(2, new ItemStack(Items.STICK));
+                apprentice.getRandom().setSeed(seed * 0x9E3779B97F4A7C15L); // seeds in a row would all roll alike
+                helper.assertTrue(apprentice.forgeOne(0.99) == ApprenticeSmith.Status.WORKING && barrel.getItem(0).is(Items.WOODEN_SWORD) && chest.isEmpty(), "one sword");
+                total[i] += barrel.getItem(0).get(ModDataComponents.ITEM_RATING).ordinal();
+                barrel.setItem(0, ItemStack.EMPTY);
+            }
+        }
+        helper.assertValueEqual(total[1], total[0], "a mix is worth the same as ordinary planks");
+        helper.assertValueEqual(total[3], total[2], "Masterwork with Select is worth the same as Select");
+        helper.assertTrue(total[2] > total[0], "Select planks come out better: " + total[2] + " against " + total[0]);
         apprentice.discard();
         helper.succeed();
     }

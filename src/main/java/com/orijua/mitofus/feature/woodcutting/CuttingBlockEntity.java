@@ -3,8 +3,8 @@ package com.orijua.mitofus.feature.woodcutting;
 import com.orijua.mitofus.core.config.JobXpBalance;
 import com.orijua.mitofus.core.config.WoodcuttingBalance;
 import com.orijua.mitofus.core.registry.ModBlockEntities;
+import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.equipment.EquipmentRules;
-import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.progression.ProfessionLevel;
 import com.orijua.mitofus.feature.progression.ProfessionService;
 import net.minecraft.core.BlockPos;
@@ -113,7 +113,8 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
         }
         CraftingInput grid = CraftingInput.of(1, 1, List.of(log.copyWithCount(1)));
         return Optional.ofNullable(WoodcuttingBalance.current().woods().get(BuiltInRegistries.ITEM.getKey(log.getItem())))
-                .flatMap(GradedPlanks::planks)
+                .flatMap(BuiltInRegistries.ITEM::getOptional)
+                .filter(item -> item instanceof BlockItem && new ItemStack(item).is(ItemTags.PLANKS))
                 .filter(planks -> level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, grid, level).stream()
                         .map(recipe -> recipe.value().assemble(grid, level.registryAccess()))
                         .anyMatch(made -> made.is(planks) && made.getCount() == WoodcuttingBalance.PLANKS_PER_LOG));
@@ -330,15 +331,16 @@ public class CuttingBlockEntity extends BlockEntity implements Clearable {
         touch();
         // Creative and machines get ordinary wood and no XP, like someone who has not learned the job.
         int level = ProfessionService.earnsXp(player) ? ProfessionService.level(player, ActiveCuts.WOODCUTTER).map(ProfessionLevel::level).orElse(0) : 0;
-        ItemRating grade = WoodcuttingBalance.current().quality().grade(level, precision, player.getRandom().nextDouble());
-        ItemStack cutPlanks = GradedPlanks.stack(planks.get(), grade, WoodcuttingBalance.PLANKS_PER_LOG);
-        Component name = planks.get().getDescription();
+        Item product = WoodcuttingBalance.current().quality().rank(level, precision, player.getRandom().nextDouble())
+                .<Item>map(rank -> ModItems.RANKED_PLANKS.get(rank).get()).orElse(planks.get());
+        ItemStack cutPlanks = new ItemStack(product, WoodcuttingBalance.PLANKS_PER_LOG);
+        Component name = cutPlanks.getHoverName();
         boolean all = handOver(player, cutPlanks);
         int before = xp(player);
         ProfessionService.worked(player, JobXpBalance.Activity.LOG_CUT, reward -> reward.counts(done));
         player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
 
-        MutableComponent message = Component.translatable("message.mitofus.cutting_done", WoodcuttingBalance.PLANKS_PER_LOG, name, grade.displayName(),
+        MutableComponent message = Component.translatable("message.mitofus.cutting_done", WoodcuttingBalance.PLANKS_PER_LOG, name,
                 EquipmentRules.formatPercent(precision));
         int gained = xp(player) - before;
         if (gained > 0) {
