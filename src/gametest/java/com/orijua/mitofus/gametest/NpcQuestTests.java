@@ -7,6 +7,7 @@ import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.npc.BlacksmithNpc;
 import com.orijua.mitofus.feature.npc.VillageChiefNpc;
 import com.orijua.mitofus.feature.quest.QuestService;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -34,6 +35,7 @@ public final class NpcQuestTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void npcQuestsAreOnlyDealtWithAtTheirNpc(GameTestHelper helper) {
+        TestSupport.loadAround(helper, new BlockPos(0, 1, 0), 15); // one of them stands 14 blocks away
         ServerPlayer player = TestSupport.fakePlayer(helper);
         VillageChiefNpc chief = TestSupport.chief(helper);
         BlacksmithNpc farSmith = helper.spawn(ModEntities.BLACKSMITH.get(), 1, 1, 14);
