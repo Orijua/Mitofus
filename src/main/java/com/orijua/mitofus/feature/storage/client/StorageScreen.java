@@ -3,6 +3,7 @@ package com.orijua.mitofus.feature.storage.client;
 import com.orijua.mitofus.core.client.MitofusButton;
 import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.feature.dialogue.NpcDialogue;
+import com.orijua.mitofus.feature.dialogue.client.NpcGreetings;
 import com.orijua.mitofus.feature.dialogue.client.ServiceDialogue;
 import com.orijua.mitofus.core.client.MitofusStyledScreen;
 import com.orijua.mitofus.core.client.UiStyle;
@@ -51,7 +52,7 @@ public final class StorageScreen extends Screen implements MitofusStyledScreen {
             open.info = info;
             open.rebuildWidgets();
         } else {
-            minecraft.setScreen(new StorageScreen(info));
+            NpcGreetings.openService(new StorageScreen(info), info.npc());
         }
     }
 

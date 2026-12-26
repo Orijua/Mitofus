@@ -28,6 +28,7 @@ import com.orijua.mitofus.feature.woodcutting.GradedPlanks;
 import com.orijua.mitofus.feature.woodcutting.GradedPlanksItem;
 import com.orijua.mitofus.feature.weapon.AgingArmorItem;
 import com.orijua.mitofus.feature.weapon.AgingSwordItem;
+import com.orijua.mitofus.feature.weapon.FlaskStaffItem;
 import com.orijua.mitofus.feature.weapon.PaviseItem;
 import com.orijua.mitofus.feature.weapon.SignatureBowItem;
 import com.orijua.mitofus.feature.weapon.SignatureCrossbowItem;
@@ -141,6 +142,9 @@ public final class ModItems {
     // The Almond Staff (#237 item 13): a mage's staff that hits as softly as the wand; its Earth spells root (signature spell_status).
     public static final DeferredItem<SwordItem> ALMOND_STAFF = ITEMS.register("almond_staff",
             () -> new SwordItem(Tiers.IRON, namedWeapon().attributes(SwordItem.createAttributes(Tiers.IRON, 0, -2.0f))));
+    // The Alchemist's Staff (#237 item 14): as soft as the other staff; the liquid in its flask gives Flame Bolt its element (signature flask).
+    public static final DeferredItem<FlaskStaffItem> ALCHEMISTS_STAFF = ITEMS.register("alchemists_staff",
+            () -> new FlaskStaffItem(Tiers.IRON, namedWeapon().attributes(SwordItem.createAttributes(Tiers.IRON, 0, -2.0f))));
     public static final DeferredItem<SignatureBowItem> GREEN_WICKER_BOW = namedBow("green_wicker_bow");
     public static final DeferredItem<SignatureBowItem> FALCONERS_BOW = namedBow("falconers_bow");
     public static final DeferredItem<ArmorItem> PILGRIMS_GAMBESON_HELMET = gambeson("helmet", ArmorItem.Type.HELMET);

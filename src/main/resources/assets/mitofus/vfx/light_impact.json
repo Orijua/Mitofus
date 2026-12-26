@@ -19,5 +19,15 @@
       ],
       "speed": 0.03
     }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:block.bell.use",
+      "volume": 0.4,
+      "pitch": [
+        1.6,
+        1.8
+      ]
+    }
   ]
 }

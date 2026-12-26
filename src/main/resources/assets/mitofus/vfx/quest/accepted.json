@@ -1,0 +1,5 @@
+{
+  "sound": [
+    { "event": "minecraft:ui.cartography_table.take_result", "volume": 0.7, "pitch": [0.95, 1.05] }
+  ]
+}

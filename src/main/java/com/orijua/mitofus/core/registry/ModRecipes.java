@@ -1,6 +1,7 @@
 package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.feature.equipment.MakerRepairRecipe;
 import com.orijua.mitofus.feature.smelting.MeltingRecipe;
 import com.orijua.mitofus.feature.smithing.ForgingRecipe;
 import com.orijua.mitofus.feature.woodcutting.PlankConversionRecipe;
@@ -33,6 +34,9 @@ public final class ModRecipes {
     /** Graded planks back into ordinary ones, in the crafting grid. */
     public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<PlankConversionRecipe>> PLANK_CONVERSION =
             RECIPE_SERIALIZERS.register("plank_conversion", () -> new SimpleCraftingRecipeSerializer<>(PlankConversionRecipe::new));
+
+    public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<MakerRepairRecipe>> MAKER_REPAIR_SERIALIZER =
+            RECIPE_SERIALIZERS.register("maker_repair", () -> new SimpleCraftingRecipeSerializer<>(MakerRepairRecipe::new));
 
     private ModRecipes() {
     }
