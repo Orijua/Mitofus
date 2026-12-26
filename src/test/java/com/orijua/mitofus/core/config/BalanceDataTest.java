@@ -87,6 +87,7 @@ class BalanceDataTest {
         assertShippedIsDefault("form_xp", FormXpBalance.CODEC, FormXpBalance.DEFAULT);
         assertShippedIsDefault("skill_cast", SkillBalance.CODEC, SkillBalance.DEFAULT);
         assertShippedIsDefault("skill_mastery", SkillMasteryBalance.CODEC, SkillMasteryBalance.DEFAULT);
+        assertShippedIsDefault("legend_title", LegendTitleBalance.CODEC, LegendTitleBalance.DEFAULT);
     }
 
     private static JsonObject anchor(JsonObject mob, int index) {
@@ -176,6 +177,16 @@ class BalanceDataTest {
         assertRefused("skill_mastery", s, "a fractional first step", j -> j.addProperty("first_step_uses", 99.5));
         assertRefused("skill_mastery", s, "steps that shrink", j -> j.addProperty("growth", 0.9));
         assertRefused("skill_mastery", s, "steps that outgrow an int", j -> j.addProperty("growth", 2.1));
+    }
+
+    @Test
+    void theLegendTitleRefusesBadNumbers() throws IOException {
+        Codec<LegendTitleBalance> l = LegendTitleBalance.CODEC;
+        assertRefused("legend_title", l, "a chance over 1", j -> j.addProperty("resist_chance", 1.1));
+        assertRefused("legend_title", l, "a chance that is no number", j -> j.addProperty("resist_chance", Double.NaN));
+        assertRefused("legend_title", l, "no wait between saves", j -> j.addProperty("save_cooldown_seconds", 0));
+        assertRefused("legend_title", l, "a fractional wait", j -> j.addProperty("save_cooldown_seconds", 0.5));
+        assertRefused("legend_title", l, "a missing wait", j -> j.remove("save_cooldown_seconds"));
     }
 
     @Test
