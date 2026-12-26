@@ -1,0 +1,7 @@
+{
+  "name": { "translate": "quest.mitofus.explorer_trail" },
+  "description": { "translate": "quest.mitofus.explorer_trail.desc" },
+  "giver": "mitofus:explorer",
+  "goal": { "type": "milestone", "milestone": "mitofus:explorer_trail_cleared" },
+  "item_rewards": [{ "id": "mitofus:explorer_wristband" }]
+}

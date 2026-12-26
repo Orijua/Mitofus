@@ -151,12 +151,19 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("training_dummy"));
 
+    // The explorer of the wolf-pack trail beyond Covadonga's smoke camp (#563): waits on a rock ledge until the trail is clear.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.orijua.mitofus.feature.npc.ExplorerNpc>> EXPLORER =
+            ENTITIES.register("explorer", () -> EntityType.Builder.of(com.orijua.mitofus.feature.npc.ExplorerNpc::new, MobCategory.MISC)
+                    .sized(0.6f, 1.95f)
+                    .clientTrackingRange(10)
+                    .build("explorer"));
+
     private ModEntities() {
     }
 
     /** The NPCs with a quest window: a quest's "giver" must be one of them. */
     public static Set<EntityType<?>> questGivers() {
-        return Set.of(BLACKSMITH.get(), VILLAGE_CHIEF.get(), CONDE_NUNO.get(), VELASCO.get());
+        return Set.of(BLACKSMITH.get(), VILLAGE_CHIEF.get(), CONDE_NUNO.get(), VELASCO.get(), EXPLORER.get());
     }
 
     /** Region mobs spawn only in the Mitofus dimension, in the dark, on the ground (where: the biome modifier). */
@@ -185,6 +192,7 @@ public final class ModEntities {
         event.put(GUESTIA_WANDERER.get(), com.orijua.mitofus.feature.region.GuestiaWanderer.createAttributes().build());
         event.put(LOBISHOME.get(), com.orijua.mitofus.feature.region.Lobishome.createAttributes().build());
         event.put(TARASCA.get(), com.orijua.mitofus.feature.mob.Tarasca.createAttributes().build());
+        event.put(EXPLORER.get(), com.orijua.mitofus.feature.npc.ExplorerNpc.createAttributes().build());
         event.put(COVADONGA_BANDIT.get(), net.minecraft.world.entity.monster.Vindicator.createAttributes().build());
         event.put(TRAINING_DUMMY.get(), com.orijua.mitofus.feature.training.TrainingDummy.createAttributes().build());
     }
