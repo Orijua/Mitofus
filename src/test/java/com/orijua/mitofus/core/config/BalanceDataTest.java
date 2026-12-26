@@ -325,6 +325,21 @@ class BalanceDataTest {
                 j -> j.getAsJsonObject("posting").addProperty("fallback_seconds", CovadongaBalance.Posting.MIN_FALLBACK - 1));
         assertRefused("covadonga", c, "a posting fallback too long",
                 j -> j.getAsJsonObject("posting").addProperty("fallback_seconds", CovadongaBalance.Posting.MAX_FALLBACK + 1));
+        assertRefused("covadonga", c, "no explorer trail", j -> j.remove("explorer"));
+        assertRefused("covadonga", c, "a notice radius too short",
+                j -> j.getAsJsonObject("explorer").addProperty("notice_radius_blocks", CovadongaBalance.Explorer.MIN_RADIUS - 1));
+        assertRefused("covadonga", c, "a call radius beyond the limit",
+                j -> j.getAsJsonObject("explorer").addProperty("call_radius_blocks", CovadongaBalance.Explorer.MAX_RADIUS + 1));
+        assertRefused("covadonga", c, "a clearing too small",
+                j -> j.getAsJsonObject("explorer").addProperty("clearing_radius_blocks", CovadongaBalance.Explorer.MIN_CLEARING - 1));
+        assertRefused("covadonga", c, "a leash inside the clearing", j -> j.getAsJsonObject("explorer").addProperty("leash_blocks", 12.0));
+        assertRefused("covadonga", c, "no time to count as clear", j -> j.getAsJsonObject("explorer").addProperty("clear_seconds", 0));
+        assertRefused("covadonga", c, "a quiet time too short",
+                j -> j.getAsJsonObject("explorer").addProperty("respawn_quiet_seconds", CovadongaBalance.Explorer.MIN_QUIET - 1));
+        assertRefused("covadonga", c, "howls too often",
+                j -> j.getAsJsonObject("explorer").addProperty("howl_interval_seconds", CovadongaBalance.Explorer.MIN_HOWL - 1));
+        assertEquals(60, CovadongaBalance.DEFAULT.explorer().clearTicks());
+        assertEquals(12_000L, CovadongaBalance.DEFAULT.explorer().respawnQuietTicks());
         CovadongaBalance.Stuck stuck = CovadongaBalance.DEFAULT.stuck();
         assertEquals(CovadongaBalance.Step.NONE, stuck.step(59));
         assertEquals(CovadongaBalance.Step.RECALCULATE, stuck.step(60));
