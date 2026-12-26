@@ -104,6 +104,8 @@ public class MitofusClient {
         modEventBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> event.registerLayerDefinition(
                 com.orijua.mitofus.feature.mob.client.TarascaModel.LAYER, com.orijua.mitofus.feature.mob.client.TarascaModel::createLayer));
         modEventBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> event.registerLayerDefinition(
+                com.orijua.mitofus.feature.mob.client.BoneLordModel.LAYER, com.orijua.mitofus.feature.mob.client.BoneLordModel::createLayer));
+        modEventBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> event.registerLayerDefinition(
                 com.orijua.mitofus.feature.region.client.LobishomeModel.LAYER, com.orijua.mitofus.feature.region.client.LobishomeModel::createLayer));
         modEventBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> event.registerLayerDefinition(
                 NpcModel.LAYER, NpcModel::createLayer));
