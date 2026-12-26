@@ -7,6 +7,7 @@ import com.orijua.mitofus.core.config.ApprenticeBalance;
 import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.config.ContestBalance;
 import com.orijua.mitofus.core.config.PassiveXpBalance;
+import com.orijua.mitofus.core.config.ShieldBalance;
 import com.orijua.mitofus.core.config.SkillBalance;
 import com.orijua.mitofus.core.config.MobBalance;
 import com.orijua.mitofus.core.config.AltamiraBalance;
@@ -97,6 +98,7 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.APPRAISAL, AppraisalBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.MOB, MobBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.STUN, StunBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.SHIELD, ShieldBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.OUTSIDE, OutsideBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.PROFESSION_MASTERY, com.orijua.mitofus.core.config.MasteryBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.FISHING, com.orijua.mitofus.core.config.FishingBalance.CODEC, true),
@@ -117,7 +119,8 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.STORY, ContestBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.PROGRESSION, Balance.CODEC, true),
             new Kind<>(ModDatapackRegistries.PASSIVE_XP, PassiveXpBalance.CODEC, true),
-            new Kind<>(ModDatapackRegistries.SKILL_CAST, SkillBalance.CODEC, true));
+            new Kind<>(ModDatapackRegistries.SKILL_CAST, SkillBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.JOB_PERK, com.orijua.mitofus.core.config.JobPerkBalance.CODEC));
 
     private ReloadableDefinitions() {
     }

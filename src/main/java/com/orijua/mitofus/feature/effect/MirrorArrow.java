@@ -59,6 +59,11 @@ public final class MirrorArrow {
         return training ? TRAINING_MARKS : MARKS;
     }
 
+    /** The mark {@code archer} has now on a creature, if it has not run out. */
+    public static Optional<Mark> mark(ServerPlayer archer) {
+        return mark(archer, false);
+    }
+
     /** The mark {@code archer} has now on a creature or, for {@code training}, on a dummy, if it has not run out. */
     public static Optional<Mark> mark(ServerPlayer archer, boolean training) {
         Mark mark = marks(training).get(archer.getUUID());
@@ -87,6 +92,7 @@ public final class MirrorArrow {
         }
     }
 
+    /** The double repeats a melee hit of {@code damage} on the marked creature. @return whether it struck. */
     public static boolean strike(ServerPlayer archer, float damage) {
         return strike(archer, damage, false);
     }

@@ -59,11 +59,6 @@ public interface OptionEffect {
     default void onShieldBlock(ServerPlayer blocker, LivingShieldBlockEvent event, float value) {
     }
 
-    /** Game ticks a shield with this option gains when raised, so it starts blocking sooner (0 for other options). */
-    default int raiseHeadStart(float value) {
-        return 0;
-    }
-
     /** True if the raised shield keeps its holder from being knocked back (the Tarasca Shell). */
     default boolean steadiesWhileRaised(float value) {
         return false;
