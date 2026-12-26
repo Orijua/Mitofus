@@ -1,0 +1,12 @@
+{
+  "sound": [
+    {
+      "event": "minecraft:block.honey_block.slide",
+      "volume": 0.5,
+      "pitch": [
+        0.7,
+        0.8
+      ]
+    }
+  ]
+}
