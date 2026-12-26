@@ -28,7 +28,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * What a real catch with a rod gives besides the fish: fisher XP and an entry in the catch log. It also lets the spotted trout take the
@@ -47,8 +46,7 @@ public final class FishingService {
     /** The catches being pulled out right now, by hook. Only the server thread touches it, and it is empty between one tick and the next. */
     private static final Map<FishingHook, Catch> PENDING = new IdentityHashMap<>();
 
-    /** @param learned the jobs the player had learned when the catch came out: a job learned after it is not paid for it */
-    private record Catch(ItemFishedEvent event, ServerPlayer player, Set<ResourceLocation> learned) {
+    private record Catch(ItemFishedEvent event, ServerPlayer player) {
     }
 
     private FishingService() {
@@ -66,7 +64,7 @@ public final class FishingService {
         return player.getData(ModAttachments.CATCH_LOG);
     }
 
-    /** The chance that a fish {@code player} catches in the right river is a spotted trout. It never asks for the job. */
+    /** The chance that a fish {@code player} catches in the right river is a spotted trout.  */
     static double troutChance(ServerPlayer player) {
         return FishingBalance.current().spottedTrout().chance(ProfessionService.level(player, FISHER).map(ProfessionLevel::level).orElse(0));
     }
@@ -109,7 +107,7 @@ public final class FishingService {
     private static void onFished(ItemFishedEvent event) {
         FishingHook hook = event.getHookEntity();
         if (event.getEntity() instanceof ServerPlayer player && !hook.getPersistentData().getBoolean(SETTLED)) {
-            PENDING.putIfAbsent(hook, new Catch(event, player, ProfessionService.get(player).xp().keySet()));
+            PENDING.putIfAbsent(hook, new Catch(event, player));
         }
     }
 
@@ -133,7 +131,7 @@ public final class FishingService {
             return;
         }
         ServerPlayer player = caught.player();
-        ProfessionService.worked(player, caught.learned(), JobXpBalance.Activity.FISH_CAUGHT, reward -> fish.stream().anyMatch(reward::counts));
+        ProfessionService.worked(player, JobXpBalance.Activity.FISH_CAUGHT, reward -> fish.stream().anyMatch(reward::counts));
         hook.level().getBiome(hook.blockPosition()).unwrapKey().ifPresent(biome ->
                 record(caught, new PlayerCatchLog.Area(hook.level().dimension().location(), biome.location()), fish));
     }
@@ -149,7 +147,7 @@ public final class FishingService {
         for (ItemStack stack : fish) {
             ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
             log = log.caught(id, area);
-            if (caught.learned().contains(FISHER) && log.bonusPending(id)
+            if (log.bonusPending(id)
                     && ProfessionService.workedAs(player, FISHER, JobXpBalance.Activity.RARE_FISH_DISCOVERED, reward -> reward.counts(stack))) {
                 log = log.withBonusEarned(id);
             }

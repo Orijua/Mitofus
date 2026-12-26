@@ -2,6 +2,9 @@ package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.FishingBalance;
+import com.orijua.mitofus.core.config.MaterialRank;
+import com.orijua.mitofus.core.config.TailoringBalance;
+import com.orijua.mitofus.feature.farming.RankedPotatoItem;
 import com.orijua.mitofus.feature.fishing.TroutItem;
 import com.orijua.mitofus.feature.vrhelmet.EnderLensItem;
 import com.orijua.mitofus.feature.vrhelmet.HelmetItem;
@@ -20,6 +23,8 @@ import com.orijua.mitofus.feature.smithing.BlueprintItem;
 import com.orijua.mitofus.feature.smithing.SmithingHammerItem;
 import com.orijua.mitofus.feature.eibar.TransferContractItem;
 import net.minecraft.core.component.DataComponents;
+import com.orijua.mitofus.feature.tailoring.ClothGarmentItem;
+import com.orijua.mitofus.feature.woodcutting.RankedPlankItem;
 import com.orijua.mitofus.feature.weapon.AgingArmorItem;
 import com.orijua.mitofus.feature.weapon.AgingSwordItem;
 import com.orijua.mitofus.feature.weapon.FlaskStaffItem;
@@ -36,6 +41,12 @@ import net.minecraft.world.item.Tiers;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.Function;
+
 
 public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Mitofus.MODID);
@@ -149,7 +160,7 @@ public final class ModItems {
     public static final DeferredItem<AgingArmorItem> RIVERBANK_HARNESS_BOOTS = harness("boots", ArmorItem.Type.BOOTS);
     public static final DeferredItem<ShieldItem> TAIFA_RODELA = ITEMS.register("taifa_rodela",
             () -> new ShieldItem(new Item.Properties().durability(336).rarity(Rarity.UNCOMMON)));
-    // A light leather shield that starts blocking sooner after it is raised (signature quick_raise).
+    // A light leather shield. It has no signature: it blocks like a plain shield.
     public static final DeferredItem<ShieldItem> LEATHER_ADARGA = ITEMS.register("leather_adarga",
             () -> new ShieldItem(new Item.Properties().durability(336).rarity(Rarity.UNCOMMON)));
     // La Tarasca's reward (#403): a piece of her shell; held up, its holder is not knocked back (signature steady_guard).
@@ -168,6 +179,9 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> SMITHING_ANVIL = ITEMS.registerSimpleBlockItem(ModBlocks.SMITHING_ANVIL);
     public static final DeferredItem<BlockItem> SMELTER = ITEMS.registerSimpleBlockItem(ModBlocks.SMELTER);
+    public static final DeferredItem<BlockItem> CUTTING_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.CUTTING_BLOCK);
+    // The better planks, the same from every wood (feature/woodcutting): a material, not a block.
+    public static final Map<MaterialRank, DeferredItem<RankedPlankItem>> RANKED_PLANKS = ranked("plank", rank -> new RankedPlankItem(rank, new Item.Properties()));
     // The helmet, the door to Mitofus (feature/vrhelmet): right-click to go in or out. The attuned helmet (smithing table,
     // Ender Lens template) also connects from the Nether and the End (Mitofus-docs#331).
     public static final DeferredItem<HelmetItem> HELMET = ITEMS.registerItem("helmet",
@@ -256,7 +270,24 @@ public final class ModItems {
     public static final DeferredItem<TroutItem> SPOTTED_TROUT = ITEMS.register("spotted_trout", () -> new TroutItem(FishingBalance::rawTrout));
     public static final DeferredItem<TroutItem> COOKED_SPOTTED_TROUT = ITEMS.register("cooked_spotted_trout", () -> new TroutItem(FishingBalance::cookedTrout));
 
+    /** The better potatoes (see farming.CropQuality): items of their own, so vanilla cooking keeps the rank. */
+    public static final Map<MaterialRank, DeferredItem<RankedPotatoItem>> RANKED_POTATOES = ranked("potato", rank -> new RankedPotatoItem(rank, false));
+    public static final Map<MaterialRank, DeferredItem<RankedPotatoItem>> RANKED_BAKED_POTATOES = ranked("baked_potato", rank -> new RankedPotatoItem(rank, true));
+
+    /** The tailor's first ordinary garment (see tailoring.ClothGarmentItem): no requirements, for everyone. */
+    public static final DeferredItem<ClothGarmentItem> CLOTH_TUNIC = ITEMS.register("cloth_tunic",
+            () -> new ClothGarmentItem(ArmorItem.Type.CHESTPLATE, TailoringBalance::clothTunic));
+
     private ModItems() {
+    }
+
+    /** One item for each rank, in order, named like {@code fine_plank}. */
+    private static <T extends Item> Map<MaterialRank, DeferredItem<T>> ranked(String name, Function<MaterialRank, T> item) {
+        Map<MaterialRank, DeferredItem<T>> items = new EnumMap<>(MaterialRank.class);
+        for (MaterialRank rank : MaterialRank.values()) {
+            items.put(rank, ITEMS.register(rank.getSerializedName() + "_" + name, () -> item.apply(rank)));
+        }
+        return Collections.unmodifiableMap(items);
     }
 
     /** Durability of the named weapons: twice iron's, so they last (the mod is generous). */

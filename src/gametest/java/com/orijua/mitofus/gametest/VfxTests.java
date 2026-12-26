@@ -15,22 +15,26 @@ import com.mojang.serialization.JsonOps;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.effect.AreaBuffEffect;
 import com.orijua.mitofus.feature.effect.AreaDamageEffect;
 import com.orijua.mitofus.feature.effect.ArrowShotEffect;
 import com.orijua.mitofus.feature.effect.Effect;
 import com.orijua.mitofus.feature.effect.EffectContext;
 import com.orijua.mitofus.feature.effect.EffectSource;
+import com.orijua.mitofus.feature.effect.MirrorArrow;
 import com.orijua.mitofus.feature.effect.ProjectileEffect;
 import com.orijua.mitofus.feature.effect.SelfBuffEffect;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.vfx.GroundParticleOptions;
+import com.orijua.mitofus.feature.vfx.HitWeight;
 import com.orijua.mitofus.feature.vfx.Vfx;
 import com.orijua.mitofus.feature.vfx.VfxCue;
 import com.orijua.mitofus.feature.vfx.VfxEvents;
 import com.orijua.mitofus.feature.vfx.VfxPayload;
 import com.orijua.mitofus.feature.vfx.VfxRules;
 import io.netty.buffer.Unpooled;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -45,10 +49,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -170,6 +178,8 @@ public final class VfxTests {
                         continue;
                     }
                     VfxCue cue = cue(id.get().getPath());
+                    cue.sounds().forEach(sound -> helper.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(sound.event()),
+                            id.get() + " plays an unregistered sound " + sound.event()));
                     for (VfxCue.Layer layer : cue.layers()) {
                         layer.particle().ifPresent(p -> helper.assertTrue(BuiltInRegistries.PARTICLE_TYPE.getKey(p.getType()) != null,
                                 id.get() + " draws an unregistered particle"));
@@ -248,11 +258,12 @@ public final class VfxTests {
     /**
      * The pose batch of #458: each of the eight casts sends exactly one cast event, on its own cue, and that cue names the
      * pose of the same name. The look is the one the skill had before (the shared cue it copied), so only the pose is new.
+     * Aimed Shot is no longer here: it has its own bow sound (see eachBowSkillSoundsLikeItsOwnBowShot).
      */
     @GameTest(template = TestSupport.EMPTY)
     public static void thePosedClassSkillsCastTheirOwnCue(GameTestHelper helper) {
         java.util.Map<String, String> copied = java.util.Map.of("shield_bash", "counterblow", "holy_smite", "light_sweep",
-                "healing_light", "light_buff", "sanctuary", "light_buff", "aimed_shot", "default_projectile",
+                "healing_light", "light_buff", "sanctuary", "light_buff",
                 "leap_back", "steel_sweep", "flame_bolt", "default_projectile", "stone_burst", "earth_ring");
         ServerPlayer player = TestSupport.fakePlayer(helper);
         for (var entry : copied.entrySet()) {
@@ -371,6 +382,190 @@ public final class VfxTests {
         helper.succeed();
     }
 
+    /** A blow the shield stops is not a hit: the cast shows, the impact does not. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aBlockedHitPlaysNoImpact(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        AreaDamageEffect sweep = (AreaDamageEffect) Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, Mitofus.id("heavy_strike_sweep"))
+                .orElseThrow().effects().get(0);
+        Zombie zombie = shieldedZombie(helper);
+        helper.runAfterDelay(10, () -> {
+            zombie.lookAt(EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
+            float health = zombie.getHealth();
+            helper.assertTrue(zombie.isBlocking(), "the zombie holds its shield up");
+            List<VfxPayload> sent = record(() -> sweep.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)));
+            helper.assertTrue(zombie.getHealth() == health, "the shield stopped the blow");
+            helper.assertTrue(sent.size() == 1 && sent.get(0).cue().equals(Mitofus.id("sweeping_strike")), "only the cast cue: " + sent);
+            zombie.stopUsingItem();
+            helper.assertTrue(record(() -> sweep.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT))).stream()
+                    .filter(p -> p.cue().equals(Mitofus.id("steel_impact"))).count() == 1, "without the shield it lands, with one impact");
+            helper.succeed();
+        });
+    }
+
+    /** The Mirror Arrow's double confirms its strike only when it lands. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aRejectedMirrorStrikePlaysNoImpact(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Zombie zombie = still(helper, 0.5, 2.5);
+        MirrorArrow.mark(player, zombie, 10, 0.5);
+        zombie.setInvulnerable(true);
+        helper.assertTrue(record(() -> MirrorArrow.strike(player, 4)).isEmpty(), "a rejected strike shows nothing");
+        zombie.setInvulnerable(false);
+        MirrorArrow.mark(player, zombie, 10, 0.5);
+        helper.assertTrue(record(() -> MirrorArrow.strike(player, 4)).stream()
+                .filter(p -> p.cue().equals(MirrorArrow.STRIKE_CUE)).count() == 1, "a strike that lands shows once");
+        helper.succeed();
+    }
+
+    /** Casts a shipped bow skill and flies its arrow for {@code ticks} at once, then removes it. @return every event sent. */
+    private static List<VfxPayload> shoot(GameTestHelper helper, ServerPlayer player, String skill, int ticks) {
+        List<Effect> effects = Definitions.get(helper.getLevel(), ModDatapackRegistries.SKILL, Mitofus.id(skill)).orElseThrow().effects();
+        return record(() -> {
+            effects.forEach(effect -> effect.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)));
+            List<net.minecraft.world.entity.projectile.AbstractArrow> arrows = helper.getLevel().getEntitiesOfClass(
+                    net.minecraft.world.entity.projectile.AbstractArrow.class, player.getBoundingBox().inflate(2),
+                    arrow -> arrow.getOwner() == player);
+            helper.assertTrue(arrows.size() == 1, skill + " shoots one arrow: " + arrows.size());
+            for (int i = 0; i < ticks; i++) {
+                arrows.get(0).tick();
+            }
+            arrows.get(0).discard();
+        });
+    }
+
+    private static Zombie grownZombie(GameTestHelper helper, double z) {
+        Zombie zombie = still(helper, 0.5, z);
+        zombie.setBaby(false); // the arrow flies over a baby
+        return zombie;
+    }
+
+    /** A zombie raising its shield. The helmet keeps it from burning in daylight, whose damage would make it refuse the next hit. */
+    private static Zombie shieldedZombie(GameTestHelper helper) {
+        Zombie zombie = grownZombie(helper, 2.5);
+        zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+        zombie.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        zombie.startUsingItem(InteractionHand.OFF_HAND);
+        return zombie;
+    }
+
+    private static long count(List<VfxPayload> sent, String cue) {
+        return sent.stream().filter(p -> p.cue().equals(Mitofus.id(cue))).count();
+    }
+
+    private static long hits(List<VfxPayload> sent) {
+        return sent.stream().filter(p -> (p.flags() & VfxPayload.FLAG_HIT) != 0).count();
+    }
+
+    /**
+     * Each bow skill casts its own cue, which sounds like a bow. The shared projectile cue is a fireball: it covered the flight
+     * sounds and made all the shots sound the same (#691).
+     */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void eachBowSkillSoundsLikeItsOwnBowShot(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        List<ResourceLocation> bowSounds = List.of(SoundEvents.ARROW_SHOOT.getLocation(), SoundEvents.CROSSBOW_SHOOT.getLocation(),
+                SoundEvents.CROSSBOW_LOADING_END.value().getLocation());
+        java.util.Set<List<VfxCue.Sound>> shots = new java.util.HashSet<>();
+        for (String skill : List.of("aimed_shot", "piercing_shot", "mirror_arrow", "deadeye_shot")) {
+            helper.assertTrue(count(shoot(helper, player, skill, 1), skill) == 1, skill + ": one cast, on its own cue");
+            List<VfxCue.Sound> sounds = cue(skill).sounds();
+            helper.assertTrue(!sounds.isEmpty() && sounds.stream().allMatch(sound -> bowSounds.contains(sound.event())),
+                    skill + ": only bow sounds: " + sounds);
+            shots.add(sounds);
+        }
+        helper.assertTrue(shots.size() == 4, "four different shots: " + shots);
+        helper.assertTrue(cue("aimed_shot").pose().equals(Optional.of(Mitofus.id("aimed_shot"))), "Aimed Shot keeps its pose");
+        helper.succeed();
+    }
+
+    /** Aimed Shot, Piercing Shot and Mirror Arrow: one flight cue each, its own, riding the arrow; a miss confirms nothing. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void eachBowSkillLaunchesItsOwnFlightCueAndAMissShowsNoImpact(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        for (String skill : List.of("aimed_shot", "piercing_shot", "mirror_arrow")) {
+            List<VfxPayload> sent = shoot(helper, player, skill, 1);
+            List<VfxPayload> launches = sent.stream().filter(p -> p.cue().equals(Mitofus.id(skill + "_flight"))).toList();
+            helper.assertTrue(launches.size() == 1 && launches.get(0).source() != player.getId(), skill + ": one flight cue, on the arrow: " + sent);
+            helper.assertTrue(sent.size() == 2 && sent.stream().filter(p -> p.source() == player.getId()).count() == 1,
+                    skill + ": besides it only the cast cue: " + sent);
+            VfxCue flight = cue(skill + "_flight");
+            helper.assertTrue(flight.layers().size() == 1 && flight.layers().get(0).type() == VfxCue.LayerType.FOLLOW
+                    && flight.sounds().size() == 1, skill + ": one follow layer and one sound");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void anAimedShotConfirmsOnlyTheDamageThatLands(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Zombie zombie = grownZombie(helper, 2.5);
+        zombie.setInvulnerable(true);
+        helper.assertTrue(hits(shoot(helper, player, "aimed_shot", 2)) == 0, "an arrow that is refused shows no impact");
+        zombie.setInvulnerable(false);
+        List<VfxPayload> landed = shoot(helper, player, "aimed_shot", 2);
+        helper.assertTrue(zombie.getHealth() < zombie.getMaxHealth(), "the arrow hurt the zombie");
+        helper.assertTrue(hits(landed) == 1 && count(landed, "steel_impact") == 1, "one steel impact: " + landed);
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void anAimedShotStoppedByAShieldShowsNoImpact(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Zombie zombie = shieldedZombie(helper);
+        helper.runAfterDelay(10, () -> {
+            zombie.lookAt(EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
+            helper.assertTrue(zombie.isBlocking(), "the zombie holds its shield up");
+            float health = zombie.getHealth();
+            List<VfxPayload> sent = shoot(helper, player, "aimed_shot", 2);
+            helper.assertTrue(zombie.getHealth() == health, "the shield stopped the arrow");
+            helper.assertTrue(hits(sent) == 0, "no impact: " + sent);
+            zombie.stopUsingItem();
+            helper.assertTrue(count(shoot(helper, player, "aimed_shot", 2), "steel_impact") == 1, "the same shot lands without the shield");
+            helper.succeed();
+        });
+    }
+
+    /** One impact per creature the arrow really goes through: never the same one twice. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aPiercingShotShowsOneImpactPerCreatureReallyHit(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Zombie first = grownZombie(helper, 1.7);
+        Zombie second = grownZombie(helper, 2.5);
+        List<VfxPayload> sent = shoot(helper, player, "piercing_shot", 3);
+        helper.assertTrue(first.getHealth() < first.getMaxHealth() && second.getHealth() < second.getMaxHealth(), "the arrow went through both");
+        List<VfxPayload> impacts = sent.stream().filter(p -> p.cue().equals(Mitofus.id("steel_impact"))).toList();
+        helper.assertTrue(hits(sent) == 2 && impacts.size() == 2, "one impact each: " + sent);
+        helper.assertTrue(impacts.get(0).z() != impacts.get(1).z(), "on each of them");
+        helper.assertTrue(impacts.stream().allMatch(p -> com.orijua.mitofus.feature.vfx.ImpactSounds.coalesces(p) && p.source() == player.getId()),
+                "of the same shooter, so hits in one tick share one sound");
+        helper.succeed();
+    }
+
+    /** The mark is the Mirror Arrow's impact: no second hit cue with it, and the double's strike still shows once. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aMirrorArrowConfirmsItsHitWithTheMarkAlone(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        Zombie zombie = grownZombie(helper, 2.5);
+        List<VfxPayload> sent = shoot(helper, player, "mirror_arrow", 2);
+        helper.assertTrue(MirrorArrow.mark(player).map(mark -> mark.target().equals(zombie.getUUID())).orElse(false), "the arrow marked the zombie");
+        helper.assertTrue(hits(sent) == 1 && sent.stream().filter(p -> p.cue().equals(MirrorArrow.MARK_CUE)).count() == 1, "only the mark: " + sent);
+        List<VfxPayload> strike = record(() -> MirrorArrow.strike(player, 2));
+        helper.assertTrue(strike.size() == 1 && strike.get(0).cue().equals(MirrorArrow.STRIKE_CUE), "then one strike: " + strike);
+        helper.succeed();
+    }
+
+    /** The archer may change dimension while the arrow flies: its impact is for those who see the target, not for the other world. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void anImpactStaysInTheTargetsDimension(GameTestHelper helper) {
+        Zombie zombie = still(helper, 0.5, 2.5);
+        ServerPlayer near = TestSupport.fakePlayer(helper);
+        ServerPlayer gone = TestSupport.fakePlayerIn(helper.getLevel().getServer().getLevel(net.minecraft.world.level.Level.NETHER));
+        helper.assertTrue(VfxEvents.audience(near, zombie) == near, "in the same world, the archer's onlookers");
+        helper.assertTrue(VfxEvents.audience(gone, zombie) == zombie, "otherwise the target's");
+        helper.succeed();
+    }
+
     @GameTest(template = TestSupport.EMPTY)
     public static void aKillingHitPlaysTheFinisher(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
@@ -412,6 +607,224 @@ public final class VfxTests {
         });
     }
 
+    /** The next critical roll of the player, at the 5 % chance of Steady Aim, comes out as {@code critical}. */
+    private static void nextRoll(ServerPlayer player, boolean critical) {
+        long seed = 0;
+        do {
+            player.getRandom().setSeed(++seed);
+        } while (player.getRandom().nextDouble() < 0.05 != critical);
+        player.getRandom().setSeed(seed);
+    }
+
+    private static ServerPlayer steadyAim(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        player.setData(com.orijua.mitofus.core.registry.ModAttachments.PASSIVE_OVERRIDES,
+                player.getData(com.orijua.mitofus.core.registry.ModAttachments.PASSIVE_OVERRIDES).give(Mitofus.id("steady_aim")));
+        return player;
+    }
+
+    private static List<VfxPayload> criticals(List<VfxPayload> sent) {
+        return sent.stream().filter(p -> p.cue().equals(VfxEvents.MELEE_CRIT) || p.cue().equals(VfxEvents.RANGED_CRIT)).toList();
+    }
+
+    /** An arrow and a fire bolt: a Mitofus critical shows the text once, when the damage lands; a full draw alone shows none. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aRangedOrMagicCriticalSendsOneTextCueWhenItLands(GameTestHelper helper) {
+        ServerPlayer player = steadyAim(helper);
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), player,
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+        arrow.setCritArrow(true);
+        var bolt = new net.minecraft.world.entity.projectile.SmallFireball(helper.getLevel(), player, new Vec3(0, 0, 1));
+        var sources = helper.getLevel().damageSources();
+        for (var source : List.of(sources.arrow(arrow, player), sources.fireball(bolt, player), sources.indirectMagic(bolt, player))) {
+            Zombie zombie = still(helper, 0.5, 2.5);
+            nextRoll(player, false);
+            helper.assertTrue(criticals(record(() -> zombie.hurt(source, 2f))).isEmpty(), source.getMsgId() + ": no roll, no critical, fully drawn or not");
+            nextRoll(player, true);
+            helper.assertTrue(criticals(record(() -> zombie.hurt(source, 1f))).isEmpty(), source.getMsgId() + ": damage the target ignores shows nothing");
+            zombie.invulnerableTime = 0;
+            nextRoll(player, true);
+            List<VfxPayload> sent = criticals(record(() -> zombie.hurt(source, 2f)));
+            helper.assertTrue(sent.size() == 1 && sent.get(0).cue().equals(VfxEvents.RANGED_CRIT) && sent.get(0).source() == player.getId()
+                    && sent.get(0).target() == zombie.getId(), source.getMsgId() + ": one text cue, on the zombie: " + sent);
+            zombie.discard();
+        }
+        helper.succeed();
+    }
+
+    /** The same roll in melee keeps its own cue, with the star, the shake and the text. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aMitofusCriticalInMeleeKeepsItsCue(GameTestHelper helper) {
+        ServerPlayer player = steadyAim(helper);
+        Zombie zombie = still(helper, 0.5, 2.5);
+        nextRoll(player, true);
+        List<VfxPayload> sent = criticals(record(() -> zombie.hurt(helper.getLevel().damageSources().playerAttack(player), 2f)));
+        helper.assertTrue(sent.size() == 1 && sent.get(0).cue().equals(VfxEvents.MELEE_CRIT) && sent.get(0).target() == zombie.getId(),
+                "one melee critical cue: " + sent);
+        helper.succeed();
+    }
+
+    private static final net.minecraft.world.item.Item[] WEIGHED = {ModItems.JET_WAND.get(),
+            Items.IRON_SWORD, Items.TRIDENT, Items.IRON_AXE, Items.MACE};
+
+    /** A player holding {@code item} whose attack is always at full charge, with 1 base damage. */
+    private static ServerPlayer charged(GameTestHelper helper, net.minecraft.world.level.ItemLike item) {
+        ServerPlayer player = TestSupport.armedPlayer(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        player.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(1024);
+        return player;
+    }
+
+    private static List<VfxPayload> weights(List<VfxPayload> sent) {
+        return sent.stream().filter(p -> p.cue().getPath().startsWith("hit_weight/")).toList();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aFullChargeWeaponHitSendsItsWeightOnce(GameTestHelper helper) {
+        List<HitWeight> expected = List.of(HitWeight.LIGHT, HitWeight.MEDIUM, HitWeight.MEDIUM, HitWeight.HEAVY, HitWeight.HEAVY);
+        for (int i = 0; i < WEIGHED.length; i++) {
+            ServerPlayer player = charged(helper, WEIGHED[i]);
+            Zombie zombie = still(helper, 0.5, 2.5);
+            List<VfxPayload> sent = weights(record(() -> player.attack(zombie)));
+            helper.assertTrue(sent.size() == 1 && sent.get(0).cue().equals(expected.get(i).cue()) && sent.get(0).source() == player.getId()
+                    && sent.get(0).target() == zombie.getId() && sent.get(0).flags() == VfxPayload.FLAG_HIT, WEIGHED[i] + ": one cue of its weight: " + sent);
+            helper.assertTrue(Math.abs(sent.get(0).yaw()) < 1e-3 && sent.get(0).pitch() == 0, "level, from the player to the zombie");
+            zombie.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aKillingWeaponHitSaysSo(GameTestHelper helper) {
+        ServerPlayer player = charged(helper, Items.MACE);
+        Zombie zombie = still(helper, 0.5, 2.5);
+        zombie.setHealth(0.1f);
+        List<VfxPayload> sent = weights(record(() -> player.attack(zombie)));
+        helper.assertTrue(zombie.isDeadOrDying() && sent.size() == 1 && (sent.get(0).flags() & VfxPayload.FLAG_KILL) != 0, "one cue that says it killed: " + sent);
+        helper.succeed();
+    }
+
+    /** What must not react: a weak hit, fists, tools, a hammer, ignored and blocked hits, an arrow, a skill. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void onlyFullChargeWeaponHitsThatLandHaveWeight(GameTestHelper helper) {
+        Zombie zombie = still(helper, 0.5, 2.5);
+        ServerPlayer weak = TestSupport.armedPlayer(helper);
+        weak.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.MACE));
+        float before = zombie.getHealth();
+        helper.assertTrue(weights(record(() -> weak.attack(zombie))).isEmpty() && zombie.getHealth() < before, "a weak hit lands without weight");
+
+        for (var item : List.of(Items.AIR, Items.IRON_PICKAXE, Items.IRON_SHOVEL, ModItems.IRON_SMITHING_HAMMER.get())) {
+            zombie.setHealth(20);
+            zombie.invulnerableTime = 0;
+            helper.assertTrue(weights(record(() -> charged(helper, item).attack(zombie))).isEmpty() && zombie.getHealth() < 20, item + " has no weight");
+        }
+
+        ServerPlayer player = charged(helper, Items.MACE);
+        var source = helper.getLevel().damageSources().playerAttack(player);
+        zombie.setHealth(20);
+        zombie.invulnerableTime = 0;
+        zombie.hurt(helper.getLevel().damageSources().generic(), 10);
+        helper.assertTrue(weights(record(() -> {
+            player.attack(zombie); // Ignored: weaker than the hit just taken.
+            zombie.invulnerableTime = 0;
+            zombie.hurt(source, 2); // A skill's damage in the same tick.
+        })).isEmpty() && zombie.getHealth() < 10, "an ignored hit has none, and gives none to a skill after it");
+
+        zombie.invulnerableTime = 0;
+        zombie.setInvulnerable(true);
+        helper.assertTrue(weights(record(() -> player.attack(zombie))).isEmpty(), "nor a hit on an invulnerable target");
+        zombie.setInvulnerable(false);
+
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), null);
+        helper.runAfterDelay(1, () -> {
+            zombie.setHealth(20);
+            zombie.invulnerableTime = 0;
+            helper.assertTrue(weights(record(() -> zombie.hurt(helper.getLevel().damageSources().arrow(arrow, player), 2))).isEmpty()
+                    && zombie.getHealth() < 20, "an arrow has none");
+            zombie.setHealth(20);
+            zombie.invulnerableTime = 0;
+            AreaDamageEffect skill = new AreaDamageEffect(5, 360, 1.0, 0, 0, List.of(), 0.0);
+            helper.assertTrue(weights(record(() -> skill.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)))).isEmpty()
+                    && zombie.getHealth() < 20, "a skill has none, whatever the weapon held");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aSweepReactsOnlyOnItsMainTarget(GameTestHelper helper) {
+        ServerPlayer player = charged(helper, Items.IRON_SWORD);
+        player.setOnGround(true);
+        Zombie main = still(helper, 0.5, 2);
+        Zombie other = still(helper, 1.4, 2);
+        List<VfxPayload> sent = weights(record(() -> player.attack(main)));
+        helper.assertTrue(other.getHealth() < other.getMaxHealth(), "the sweep reached the other zombie");
+        helper.assertTrue(sent.size() == 1 && sent.get(0).target() == main.getId(), "only the main target reacts: " + sent);
+        helper.succeed();
+    }
+
+    /** The same hit with a weapon that has a weight and with an item that has none ends in the same damage, push and hitbox. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theWeightOfAHitChangesNoGameplay(GameTestHelper helper) {
+        record Outcome(float health, Vec3 push, double width, double height, int cues) {
+        }
+        List<Outcome> outcomes = new ArrayList<>();
+        for (var item : List.of(Items.IRON_AXE, Items.STICK)) {
+            ServerPlayer player = charged(helper, item);
+            player.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(7);
+            player.getAttribute(Attributes.ATTACK_KNOCKBACK).setBaseValue(1);
+            Zombie zombie = still(helper, 0.5, 2.5);
+            zombie.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0);
+            zombie.getAttribute(Attributes.ARMOR).setBaseValue(0);
+            int cues = weights(record(() -> player.attack(zombie))).size();
+            outcomes.add(new Outcome(zombie.getHealth(), zombie.getDeltaMovement(), zombie.getBoundingBox().getXsize(),
+                    zombie.getBoundingBox().getYsize(), cues));
+            zombie.discard();
+        }
+        Outcome with = outcomes.get(0);
+        Outcome without = outcomes.get(1);
+        helper.assertTrue(with.cues == 1 && without.cues == 0, "one hit reacts, the other does not");
+        helper.assertTrue(with.health < 20 && with.health == without.health, "same damage: " + outcomes);
+        helper.assertTrue(with.push.lengthSqr() > 0 && with.push.distanceTo(without.push) < 1e-6, "same knockback: " + outcomes);
+        helper.assertTrue(with.width == without.width && with.height == without.height, "same hitbox: " + outcomes);
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void everyMeleeWeaponHasAWeight(GameTestHelper helper) {
+        var weapons = net.minecraft.tags.ItemTags.create(Mitofus.id("weapons"));
+        int checked = 0;
+        for (var item : BuiltInRegistries.ITEM) {
+            ItemStack stack = new ItemStack(item);
+            if (stack.is(weapons)) {
+                helper.assertTrue(HitWeight.of(stack).isPresent(), item + " is a melee weapon with no hit_weight tag");
+                checked++;
+            }
+        }
+        helper.assertTrue(checked > 20, "the weapons tag is loaded: " + checked);
+        for (var heavy : List.of(ModItems.SHEPHERDS_CUDGEL, ModItems.MESNADERO_GREATSWORD)) {
+            helper.assertTrue(new ItemStack(heavy.get()).is(HitWeight.MEDIUM.tag())
+                    && HitWeight.of(new ItemStack(heavy.get())).equals(Optional.of(HitWeight.HEAVY)), heavy.getId() + " is in two tags: the heavier wins");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theWeightCuesLeanMoreTheHeavierTheWeapon(GameTestHelper helper) {
+        VfxCue light = cue("hit_weight/light");
+        VfxCue medium = cue("hit_weight/medium");
+        VfxCue heavy = cue("hit_weight/heavy");
+        helper.assertTrue(light.lean().orElseThrow().degrees() < medium.lean().orElseThrow().degrees()
+                && medium.lean().orElseThrow().degrees() < heavy.lean().orElseThrow().degrees(), "light, medium, heavy");
+        helper.assertTrue(light.layers().isEmpty() && light.sounds().isEmpty() && medium.sounds().isEmpty(), "only the heavy one sounds");
+        helper.assertTrue(heavy.layers().stream().anyMatch(l -> l.type() == VfxCue.LayerType.GROUND_CHIPS) && heavy.sounds().size() == 1
+                && BuiltInRegistries.SOUND_EVENT.containsKey(heavy.sounds().get(0).event()), "chips and a thud that exists");
+        for (VfxCue cue : List.of(light, medium, heavy)) {
+            helper.assertTrue(cue.layers().stream().noneMatch(l -> l.type() == VfxCue.LayerType.CAMERA || l.type() == VfxCue.LayerType.SCREEN),
+                    "an ordinary hit has no shake, impact frame or hit-stop");
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = TestSupport.EMPTY)
     public static void bigSkillsAndImpactMomentsCarryImpactFrames(GameTestHelper helper) {
         for (String skill : List.of("great_quake", "great_wave", "firestorm_burst", "inferno_burst", "sunburst", "eclipse",
@@ -438,6 +851,15 @@ public final class VfxTests {
         helper.assertTrue(crit.layers().stream().noneMatch(l -> l.type() == VfxCue.LayerType.SCREEN), "a critical has no impact frame");
         helper.assertTrue(crit.layers().stream().anyMatch(l -> l.type() == VfxCue.LayerType.CAMERA
                 && l.camera().map(c -> c.shake() > 0 && c.shake() < 1 && c.shakeTicks() <= 3).orElse(false)), "a critical shakes briefly");
+        helper.assertTrue(crit.layers().stream().noneMatch(l -> l.camera().map(c -> c.hitStop() > 0).orElse(false)), "and never holds");
+        VfxCue ranged = cue("ranged_crit");
+        for (VfxCue critical : List.of(crit, ranged)) {
+            helper.assertTrue(critical.layers().stream().filter(l -> l.type() == VfxCue.LayerType.TEXT
+                    && l.texture().equals(Optional.of(Mitofus.id("critical"))) && l.duration() == 16).count() == 1, "a critical shows its text for 16 ticks");
+        }
+        helper.assertTrue(ranged.layers().size() == 1 && ranged.sounds().isEmpty(), "from a distance, the text and nothing else");
+        helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"layers\":[{\"type\":\"text\"}]}")).isError(),
+                "a text layer needs the name of its word");
         helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"layers\":[{\"type\":\"camera\"}]}")).isError(),
                 "a camera layer needs its camera object");
         helper.assertTrue(VfxCue.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"layers\":[{\"type\":\"screen\"}]}")).isError(),
@@ -542,7 +964,7 @@ public final class VfxTests {
     public static void thePayloadKeepsAFractionalPositionFarFromTheOrigin(GameTestHelper helper) {
         // Near Z = 13 million a float only tells whole blocks apart; the payload must keep the exact position.
         VfxPayload sent = new VfxPayload(VfxEvents.DEFAULT_AREA_DAMAGE, 7, -3470372.37, -58.38, 13076194.62, 12.5f, -30f, 3.5f, 140f,
-                (byte) 1, VfxPayload.FLAG_HIT, (byte) 3);
+                (byte) 1, VfxPayload.FLAG_HIT, (byte) 3, 300);
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         VfxPayload.STREAM_CODEC.encode(buf, sent);
         VfxPayload received = VfxPayload.STREAM_CODEC.decode(buf);

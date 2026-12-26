@@ -25,5 +25,8 @@
         "layer0": "mitofus:item/almond_staff"
       }
     }
+  },
+  "textures": {
+    "particle": "mitofus:item/almond_staff"
   }
 }

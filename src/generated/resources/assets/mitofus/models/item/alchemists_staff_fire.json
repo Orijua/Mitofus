@@ -17,5 +17,8 @@
         "layer0": "mitofus:item/alchemists_staff_fire"
       }
     }
+  },
+  "textures": {
+    "particle": "mitofus:item/alchemists_staff_fire"
   }
 }

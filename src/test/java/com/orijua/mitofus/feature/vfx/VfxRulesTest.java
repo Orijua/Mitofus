@@ -13,6 +13,9 @@ package com.orijua.mitofus.feature.vfx;
 import com.orijua.mitofus.feature.vfx.VfxRules.Intensity;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -69,6 +72,20 @@ class VfxRulesTest {
                 assertEquals(d[i], back[i], 1e-5, "axis " + i + " of " + java.util.Arrays.toString(d));
             }
         }
+    }
+
+    /** A follow layer's points cover the whole step of each tick and join the next one without repeating a point. */
+    @Test
+    void aFastArrowLeavesAnEvenLine() {
+        assertEquals(0, VfxRules.stepBack(0, 1), "one point: where the entity is, as a layer without points");
+        double speed = 3;
+        List<Double> line = new ArrayList<>();
+        for (int tick = 1; tick <= 3; tick++) {
+            for (int point = 2; point >= 0; point--) {
+                line.add(tick * speed - speed * VfxRules.stepBack(point, 3));
+            }
+        }
+        assertEquals(List.of(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0), line);
     }
 
     @Test
@@ -235,5 +252,102 @@ class VfxRulesTest {
         assertEquals(10, plays);
         assertTrue(VfxRules.auraDue(-7 + 12, 7, 6));
         assertFalse(VfxRules.auraDue(0, 7, 6) && VfxRules.auraDue(0, 8, 6));
+    }
+
+    @Test
+    void theHitTextDropsInBouncesOnceAndSettles() {
+        assertEquals(1.7, VfxRules.textScale(0), 1e-12);
+        assertEquals(1.3, VfxRules.textScale(0.75), 1e-12);
+        assertEquals(0.9, VfxRules.textScale(1.5), 1e-12);
+        assertEquals(1.05, VfxRules.textScale(3), 1e-12);
+        assertEquals(1, VfxRules.textScale(4), 1e-12);
+        assertEquals(1, VfxRules.textScale(15.9), 1e-12);
+        assertEquals(6, VfxRules.textTilt(2.9), 1e-12);
+        assertEquals(0, VfxRules.textTilt(3), 1e-12);
+    }
+
+    @Test
+    void theHitTextFadesInThreeEqualStepsAndIsGoneAtItsEnd() {
+        assertEquals(255, VfxRules.textAlpha(0, 16));
+        assertEquals(255, VfxRules.textAlpha(11.99, 16));
+        assertEquals(0xC0, VfxRules.textAlpha(12, 16));
+        assertEquals(0xC0, VfxRules.textAlpha(13.3, 16));
+        assertEquals(0x80, VfxRules.textAlpha(13.4, 16));
+        assertEquals(0x40, VfxRules.textAlpha(14.7, 16));
+        assertEquals(0x40, VfxRules.textAlpha(15.99, 16));
+        assertEquals(0, VfxRules.textAlpha(16, 16));
+    }
+
+    @Test
+    void theHitTextStaysNearTheAttackersEyesOnALargeTarget() {
+        assertEquals(66.45, VfxRules.textHeight(65.95, 65.62), 1e-9, "a zombie: half a block above its head");
+        assertEquals(66.72, VfxRules.textHeight(70, 65.62), 1e-9, "a giant: 1.1 blocks above the eyes");
+    }
+
+    @Test
+    void theNextCriticalRestartsTheHitText() {
+        VfxRules.TextClock clock = new VfxRules.TextClock();
+        assertEquals(0, clock.age(100.4), 1e-12, "the first frame shows it from the start");
+        assertEquals(10, clock.age(110.4), 1e-12);
+        clock.restart();
+        assertEquals(0, clock.age(111), 1e-12);
+        assertEquals(2, clock.age(113), 1e-12);
+    }
+
+    @Test
+    void onlyDrawnLettersAreJoined() {
+        char j = VfxRules.LETTER_JOINER;
+        assertEquals("¡" + j + "C" + j + "r" + j + "í" + j + "t" + j + "i" + j + "c" + j + "o" + j + "!", VfxRules.joinLetters("¡Crítico!"));
+        assertEquals("Kr" + j + "i" + j + "t", VfxRules.joinLetters("Krit"), "K is not in the sheet: it keeps its space");
+    }
+
+    @Test
+    void aHitReactionPushesFastReboundsOnceAndSettles() {
+        assertEquals(0, VfxRules.leanCurve(0), 1e-12);
+        assertEquals(Math.sin(Math.PI / 4), VfxRules.leanCurve(0.1), 1e-12);
+        assertEquals(1, VfxRules.leanCurve(0.2), 1e-9);
+        // Upright a third of the way back, past it at two thirds, and still at the end.
+        assertEquals(0, VfxRules.leanCurve(0.2 + 0.8 / 3), 1e-9);
+        assertEquals(-1 / 3.0, VfxRules.leanCurve(0.2 + 0.8 * 2 / 3), 1e-9);
+        assertEquals(0, VfxRules.leanCurve(1), 1e-12);
+        assertEquals(0, VfxRules.leanCurve(0.99999), 1e-4);
+        assertEquals(0, VfxRules.leanCurve(1.5), 1e-12);
+    }
+
+    @Test
+    void theBodySquashesOnlyWhileItLeansAway() {
+        assertEquals(0.07, VfxRules.leanSquash(0.07, 1), 1e-12);
+        assertEquals(0.035, VfxRules.leanSquash(0.07, 0.5), 1e-12);
+        assertEquals(0, VfxRules.leanSquash(0.07, -0.3), 1e-12);
+    }
+
+    @Test
+    void bossesAndHugeEnemiesLeanHalf() {
+        assertEquals(1, VfxRules.leanStrength(false, 0.6, 1.95), "a zombie");
+        assertEquals(1, VfxRules.leanStrength(false, 1.4, 2.7), "an iron golem");
+        assertEquals(1, VfxRules.leanStrength(false, 0.6, 2.9), "an enderman");
+        assertEquals(0.5, VfxRules.leanStrength(false, 1.95, 2.2), "a ravager");
+        assertEquals(0.5, VfxRules.leanStrength(false, 3.6, 12), "a giant");
+        assertEquals(0.5, VfxRules.leanStrength(true, 0.6, 1.95), "a boss of any size");
+    }
+
+    @Test
+    void aHitPushesAwayAndToTheAttackersLeft() {
+        double half = Math.sqrt(0.5);
+        // Looking south (+Z), left is east (+X); looking east, left is north (-Z).
+        assertArrayEquals(new double[]{half, half}, VfxRules.leanDirection(0, 2), 1e-12);
+        assertArrayEquals(new double[]{half, -half}, VfxRules.leanDirection(3, 0), 1e-12);
+        assertEquals(1, Math.hypot(VfxRules.leanDirection(0, 0)[0], VfxRules.leanDirection(0, 0)[1]), 1e-12);
+    }
+
+    @Test
+    void aNewHitRestartsTheReactionInsteadOfAddingUp() {
+        VfxRules.LeanClock first = new VfxRules.LeanClock(100);
+        assertEquals(0, first.age(100.6), 1e-12, "the first frame shows it from the start");
+        assertEquals(3, first.age(103.6), 1e-12);
+        VfxRules.LeanClock second = new VfxRules.LeanClock(103);
+        assertEquals(0, second.age(103.6), 1e-12);
+        assertEquals(1, VfxRules.leanCurve(second.age(105.4) / 9), 1e-9, "its peak is one full lean, whatever the first still had");
+        assertEquals(19, new VfxRules.LeanClock(100).age(120), 1e-12, "a target first drawn much later has settled");
     }
 }

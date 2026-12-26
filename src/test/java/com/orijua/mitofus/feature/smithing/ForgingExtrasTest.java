@@ -22,16 +22,16 @@ class ForgingExtrasTest {
 
     @Test
     void withoutARequiredClassEveryoneMayForge() {
-        assertTrue(ForgingExtras.NONE.allows(Optional.empty()));
-        assertTrue(ForgingExtras.NONE.allows(Optional.of(X)));
+        assertTrue(ForgingExtras.NONE.allows(job -> false));
+        assertTrue(ForgingExtras.NONE.allows(X::equals));
     }
 
     @Test
     void aRequiredClassOnlyAllowsThatClass() {
         ForgingExtras onlyX = forClass(X);
-        assertTrue(onlyX.allows(Optional.of(X)));
-        assertFalse(onlyX.allows(Optional.of(Y)));
-        assertFalse(onlyX.allows(Optional.empty()), "a smith with no class can't");
+        assertTrue(onlyX.allows(X::equals));
+        assertFalse(onlyX.allows(Y::equals));
+        assertFalse(onlyX.allows(job -> false), "a smith who holds nothing can't");
     }
 
     private static boolean parses(String json) {

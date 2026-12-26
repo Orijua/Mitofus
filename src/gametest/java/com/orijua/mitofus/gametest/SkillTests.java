@@ -40,7 +40,7 @@ public final class SkillTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void sanchoLinkHitsMobInFront(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         SkillService.learn(player, SANCHO_LINK);
 
@@ -59,7 +59,7 @@ public final class SkillTests {
     /** The warrior's Heavy Strike hits the one in front harder than a plain sancho_link would, and not one off to the side. */
     @GameTest(template = TestSupport.EMPTY)
     public static void heavyStrikeHitsOnlyTheTargetInFront(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         helper.assertTrue(SkillService.learn(player, Mitofus.id("heavy_strike")), "heavy_strike should be defined");
         Zombie front = helper.spawn(EntityType.ZOMBIE, new Vec3(0.5, 1, 2.5));
@@ -84,7 +84,7 @@ public final class SkillTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void skillNeedsMana(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         SkillService.learn(player, SANCHO_LINK);
         float cost = SkillService.definition(player, SANCHO_LINK).orElseThrow().manaCost();
@@ -101,7 +101,7 @@ public final class SkillTests {
 
     @GameTest(template = TestSupport.EMPTY, timeoutTicks = 200)
     public static void cooldownRunsOut(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         SkillService.learn(player, SANCHO_LINK);
         player.setData(ModAttachments.MANA, 1000f);
@@ -130,7 +130,7 @@ public final class SkillTests {
     /** Two different active skills cannot go off in the same moment: a short pause follows every cast, set in the data. */
     @GameTest(template = TestSupport.EMPTY)
     public static void aShortPauseFollowsEveryActiveSkill(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         SkillService.learn(player, SANCHO_LINK);
         SkillService.learn(player, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mitofus", "heavy_strike"));

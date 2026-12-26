@@ -17,5 +17,8 @@
         "layer0": "mitofus:item/bell_mace"
       }
     }
+  },
+  "textures": {
+    "particle": "mitofus:item/bell_mace"
   }
 }
