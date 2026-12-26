@@ -253,6 +253,10 @@ public final class ModItems {
     public static final DeferredItem<DeferredSpawnEggItem> VELASCO_SPAWN_EGG = ITEMS.register("velasco_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.VELASCO, UNTINTED, UNTINTED, new Item.Properties()));
 
+    // The explorer's wristband: worn in the Curios bracelet slot, no recipe and not sold; the explorer gives it.
+    public static final DeferredItem<com.orijua.mitofus.feature.accessory.ExplorerWristbandItem> EXPLORER_WRISTBAND = ITEMS.registerItem(
+            "explorer_wristband", com.orijua.mitofus.feature.accessory.ExplorerWristbandItem::new, new Item.Properties().stacksTo(1));
+
     public static final DeferredItem<TransferContractItem> TRANSFER_CONTRACT = ITEMS.registerItem("transfer_contract",
             TransferContractItem::new, new Item.Properties().stacksTo(1));
 
