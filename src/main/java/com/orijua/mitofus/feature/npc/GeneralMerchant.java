@@ -49,7 +49,7 @@ public final class GeneralMerchant {
     public static Optional<TradeService.Batch> sellGear(ServerPlayer player, MerchantGearPayload payload) {
         return counter(player, payload.containerId()).map(menu -> {
             TradeService.Batch batch = TradeService.sell(player, payload.order());
-            sendState(player, menu, TradeService.message(batch));
+            answer(player, menu, TradeService.message(batch));
             return batch;
         });
     }
@@ -58,9 +58,18 @@ public final class GeneralMerchant {
     public static Optional<CommodityService.Outcome> sellCommodity(ServerPlayer player, MerchantCommodityPayload payload) {
         return counter(player, payload.containerId()).map(menu -> {
             CommodityService.Outcome outcome = CommodityService.sell(player, payload.saleId(), payload.units(), payload.seen());
-            sendState(player, menu, CommodityService.message(outcome));
+            answer(player, menu, CommodityService.message(outcome));
             return outcome;
         });
+    }
+
+    /**
+     * After an order. The window has no slots, so the bag is sent whole: the client ignores single slots of the main bag while
+     * another window is open.
+     */
+    private static void answer(ServerPlayer player, GeneralMerchantMenu menu, Optional<Component> message) {
+        player.inventoryMenu.sendAllDataToRemote();
+        sendState(player, menu, message);
     }
 
     /** Sends the quote of this moment, and what to say, to the open window. */

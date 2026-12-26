@@ -32,6 +32,7 @@ import com.orijua.mitofus.feature.npc.GeneralMerchantMenu;
 import com.orijua.mitofus.feature.npc.GeneralMerchantNpc;
 import com.orijua.mitofus.feature.npc.MerchantCommodityPayload;
 import com.orijua.mitofus.feature.npc.MerchantGearPayload;
+import com.orijua.mitofus.feature.npc.MerchantStatePayload;
 import com.orijua.mitofus.feature.vfx.VfxEvents;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
@@ -39,18 +40,26 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.neoforge.attachment.AttachmentHolder;
@@ -60,6 +69,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /** The general merchant's pilot: who may sell and where, equipment exactly as in the Trade tab, and one fish for exact copper. */
 @GameTestHolder(Mitofus.MODID)
@@ -134,7 +144,8 @@ public final class GeneralMerchantTests {
 
     private static void refused(GameTestHelper helper, ServerPlayer player, MerchantCommodityPayload order, Result expected, String what) {
         State before = State.of(player);
-        helper.assertValueEqual(send(player, order), expected, what);
+        Result result = send(player, order);
+        helper.assertTrue(result == expected, what + ": expected " + expected + ", got " + result);
         before.assertSame(helper, player, what);
     }
 
@@ -185,6 +196,14 @@ public final class GeneralMerchantTests {
         ServerPlayer player = TestSupport.fakePlayerIn(nether);
         player.setPos(merchant.position());
         helper.assertFalse(GeneralMerchant.canDeal(merchant, player), "the same spot of another dimension");
+        open(player, merchant, 7);
+        give(player, 0, 3);
+        refused(helper, player, order(player, 1), null, "an order from there");
+        ServerPlayer here = customer(helper, merchant);
+        give(here, 0, 4);
+        helper.assertValueEqual(sell(here, 4), Result.SOLD, "four sold here");
+        here.setServerLevel(nether);
+        helper.assertValueEqual(soldToday(here), 4, "they count in every dimension");
         helper.assertValueEqual(CommodityService.quote(player).day(), TradeRules.day(helper.getLevel().getGameTime()), "every dimension shares the day");
         helper.succeed();
     }
@@ -354,6 +373,7 @@ public final class GeneralMerchantTests {
         MerchantCommodityPayload order = order(player, 2);
         helper.assertValueEqual(cues(() -> helper.assertValueEqual(send(player, order), Result.SOLD, "the first")), List.of(TradeFeedback.DONE), "one sound");
         helper.assertValueEqual(cues(() -> refused(helper, player, order, Result.DUPLICATE, "the same order again")), List.of(), "a replay is silent");
+        helper.assertTrue(CommodityService.message(new CommodityService.Outcome(Result.DUPLICATE, trout(), 0, 0L)).isEmpty(), "and says nothing");
         MerchantCommodityPayload second = new MerchantCommodityPayload(7, SaleRequests.nextClientId(), 2, order.seen());
         helper.assertValueEqual(cues(() -> refused(helper, player, second, Result.STALE, "a new order with the old quote")),
                 List.of(TradeFeedback.REFUSED), "a refusal sounds as one");
@@ -396,7 +416,47 @@ public final class GeneralMerchantTests {
         MerchantCommodityPayload sent = order(player, 3);
         MerchantCommodityPayload.STREAM_CODEC.encode(buffer, sent);
         helper.assertValueEqual(MerchantCommodityPayload.STREAM_CODEC.decode(buffer), sent, "the fish order");
+        player.getInventory().setItem(1, sword(ItemRating.EPIC));
+        MerchantGearPayload pieces = new MerchantGearPayload(7, gear(player, 1));
+        MerchantGearPayload.STREAM_CODEC.encode(buffer, pieces);
+        MerchantGearPayload read = MerchantGearPayload.STREAM_CODEC.decode(buffer);
+        helper.assertTrue(read.containerId() == 7 && read.order().saleId() == pieces.order().saleId()
+                && ItemStack.matches(read.order().entries().get(0).expected(), pieces.order().entries().get(0).expected()), "the equipment order");
+        MerchantStatePayload state = new MerchantStatePayload(7, sent.seen(), Optional.of(Component.literal("Done")));
+        MerchantStatePayload.STREAM_CODEC.encode(buffer, state);
+        helper.assertValueEqual(MerchantStatePayload.STREAM_CODEC.decode(buffer), state, "the answer");
         helper.assertValueEqual(buffer.readableBytes(), 0, "read to the end");
+        helper.succeed();
+    }
+
+    /**
+     * With a real connection and the real window: a sale from the main bag sends the bag whole, because the client drops
+     * single slots of it while another window is open.
+     */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void clickingTheMerchantOpensTheWindowAndASaleSendsTheWholeBag(GameTestHelper helper) {
+        GeneralMerchantNpc merchant = merchant(helper);
+        ServerPlayer player = TestSupport.realPlayer(helper.getLevel(), GameType.SURVIVAL);
+        List<Packet<?>> sent = new ArrayList<>();
+        new ServerGamePacketListenerImpl(player.server, new Connection(PacketFlow.CLIENTBOUND), player,
+                CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
+            @Override
+            public void send(Packet<?> packet) {
+                sent.add(packet);
+            }
+        };
+        player.initInventoryMenu();
+        merchant.interact(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.containerMenu == player.inventoryMenu, "too far away: no window");
+        player.setPos(merchant.position());
+        merchant.interact(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.containerMenu instanceof GeneralMerchantMenu menu && menu.stillValid(player), "the window is open");
+        give(player, 20, 3);
+        sent.clear();
+        helper.assertValueEqual(sell(player, 2), Result.SOLD, "sold from the main bag");
+        boolean whole = sent.stream().anyMatch(packet -> packet instanceof ClientboundContainerSetContentPacket bag && bag.getContainerId() == 0
+                && bag.getItems().get(20).is(trout()) && bag.getItems().get(20).getCount() == 1);
+        helper.assertTrue(whole, "the client gets the bag with one fish left: " + sent);
         helper.succeed();
     }
 

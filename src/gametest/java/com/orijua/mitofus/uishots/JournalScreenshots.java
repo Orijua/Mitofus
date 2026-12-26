@@ -312,7 +312,8 @@ public final class JournalScreenshots {
     private static void planMerchant(Minecraft minecraft) {
         steps.add(() -> com.orijua.mitofus.feature.world.MitofusWorld.standIn(minecraft.getSingleplayerServer().overworld()));
         for (String command : List.of("clear @s", "mitofus reset trade", "tp @s ~ ~ ~ 0 0", "mitofus spawn merchant",
-                "give @s mitofus:spotted_trout 14", "give @s minecraft:iron_sword[mitofus:item_rating=epic] 1",
+                // In the main bag, whose slots are not kept in step by themselves while the window is open.
+                "item replace entity @s inventory.11 with mitofus:spotted_trout 14", "give @s minecraft:iron_sword[mitofus:item_rating=epic] 1",
                 "give @s minecraft:iron_helmet[mitofus:item_rating=rare] 1")) {
             steps.add(() -> minecraft.player.connection.sendCommand(command));
         }

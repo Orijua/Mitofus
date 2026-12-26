@@ -64,12 +64,7 @@ public class GeneralMerchantMenu extends AbstractContainerMenu {
     @Override
     public void broadcastChanges() {
         super.broadcastChanges();
-        if (customer == null) {
-            return;
-        }
-        // This window has no slots of the bag, and only the open window is kept in step: the bag needs its own update.
-        customer.inventoryMenu.broadcastChanges();
-        if (!CommodityService.quote(customer).equals(quote)) {
+        if (customer != null && !CommodityService.quote(customer).equals(quote)) {
             GeneralMerchant.sendState(customer, this, Optional.empty());
         }
     }
