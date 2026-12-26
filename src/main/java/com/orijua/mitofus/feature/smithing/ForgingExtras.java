@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * The optional fields of a special forging recipe, such as a blueprint's (Guadalete): who may forge it
@@ -38,8 +39,8 @@ public record ForgingExtras(Optional<ResourceLocation> requiredJob, ItemRating m
             FixedOption.LIST_STREAM_CODEC, ForgingExtras::fixedOptions,
             ForgingExtras::new);
 
-    /** Whether a smith with job {@code job} (empty: no job) may forge this. */
-    public boolean allows(Optional<ResourceLocation> job) {
-        return requiredJob.isEmpty() || requiredJob.equals(job);
+    /** Whether a smith who {@code holds} some jobs (see {@code ProfessionService#holds}) may forge this. */
+    public boolean allows(Predicate<ResourceLocation> holds) {
+        return requiredJob.filter(holds.negate()).isEmpty();
     }
 }

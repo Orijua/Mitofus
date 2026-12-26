@@ -76,6 +76,7 @@ public final class ProgressionTests {
     public static void smithingXpSaturatesInsteadOfOverflowing(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         ProgressionService.set(player, ProgressionService.get(player).withSmithingXp(Integer.MAX_VALUE - 5));
+        TestSupport.master(player, com.orijua.mitofus.Mitofus.id("blacksmith"));
         ProgressionService.addSmithingXp(player, 100);
         helper.assertTrue(ProgressionService.get(player).smithingXp() == Integer.MAX_VALUE,
                 "MAX-5 plus 100 stays at MAX_VALUE: " + ProgressionService.get(player).smithingXp());

@@ -1,0 +1,12 @@
+{
+  "sound": [
+    {
+      "event": "minecraft:entity.slime.squish_small",
+      "volume": 0.5,
+      "pitch": [
+        1.3,
+        1.5
+      ]
+    }
+  ]
+}

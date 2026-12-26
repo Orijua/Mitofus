@@ -1,6 +1,6 @@
-// 1.21.1	2026-12-13T01:03:05.397031101	Tags for minecraft:block mod id mitofus
+// 1.21.1	2026-12-22T16:34:40.677383546	Tags for minecraft:block mod id mitofus
 343883839111b3669a4dc3fcae03ef6359d8ed0e data/c/tags/block/ores.json
-db2b011e6410e0bd8d75039c2431ddbd3813b44a data/minecraft/tags/block/mineable/axe.json
+f31859429e69a0b167f93e0b9710963caa9fb4a0 data/minecraft/tags/block/mineable/axe.json
 94656ddd168d6e078c5101a20b291cec63d6397b data/minecraft/tags/block/mineable/pickaxe.json
 befc56d2cd09a2c45f0f666ddee0659ae8009adb data/minecraft/tags/block/needs_diamond_tool.json
 9163a0760cea68303c9e38625861270e6a035ef9 data/minecraft/tags/block/needs_iron_tool.json

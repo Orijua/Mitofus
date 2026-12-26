@@ -5,13 +5,8 @@
   "description": {
     "translate": "job.mitofus.blacksmith.desc"
   },
-  "bonus_stats": {
-    "dexterity": 3,
-    "stamina": 2
-  },
   "smithing_bonus": 5,
   "max_level": 100,
-  "learn_quest": "mitofus:blacksmith_trial",
   "skills": [
     "mitofus:iron_guard",
     "mitofus:blacksmith_rage"

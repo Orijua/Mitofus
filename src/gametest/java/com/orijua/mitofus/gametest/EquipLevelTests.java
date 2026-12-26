@@ -71,7 +71,7 @@ public final class EquipLevelTests {
             helper.assertTrue(EquipmentEvents.meetsRequirements(ProgressionService.statsWithoutEquipment(player), sword), "the stats form agrees");
 
             atLevel(player, 1);
-            helper.assertTrue(EquipmentEvents.meetsRequirements(player, new ItemStack(Items.IRON_SWORD)), "a piece with no rating asks for nothing");
+            helper.assertTrue(EquipmentEvents.meetsRequirements(player, new ItemStack(Items.IRON_CHESTPLATE)), "armor with no rating asks for nothing");
             helper.assertTrue(EquipmentEvents.meetsRequirements(player, ItemStack.EMPTY), "an empty hand asks for nothing");
         });
         helper.succeed();
@@ -95,10 +95,12 @@ public final class EquipLevelTests {
             higher.set(ModDataComponents.REQUIREMENTS, new EquipRequirements(40, Map.of(StatType.STRENGTH, 3)));
             helper.assertTrue(EquipLevels.requirements(higher).orElseThrow().level() == 40, "a stored level above the derived one is kept");
 
-            helper.assertTrue(EquipLevels.requirements(new ItemStack(Items.IRON_SWORD)).isEmpty(), "no rating and nothing stored: no requirements");
+            helper.assertTrue(EquipLevels.requirements(new ItemStack(Items.IRON_CHESTPLATE)).isEmpty(), "no rating and nothing stored: no requirements");
+            helper.assertTrue(EquipLevels.requirements(new ItemStack(Items.IRON_SWORD)).orElseThrow().equals(new EquipRequirements(5, Map.of())),
+                    "except a vanilla weapon: the level of its material");
             ItemStack unrated = new ItemStack(Items.IRON_SWORD);
             unrated.set(ModDataComponents.REQUIREMENTS, new EquipRequirements(7, Map.of()));
-            helper.assertTrue(EquipLevels.requirements(unrated).orElseThrow().level() == 7, "no rating: what it has stays");
+            helper.assertTrue(EquipLevels.requirements(unrated).orElseThrow().level() == 7, "no rating: a stored level above the material's stays");
 
             helper.assertTrue(EquipLevels.derivedLevel(rated(ModItems.WOLFRAM_SWORD.get(), ItemRating.RARE)) == 10, "Wolfram sword: 8 + 2");
             helper.assertTrue(EquipLevels.derivedLevel(rated(ModItems.MITHRIL_SMITHING_HAMMER.get(), ItemRating.COMMON)) == 20, "mithril hammer: 20");
@@ -131,8 +133,10 @@ public final class EquipLevelTests {
             List<Component> lines = sword.getTooltipLines(Item.TooltipContext.of(helper.getLevel()), player, TooltipFlag.NORMAL);
             helper.assertTrue(tooltipSaysLevel(lines, 15), "the tooltip asks for level 15: " + lines);
             ItemStack plain = new ItemStack(Items.IRON_SWORD);
-            helper.assertFalse(tooltipSaysLevel(plain.getTooltipLines(Item.TooltipContext.of(helper.getLevel()), player, TooltipFlag.NORMAL), 5),
-                    "a piece with no rating shows no level");
+            helper.assertTrue(tooltipSaysLevel(plain.getTooltipLines(Item.TooltipContext.of(helper.getLevel()), player, TooltipFlag.NORMAL), 5),
+                    "a vanilla weapon with no rating shows the level of its material");
+            helper.assertFalse(tooltipSaysLevel(new ItemStack(Items.IRON_CHESTPLATE).getTooltipLines(Item.TooltipContext.of(helper.getLevel()), player,
+                    TooltipFlag.NORMAL), 5), "armor with no rating shows no level");
         });
         helper.succeed();
     }

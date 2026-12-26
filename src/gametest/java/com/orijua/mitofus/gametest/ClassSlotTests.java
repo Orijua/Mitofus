@@ -16,6 +16,7 @@ import com.orijua.mitofus.feature.progression.PlayerClasses;
 import com.orijua.mitofus.feature.progression.ProgressionRules;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.skill.SkillService;
+import com.orijua.mitofus.feature.progression.ProfessionService;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -23,7 +24,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** The class slots by player level, the one job, class levels and grades. */
+/** The class slots by player level, class levels and grades. */
 @GameTestHolder(Mitofus.MODID)
 @PrefixGameTestTemplate(false)
 public final class ClassSlotTests {
@@ -95,14 +96,14 @@ public final class ClassSlotTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void classesAndJobsCanBeChosenOutsideMitofus(GameTestHelper helper) {
+    public static void classesAndMasteriesCanBeChosenOutsideMitofus(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
+        ProgressionService.set(player, ProgressionService.get(player).withSmithingXp(ProgressionRules.smithingXpFor(50)));
         MitofusOnlyTests.realWorld(helper, () -> {
             helper.assertTrue(ClassService.chooseClass(player, 0, SWORD), "chosen in the real world");
-            TestSupport.passBlacksmithTrial(player);
-            helper.assertTrue(ClassService.chooseJob(player, BLACKSMITH), "the job too");
+            helper.assertTrue(ProfessionService.master(player, BLACKSMITH, java.util.Optional.empty()), "the mastery too");
         });
-        helper.assertTrue(classes(player).slots().size() == 1 && classes(player).job().isPresent(), "both were set");
+        helper.assertTrue(classes(player).slots().size() == 1 && ProfessionService.get(player).mastered(BLACKSMITH), "both were set");
         helper.succeed();
     }
 
@@ -128,7 +129,7 @@ public final class ClassSlotTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void theBonusesOfTwoClassesAndTheJobAdd(GameTestHelper helper) {
+    public static void theBonusesOfTwoClassesAddAndAProfessionGivesNone(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         setLevel(player, 20);
         ClassService.chooseClass(player, 0, SWORD);
@@ -136,33 +137,18 @@ public final class ClassSlotTests {
         // Base 6 STR + 3 (swordsman); base 5 INT + 5 (mage).
         helper.assertTrue(ProgressionService.effectiveStats(player).strength() == 6 + 3, "swordsman +3 STR");
         helper.assertTrue(ProgressionService.effectiveStats(player).intelligence() == 5 + 5, "mage +5 INT");
-        int dexterity = ProgressionService.effectiveStats(player).dexterity();
-        TestSupport.passBlacksmithTrial(player);
-        ClassService.chooseJob(player, BLACKSMITH);
-        helper.assertTrue(ProgressionService.effectiveStats(player).dexterity() == dexterity + 3, "the blacksmith's +3 DEX adds on top");
-        helper.assertTrue(ProgressionService.effectiveStats(player).strength() == 6 + 3, "and the classes' bonuses are still there");
+        var stats = ProgressionService.effectiveStats(player);
+        ProfessionService.setLevel(player, Mitofus.id("woodcutter"), 100);
+        TestSupport.master(player, BLACKSMITH);
+        TestSupport.master(player, Mitofus.id("woodcutter"));
+        helper.assertTrue(ProgressionService.effectiveStats(player).equals(stats), "neither the masteries nor their pairs with the classes add attributes");
         helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void theJobIsChosenOnceAndTheBlacksmithAddsSmithing(GameTestHelper helper) {
+    public static void sanchosLegacyGivesTheLegendaryFormAndGuadaleteStillComesOut(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        int before = ProgressionService.effectiveSmithingLevel(player);
-        TestSupport.passBlacksmithTrial(player);
-        helper.assertTrue(ClassService.chooseJob(player, BLACKSMITH), "the blacksmith job is selectable");
-        helper.assertFalse(ClassService.chooseJob(player, Mitofus.id("tailor")), "a second job is refused");
-        helper.assertTrue(ClassService.currentJob(player).filter(BLACKSMITH::equals).isPresent(), "still the blacksmith");
-        helper.assertTrue(ProgressionService.effectiveSmithingLevel(player) == before + 5, "smithing_bonus 5");
-        helper.succeed();
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
-    public static void sanchosLegacyGivesTheLegendaryJobAndGuadaleteStillComesOut(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        TestSupport.passBlacksmithTrial(player);
-        ClassService.chooseJob(player, BLACKSMITH);
-        helper.assertTrue(ClassService.grantJob(player, GuadaleteTests.SUCCESSOR), "the quest's job_reward replaces the job");
-        helper.assertTrue(ClassService.currentJob(player).filter(GuadaleteTests.SUCCESSOR::equals).isPresent(), "the legendary job");
+        helper.assertTrue(ProfessionService.grantLegendary(player, GuadaleteTests.SUCCESSOR), "the quest's job_reward");
         helper.assertTrue(GuadaleteTests.anvilWithGuadaleteInputs(helper, player).canForge(), "the Legendary Blacksmith can forge Guadalete");
         helper.succeed();
     }
@@ -218,8 +204,8 @@ public final class ClassSlotTests {
         helper.assertTrue(ClassService.advanceGrade(player, 0) == ClassSlotRules.Advance.OK, "Adept");
         helper.assertTrue(ClassService.advanceGrade(player, 0) == ClassSlotRules.Advance.OK, "Expert, one grade at a time");
         helper.assertTrue(classes(player).slot(0).orElseThrow().grade() == ClassGrade.EXPERT, "Expert");
-        // The swordsman no longer asks for a job level: a job never blocks a grade.
-        helper.assertTrue(ClassService.advanceGrade(player, 0) == ClassSlotRules.Advance.OK, "Master with no job");
+        // No class asks for a profession level: a profession never blocks a grade.
+        helper.assertTrue(ClassService.advanceGrade(player, 0) == ClassSlotRules.Advance.OK, "Master with no profession");
         helper.assertTrue(classes(player).slot(0).orElseThrow().grade() == ClassGrade.MASTER, "Master");
         helper.assertTrue(ClassService.advanceGrade(player, 0) == ClassSlotRules.Advance.LEVEL_TOO_LOW, "Grand Master needs level 400");
         helper.succeed();
@@ -231,12 +217,10 @@ public final class ClassSlotTests {
         setLevel(old, 20);
         ClassService.chooseClass(old, 0, SWORD);
         ClassService.chooseClass(old, 1, MAGE);
-        TestSupport.passBlacksmithTrial(old);
-        ClassService.chooseJob(old, BLACKSMITH);
         PlayerClasses expected = classes(old);
         ServerPlayer fresh = TestSupport.fakePlayer(helper);
         fresh.restoreFrom(old, false);
-        helper.assertTrue(classes(fresh).equals(expected), "after dying the slots and the job are kept: " + classes(fresh));
+        helper.assertTrue(classes(fresh).equals(expected), "after dying the slots are kept: " + classes(fresh));
 
         ModAttachments.resetAll(fresh);
         helper.assertTrue(classes(fresh).equals(PlayerClasses.DEFAULT), "reset all empties them: " + classes(fresh));

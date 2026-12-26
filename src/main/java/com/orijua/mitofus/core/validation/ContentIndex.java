@@ -22,7 +22,7 @@ import java.util.Set;
  * @param itemOptions       the item options that exist, for recipes' fixed options
  * @param passives          the passives that exist, for classes' {@code passives} and {@code third_slot_passive}
  * @param jobs              the jobs that exist
- * @param advancedJobs      jobs with {@code "selectable": false}: only a quest's {@code job_reward} can grant them
+ * @param advancedJobs      legendary forms: only a quest's {@code job_reward} can grant them
  * @param rewardedJobs      every job some quest grants with {@code job_reward}
  * @param gradeRules        every entry of every class's {@code grade_requirements}
  * @param talents           the talent nodes that exist
