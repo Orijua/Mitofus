@@ -27,6 +27,7 @@ import com.orijua.mitofus.feature.smithing.ManualForgePayload;
 import com.orijua.mitofus.feature.smithing.SmithingAnvilMenu;
 import com.orijua.mitofus.feature.smithing.SmithingHammers;
 import com.orijua.mitofus.feature.eibar.VelascoContest;
+import com.orijua.mitofus.feature.woodcutting.GradedPlanks;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -179,8 +180,10 @@ public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMe
         // taking it out or putting it on with the anvil open updates the odds at once.
         double hammer = SmithingHammers.skillBonus(minecraft.level.registryAccess(),
                 SmithingHammers.heldHammerStack(minecraft.level.registryAccess(), minecraft.player));
-        autoOdds = RatingRoller.odds(stats.dexterity(), smithing, hammer, extras.minRating(), extras.maxRating());
-        manualOdds = RatingRoller.odds(stats.dexterity(), smithing, ForgingRules.manualSkillBonus(1) + hammer, extras.minRating(), extras.maxRating());
+        // Graded planks add their skill too, in the recipes that take them.
+        double skill = hammer + recipe.map(found -> GradedPlanks.forgeSkill(found, input.material())).orElse(0);
+        autoOdds = RatingRoller.odds(stats.dexterity(), smithing, skill, extras.minRating(), extras.maxRating());
+        manualOdds = RatingRoller.odds(stats.dexterity(), smithing, ForgingRules.manualSkillBonus(1) + skill, extras.minRating(), extras.maxRating());
         greatAuto = ForgingRules.greatSuccessChance(stats.dexterity(), smithing, -1);
         greatManual = ForgingRules.greatSuccessChance(stats.dexterity(), smithing, 1);
     }

@@ -21,11 +21,11 @@ public final class ModCreativeTabs {
     /** Every Mitofus item except the skill book, grouped in display order. */
     public static final List<DeferredItem<? extends Item>> TAB_ITEMS = List.of(
             // Workstations and placeable blocks
-            ModItems.SMITHING_ANVIL, ModItems.SMELTER, ModItems.GOLDEN_TABLE, ModItems.COMMISSION_BOARD, ModItems.HELMET, ModItems.ATTUNED_HELMET, ModItems.ENDER_LENS,
+            ModItems.SMITHING_ANVIL, ModItems.SMELTER, ModItems.CUTTING_BLOCK, ModItems.GOLDEN_TABLE, ModItems.COMMISSION_BOARD, ModItems.HELMET, ModItems.ATTUNED_HELMET, ModItems.ENDER_LENS,
             // Ores and materials
             ModItems.WOLFRAM_ORE, ModItems.DEEPSLATE_WOLFRAM_ORE, ModItems.RAW_WOLFRAM, ModItems.WOLFRAM_INGOT,
             ModItems.AZURITE_ORE, ModItems.DEEPSLATE_AZURITE_ORE, ModItems.RAW_AZURITE, ModItems.AZURITE_INGOT,
-            ModItems.MITHRIL_ORE, ModItems.DEEPSLATE_MITHRIL_ORE, ModItems.RAW_MITHRIL, ModItems.MITHRIL_INGOT,
+            ModItems.MITHRIL_ORE, ModItems.DEEPSLATE_MITHRIL_ORE, ModItems.RAW_MITHRIL, ModItems.MITHRIL_INGOT, ModItems.GRADED_PLANKS,
             // Smithing tools
             ModItems.IRON_SMITHING_HAMMER, ModItems.WOLFRAM_SMITHING_HAMMER, ModItems.MITHRIL_SMITHING_HAMMER,
             // Weapons and blueprints
@@ -121,6 +121,7 @@ public final class ModCreativeTabs {
             event.accept(ModItems.AZURITE_INGOT);
             event.accept(ModItems.RAW_MITHRIL);
             event.accept(ModItems.MITHRIL_INGOT);
+            event.accept(ModItems.GRADED_PLANKS);
         }
         if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(ModItems.WOLFRAM_ORE);
@@ -148,6 +149,7 @@ public final class ModCreativeTabs {
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(ModItems.SMITHING_ANVIL);
             event.accept(ModItems.SMELTER);
+            event.accept(ModItems.CUTTING_BLOCK);
             event.accept(ModItems.HELMET);
             event.accept(ModItems.ATTUNED_HELMET);
             event.accept(ModItems.GOLDEN_TABLE);

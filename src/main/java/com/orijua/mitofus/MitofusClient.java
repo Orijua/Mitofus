@@ -116,6 +116,8 @@ public class MitofusClient {
         });
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.vfx.client.VfxCameraSequence::onMovementInput);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.feature.vfx.client.VfxTimelines.clear());
+        modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) -> event.register(
+                com.orijua.mitofus.feature.woodcutting.client.GradedPlanksColors::color, com.orijua.mitofus.core.registry.ModItems.GRADED_PLANKS.get()));
         modEventBus.addListener(MitofusClient::onRegisterKeys);
         modEventBus.addListener(MitofusClient::onRegisterScreens);
         modEventBus.addListener(MitofusClient::onRegisterGuiLayers);
@@ -166,6 +168,8 @@ public class MitofusClient {
     }
 
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(com.orijua.mitofus.core.registry.ModBlockEntities.CUTTING_BLOCK.get(),
+                com.orijua.mitofus.feature.woodcutting.client.CuttingBlockRenderer::new);
         // Arrows from named bows and crossbows show the weapon's look; every other arrow draws as vanilla.
         event.registerEntityRenderer(net.minecraft.world.entity.EntityType.ARROW, com.orijua.mitofus.feature.weapon.client.SignatureArrowRenderer::new);
         event.registerEntityRenderer(ModEntities.BLACKSMITH.get(), context -> new NpcRenderer<>(context, NpcRenderer.BLACKSMITH, NpcModel.Manner.BLACKSMITH));
@@ -194,6 +198,7 @@ public class MitofusClient {
         event.registerAbove(VanillaGuiLayers.FOOD_LEVEL, Mitofus.id("mana"), new ManaHudLayer());
         event.registerAbove(Mitofus.id("mana"), Mitofus.id("xp"), new XpHudLayer());
         event.registerAbove(Mitofus.id("xp"), Mitofus.id("form"), new FormHudLayer());
+        event.registerAbove(VanillaGuiLayers.CROSSHAIR, Mitofus.id("cutting"), new com.orijua.mitofus.feature.woodcutting.client.CuttingHudLayer());
         event.registerAbove(VanillaGuiLayers.HOTBAR, Mitofus.id("skill_slots"), new SkillSlotsHudLayer());
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, Mitofus.id("job_xp"), new JobXpHudLayer());
         event.registerAboveAll(Mitofus.id("impact_frame"), com.orijua.mitofus.feature.vfx.client.VfxImpact::render);

@@ -149,9 +149,9 @@ public final class ProfessionTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void learningFollowsTheOrdinaryJobPrices(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        ClassService.chooseJob(player, WOODCUTTER);
-        helper.assertTrue(ClassService.changeJob(player, TAILOR), "the free change");
-        helper.assertTrue(ProfessionService.get(player).equals(PlayerProfessions.EMPTY), "jobs without a level of their own are not learned");
+        ClassService.chooseJob(player, TAILOR);
+        helper.assertTrue(ProfessionService.get(player).equals(PlayerProfessions.EMPTY), "a job without a level of its own is not learned");
+        helper.assertTrue(ClassService.changeJob(player, WOODCUTTER), "the free change");
         helper.assertFalse(ClassService.changeJob(player, FARMER), "the purse cannot pay");
         helper.assertFalse(ProfessionService.get(player).learned(FARMER), "so nothing is learned");
 
@@ -179,7 +179,7 @@ public final class ProfessionTests {
         helper.assertTrue(ClassService.currentJob(old).filter(FARMER::equals).isPresent(), "still a farmer");
 
         ServerPlayer changed = player(helper);
-        changed.setData(ModAttachments.PLAYER_CLASSES, PlayerClasses.DEFAULT.withJob(FARMER).withChangedJob(WOODCUTTER));
+        changed.setData(ModAttachments.PLAYER_CLASSES, PlayerClasses.DEFAULT.withJob(FARMER).withChangedJob(TAILOR));
         login(changed);
         helper.assertTrue(ProfessionService.get(changed).equals(PlayerProfessions.EMPTY), "an earlier job is not guessed");
         helper.succeed();
@@ -450,8 +450,7 @@ public final class ProfessionTests {
     public static void unreadableProfessionsWaitForTheirOriginal(GameTestHelper helper) throws Exception {
         ServerPlayer player = player(helper);
         load(player, TagParser.parseTag("{\"mitofus:player_professions\": {xp: {\"mitofus:farmer\": \"many\"}}}"));
-        ClassService.chooseJob(player, WOODCUTTER);
-        ClassService.changeJob(player, TAILOR);
+        player.setData(ModAttachments.PLAYER_CLASSES, PlayerClasses.DEFAULT.withJob(WOODCUTTER).withChangedJob(TAILOR));
         Wallet.add(player, Money.iron(1));
         long money = Wallet.totalCopper(player);
         helper.assertFalse(ClassService.changeJob(player, FARMER), "the farmer waits");

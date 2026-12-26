@@ -20,6 +20,8 @@ import com.orijua.mitofus.feature.smithing.BlueprintItem;
 import com.orijua.mitofus.feature.smithing.SmithingHammerItem;
 import com.orijua.mitofus.feature.eibar.TransferContractItem;
 import net.minecraft.core.component.DataComponents;
+import com.orijua.mitofus.feature.woodcutting.GradedPlanks;
+import com.orijua.mitofus.feature.woodcutting.GradedPlanksItem;
 import com.orijua.mitofus.feature.weapon.AgingArmorItem;
 import com.orijua.mitofus.feature.weapon.AgingSwordItem;
 import com.orijua.mitofus.feature.weapon.FlaskStaffItem;
@@ -168,6 +170,10 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> SMITHING_ANVIL = ITEMS.registerSimpleBlockItem(ModBlocks.SMITHING_ANVIL);
     public static final DeferredItem<BlockItem> SMELTER = ITEMS.registerSimpleBlockItem(ModBlocks.SMELTER);
+    public static final DeferredItem<BlockItem> CUTTING_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.CUTTING_BLOCK);
+    // Planks above Common, one item for every wood and grade (feature/woodcutting): a material, not a block.
+    public static final DeferredItem<GradedPlanksItem> GRADED_PLANKS = ITEMS.register("graded_planks",
+            () -> new GradedPlanksItem(new Item.Properties().component(ModDataComponents.GRADED_PLANKS.get(), GradedPlanks.PLAIN)));
     // The helmet, the door to Mitofus (feature/vrhelmet): right-click to go in or out. The attuned helmet (smithing table,
     // Ender Lens template) also connects from the Nether and the End (Mitofus-docs#331).
     public static final DeferredItem<HelmetItem> HELMET = ITEMS.registerItem("helmet",

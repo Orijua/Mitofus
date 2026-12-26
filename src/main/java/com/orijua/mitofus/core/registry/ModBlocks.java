@@ -84,6 +84,15 @@ public final class ModBlocks {
                     .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
                     .noOcclusion());
 
+    // The woodcutter's cutting block: a log on it is cut into planks by hand (block entity: CuttingBlockEntity).
+    public static final DeferredBlock<com.orijua.mitofus.feature.woodcutting.CuttingBlock> CUTTING_BLOCK = BLOCKS.registerBlock("cutting_block",
+            com.orijua.mitofus.feature.woodcutting.CuttingBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD)
+                    .strength(2.0f, 3.0f)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion());
+
     private ModBlocks() {
     }
 }

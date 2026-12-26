@@ -152,6 +152,13 @@ final class ServerPayloadHandler {
         }
     }
 
+    /** A strike at the cutting block; the cut the sender has in progress checks and scores it. */
+    static void cutStrike(com.orijua.mitofus.feature.woodcutting.CutStrikePayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            com.orijua.mitofus.feature.woodcutting.ActiveCuts.strike(player, payload);
+        }
+    }
+
     /** From the coachman's window: a trip to another village (CoachService checks reach, destination and fare). */
     static void coachTrip(CoachTripPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player && player.level().getEntity(payload.npc()) instanceof CoachmanNpc coachman) {

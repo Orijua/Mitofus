@@ -90,6 +90,8 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<OutsideBalance>> OUTSIDE = key("outside");
     /** The spotted trout: where it bites, how often and what it gives as food ({@code fishing/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.FishingBalance>> FISHING = key("fishing");
+    /** The cutting block: its woods, the rhythm of a cut and the odds of each grade ({@code woodcutting/default.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.WoodcuttingBalance>> WOODCUTTING = key("woodcutting");
     /** Which element a hostile mob takes, by its biome or its type ({@code mob_type/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.MobElementBalance>> MOB_TYPE = key("mob_type");
     /** The level range of hostile mobs inside Mitofus by biome ({@code biome_level/default.json}). */
@@ -152,6 +154,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(STUN, StunBalance.CODEC, StunBalance.CODEC);
         event.dataPackRegistry(OUTSIDE, OutsideBalance.CODEC, OutsideBalance.CODEC);
         event.dataPackRegistry(FISHING, com.orijua.mitofus.core.config.FishingBalance.CODEC, com.orijua.mitofus.core.config.FishingBalance.CODEC);
+        event.dataPackRegistry(WOODCUTTING, com.orijua.mitofus.core.config.WoodcuttingBalance.CODEC, com.orijua.mitofus.core.config.WoodcuttingBalance.CODEC);
         event.dataPackRegistry(MOB_TYPE, com.orijua.mitofus.core.config.MobElementBalance.CODEC, com.orijua.mitofus.core.config.MobElementBalance.CODEC);
         event.dataPackRegistry(BIOME_LEVEL, com.orijua.mitofus.core.config.BiomeLevelBalance.CODEC, com.orijua.mitofus.core.config.BiomeLevelBalance.CODEC);
         event.dataPackRegistry(DANGER_NOTICE, com.orijua.mitofus.core.config.DangerNoticeBalance.CODEC, com.orijua.mitofus.core.config.DangerNoticeBalance.CODEC);

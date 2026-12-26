@@ -64,9 +64,21 @@ class JobXpBalanceTest {
     }
 
     @Test
-    void onlyTheFarmerAndTheFisherHaveALevelOfTheirOwnSoFar() throws IOException {
+    void theShippedWoodcutterIsPaidPerLogCut() throws IOException {
+        JobXpBalance woodcutter = JobXpBalance.CODEC.parse(JsonOps.INSTANCE,
+                JsonParser.parseString(Files.readString(DATA.resolve("mitofus/job_xp/woodcutter.json")))).getOrThrow();
+        assertEquals(10, woodcutter.xpPerLevelSquared(), "the farmer's curve");
+        assertEquals(List.of(25, 50, 100), woodcutter.milestones());
+        assertEquals(List.of(JobXpBalance.Activity.LOG_CUT), List.copyOf(woodcutter.activities().keySet()));
+        JobXpBalance.Reward log = woodcutter.activities().get(JobXpBalance.Activity.LOG_CUT);
+        assertEquals(10, log.xp());
+        assertEquals("minecraft:logs", log.items().orElseThrow().location().toString());
+    }
+
+    @Test
+    void onlyTheseJobsHaveALevelOfTheirOwnSoFar() throws IOException {
         try (var files = Files.list(DATA.resolve("mitofus/job_xp"))) {
-            assertEquals(List.of("farmer.json", "fisher.json"), files.map(file -> file.getFileName().toString()).sorted().toList());
+            assertEquals(List.of("farmer.json", "fisher.json", "woodcutter.json"), files.map(file -> file.getFileName().toString()).sorted().toList());
         }
     }
 

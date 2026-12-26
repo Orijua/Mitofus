@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-22T14:45:41.56591011	Item Models: mitofus
+// 1.21.1	2026-12-26T10:05:02.237213973	Item Models: mitofus
 0be03787b1a9a3a5990a9df8ff9324d3a5375dd2 assets/mitofus/models/item/alchemists_staff.json
 f15e194e1304039f54e25a545a36103fbe276d4b assets/mitofus/models/item/alchemists_staff_fire.json
 e533b73fff069f21748e986a30a45cba6b12727a assets/mitofus/models/item/alchemists_staff_fire_3d.json
@@ -39,6 +39,7 @@ c31d3187393a2cc82f8127f903a79a9356cf11ef assets/mitofus/models/item/frontier_mai
 d368aadf4e5b4444648cae154db3d8c0ea5d0dbe assets/mitofus/models/item/frontier_mail_leggings.json
 107bb1bca44640ae9e940cae4c9fe83e4e82b479 assets/mitofus/models/item/gold_coin.json
 2cbf551c286364d4c5e0f433722f30541b27befa assets/mitofus/models/item/golden_orb.json
+04a036fb123afeee94e689662d21c976e088fa2b assets/mitofus/models/item/graded_planks.json
 8a5bea893d39aea92e6587dacc7c693ce429ac2c assets/mitofus/models/item/green_wicker_bow.json
 ca149c294661167dc20e0c3505f9d761eb52d85c assets/mitofus/models/item/green_wicker_bow_pulling_0.json
 1daa164c133bb7d2aa2c2e37f028d889c5030886 assets/mitofus/models/item/green_wicker_bow_pulling_1.json

@@ -99,6 +99,7 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.STUN, StunBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.OUTSIDE, OutsideBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.FISHING, com.orijua.mitofus.core.config.FishingBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.WOODCUTTING, com.orijua.mitofus.core.config.WoodcuttingBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.MOB_TYPE, com.orijua.mitofus.core.config.MobElementBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.BIOME_LEVEL, com.orijua.mitofus.core.config.BiomeLevelBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.DANGER_NOTICE, com.orijua.mitofus.core.config.DangerNoticeBalance.CODEC, true),
