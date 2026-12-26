@@ -76,13 +76,19 @@ public final class MobLevelEvents {
      * encounters, which the biome table leaves as they were.
      */
     public static void levelByNearestPlayer(Mob mob) {
+        levelByNearestPlayer(mob, true);
+    }
+
+    /** As {@link #levelByNearestPlayer(Mob)}; without {@code canBeElite} an elite roll keeps its level and loses the elite. */
+    static void levelByNearestPlayer(Mob mob, boolean canBeElite) {
         if (MobLevelService.get(mob).isLeveled()) {
             return;
         }
         Player nearest = mob.level().getNearestPlayer(mob, PLAYER_RANGE);
         int playerLevel = nearest != null ? ProgressionService.get(nearest).level() : 0;
         MobBalance balance = MobBalance.current();
-        MobLevelService.assign(mob, MobLevelRules.roll(balance, playerLevel, mob.getRandom()), balance);
+        MobLevel rolled = MobLevelRules.roll(balance, playerLevel, mob.getRandom());
+        MobLevelService.assign(mob, canBeElite ? rolled : new MobLevel(rolled.level(), false), balance);
     }
 
     /**

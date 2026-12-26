@@ -192,6 +192,7 @@ public class MitofusClient {
         event.registerEntityRenderer(ModEntities.SPELL_BOLT.get(),
                 context -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context, 0.75f, true));
         event.registerEntityRenderer(ModEntities.VELASCO.get(), context -> new NpcRenderer<>(context, NpcRenderer.VELASCO));
+        event.registerEntityRenderer(ModEntities.EXPLORER.get(), context -> new NpcRenderer<>(context, NpcRenderer.EXPLORER));
         event.registerEntityRenderer(ModEntities.LEVANTE_THUG.get(), LevanteThugRenderer::new);
         event.registerEntityRenderer(ModEntities.MENCIA.get(), MenciaRenderer::new);
         event.registerEntityRenderer(ModEntities.GUESTIA_WANDERER.get(), com.orijua.mitofus.feature.region.client.GuestiaWandererRenderer::new);

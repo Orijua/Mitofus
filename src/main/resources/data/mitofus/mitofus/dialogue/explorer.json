@@ -1,0 +1,9 @@
+{
+  "npc": "mitofus:explorer",
+  "greeting": "dialogue.mitofus.explorer.greeting",
+  "variants": [
+    { "when": "quest_completed", "quest": "mitofus:explorer_trail", "text": "dialogue.mitofus.explorer.trail_done" },
+    { "when": "quest_ready", "text": "dialogue.mitofus.explorer.trail_ready" },
+    { "when": "quest_active", "quest": "mitofus:explorer_trail", "text": "dialogue.mitofus.explorer.trail_active" }
+  ]
+}
