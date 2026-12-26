@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.talent;
 
+import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
@@ -8,6 +9,7 @@ import com.orijua.mitofus.feature.progression.ClassSlot;
 import com.orijua.mitofus.feature.progression.PlayerClasses;
 import com.orijua.mitofus.feature.skill.CounterWindow;
 import com.orijua.mitofus.feature.skill.SkillService;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,6 +25,10 @@ import java.util.Optional;
  * cleared together with the class. The server checks every purchase with {@link TalentRules}; the client only asks.
  */
 public final class TalentService {
+    /** What only the player hears after their click: a node was bought, or an owned skill variant was switched on or off. */
+    public static final ResourceLocation BOUGHT_CUE = Mitofus.id("talent/bought");
+    public static final ResourceLocation VARIANT_CUE = Mitofus.id("talent/variant");
+
     private TalentService() {
     }
 
@@ -73,11 +79,14 @@ public final class TalentService {
 
     /**
      * What a click on a node in the Talents tab does: an owned variant node is switched on, or off again (back to the plain skill);
-     * any other node is bought. Switching is free and keeps every unlock, cost and cooldown as they are.
+     * any other node is bought. Switching is free and keeps every unlock, cost and cooldown as they are. A click that changed
+     * something sounds once, for the player alone; a refused one only shows its message. Commands buy without a sound.
      */
     public static void click(ServerPlayer player, int slot, ResourceLocation node) {
-        if (!toggleVariant(player, slot, node)) {
-            buy(player, slot, node);
+        if (toggleVariant(player, slot, node)) {
+            VfxEvents.toSelf(player, VARIANT_CUE);
+        } else if (buy(player, slot, node) == TalentRules.Buy.OK) {
+            VfxEvents.toSelf(player, BOUGHT_CUE);
         }
     }
 

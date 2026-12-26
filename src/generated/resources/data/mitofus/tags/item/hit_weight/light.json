@@ -2,9 +2,6 @@
   "values": [
     "mitofus:jet_wand",
     "mitofus:almond_staff",
-    {
-      "id": "mitofus:alchemists_staff",
-      "required": false
-    }
+    "mitofus:alchemists_staff"
   ]
 }

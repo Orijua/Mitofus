@@ -170,6 +170,13 @@ public class VillageChiefNpc extends PathfinderMob implements PeacefulNpc {
         return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.5);
     }
 
+    /** Vanilla only advances the arm swing of players and monsters. */
+    @Override
+    public void aiStep() {
+        updateSwingTime();
+        super.aiStep();
+    }
+
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));

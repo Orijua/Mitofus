@@ -35,11 +35,9 @@ final class ModItemTagsProvider extends ItemTagsProvider {
     @Override
     protected void addTags(HolderLookup.Provider provider) {
         tag(WEAPONS).addTag(ItemTags.SWORDS).addTag(ItemTags.AXES)
-                .add(ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(), ModItems.JET_WAND.get(), ModItems.ALMOND_STAFF.get());
+                .add(ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(), ModItems.JET_WAND.get(), ModItems.ALMOND_STAFF.get(), ModItems.ALCHEMISTS_STAFF.get());
         // How heavy each melee weapon looks when it hits; a weapon in two tags uses the heavier one.
-        tag(HitWeight.LIGHT.tag()).add(ModItems.JET_WAND.get(), ModItems.ALMOND_STAFF.get())
-                // Not in the game yet; its weight waits for it.
-                .addOptional(Mitofus.id("alchemists_staff"));
+        tag(HitWeight.LIGHT.tag()).add(ModItems.JET_WAND.get(), ModItems.ALMOND_STAFF.get(), ModItems.ALCHEMISTS_STAFF.get());
         tag(HitWeight.MEDIUM.tag()).addTag(ItemTags.SWORDS).add(Items.TRIDENT);
         tag(HitWeight.HEAVY.tag()).addTag(ItemTags.AXES).add(Items.MACE, ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(),
                 ModItems.SHEPHERDS_CUDGEL.get(), ModItems.MESNADERO_GREATSWORD.get());
@@ -69,8 +67,8 @@ final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ItemTags.BOW_ENCHANTABLE).add(ModItems.GREEN_WICKER_BOW.get(), ModItems.FALCONERS_BOW.get());
         tag(Tags.Items.TOOLS_SHIELD).add(ModItems.TAIFA_RODELA.get(), ModItems.LEATHER_ADARGA.get(), ModItems.WALL_PAVISE.get(), ModItems.TARASCA_SHELL.get());
         tag(ItemTags.DURABILITY_ENCHANTABLE).add(ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(),
-                ModItems.JET_WAND.get(), ModItems.ALMOND_STAFF.get(), ModItems.TAIFA_RODELA.get(), ModItems.LEATHER_ADARGA.get(), ModItems.WALL_PAVISE.get(), ModItems.TARASCA_SHELL.get());
-        tag(ItemTags.WEAPON_ENCHANTABLE).add(ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(), ModItems.JET_WAND.get(), ModItems.ALMOND_STAFF.get());
+                ModItems.JET_WAND.get(), ModItems.ALMOND_STAFF.get(), ModItems.ALCHEMISTS_STAFF.get(), ModItems.TAIFA_RODELA.get(), ModItems.LEATHER_ADARGA.get(), ModItems.WALL_PAVISE.get(), ModItems.TARASCA_SHELL.get());
+        tag(ItemTags.WEAPON_ENCHANTABLE).add(ModItems.BELL_MACE.get(), ModItems.HERMITAGE_MORNING_STAR.get(), ModItems.JET_WAND.get(), ModItems.ALMOND_STAFF.get(), ModItems.ALCHEMISTS_STAFF.get());
         tag(Tags.Items.TOOLS_CROSSBOW).add(ModItems.WATCHTOWER_CROSSBOW.get());
         tag(ItemTags.CROSSBOW_ENCHANTABLE).add(ModItems.WATCHTOWER_CROSSBOW.get());
         tag(ItemTags.HEAD_ARMOR).add(ModItems.FRONTIER_MAIL_HELMET.get(), ModItems.PILGRIMS_GAMBESON_HELMET.get(),
@@ -85,6 +83,10 @@ final class ModItemTagsProvider extends ItemTagsProvider {
         copy(Tags.Blocks.ORES, Tags.Items.ORES);
         tag(Tags.Items.INGOTS).add(ModItems.MITHRIL_INGOT.get(), ModItems.WOLFRAM_INGOT.get(), ModItems.AZURITE_INGOT.get());
         tag(Tags.Items.RAW_MATERIALS).add(ModItems.RAW_MITHRIL.get(), ModItems.RAW_WOLFRAM.get(), ModItems.RAW_AZURITE.get());
+        // The vanilla tag holds raw and cooked fish; it also counts for the "fish caught" statistic.
+        tag(ItemTags.FISHES).add(ModItems.SPOTTED_TROUT.get(), ModItems.COOKED_SPOTTED_TROUT.get());
+        tag(Tags.Items.FOODS_RAW_FISH).add(ModItems.SPOTTED_TROUT.get());
+        tag(Tags.Items.FOODS_COOKED_FISH).add(ModItems.COOKED_SPOTTED_TROUT.get());
         tag(SMITH_IRON).add(Items.RAW_IRON, Items.IRON_ORE, Items.DEEPSLATE_IRON_ORE);
 
         tag(SmithingHammers.TAG).add(ModItems.IRON_SMITHING_HAMMER.get(), ModItems.WOLFRAM_SMITHING_HAMMER.get(), ModItems.MITHRIL_SMITHING_HAMMER.get());

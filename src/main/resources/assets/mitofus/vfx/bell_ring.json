@@ -1,0 +1,31 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:bell_ring"
+      },
+      "count": 1,
+      "offset_y": 1.0
+    },
+    {
+      "particle": {
+        "type": "mitofus:lightning_spark"
+      },
+      "count": 8,
+      "spread": [
+        0.3,
+        0.2,
+        0.3
+      ],
+      "speed": 0.08,
+      "offset_y": 1.0
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:block.bell.use",
+      "volume": 0.8,
+      "pitch": 1.2
+    }
+  ]
+}
