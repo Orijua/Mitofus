@@ -17,5 +17,8 @@
         "layer0": "mitofus:item/wolfram_smithing_hammer"
       }
     }
+  },
+  "textures": {
+    "particle": "mitofus:item/wolfram_smithing_hammer"
   }
 }

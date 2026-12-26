@@ -116,7 +116,7 @@ final class ModItemModelProvider extends ItemModelProvider {
 
     /**
      * Flat 32x32 icon in the inventory and in frames, hand-made 3D model (models/item/<id>_3d.json) in hands and on
-     * the ground.
+     * the ground. The loader takes the crumbs of a breaking item only from the outer model's {@code particle}.
      */
     private void hammer3d(Item item) {
         solid3d(item, "minecraft:item/handheld");
@@ -133,7 +133,8 @@ final class ModItemModelProvider extends ItemModelProvider {
 
     private void solid3d(String id, String flatParent) {
         ModelFile solid = new ModelFile.UncheckedModelFile(modLoc("item/" + id + "_3d"));
-        ItemModelBuilder builder = getBuilder(id).parent(new ModelFile.UncheckedModelFile("minecraft:item/generated"));
+        ItemModelBuilder builder = getBuilder(id).parent(new ModelFile.UncheckedModelFile("minecraft:item/generated"))
+                .texture("particle", modLoc("item/" + id));
         SeparateTransformsModelBuilder<ItemModelBuilder> loader = builder.customLoader(SeparateTransformsModelBuilder::begin);
         loader.base(nested().parent(solid));
         for (ItemDisplayContext context : new ItemDisplayContext[] {ItemDisplayContext.GUI, ItemDisplayContext.FIXED}) {
@@ -182,7 +183,8 @@ final class ModItemModelProvider extends ItemModelProvider {
     /** {@link #solid3d} for a stage model named {@code <name>_stage} whose textures and 3D model are <name> and <name>_3d. */
     private ModelFile stageSolid3d(String name) {
         ModelFile solid = new ModelFile.UncheckedModelFile(modLoc("item/" + name + "_3d"));
-        ItemModelBuilder builder = getBuilder(name + "_stage").parent(new ModelFile.UncheckedModelFile("minecraft:item/generated"));
+        ItemModelBuilder builder = getBuilder(name + "_stage").parent(new ModelFile.UncheckedModelFile("minecraft:item/generated"))
+                .texture("particle", modLoc("item/" + name));
         SeparateTransformsModelBuilder<ItemModelBuilder> loader = builder.customLoader(SeparateTransformsModelBuilder::begin);
         loader.base(nested().parent(solid));
         for (ItemDisplayContext context : new ItemDisplayContext[] {ItemDisplayContext.GUI, ItemDisplayContext.FIXED}) {
