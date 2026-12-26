@@ -11,14 +11,19 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 
 /**
  * A test village for the 3x2 commission board (#426), east of an empty test's walled area: a stone floor at x 4 to 18 and
@@ -64,6 +69,24 @@ final class BoardTestSupport {
         for (int x = Math.min(from.getX(), to.getX()) >> 4; x <= Math.max(from.getX(), to.getX()) >> 4; x++) {
             for (int z = Math.min(from.getZ(), to.getZ()) >> 4; z <= Math.max(from.getZ(), to.getZ()) >> 4; z++) {
                 helper.getLevel().setChunkForced(x, z, force);
+                if (force) {
+                    waitUntilTicking(helper, new ChunkPos(x, z));
+                }
+            }
+        }
+    }
+
+    /**
+     * Runs the server's chunk work until entities in {@code chunk} tick. Forcing a chunk only asks for it: it gets ready in real
+     * time while the test's ticks fly by, so a chief there stood still for part of the test, or all of it on a slow machine.
+     */
+    static void waitUntilTicking(GameTestHelper helper, ChunkPos chunk) {
+        ServerLevel level = helper.getLevel();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        while (!level.isPositionEntityTicking(chunk.getWorldPosition())) {
+            helper.assertTrue(System.nanoTime() < deadline, "chunk " + chunk + " ticks its entities");
+            if (!level.getChunkSource().pollTask()) {
+                LockSupport.parkNanos(100_000);
             }
         }
     }

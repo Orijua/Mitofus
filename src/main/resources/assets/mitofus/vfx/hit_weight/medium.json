@@ -1,0 +1,20 @@
+{
+  "lean": {
+    "degrees": 8,
+    "ticks": 6
+  },
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:steel_spark"
+      },
+      "count": 2,
+      "spread": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "speed": 0.12
+    }
+  ]
+}

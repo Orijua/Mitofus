@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_select_potato": {
+      "conditions": {
+        "items": [
+          {
+            "items": "mitofus:select_potato"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "mitofus:select_baked_potato_from_smoking"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_select_potato"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "mitofus:select_baked_potato_from_smoking"
+    ]
+  }
+}

@@ -50,6 +50,18 @@ final class ModBlockStateProvider extends BlockStateProvider {
         horizontalBlock(ModBlocks.SMELTER.get(), state -> state.getValue(SmelterBlock.LIT) ? smelterLit : smelter);
         simpleBlockItem(ModBlocks.SMELTER.get(), smelter);
 
+        // The cutting block: a low, wide stump, with the marks of the axe on top. The log on it is drawn by its renderer.
+        ModelFile cuttingBlock = models().withExistingParent("cutting_block", mcLoc("block/block"))
+                .texture("side", modLoc("block/cutting_block_side")).texture("top", modLoc("block/cutting_block_top"))
+                .texture("bottom", mcLoc("block/oak_log_top")).texture("particle", modLoc("block/cutting_block_side"))
+                .element().from(1, 0, 1).to(15, 8, 15).allFaces((side, face) -> {
+                    face.texture(side == Direction.UP ? "#top" : side == Direction.DOWN ? "#bottom" : "#side");
+                    if (side == Direction.DOWN) {
+                        face.cullface(Direction.DOWN);
+                    }
+                }).end();
+        simpleBlockWithItem(ModBlocks.CUTTING_BLOCK.get(), cuttingBlock);
+
         // The golden table: a gold table, with Sancho's book (vanilla's enchanted book) lying on it until taken.
         ModelFile table = goldenTable("golden_table", false);
         ModelFile tableWithBook = goldenTable("golden_table_book", true);

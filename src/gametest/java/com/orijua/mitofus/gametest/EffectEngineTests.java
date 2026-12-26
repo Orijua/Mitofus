@@ -287,7 +287,7 @@ public final class EffectEngineTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void masteryCountsOnlySuccessfulUsesOfLearnedSkills(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         net.minecraft.resources.ResourceLocation id = Mitofus.id("iron_guard");
         helper.assertTrue(player.getData(com.orijua.mitofus.core.registry.ModAttachments.SKILL_MASTERY).level(id) == 1, "starts at 1");
         SkillService.learn(player, id);

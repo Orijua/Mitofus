@@ -59,6 +59,11 @@ public final class WeaponItemProperties {
         ItemProperties.register(ModItems.ALMOND_STAFF.get(), Mitofus.id("casting"), (stack, level, entity, seed) ->
                 com.orijua.mitofus.feature.vfx.client.HeldLooks.casting(stack, entity));
 
+        // The liquid in the Alchemist's Staff: 0 empty, 1 Water, 2 Fire.
+        ItemProperties.register(ModItems.ALCHEMISTS_STAFF.get(), Mitofus.id("flask"), (stack, level, entity, seed) ->
+                SignatureDefinition.flaskFill(stack).map(fill -> fill.element().equals(Mitofus.id("water")) ? 1.0f
+                        : fill.element().equals(Mitofus.id("fire")) ? 2.0f : 0.0f).orElse(0.0f));
+
         for (Item aging : List.of(ModItems.RIVERBANK_FALCATA.get(), ModItems.RIVERBANK_HARNESS_HELMET.get(),
                 ModItems.RIVERBANK_HARNESS_CHESTPLATE.get(), ModItems.RIVERBANK_HARNESS_LEGGINGS.get(),
                 ModItems.RIVERBANK_HARNESS_BOOTS.get())) {

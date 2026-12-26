@@ -17,5 +17,8 @@
         "layer0": "mitofus:item/mithril_smithing_hammer"
       }
     }
+  },
+  "textures": {
+    "particle": "mitofus:item/mithril_smithing_hammer"
   }
 }

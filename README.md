@@ -10,7 +10,7 @@ Mitofus is one more dimension, like the Nether. You keep one character everywher
 
 - **VR helmet:** travel to Mitofus and back; your character and inventory go with you.
 - **Levels, stats, titles and skills** with their own profile, quest and journal screens.
-- **Classes and professions:** class slots that unlock with your level, and jobs on their own track.
+- **Classes and professions:** class slots that unlock with your level, and professions that all rise by working, two of them up to mastery.
 - **Blacksmithing:** smelting and forging minigames, hammers, new metals (wolfram, mithril, blue azurite) and equipment with eight ratings from Common to Mythic and rolled options.
 - **Covadonga and Eibar:** the starting village and its quests, the smithy and the production contest.
 - **Economy:** a coin purse with four steps (copper, iron, gold, diamond), a shop with a daily offer, trading and apprentice blacksmiths.
@@ -33,6 +33,10 @@ and release notes remain the references for what a particular version contains.
 1. Download the mod jar from the releases page of this repository (or build it with `./gradlew build`; the jar is in `build/libs`).
 2. Put it in the `mods` folder of a NeoForge 1.21.1 instance.
 3. Start a **new world**: the Mitofus dimension and its places are only generated in new worlds.
+
+### Optional: livelier villagers and animals
+
+The mod's own characters bring their animations with them. For vanilla villagers and animals we recommend [Fresh Animations](https://modrinth.com/resourcepack/fresh-animations) by FreshLX, a resource pack that is not part of this mod. It needs two client mods, [Entity Model Features](https://modrinth.com/mod/entity-model-features) and [Entity Texture Features](https://modrinth.com/mod/entitytexturefeatures). Each player can install it or not; servers do not need it.
 
 ## Building and testing
 

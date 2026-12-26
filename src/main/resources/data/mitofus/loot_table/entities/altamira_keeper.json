@@ -48,6 +48,25 @@
           ]
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        { "condition": "minecraft:killed_by_player" },
+        { "condition": "minecraft:location_check", "predicate": { "dimension": "mitofus:mitofus" } },
+        { "condition": "minecraft:random_chance", "chance": 0.5 }
+      ],
+      "entries": [
+        { "type": "minecraft:item", "name": "mitofus:pilgrims_blade" },
+        { "type": "minecraft:item", "name": "mitofus:hermitage_morning_star" },
+        { "type": "minecraft:item", "name": "mitofus:jet_wand" },
+        { "type": "minecraft:item", "name": "mitofus:pilgrims_gambeson_helmet" },
+        { "type": "minecraft:item", "name": "mitofus:pilgrims_gambeson_chestplate" },
+        { "type": "minecraft:item", "name": "mitofus:pilgrims_gambeson_leggings" },
+        { "type": "minecraft:item", "name": "mitofus:pilgrims_gambeson_boots" },
+        { "type": "minecraft:item", "name": "mitofus:almond_staff" },
+        { "type": "minecraft:item", "name": "mitofus:alchemists_staff" }
+      ]
     }
   ]
 }

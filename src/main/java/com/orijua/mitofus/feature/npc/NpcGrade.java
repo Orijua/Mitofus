@@ -3,19 +3,17 @@ package com.orijua.mitofus.feature.npc;
 import com.orijua.mitofus.core.config.ApprenticeBalance;
 /**
  * An NPC's growth grade. It says how an NPC grows, never what trade he has or how well he
- * works it: normal NPCs stop early, semi-named ones grow further but still stop, and named ones (gold name, like Nuno
- * or Piaro) grow without limit, like a player. Super named (the legends) stay out of reach for now.
+ * works it: normal NPCs stop early, semi-named ones grow further but still stop, and named ones (gold name, like Nuno)
+ * grow without limit, like a player. Super named (the legends) stay out of reach for now.
  * <p>
- * For apprentices it is rolled at hiring: {@link #NAMED_CHANCE} named, {@link #SEMI_NAMED_CHANCE} semi-named, the
- * rest normal. It only touches growth: how much each piece teaches him and the highest level he can reach.
+ * For apprentices it is rolled at hiring: {@link ApprenticeBalance#namedChance()} named,
+ * {@link ApprenticeBalance#semiNamedChance()} semi-named, the rest normal. It only touches growth: how much each
+ * piece teaches him and the highest level he can reach.
  */
 public enum NpcGrade {
     NORMAL(1.0, 40),
     SEMI_NAMED(1.5, 70),
     NAMED(2.0, Integer.MAX_VALUE);
-
-    public static final double NAMED_CHANCE = 0.01;
-    public static final double SEMI_NAMED_CHANCE = 0.09;
 
     private final double xpMultiplier;
     private final int levelCap;

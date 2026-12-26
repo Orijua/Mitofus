@@ -20,8 +20,7 @@ class PlayerClassesTest {
     void codecRoundTrips() {
         PlayerClasses classes = PlayerClasses.DEFAULT
                 .withSlot(new ClassSlot(1, MAGE, 120, 33, ClassGrade.ADEPT))
-                .withSlot(ClassSlot.fresh(0, SWORD))
-                .withJob(ResourceLocation.parse("mitofus:blacksmith"));
+                .withSlot(ClassSlot.fresh(0, SWORD));
         var json = PlayerClasses.CODEC.encodeStart(JsonOps.INSTANCE, classes).getOrThrow();
         assertEquals(classes, PlayerClasses.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
         assertEquals(List.of(SWORD, MAGE), classes.classIds(), "slots are kept in order");

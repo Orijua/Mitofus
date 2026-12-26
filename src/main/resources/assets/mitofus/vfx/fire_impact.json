@@ -19,5 +19,15 @@
       ],
       "speed": 0.03
     }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:item.firecharge.use",
+      "volume": 0.5,
+      "pitch": [
+        1.2,
+        1.4
+      ]
+    }
   ]
 }
