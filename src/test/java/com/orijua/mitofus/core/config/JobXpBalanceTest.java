@@ -43,7 +43,7 @@ class JobXpBalanceTest {
         assertEquals(10, balance.xpPerLevelSquared());
         assertEquals(List.of(25, 50, 100), balance.milestones());
         JobXpBalance.Reward crop = balance.activities().get(JobXpBalance.Activity.MATURE_CROP);
-        assertEquals(10, crop.xp());
+        assertEquals(2, crop.xp());
         assertEquals("mitofus:farmer_crops", crop.blocks().orElseThrow().location().toString());
         assertEquals(balance, JobXpBalance.CODEC.parse(JsonOps.INSTANCE, JobXpBalance.CODEC.encodeStart(JsonOps.INSTANCE, balance).getOrThrow()).getOrThrow());
         assertEquals(JsonParser.parseString("[\"minecraft:wheat\", \"minecraft:carrots\", \"minecraft:potatoes\", \"minecraft:beetroots\"]"),
@@ -57,7 +57,7 @@ class JobXpBalanceTest {
         assertEquals(List.of(25, 50, 100), fisher.milestones());
         JobXpBalance.Reward fish = fisher.activities().get(JobXpBalance.Activity.FISH_CAUGHT);
         JobXpBalance.Reward rare = fisher.activities().get(JobXpBalance.Activity.RARE_FISH_DISCOVERED);
-        assertEquals(List.of(10, 20), List.of(fish.xp(), rare.xp()));
+        assertEquals(List.of(35, 70), List.of(fish.xp(), rare.xp()));
         assertEquals("mitofus:fisher_fish", fish.items().orElseThrow().location().toString());
         assertEquals("mitofus:rare_fish", rare.items().orElseThrow().location().toString());
         assertEquals(List.of(JobXpBalance.Activity.FISH_CAUGHT, JobXpBalance.Activity.RARE_FISH_DISCOVERED), List.copyOf(fisher.activities().keySet()));
@@ -72,7 +72,7 @@ class JobXpBalanceTest {
         assertEquals(List.of(25, 50, 100), woodcutter.milestones());
         assertEquals(List.of(JobXpBalance.Activity.LOG_CUT), List.copyOf(woodcutter.activities().keySet()));
         JobXpBalance.Reward log = woodcutter.activities().get(JobXpBalance.Activity.LOG_CUT);
-        assertEquals(10, log.xp());
+        assertEquals(12, log.xp());
         assertEquals("minecraft:logs", log.items().orElseThrow().location().toString());
     }
 
@@ -84,7 +84,7 @@ class JobXpBalanceTest {
         assertEquals(List.of(JobXpBalance.Activity.GARMENT_CRAFTED, JobXpBalance.Activity.GARMENT_MENDED), List.copyOf(tailor.activities().keySet()));
         JobXpBalance.Reward crafted = tailor.activities().get(JobXpBalance.Activity.GARMENT_CRAFTED);
         JobXpBalance.Reward mended = tailor.activities().get(JobXpBalance.Activity.GARMENT_MENDED);
-        assertEquals(List.of(10, 1, 1, 10), List.of(crafted.xp(), crafted.per(), mended.xp(), mended.per()));
+        assertEquals(List.of(55, 1, 5, 10), List.of(crafted.xp(), crafted.per(), mended.xp(), mended.per()));
         assertEquals("mitofus:tailor_products", crafted.items().orElseThrow().location().toString(), "garments and the materials bag");
         assertEquals("mitofus:cloth_garments", mended.items().orElseThrow().location().toString());
         int wear = TailoringBalance.DEFAULT.clothTunic().durability();
@@ -110,6 +110,21 @@ class JobXpBalanceTest {
     void onlyTheseJobsHaveALevelOfTheirOwnSoFar() throws IOException {
         try (var files = Files.list(DATA.resolve("mitofus/job_xp"))) {
             assertEquals(List.of("farmer.json", "fisher.json", "tailor.json", "woodcutter.json"), files.map(file -> file.getFileName().toString()).sorted().toList());
+        }
+    }
+
+    /** Wood and stone cost almost nothing to get: forging them must not be the quickest way to level (see the design's pace table). */
+    @Test
+    void cheapForgingPaysMuchLessThanMetal() throws IOException {
+        Path recipes = Path.of("src/generated/resources/data/mitofus/recipe/forging");
+        for (String piece : List.of("sword", "pickaxe", "axe", "shovel", "hoe")) {
+            int[] xp = new int[3];
+            String[] tiers = {"wooden", "stone", "iron"};
+            for (int i = 0; i < tiers.length; i++) {
+                JsonObject recipe = JsonParser.parseString(Files.readString(recipes.resolve(tiers[i] + "_" + piece + ".json"))).getAsJsonObject();
+                xp[i] = recipe.has("smithing_xp") ? recipe.get("smithing_xp").getAsInt() : 10; // 10 is the recipe codec's default, not written
+            }
+            assertTrue(xp[0] >= 1 && xp[0] <= xp[1] && xp[1] * 5 <= xp[2], piece + ": " + List.of(xp[0], xp[1], xp[2]));
         }
     }
 

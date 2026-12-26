@@ -17,5 +17,8 @@
         "layer0": "mitofus:item/mesnadero_greatsword"
       }
     }
+  },
+  "textures": {
+    "particle": "mitofus:item/mesnadero_greatsword"
   }
 }

@@ -85,7 +85,7 @@ public final class VfxEvents {
 
     /** A Mitofus projectile's damage landed on {@code target}: its hit cue, if it has one. */
     public static void projectileHit(Entity projectile, Entity owner, Entity target) {
-        cueTag(projectile, HIT_TAG).ifPresent(cue -> send(owner, payload(cue, owner, target.getBoundingBox().getCenter(),
+        cueTag(projectile, HIT_TAG).ifPresent(cue -> send(audience(owner, target), payload(cue, owner, target.getBoundingBox().getCenter(),
                 projectile.getDeltaMovement(), 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT)));
     }
 
@@ -95,8 +95,16 @@ public final class VfxEvents {
             return;
         }
         ResourceLocation cue = cueTag(projectile, KILL_TAG).orElse(DEFAULT_KILL);
-        send(owner, payload(cue, owner, target.getBoundingBox().getCenter(), projectile.getDeltaMovement(), 0, 0, Optional.empty(), 0,
-                VfxPayload.FLAG_HIT));
+        send(audience(owner, target), payload(cue, owner, target.getBoundingBox().getCenter(), projectile.getDeltaMovement(), 0, 0,
+                Optional.empty(), 0, VfxPayload.FLAG_HIT));
+    }
+
+    /**
+     * Whose onlookers see a cue on {@code target}: the attacker's, or the target's when the attacker has left its dimension since
+     * the shot, so the impact never shows at the same coordinates of another world.
+     */
+    public static Entity audience(Entity attacker, Entity target) {
+        return attacker.level() == target.level() ? attacker : target;
     }
 
     private static Optional<ResourceLocation> cueTag(Entity projectile, String prefix) {
@@ -146,7 +154,7 @@ public final class VfxEvents {
     /** A cue of the server's own on {@code target}, as a hit cue (e.g. the Mirror Arrow's double, feature.effect.MirrorArrow). */
     public static void on(Entity caster, ResourceLocation cue, Entity target) {
         Vec3 direction = target.getBoundingBox().getCenter().subtract(caster.getEyePosition());
-        send(caster, payload(cue, caster, target.getBoundingBox().getCenter(), direction, 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT));
+        send(audience(caster, target), payload(cue, caster, target.getBoundingBox().getCenter(), direction, 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT));
     }
 
     /** The {@link #once} cues sent during {@link #onceTime}: at most one of each per caster and game tick. */

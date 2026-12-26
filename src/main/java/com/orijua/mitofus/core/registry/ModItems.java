@@ -161,7 +161,7 @@ public final class ModItems {
     public static final DeferredItem<AgingArmorItem> RIVERBANK_HARNESS_BOOTS = harness("boots", ArmorItem.Type.BOOTS);
     public static final DeferredItem<ShieldItem> TAIFA_RODELA = ITEMS.register("taifa_rodela",
             () -> new ShieldItem(new Item.Properties().durability(336).rarity(Rarity.UNCOMMON)));
-    // A light leather shield that starts blocking sooner after it is raised (signature quick_raise).
+    // A light leather shield. It has no signature: it blocks like a plain shield.
     public static final DeferredItem<ShieldItem> LEATHER_ADARGA = ITEMS.register("leather_adarga",
             () -> new ShieldItem(new Item.Properties().durability(336).rarity(Rarity.UNCOMMON)));
     // La Tarasca's reward (#403): a piece of her shell; held up, its holder is not knocked back (signature steady_guard).

@@ -4,11 +4,11 @@
   "activities": {
     "garment_crafted": {
       "items": "#mitofus:tailor_products",
-      "xp": 10
+      "xp": 55
     },
     "garment_mended": {
       "items": "#mitofus:cloth_garments",
-      "xp": 1,
+      "xp": 5,
       "per": 10
     }
   }

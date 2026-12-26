@@ -131,6 +131,53 @@ public final class TalentService {
         return refunded;
     }
 
+    /** A branch in a slot and the talent points refunding it would give back (0 when nothing is bought). */
+    public record BranchRefund(ResourceLocation branch, int points) {
+    }
+
+    /** The equipped branches, in slot order, with what a refund of each gives back. Dormant branches are not listed. */
+    public static List<BranchRefund> branchRefunds(ServerPlayer player) {
+        Map<ResourceLocation, TalentDefinition> all = all(player.level());
+        return ClassService.classes(player).slots().stream()
+                .map(slot -> new BranchRefund(slot.classId(), slot.talents().isEmpty() ? 0 : TalentRules.pointsSpent(all, slot)))
+                .toList();
+    }
+
+    /**
+     * Gives back every bought node of the equipped branch {@code branch} only: the other equipped branches, the dormant ones, the
+     * branch's level and grade, and the attribute points stay as they are. The skills its nodes taught are forgotten unless another
+     * equipped branch or the job still gives them, and its chosen variant goes back to the plain skill.
+     * @return the talent points freed; 0 (nothing changed) when the branch is not equipped or has nothing bought
+     */
+    public static int refundBranch(ServerPlayer player, ResourceLocation branch) {
+        PlayerClasses classes = ClassService.classes(player);
+        Optional<ClassSlot> placed = classes.slots().stream().filter(slot -> slot.classId().equals(branch)).findFirst();
+        if (placed.isEmpty() || placed.get().talents().isEmpty()) {
+            return 0;
+        }
+        Map<ResourceLocation, TalentDefinition> all = all(player.level());
+        ClassSlot slot = placed.get();
+        int refunded = TalentRules.pointsSpent(all, slot);
+        PlayerClasses after = classes.withSlot(slot.withTalents(List.of()));
+        player.setData(ModAttachments.PLAYER_CLASSES, after);
+        java.util.Set<ResourceLocation> keep = new java.util.HashSet<>();
+        for (ClassSlot other : after.slots()) {
+            keep.addAll(TalentEffects.grantedSkills(all, other));
+            Definitions.get(player.level(), ModDatapackRegistries.PLAYER_CLASS, other.classId()).ifPresent(definition -> keep.addAll(definition.skills()));
+        }
+        after.job().flatMap(job -> Definitions.get(player.level(), ModDatapackRegistries.JOB, job)).ifPresent(job -> keep.addAll(job.skills()));
+        for (ResourceLocation skill : TalentEffects.grantedSkills(all, slot)) {
+            if (!keep.contains(skill)) {
+                SkillService.forget(player, skill);
+            }
+        }
+        if (slot.variant().isPresent()) {
+            CounterWindow.close(player);
+        }
+        com.orijua.mitofus.feature.progression.ProgressionService.refreshEffects(player);
+        return refunded;
+    }
+
     /** Takes back the skills the bought nodes taught, unless the class itself gives them. */
     private static void forgetGrantedSkills(ServerPlayer player, Map<ResourceLocation, TalentDefinition> all, ClassSlot slot) {
         List<ResourceLocation> ownSkills = Definitions.get(player.level(), ModDatapackRegistries.PLAYER_CLASS, slot.classId())
@@ -140,10 +187,5 @@ public final class TalentService {
                 SkillService.forget(player, skill);
             }
         }
-    }
-
-    /** Whether any class of the player has bought a node, to know if a refund would do anything. */
-    public static boolean hasBought(ServerPlayer player) {
-        return ClassService.classes(player).slots().stream().anyMatch(slot -> !slot.talents().isEmpty());
     }
 }

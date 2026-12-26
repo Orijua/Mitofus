@@ -13,6 +13,9 @@ package com.orijua.mitofus.feature.vfx;
 import com.orijua.mitofus.feature.vfx.VfxRules.Intensity;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -69,6 +72,20 @@ class VfxRulesTest {
                 assertEquals(d[i], back[i], 1e-5, "axis " + i + " of " + java.util.Arrays.toString(d));
             }
         }
+    }
+
+    /** A follow layer's points cover the whole step of each tick and join the next one without repeating a point. */
+    @Test
+    void aFastArrowLeavesAnEvenLine() {
+        assertEquals(0, VfxRules.stepBack(0, 1), "one point: where the entity is, as a layer without points");
+        double speed = 3;
+        List<Double> line = new ArrayList<>();
+        for (int tick = 1; tick <= 3; tick++) {
+            for (int point = 2; point >= 0; point--) {
+                line.add(tick * speed - speed * VfxRules.stepBack(point, 3));
+            }
+        }
+        assertEquals(List.of(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0), line);
     }
 
     @Test

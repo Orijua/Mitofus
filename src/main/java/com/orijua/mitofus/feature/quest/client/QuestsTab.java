@@ -80,7 +80,14 @@ public class QuestsTab extends MitofusTab {
     private static final int HOVERED = 0x25FFFFFF;
     private static final int DIVIDER = 0x60C9B070;
 
-    private enum Section { ACTIVE, COMPLETED, RUMORS }
+    enum Section {
+        ACTIVE, COMPLETED, RUMORS;
+
+        /** The text shown when the section has nothing to list. */
+        String emptyKey() {
+            return "screen.mitofus.no_quests_" + name().toLowerCase();
+        }
+    }
 
     private enum Kind { GROUP, QUEST, RUMOR }
 
@@ -492,7 +499,7 @@ public class QuestsTab extends MitofusTab {
         graphics.fill(left + listWidth() + DETAIL_GAP / 2, listTop - 2, left + listWidth() + DETAIL_GAP / 2 + 1, top + height, DIVIDER);
         if (lines.isEmpty()) {
             MitofusEmptyState.draw(graphics, font(), left, listTop, listWidth(), visibleRows() * ROW,
-                    Component.translatable("screen.mitofus.no_quests_" + section.name().toLowerCase()), MitofusEmptyState.Kind.EMPTY);
+                    Component.translatable(section.emptyKey()), MitofusEmptyState.Kind.EMPTY);
         }
         Line hovered = lineAt(mouseX, mouseY);
         int y = listTop;

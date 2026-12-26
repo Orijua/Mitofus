@@ -542,7 +542,7 @@ public final class MaterialsBagTests {
     public static void makingOneGivesTailorXp(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         make(helper, player);
-        helper.assertValueEqual(ProfessionService.get(player).xp(TAILOR), 10, "tailor XP for one bag");
+        helper.assertValueEqual(ProfessionService.get(player).xp(TAILOR), 55, "tailor XP for one bag");
         helper.succeed();
     }
 

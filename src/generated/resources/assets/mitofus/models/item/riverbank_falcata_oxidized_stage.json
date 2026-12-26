@@ -17,5 +17,8 @@
         "layer0": "mitofus:item/riverbank_falcata_oxidized"
       }
     }
+  },
+  "textures": {
+    "particle": "mitofus:item/riverbank_falcata_oxidized"
   }
 }

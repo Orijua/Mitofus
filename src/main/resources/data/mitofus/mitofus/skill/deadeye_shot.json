@@ -15,7 +15,10 @@
       "type": "arrow_shot",
       "damage_multiplier": 2.4,
       "damage_multiplier_per_level": 0.03,
-      "dexterity_scaling": 0.02
+      "dexterity_scaling": 0.02,
+      "vfx": {
+        "cast": "mitofus:deadeye_shot"
+      }
     }
   ]
 }

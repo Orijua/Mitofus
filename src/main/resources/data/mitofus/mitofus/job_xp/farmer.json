@@ -4,7 +4,7 @@
   "activities": {
     "mature_crop": {
       "blocks": "#mitofus:farmer_crops",
-      "xp": 10
+      "xp": 2
     }
   }
 }
