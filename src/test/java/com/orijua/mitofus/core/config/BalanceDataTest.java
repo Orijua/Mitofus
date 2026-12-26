@@ -51,6 +51,7 @@ class BalanceDataTest {
     void shippedFilesSayWhatTheDefaultsSay() throws IOException {
         assertShippedIsDefault("trade", TradeBalance.CODEC, TradeBalance.DEFAULT);
         assertShippedIsDefault("offer", OfferBalance.CODEC, OfferBalance.DEFAULT);
+        assertShippedIsDefault("commodity", CommodityBalance.CODEC, CommodityBalance.DEFAULT);
         assertShippedIsDefault("storage", StorageBalance.CODEC, StorageBalance.DEFAULT);
         assertShippedIsDefault("smith_shop", SmithShopBalance.CODEC, SmithShopBalance.DEFAULT);
         assertShippedIsDefault("coach", CoachBalance.CODEC, CoachBalance.DEFAULT);
@@ -550,6 +551,14 @@ class BalanceDataTest {
 
     @Test
     void offerRefusesNumbersOutOfRange() throws IOException {
+        assertRefused("commodity", CommodityBalance.CODEC, "a free good", j -> j.addProperty("unit_copper", 0));
+        assertRefused("commodity", CommodityBalance.CODEC, "a negative price", j -> j.addProperty("unit_copper", -12));
+        assertRefused("commodity", CommodityBalance.CODEC, "a price past the limit", j -> j.addProperty("unit_copper", 3_000_000_000L));
+        assertRefused("commodity", CommodityBalance.CODEC, "a fractional price", j -> j.addProperty("unit_copper", 12.5));
+        assertRefused("commodity", CommodityBalance.CODEC, "a negative limit", j -> j.addProperty("daily_units", -1));
+        assertRefused("commodity", CommodityBalance.CODEC, "too high a limit", j -> j.addProperty("daily_units", CommodityBalance.MAX_DAILY_UNITS + 1));
+        assertRefused("commodity", CommodityBalance.CODEC, "a tag instead of an item", j -> j.addProperty("item", "#minecraft:fishes"));
+        assertRefused("commodity", CommodityBalance.CODEC, "no item", j -> j.remove("item"));
         assertRefused("offer", OfferBalance.CODEC, "a multiplier below 1", j -> j.addProperty("buy_multiplier", 0.5));
         assertRefused("offer", OfferBalance.CODEC, "too many pieces per rank", j -> j.addProperty("offer_per_rank", OfferBalance.MAX_OFFER_PER_RANK + 1));
         assertRefused("offer", OfferBalance.CODEC, "an unknown rating", j -> j.addProperty("offer_max_rating", "divine"));

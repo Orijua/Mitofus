@@ -65,6 +65,7 @@ public final class EconomyDebugCommands {
                                         .executes(ctx -> {
                                             ServerPlayer player = ctx.getSource().getPlayerOrException();
                                             player.removeData(ModAttachments.TRADE_SATURATION.get());
+                                            player.removeData(ModAttachments.COMMODITY_SALES.get());
                                             ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_trade_reset"), false);
                                             return 1;
                                         })));

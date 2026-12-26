@@ -1,6 +1,7 @@
 package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.feature.npc.GeneralMerchantMenu;
 import com.orijua.mitofus.feature.npc.SmithShopMenu;
 import com.orijua.mitofus.feature.smelting.SmelterMenu;
 import com.orijua.mitofus.feature.smithing.SmithingAnvilMenu;
@@ -21,6 +22,9 @@ public final class ModMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<SmithShopMenu>> SMITH_SHOP =
             MENUS.register("smith_shop", () -> IMenuTypeExtension.create(SmithShopMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<GeneralMerchantMenu>> GENERAL_MERCHANT =
+            MENUS.register("general_merchant", () -> IMenuTypeExtension.create(GeneralMerchantMenu::new));
 
     private ModMenus() {
     }
