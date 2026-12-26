@@ -15,7 +15,8 @@ import java.util.Optional;
 /**
  * The branches (classes) a player holds in their slots (see {@link ClassSlotRules}), the branches they swapped out and that
  * sleep with everything they had ({@code dormant}), the slots whose free change is already used ({@code freeUsed}, slot
- * indexes), their one job and whether its one free change is used ({@code jobFreeUsed}). Only {@link ClassService} writes it.
+ * indexes). Only {@link ClassService} writes it. {@code job} and {@code jobFreeUsed} are the one job of a character from before the masteries:
+ * nothing writes them any more, but they stay as they were saved, and tell {@link ProfessionService} who was a legendary blacksmith.
  */
 public record PlayerClasses(List<ClassSlot> slots, Optional<ResourceLocation> job, List<ClassSlot> dormant, List<Integer> freeUsed, boolean jobFreeUsed) {
     public static final PlayerClasses DEFAULT = new PlayerClasses(List.of(), Optional.empty(), List.of(), List.of(), false);
@@ -82,14 +83,5 @@ public record PlayerClasses(List<ClassSlot> slots, Optional<ResourceLocation> jo
         List<Integer> copy = new ArrayList<>(freeUsed);
         copy.add(slot);
         return new PlayerClasses(slots, job, dormant, List.copyOf(copy), jobFreeUsed);
-    }
-
-    public PlayerClasses withJob(ResourceLocation id) {
-        return new PlayerClasses(slots, Optional.of(id), dormant, freeUsed, jobFreeUsed);
-    }
-
-    /** The job changed to {@code id}: the one free job change is used. */
-    public PlayerClasses withChangedJob(ResourceLocation id) {
-        return new PlayerClasses(slots, Optional.of(id), dormant, freeUsed, true);
     }
 }

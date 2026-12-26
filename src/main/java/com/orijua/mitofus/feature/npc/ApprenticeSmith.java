@@ -22,6 +22,7 @@ import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.smithing.ForgingRecipe;
 import com.orijua.mitofus.feature.smithing.HammerRules;
 import com.orijua.mitofus.feature.smithing.SmithingHammers;
+import com.orijua.mitofus.feature.woodcutting.RankedPlankItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -699,6 +700,8 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
             return room;
         }
         Container output = output().orElseThrow();
+        // As at the player's anvil, ranked planks add their skill; if he took a mix, the worst of them counts.
+        int plankSkill = onAnvil.stream().filter(recipe.material()).mapToInt(RankedPlankItem::forgeSkill).min().orElse(0);
         onAnvil.clear();
         reservedRecipe = null;
         workTicks = 0;
@@ -719,7 +722,7 @@ public class ApprenticeSmith extends PathfinderMob implements PeacefulNpc {
         }
         ItemStack piece = recipe.result().copy();
         double penalty = isCraftsman() ? ApprenticeRules.CRAFTSMAN_RATING_PENALTY : ApprenticeRules.RATING_PENALTY;
-        EquipmentService.stampForged(level(), piece, recipe.requirements(), recipe.extras(), 0, smithingLevel(), penalty + hammerSkill, 0,
+        EquipmentService.stampForged(level(), piece, recipe.requirements(), recipe.extras(), 0, smithingLevel(), penalty + hammerSkill + plankSkill, 0,
                 getRandom());
         // What an apprentice forges comes unappraised; judgePiece below still uses the real rating.
         AppraisalService.markUnappraised(piece, getRandom());

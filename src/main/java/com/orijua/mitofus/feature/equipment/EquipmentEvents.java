@@ -7,7 +7,6 @@ import com.orijua.mitofus.feature.equipment.option.OptionEffect;
 import com.orijua.mitofus.feature.equipment.option.RolledOption;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionService;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
@@ -21,7 +20,6 @@ import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -41,13 +39,13 @@ public final class EquipmentEvents {
         gameBus.addListener(Makers::onGrindstone);
         gameBus.addListener(FoundBows::onLivingDrops);
         gameBus.addListener(EquipmentEvents::onDamageDealt);
-        gameBus.addListener(EquipmentEvents::onAttack);
         gameBus.addListener(EquipmentEvents::onIncomingDamage);
         gameBus.addListener(EventPriority.LOWEST, EquipmentEvents::onBowHit);
         gameBus.addListener(EquipmentEvents::onPlayerTick);
         gameBus.addListener(EquipmentEvents::onShieldBlock);
         gameBus.addListener(EquipmentEvents::onUseStart);
         gameBus.addListener(EquipmentEvents::onKnockBack);
+        EquipLock.register(gameBus);
     }
 
     public static boolean meetsRequirements(Player player, ItemStack stack) {
@@ -193,15 +191,6 @@ public final class EquipmentEvents {
         for (RolledOption rolled : AppraisalService.activeOptions(weapon)) {
             Definitions.get(attacker.level(), ModDatapackRegistries.ITEM_OPTION, rolled.option())
                     .ifPresent(def -> def.effect().onHit(attacker, event.getEntity(), event.getNewDamage(), rolled.value()));
-        }
-    }
-
-    /** Fighting with an item whose requirements you don't meet is not allowed. */
-    private static void onAttack(AttackEntityEvent event) {
-        Player player = event.getEntity();
-        if (!meetsRequirements(player, player.getMainHandItem())) {
-            event.setCanceled(true);
-            player.displayClientMessage(Component.translatable("message.mitofus.requirements_unmet"), true);
         }
     }
 

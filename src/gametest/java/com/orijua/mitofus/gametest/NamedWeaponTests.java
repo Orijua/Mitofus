@@ -16,6 +16,7 @@ import com.orijua.mitofus.feature.vfx.VfxEvents;
 import com.orijua.mitofus.feature.vfx.VfxPayload;
 import com.orijua.mitofus.feature.weapon.ArrowLooks;
 import com.orijua.mitofus.feature.weapon.SignatureCrossbowItem;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -272,6 +273,7 @@ public final class NamedWeaponTests {
     /** The Bell Mace stuns the enemies around the target, then rests 8 s before it rings again. */
     @GameTest(template = TestSupport.EMPTY)
     public static void bellMaceStunsAroundThenRests(GameTestHelper helper) {
+        TestSupport.loadAround(helper, new BlockPos(0, 1, 0), 10); // the second enemy stands 9 blocks away
         ServerPlayer player = TestSupport.fakePlayer(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.BELL_MACE.get()));
         Zombie target = helper.spawn(EntityType.ZOMBIE, 2, 1, 2);
@@ -465,6 +467,7 @@ public final class NamedWeaponTests {
      */
     @GameTest(template = TestSupport.EMPTY)
     public static void bellMaceStunStartsTheStunImmunity(GameTestHelper helper) {
+        TestSupport.loadAround(helper, new BlockPos(0, 1, 0), 10); // the second enemy stands 9 blocks away
         ServerPlayer player = TestSupport.fakePlayer(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.BELL_MACE.get()));
         var ring = option(helper, "bell_stun").effect();

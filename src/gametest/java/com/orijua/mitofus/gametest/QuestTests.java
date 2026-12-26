@@ -12,7 +12,6 @@ import com.orijua.mitofus.feature.progression.ClassGrade;
 import com.orijua.mitofus.feature.progression.ClassService;
 import com.orijua.mitofus.feature.progression.ClassSlot;
 import com.orijua.mitofus.feature.quest.goal.GoalTracker;
-import com.orijua.mitofus.feature.quest.goal.JobActivity;
 import com.orijua.mitofus.feature.talent.TalentService;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionRules;
@@ -26,6 +25,7 @@ import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.world.MitofusWorld;
+import com.orijua.mitofus.feature.progression.ProfessionService;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -492,35 +492,55 @@ public final class QuestTests {
         helper.succeed();
     }
 
+    /** Each mastery opens its variant beside the generic quest, and only one of them is done for a grade. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void aGradeQuestVariantFollowsTheJobAndNoJobBlocksAGrade(GameTestHelper helper) {
+    public static void aGradeQuestOffersTheVariantOfEitherMasteryOrTheGenericOne(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         VillageChiefNpc chief = TestSupport.chief(helper);
         ResourceLocation generic = Mitofus.id("grade_swordsman_expert");
         ResourceLocation fisher = Mitofus.id("grade_swordsman_expert_fisher");
         ResourceLocation farmer = Mitofus.id("grade_swordsman_expert_farmer");
+        ResourceLocation blacksmith = Mitofus.id("grade_swordsman_expert_blacksmith");
         swordsmanWithFullTree(player, 200, ClassGrade.ADEPT);
-        helper.assertTrue(QuestService.accept(player, fisher, chief) == QuestService.Result.NOT_AVAILABLE, "no job: no fisher variant");
-        helper.assertTrue(ClassService.grantJob(player, Mitofus.id("fisher")), "the job is granted");
-        helper.assertTrue(QuestService.accept(player, generic, chief) == QuestService.Result.NOT_AVAILABLE, "a fisher gets the fisher variant");
+        helper.assertTrue(available(player, generic) && !available(player, fisher), "with no mastery only the generic one");
+        TestSupport.master(player, Mitofus.id("fisher"));
+        TestSupport.heir(player);
+        helper.assertTrue(available(player, generic) && available(player, fisher) && available(player, blacksmith),
+                "the generic one and both variants, the legendary blacksmith's too");
         helper.assertTrue(QuestService.accept(player, farmer, chief) == QuestService.Result.NOT_AVAILABLE, "not the farmer one");
         helper.assertTrue(QuestService.accept(player, fisher, chief) == QuestService.Result.SUCCESS, "the fisher variant opens");
+        helper.assertTrue(QuestService.accept(player, generic, chief) == QuestService.Result.NOT_AVAILABLE
+                && QuestService.accept(player, blacksmith, chief) == QuestService.Result.NOT_AVAILABLE, "only one at a time for the same grade");
+        ProfessionService.resetMasteries(player);
         player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COD, 5));
-        helper.assertTrue(QuestService.deliver(player, fisher, chief) == QuestService.Result.SUCCESS, "the fish are handed over");
+        helper.assertTrue(QuestService.deliver(player, fisher, chief) == QuestService.Result.SUCCESS, "what was taken goes on without the mastery");
         helper.assertTrue(QuestService.claim(player, fisher, chief) == QuestService.Result.SUCCESS, "5 fish complete it");
         helper.assertTrue(ClassService.classes(player).slot(0).orElseThrow().grade() == ClassGrade.EXPERT, "the grade went up");
+        helper.assertFalse(available(player, generic), "and the others of that grade are over");
         helper.succeed();
     }
 
+    /** Two quests for the same grade, both taken before only one was allowed, raise the class once. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void aJobWithoutAVariantUsesTheGenericGradeQuest(GameTestHelper helper) {
+    public static void aSecondQuestForTheSameGradeDoesNotSkipOne(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         VillageChiefNpc chief = TestSupport.chief(helper);
-        swordsmanWithFullTree(player, 200, ClassGrade.ADEPT);
-        ClassService.grantJob(player, Mitofus.id("tailor"));
-        helper.assertTrue(QuestService.accept(player, Mitofus.id("grade_swordsman_expert"), chief) == QuestService.Result.SUCCESS,
-                "a tailor has no variant yet and takes the generic one");
+        ResourceLocation fisher = Mitofus.id("grade_swordsman_expert_fisher");
+        ResourceLocation farmer = Mitofus.id("grade_swordsman_expert_farmer");
+        swordsmanWithFullTree(player, 400, ClassGrade.ADEPT);
+        player.setData(ModAttachments.PLAYER_QUESTS, QuestService.get(player).accept(fisher, 0).accept(farmer, 0));
+        player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COD, 5));
+        player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 16));
+        for (ResourceLocation quest : java.util.List.of(fisher, farmer)) {
+            QuestService.deliver(player, quest, chief);
+            helper.assertTrue(QuestService.claim(player, quest, chief) == QuestService.Result.SUCCESS, "claimed: " + quest);
+            helper.assertTrue(ClassService.classes(player).slot(0).orElseThrow().grade() == ClassGrade.EXPERT, "Expert, not Master, after " + quest);
+        }
         helper.succeed();
+    }
+
+    private static boolean available(ServerPlayer player, ResourceLocation quest) {
+        return QuestService.canAccept(player, quest, Definitions.get(player.level(), ModDatapackRegistries.QUEST, quest).orElseThrow());
     }
 
     private static final ResourceLocation GRAND_MASTER = Mitofus.id("grade_swordsman_grand_master");

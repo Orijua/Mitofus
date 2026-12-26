@@ -54,12 +54,6 @@ class ClassSlotRulesTest {
     }
 
     @Test
-    void theJobIsChosenOnce() {
-        assertTrue(ClassSlotRules.canChooseJob(PlayerClasses.DEFAULT));
-        assertFalse(ClassSlotRules.canChooseJob(PlayerClasses.DEFAULT.withJob(SMITH)));
-    }
-
-    @Test
     void gradeNeedsHundredLevelsPerStep() {
         assertEquals(ClassGrade.APPRENTICE, ClassSlotRules.eligibleGrade(1));
         assertEquals(ClassGrade.APPRENTICE, ClassSlotRules.eligibleGrade(99));

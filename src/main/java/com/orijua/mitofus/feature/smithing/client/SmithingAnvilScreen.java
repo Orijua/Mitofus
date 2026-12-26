@@ -1,11 +1,11 @@
 package com.orijua.mitofus.feature.smithing.client;
 
 import com.orijua.mitofus.feature.progression.client.BlacksmithLevelLabel;
+import com.orijua.mitofus.feature.progression.ProfessionService;
 import com.orijua.mitofus.core.client.MitofusButton;
 import com.orijua.mitofus.core.client.MitofusStyledScreen;
 import com.orijua.mitofus.core.client.UiStyle;
 import com.orijua.mitofus.core.config.EnhanceBalance;
-import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.equipment.EquipLevelRules;
 import com.orijua.mitofus.feature.equipment.EquipRequirements;
 import com.orijua.mitofus.feature.equipment.AppraisalService;
@@ -27,6 +27,7 @@ import com.orijua.mitofus.feature.smithing.ManualForgePayload;
 import com.orijua.mitofus.feature.smithing.SmithingAnvilMenu;
 import com.orijua.mitofus.feature.smithing.SmithingHammers;
 import com.orijua.mitofus.feature.eibar.VelascoContest;
+import com.orijua.mitofus.feature.woodcutting.RankedPlankItem;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -34,7 +35,6 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
@@ -179,8 +179,10 @@ public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMe
         // taking it out or putting it on with the anvil open updates the odds at once.
         double hammer = SmithingHammers.skillBonus(minecraft.level.registryAccess(),
                 SmithingHammers.heldHammerStack(minecraft.level.registryAccess(), minecraft.player));
-        autoOdds = RatingRoller.odds(stats.dexterity(), smithing, hammer, extras.minRating(), extras.maxRating());
-        manualOdds = RatingRoller.odds(stats.dexterity(), smithing, ForgingRules.manualSkillBonus(1) + hammer, extras.minRating(), extras.maxRating());
+        // Ranked planks add their skill too.
+        double skill = hammer + RankedPlankItem.forgeSkill(input.material());
+        autoOdds = RatingRoller.odds(stats.dexterity(), smithing, skill, extras.minRating(), extras.maxRating());
+        manualOdds = RatingRoller.odds(stats.dexterity(), smithing, ForgingRules.manualSkillBonus(1) + skill, extras.minRating(), extras.maxRating());
         greatAuto = ForgingRules.greatSuccessChance(stats.dexterity(), smithing, -1);
         greatManual = ForgingRules.greatSuccessChance(stats.dexterity(), smithing, 1);
     }
@@ -386,8 +388,7 @@ public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMe
         graphics.drawString(font, Component.translatable("screen.mitofus.anvil_requirements"), left, row, UiStyle.HEADING);
         row += LINE;
         if (!classLines.isEmpty()) {
-            Optional<ResourceLocation> requiredJob = recipe.get().extras().requiredJob();
-            boolean isClass = minecraft.player.getData(ModAttachments.PLAYER_CLASSES).job().equals(requiredJob);
+            boolean isClass = recipe.get().extras().allows(job -> ProfessionService.holds(minecraft.player, job));
             int color = isClass ? UiStyle.GOOD : UiStyle.BAD;
             String mark = isClass ? "✔" : "✘";
             graphics.drawString(font, mark, right - font.width(mark), row, color);
