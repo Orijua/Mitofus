@@ -2,9 +2,12 @@
   "pose": "mitofus:aimed_shot",
   "sound": [
     {
-      "event": "minecraft:entity.blaze.shoot",
+      "event": "minecraft:entity.arrow.shoot",
       "volume": 1.0,
-      "pitch": 1.0
+      "pitch": [
+        0.55,
+        0.6
+      ]
     }
   ]
 }

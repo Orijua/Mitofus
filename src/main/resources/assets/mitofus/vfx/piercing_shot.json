@@ -1,0 +1,12 @@
+{
+  "sound": [
+    {
+      "event": "minecraft:item.crossbow.shoot",
+      "volume": 0.9,
+      "pitch": [
+        1.2,
+        1.3
+      ]
+    }
+  ]
+}

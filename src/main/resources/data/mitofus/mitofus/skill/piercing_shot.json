@@ -16,7 +16,12 @@
       "damage_multiplier": 1.3,
       "damage_multiplier_per_level": 0.02,
       "dexterity_scaling": 0.02,
-      "pierce": 2
+      "pierce": 2,
+      "vfx": {
+        "cast": "mitofus:piercing_shot",
+        "launch": "mitofus:piercing_shot_flight",
+        "hit": "mitofus:steel_impact"
+      }
     }
   ]
 }
