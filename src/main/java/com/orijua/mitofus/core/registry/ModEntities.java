@@ -158,6 +158,13 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("explorer"));
 
+    // The general merchant (pilot): only an operator command puts one in the world.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.orijua.mitofus.feature.npc.GeneralMerchantNpc>> GENERAL_MERCHANT =
+            ENTITIES.register("general_merchant", () -> EntityType.Builder.of(com.orijua.mitofus.feature.npc.GeneralMerchantNpc::new, MobCategory.MISC)
+                    .sized(0.6f, 1.95f)
+                    .clientTrackingRange(10)
+                    .build("general_merchant"));
+
     private ModEntities() {
     }
 
@@ -193,6 +200,7 @@ public final class ModEntities {
         event.put(LOBISHOME.get(), com.orijua.mitofus.feature.region.Lobishome.createAttributes().build());
         event.put(TARASCA.get(), com.orijua.mitofus.feature.mob.Tarasca.createAttributes().build());
         event.put(EXPLORER.get(), com.orijua.mitofus.feature.npc.ExplorerNpc.createAttributes().build());
+        event.put(GENERAL_MERCHANT.get(), com.orijua.mitofus.feature.npc.GeneralMerchantNpc.createAttributes().build());
         event.put(COVADONGA_BANDIT.get(), net.minecraft.world.entity.monster.Vindicator.createAttributes().build());
         event.put(TRAINING_DUMMY.get(), com.orijua.mitofus.feature.training.TrainingDummy.createAttributes().build());
     }

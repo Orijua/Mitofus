@@ -138,6 +138,14 @@ public final class ModAttachments {
             playerData("apprentice_sales", () -> com.orijua.mitofus.feature.economy.ApprenticeSales.EMPTY,
                     com.orijua.mitofus.feature.economy.ApprenticeSales.CODEC, com.orijua.mitofus.feature.economy.ApprenticeSales.STREAM_CODEC, true);
 
+    /**
+     * The plain goods sold to the general merchant today, against the daily limit (see economy.CommodityService). Server-only (the
+     * merchant's window carries what is left), one for the character, kept on death and cleared by {@link #resetAll}.
+     */
+    public static final Supplier<AttachmentType<com.orijua.mitofus.feature.economy.CommoditySales>> COMMODITY_SALES =
+            serverData("commodity_sales", () -> com.orijua.mitofus.feature.economy.CommoditySales.EMPTY,
+                    com.orijua.mitofus.feature.economy.CommoditySales.CODEC);
+
     /** What the Workshop tab shows of each apprentice (see npc.Workshop). */
     public static final Supplier<AttachmentType<List<WorkshopEntry>>> WORKSHOP =
             playerData("workshop", List::of, WorkshopEntry.CODEC.listOf(), ByteBufCodecs.fromCodec(WorkshopEntry.CODEC.listOf()), true);

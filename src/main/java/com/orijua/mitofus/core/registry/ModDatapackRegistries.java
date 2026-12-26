@@ -36,6 +36,7 @@ import com.orijua.mitofus.core.config.EquipLevelBalance;
 import com.orijua.mitofus.core.config.BowRarityBalance;
 import com.orijua.mitofus.core.config.RarityBalance;
 import com.orijua.mitofus.core.config.OfferBalance;
+import com.orijua.mitofus.core.config.CommodityBalance;
 import com.orijua.mitofus.core.config.SmithShopBalance;
 import com.orijua.mitofus.core.config.StorageBalance;
 import com.orijua.mitofus.core.config.TradeBalance;
@@ -76,6 +77,8 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<TradeBalance>> TRADE = key("trade");
     public static final ResourceKey<Registry<OfferBalance>> OFFER = key("offer");
     public static final ResourceKey<Registry<StorageBalance>> STORAGE = key("storage");
+    /** The plain good the general merchant buys for copper. */
+    public static final ResourceKey<Registry<CommodityBalance>> COMMODITY = key("commodity");
     public static final ResourceKey<Registry<SmithShopBalance>> SMITH_SHOP = key("smith_shop");
     public static final ResourceKey<Registry<CoachBalance>> COACH = key("coach");
     public static final ResourceKey<Registry<GuideBalance>> GUIDE = key("guide");
@@ -163,6 +166,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(BONUS_LIMIT, BonusLimit.CODEC, BonusLimit.CODEC);
         event.dataPackRegistry(TRADE, TradeBalance.CODEC, TradeBalance.CODEC);
         event.dataPackRegistry(OFFER, OfferBalance.CODEC, OfferBalance.CODEC);
+        event.dataPackRegistry(COMMODITY, CommodityBalance.CODEC, CommodityBalance.CODEC);
         event.dataPackRegistry(STORAGE, StorageBalance.CODEC, StorageBalance.CODEC);
         event.dataPackRegistry(SMITH_SHOP, SmithShopBalance.CODEC, SmithShopBalance.CODEC);
         event.dataPackRegistry(COACH, CoachBalance.CODEC, CoachBalance.CODEC);

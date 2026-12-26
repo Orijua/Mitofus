@@ -58,12 +58,14 @@ import java.util.Optional;
  * creates a flat creative world, opens every journal view in English and Spanish at the sizes that matter and saves a
  * screenshot of each in {@code run/screenshots/}, then quits. Run it under a virtual display, for example
  * {@code MITOFUS_JOURNAL_SHOTS=true xvfb-run -s "-screen 0 1280x720x24" ./gradlew runClient}. With {@code MITOFUS_TARGET_SHOTS=true}
- * instead, it saves the display over targeted creatures (one per danger band, elite or not, identified or not) and quits.
+ * instead, it saves the display over targeted creatures (one per danger band, elite or not, identified or not) and quits. With
+ * {@code MITOFUS_MERCHANT_SHOTS=true}, it places the general merchant, saves his window and really sells him three fish.
  */
 @EventBusSubscriber(modid = Mitofus.MODID, value = Dist.CLIENT)
 public final class JournalScreenshots {
     private static final boolean TARGETS = "true".equals(System.getenv("MITOFUS_TARGET_SHOTS"));
-    private static final boolean ENABLED = TARGETS || "true".equals(System.getenv("MITOFUS_JOURNAL_SHOTS"));
+    private static final boolean MERCHANT = "true".equals(System.getenv("MITOFUS_MERCHANT_SHOTS"));
+    private static final boolean ENABLED = TARGETS || MERCHANT || "true".equals(System.getenv("MITOFUS_JOURNAL_SHOTS"));
     private static final List<Class<? extends MitofusTab>> VIEWS = List.of(StatusTab.class, ProfileTab.class, BestiaryTab.class, CatchLogTab.class,
             SkillsTab.class, TalentsTab.class, FormsTab.class, QuestsTab.class, TradeTab.class, ShopTab.class, WorkshopTab.class);
     /**
@@ -186,6 +188,10 @@ public final class JournalScreenshots {
             planTargets(minecraft);
             return;
         }
+        if (MERCHANT) {
+            planMerchant(minecraft);
+            return;
+        }
         // A few catches, one of them of a mod that is gone, so the Catch log has something to show.
         steps.add(() -> {
             PlayerCatchLog log = PlayerCatchLog.EMPTY;
@@ -300,6 +306,68 @@ public final class JournalScreenshots {
         });
         steps.add(() -> { });
         steps.add(() -> grab(minecraft, "target_" + name + ".png"));
+    }
+
+    /** The flat world plays Mitofus here, so the real command, window, orders and answers are used from end to end. */
+    private static void planMerchant(Minecraft minecraft) {
+        steps.add(() -> com.orijua.mitofus.feature.world.MitofusWorld.standIn(minecraft.getSingleplayerServer().overworld()));
+        for (String command : List.of("clear @s", "mitofus reset trade", "tp @s ~ ~ ~ 0 0", "mitofus spawn merchant",
+                // In the main bag, whose slots are not kept in step by themselves while the window is open.
+                "item replace entity @s inventory.11 with mitofus:spotted_trout 14", "give @s minecraft:iron_sword[mitofus:item_rating=epic] 1",
+                "give @s minecraft:iron_helmet[mitofus:item_rating=rare] 1")) {
+            steps.add(() -> minecraft.player.connection.sendCommand(command));
+        }
+        steps.add(() -> applySize(minecraft, SIZES[0]));
+        steps.add(() -> grab(minecraft, "merchant_world.png"));
+        for (String language : LANGUAGES) {
+            steps.add(() -> {
+                minecraft.getLanguageManager().setSelected(language);
+                minecraft.options.languageCode = language;
+                minecraft.reloadResourcePacks();
+            });
+            steps.add(() -> { });
+            for (int[] size : SIZES) {
+                steps.add(() -> {
+                    minecraft.setScreen(null);
+                    applySize(minecraft, size);
+                    parkPointer(minecraft);
+                    minecraft.getSingleplayerServer().execute(() -> {
+                        ServerPlayer player = minecraft.getSingleplayerServer().getPlayerList().getPlayer(minecraft.player.getUUID());
+                        player.closeContainer();
+                        player.serverLevel().getEntitiesOfClass(com.orijua.mitofus.feature.npc.GeneralMerchantNpc.class,
+                                player.getBoundingBox().inflate(6)).forEach(merchant -> merchant.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND));
+                    });
+                });
+                steps.add(() -> grab(minecraft, "merchant_" + language + "_" + minecraft.getWindow().getGuiScaledWidth() + "_gear.png"));
+                steps.add(() -> ((com.orijua.mitofus.feature.npc.client.GeneralMerchantScreen) minecraft.screen).show(1));
+                steps.add(() -> grab(minecraft, "merchant_" + language + "_" + minecraft.getWindow().getGuiScaledWidth() + "_fish.png"));
+            }
+        }
+        // Two more fish, sell, yes: the buttons a player would press.
+        press(minecraft, "+");
+        press(minecraft, "+");
+        steps.add(() -> pressNow(minecraft, net.minecraft.client.resources.language.I18n.get("screen.mitofus.trade.sell_selected", "", "").substring(0, 3)));
+        steps.add(() -> grab(minecraft, "merchant_confirm.png"));
+        steps.add(() -> pressNow(minecraft, net.minecraft.network.chat.CommonComponents.GUI_YES.getString()));
+        steps.add(() -> { });
+        steps.add(() -> grab(minecraft, "merchant_sold.png"));
+        steps.add(() -> {
+            Mitofus.LOGGER.info("Merchant shots done: {} fish left, purse {}", minecraft.player.getInventory().countItem(
+                    com.orijua.mitofus.core.registry.ModItems.SPOTTED_TROUT.get()), minecraft.player.getData(ModAttachments.PURSE));
+            minecraft.stop();
+        });
+    }
+
+    private static void press(Minecraft minecraft, String label) {
+        steps.add(() -> pressNow(minecraft, label));
+    }
+
+    /** Clicks the button of the open screen whose text starts with {@code label}. */
+    private static void pressNow(Minecraft minecraft, String label) {
+        minecraft.screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                .map(net.minecraft.client.gui.components.Button.class::cast).filter(button -> button.getMessage().getString().startsWith(label))
+                .findFirst().ifPresentOrElse(net.minecraft.client.gui.components.Button::onPress,
+                        () -> Mitofus.LOGGER.error("Merchant shots: no button {}", label));
     }
 
     private static void grab(Minecraft minecraft, String name) {

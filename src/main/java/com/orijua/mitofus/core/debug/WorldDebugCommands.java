@@ -56,6 +56,7 @@ public final class WorldDebugCommands {
                                         .then(Commands.literal("elite")
                                                 .then(Commands.argument("level", IntegerArgumentType.integer(1, 1000))
                                                         .executes(ctx -> spawnLeveledMob(ctx, true)))))
+                                .then(Commands.literal("merchant").executes(WorldDebugCommands::spawnMerchant))
                                 .then(Commands.literal("apprentice")
                                         .then(Commands.argument("grade", StringArgumentType.word())
                                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
@@ -144,6 +145,24 @@ public final class WorldDebugCommands {
         MobLevelService.assign(mob, new MobLevel(level, elite), com.orijua.mitofus.core.config.MobBalance.current());
         ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_spawn_mob", mob.getDisplayName(),
                 Component.translatable(elite ? "message.mitofus.debug_spawn_elite" : "message.mitofus.debug_spawn_normal"), level), false);
+        return 1;
+    }
+
+    /**
+     * The general merchant's pilot has no place in the world: an operator puts one two blocks in front of them, in Mitofus and
+     * away from Covadonga. {@code /kill} takes it away.
+     */
+    private static int spawnMerchant(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        ServerLevel level = player.serverLevel();
+        net.minecraft.world.phys.Vec3 at = player.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, player.getYRot()).scale(2));
+        if (!MitofusWorld.is(level) || com.orijua.mitofus.feature.board.BoardVillages.at(level, BlockPos.containing(at)).isPresent()) {
+            throw new SimpleCommandExceptionType(Component.translatable("message.mitofus.debug_merchant_refused")).create();
+        }
+        var merchant = new com.orijua.mitofus.feature.npc.GeneralMerchantNpc(com.orijua.mitofus.core.registry.ModEntities.GENERAL_MERCHANT.get(), level);
+        merchant.moveTo(at.x, at.y, at.z, player.getYRot() + 180, 0);
+        level.addFreshEntity(merchant);
+        ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_merchant", merchant.getDisplayName()), false);
         return 1;
     }
 
