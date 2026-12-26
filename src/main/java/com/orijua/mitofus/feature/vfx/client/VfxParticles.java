@@ -75,7 +75,8 @@ public final class VfxParticles {
         }
         for (DeferredHolder<ParticleType<?>, SimpleParticleType> trail : List.of(ModParticles.TRAIL_STEEL, ModParticles.TRAIL_FIRE,
                 ModParticles.TRAIL_WATER, ModParticles.TRAIL_LIGHTNING, ModParticles.TRAIL_EARTH, ModParticles.TRAIL_LIGHT,
-                ModParticles.TRAIL_SHADOW)) {
+                ModParticles.TRAIL_SHADOW, ModParticles.SLASH_TIDE, ModParticles.SLASH_ABYSS, ModParticles.SLASH_RADIANT,
+                ModParticles.SLASH_SHADOW)) {
             trail(event, trail.getId(), trail.get());
         }
     }

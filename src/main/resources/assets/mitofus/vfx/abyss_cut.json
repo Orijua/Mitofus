@@ -1,21 +1,21 @@
 {
-  "pose": "mitofus:sweeping_strike",
+  "pose": "mitofus:tide_cut",
   "layers": [
     {
       "type": "trail",
-      "texture": "mitofus:trail_water",
-      "style": "sweep",
+      "texture": "mitofus:slash_abyss",
+      "style": "slash",
       "duration": 5,
-      "inner": 0.55,
-      "tilt": 20,
-      "offset_y": -0.3
+      "inner": 0.5,
+      "tilt": 14,
+      "offset_y": -0.15
     },
     {
       "particle": {
         "type": "mitofus:water_drop"
       },
       "shape": "arc",
-      "points": 6,
+      "points": 4,
       "count": 1,
       "spread": [
         0.1,
@@ -23,8 +23,9 @@
         0.1
       ],
       "speed": 0.03,
-      "tilt": 20,
-      "offset_y": -0.3
+      "tilt": 14,
+      "offset_y": -0.5,
+      "secondary": true
     }
   ],
   "sound": [
