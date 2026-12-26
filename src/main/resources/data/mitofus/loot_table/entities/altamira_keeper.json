@@ -63,7 +63,9 @@
         { "type": "minecraft:item", "name": "mitofus:pilgrims_gambeson_helmet" },
         { "type": "minecraft:item", "name": "mitofus:pilgrims_gambeson_chestplate" },
         { "type": "minecraft:item", "name": "mitofus:pilgrims_gambeson_leggings" },
-        { "type": "minecraft:item", "name": "mitofus:pilgrims_gambeson_boots" }
+        { "type": "minecraft:item", "name": "mitofus:pilgrims_gambeson_boots" },
+        { "type": "minecraft:item", "name": "mitofus:almond_staff" },
+        { "type": "minecraft:item", "name": "mitofus:alchemists_staff" }
       ]
     }
   ]

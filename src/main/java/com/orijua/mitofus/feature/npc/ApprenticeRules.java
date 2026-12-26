@@ -21,7 +21,7 @@ public final class ApprenticeRules {
     private static final int TICKS_SAVED_PER_LEVEL = 10;
     private static final int TICKS_PER_SECOND = 20;
     public static final long DAY_TICKS = 24000;
-    // How many apprentices, their wage, the contract price and their speed are in the server config (ApprenticeBalance).
+    // How many apprentices, their wage, the contract price and their speed are in the apprentice data (ApprenticeBalance).
 
     private ApprenticeRules() {
     }

@@ -3,6 +3,7 @@ package com.orijua.mitofus.feature.coach.client;
 import com.orijua.mitofus.core.client.MitofusButton;
 import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.feature.dialogue.NpcDialogue;
+import com.orijua.mitofus.feature.dialogue.client.NpcGreetings;
 import com.orijua.mitofus.feature.dialogue.client.ServiceDialogue;
 import com.orijua.mitofus.core.client.MitofusConfirmScreen;
 import com.orijua.mitofus.core.client.MitofusStyledScreen;
@@ -47,7 +48,7 @@ public final class CoachScreen extends Screen implements MitofusStyledScreen {
 
     /** Client only: opens the window with the fares the server worked out. */
     public static void show(CoachInfoPayload info) {
-        Minecraft.getInstance().setScreen(new CoachScreen(info));
+        NpcGreetings.openService(new CoachScreen(info), info.npc());
     }
 
     @Override

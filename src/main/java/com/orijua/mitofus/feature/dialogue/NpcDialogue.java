@@ -30,11 +30,15 @@ public final class NpcDialogue {
 
     /** The line {@code npc} says to {@code player} now, given the service facts its window knows; empty with no dialogue data. */
     public static Optional<Component> line(Player player, EntityType<?> npc, Set<DialogueDefinition.When> known) {
+        return definition(player, npc).map(dialogue -> Component.translatable(key(player, dialogue, known)));
+    }
+
+    /** The dialogue data of {@code npc}, if it has any. */
+    static Optional<DialogueDefinition> definition(Player player, EntityType<?> npc) {
         return Definitions.all(player.level(), ModDatapackRegistries.DIALOGUE).stream()
                 .map(Definitions.Entry::value)
                 .filter(dialogue -> dialogue.npc() == npc)
-                .findFirst()
-                .map(dialogue -> Component.translatable(key(player, dialogue, known)));
+                .findFirst();
     }
 
     /** The translation key of the first variant that applies, or the greeting. */

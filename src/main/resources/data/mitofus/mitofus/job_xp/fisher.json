@@ -1,0 +1,14 @@
+{
+  "xp_per_level_squared": 10,
+  "milestones": [25, 50, 100],
+  "activities": {
+    "fish_caught": {
+      "items": "#mitofus:fisher_fish",
+      "xp": 10
+    },
+    "rare_fish_discovered": {
+      "items": "#mitofus:rare_fish",
+      "xp": 20
+    }
+  }
+}

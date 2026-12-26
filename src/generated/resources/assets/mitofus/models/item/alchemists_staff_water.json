@@ -1,0 +1,21 @@
+{
+  "parent": "minecraft:item/generated",
+  "base": {
+    "parent": "mitofus:item/alchemists_staff_water_3d"
+  },
+  "loader": "neoforge:separate_transforms",
+  "perspectives": {
+    "fixed": {
+      "parent": "minecraft:item/handheld",
+      "textures": {
+        "layer0": "mitofus:item/alchemists_staff_water"
+      }
+    },
+    "gui": {
+      "parent": "minecraft:item/handheld",
+      "textures": {
+        "layer0": "mitofus:item/alchemists_staff_water"
+      }
+    }
+  }
+}

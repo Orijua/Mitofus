@@ -8,8 +8,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 
 /**
- * The tunable numbers of hostile mobs and loot outside the Mitofus dimension. Inside Mitofus a mob scales with the nearest
- * player ({@link MobBalance}); outside, its level comes from where it spawns, so the world gets harder further from spawn
+ * The tunable numbers of hostile mobs and loot outside the Mitofus dimension. Inside Mitofus a mob takes its biome's tier
+ * ({@link BiomeLevelBalance}); outside, its level comes from where it spawns, so the world gets harder further from spawn
  * and in the Nether and the End.
  *
  * @param overworld            level bands by horizontal distance from the world spawn, nearest first; the first starts at 0.

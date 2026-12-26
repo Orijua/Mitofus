@@ -13,6 +13,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
@@ -39,10 +40,10 @@ public final class EliteDropTests {
 
     /** Reads the final drops of one mob, after every other listener (LOWEST priority runs last). */
     public static final class DropRecorder {
-        private final Zombie victim;
+        private final Mob victim;
         final List<ItemEntity> drops = new ArrayList<>();
 
-        DropRecorder(Zombie victim) {
+        DropRecorder(Mob victim) {
             this.victim = victim;
         }
 
