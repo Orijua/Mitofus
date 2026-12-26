@@ -205,7 +205,7 @@ public final class MitofusFixedWorldTests {
     }
 
     /**
-     * The six places are at the fixed chunks of {@code sites.json} in every seed, with no search: on dry land above the
+     * The seven places are at the fixed chunks of {@code sites.json} in every seed, with no search: on dry land above the
      * sea (at the middle of the chunk, the terrain's own level), their structure fitting as the old search required (dry,
      * and the cave and manor on flat ground), and the landing on Covadonga's square.
      */
@@ -218,7 +218,7 @@ public final class MitofusFixedWorldTests {
         int sea = generator.getSeaLevel();
         Map<String, ChunkPos> fixed = MitofusSites.west().all();
         helper.assertTrue(fixed.keySet().equals(Set.of(WorldSites.COVADONGA, WorldSites.ALTAMIRA, WorldSites.TORRE_DEL_ORO, WorldSites.EIBAR,
-                        WorldSites.FIELD_OF_THE_FALLEN, WorldSites.TARASCA_HOLLOW)), "sites.json has the six places: " + fixed.keySet());
+                        WorldSites.FIELD_OF_THE_FALLEN, WorldSites.TARASCA_HOLLOW, WorldSites.WASHING_PLACE)), "sites.json has the seven places: " + fixed.keySet());
         List<String> failures = new ArrayList<>();
         for (long seed : SEEDS) {
             RandomState random = MitofusDimensionTests.random(registries, seed);
@@ -230,6 +230,13 @@ public final class MitofusFixedWorldTests {
                 if (!ground.dry() || ground.top() <= sea) {
                     failures.add(site.getKey() + " is not on dry land above the sea, seed " + seed + ": " + ground);
                 }
+                if (site.getKey().equals(WorldSites.WASHING_PLACE)) {
+                    // Its water must not freeze and its land must not be snow.
+                    var biome = generator.getBiomeSource().getNoiseBiome(chunk.getMiddleBlockX() >> 2, ground.top() >> 2, chunk.getMiddleBlockZ() >> 2, random.sampler());
+                    if (!biome.is(net.minecraft.world.level.biome.Biomes.PLAINS)) {
+                        failures.add("the washing place is not on plains, seed " + seed + ": " + biome.getRegisteredName());
+                    }
+                }
                 boolean fits = switch (site.getKey()) {
                     case WorldSites.COVADONGA -> StartingVillage.villageAt(registries, generator, random, templates, seed, height, chunk).isPresent();
                     case WorldSites.ALTAMIRA -> Altamira.fitsAt(registries, generator, random, templates, seed, height, chunk);
@@ -237,6 +244,8 @@ public final class MitofusFixedWorldTests {
                     case WorldSites.FIELD_OF_THE_FALLEN -> com.orijua.mitofus.feature.world.FallenField.fitsAt(registries, generator, random,
                             templates, seed, height, chunk);
                     case WorldSites.TARASCA_HOLLOW -> com.orijua.mitofus.feature.world.TarascaHollow.fitsAt(registries, generator, random,
+                            templates, seed, height, chunk);
+                    case WorldSites.WASHING_PLACE -> com.orijua.mitofus.feature.world.WashingPlace.fitsAt(registries, generator, random,
                             templates, seed, height, chunk);
                     default -> Eibar.fitsAt(registries, generator, random, templates, seed, height, chunk);
                 };

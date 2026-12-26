@@ -72,6 +72,12 @@ final class ModEntityLoot extends EntityLootSubProvider {
                         .add(LootItem.lootTableItem(Items.BONE).apply(SetItemCountFunction.setCount(UniformGenerator.between(0, 2)))))
                 .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
                         .add(LootItem.lootTableItem(Items.LEATHER).apply(SetItemCountFunction.setCount(UniformGenerator.between(0, 1))))));
+        // The lavandeira: as plain as theirs.
+        add(ModEntities.LAVANDEIRA.get(), LootTable.lootTable()
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
+                        .add(LootItem.lootTableItem(Items.STRING).apply(SetItemCountFunction.setCount(UniformGenerator.between(0, 2)))))
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
+                        .add(LootItem.lootTableItem(Items.WHITE_WOOL).when(LootItemRandomChanceCondition.randomChance(0.1f)))));
     }
 
     /**
@@ -90,7 +96,7 @@ final class ModEntityLoot extends EntityLootSubProvider {
     /** Only our entities: the blacksmith has no loot table on purpose. */
     @Override
     protected Stream<EntityType<?>> getKnownEntityTypes() {
-        return Stream.of(ModEntities.BONE_LORD.get(), ModEntities.GUESTIA_WANDERER.get(), ModEntities.LOBISHOME.get(),
+        return Stream.of(ModEntities.BONE_LORD.get(), ModEntities.GUESTIA_WANDERER.get(), ModEntities.LOBISHOME.get(), ModEntities.LAVANDEIRA.get(),
                 ModEntities.TARASCA.get());
     }
 }

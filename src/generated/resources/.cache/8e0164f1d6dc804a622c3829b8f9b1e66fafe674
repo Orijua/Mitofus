@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-26T11:21:28.988046396	Item Models: mitofus
+// 1.21.1	2026-12-26T18:13:27.80230153	Item Models: mitofus
 d211e5bf563d882ab320a134e7fd58be7b8bd7a8 assets/mitofus/models/item/alchemists_staff.json
 8b154cc4a14da49f00ef58af438aed26d8742838 assets/mitofus/models/item/alchemists_staff_fire.json
 e533b73fff069f21748e986a30a45cba6b12727a assets/mitofus/models/item/alchemists_staff_fire_3d.json
@@ -56,6 +56,7 @@ e8bcd5bd416cf89f353056db8ddadfaa638b6a04 assets/mitofus/models/item/helmet.json
 4f44d4c0fbff009b9e1ff3a8c8067ff844151f89 assets/mitofus/models/item/iron_coin.json
 3b48009be20497fb8d668340acf11983d42251d3 assets/mitofus/models/item/iron_smithing_hammer.json
 dc52a3007cd1c9a5000dd9d4f47bd05f1258fd99 assets/mitofus/models/item/jet_wand.json
+395f3bc2864356bcbfe691f69cb0614aab4c374f assets/mitofus/models/item/lavandeira_spawn_egg.json
 e01d569c7dc4dcb828d590881f4b3d5442936e04 assets/mitofus/models/item/leather_adarga.json
 9e6927b1c53e2fd6eab5eb035ca2753cf7ca9fe0 assets/mitofus/models/item/leather_adarga_blocking.json
 b3375b061894f35f2d927575972ea824514560ac assets/mitofus/models/item/lobishome_spawn_egg.json

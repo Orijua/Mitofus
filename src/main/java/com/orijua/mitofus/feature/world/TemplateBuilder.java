@@ -80,6 +80,27 @@ public final class TemplateBuilder {
         return put(x, y, z, BlockSpec.parse("minecraft:chest[facing=" + facing + ",type=single,waterlogged=false]"), nbt);
     }
 
+    /**
+     * A banner hanging on the block behind it.
+     *
+     * @param facing   where its cloth looks
+     * @param color    the cloth's dye color ("white")
+     * @param patterns pairs of a vanilla pattern and its dye color, from the bottom layer up ("minecraft:flower", "brown")
+     */
+    public TemplateBuilder wallBanner(int x, int y, int z, String facing, String color, String... patterns) {
+        ListTag layers = new ListTag();
+        for (int i = 0; i < patterns.length; i += 2) {
+            CompoundTag layer = new CompoundTag();
+            layer.putString("pattern", patterns[i]);
+            layer.putString("color", patterns[i + 1]);
+            layers.add(layer);
+        }
+        CompoundTag nbt = new CompoundTag();
+        nbt.putString("id", "minecraft:banner");
+        nbt.put("patterns", layers);
+        return put(x, y, z, BlockSpec.parse("minecraft:" + color + "_wall_banner[facing=" + facing + "]"), nbt);
+    }
+
     /** A monster spawner of {@code entity} ("minecraft:stray"), which spawns only in the dark as vanilla's do. */
     public TemplateBuilder spawner(int x, int y, int z, String entity) {
         return spawner(x, y, z, entity, -1);

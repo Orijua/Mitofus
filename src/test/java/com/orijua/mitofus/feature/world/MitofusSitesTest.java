@@ -23,9 +23,9 @@ class MitofusSitesTest {
     }
 
     @Test
-    void theSixPlacesAreThereAndNothingElse() {
+    void theSevenPlacesAreThereAndNothingElse() {
         assertEquals(List.of(WorldSites.COVADONGA, WorldSites.ALTAMIRA, WorldSites.TORRE_DEL_ORO, WorldSites.EIBAR, WorldSites.FIELD_OF_THE_FALLEN,
-                        WorldSites.TARASCA_HOLLOW),
+                        WorldSites.TARASCA_HOLLOW, WorldSites.WASHING_PLACE),
                 List.copyOf(SITES.all().keySet()));
     }
 
@@ -50,6 +50,13 @@ class MitofusSitesTest {
         assertEquals(MitofusMapData.PLAINS, MAP.regionAt(covadonga.getMiddleBlockX(), covadonga.getMiddleBlockZ()), "Covadonga on the plains");
         ChunkPos hollow = site(WorldSites.TARASCA_HOLLOW);
         assertEquals(MitofusMapData.PLAINS, MAP.regionAt(hollow.getMiddleBlockX(), hollow.getMiddleBlockZ()), "the Tarasca's Hollow on the plains");
+        ChunkPos washing = site(WorldSites.WASHING_PLACE);
+        assertEquals(MitofusMapData.PLAINS, MAP.regionAt(washing.getMiddleBlockX(), washing.getMiddleBlockZ()), "the washing place on the plains");
+        int toWashing = covadonga.getChessboardDistance(washing);
+        assertTrue(washing.x < covadonga.x && toWashing >= 25 && toWashing <= 35, "about two minutes west of Covadonga: " + washing);
+        for (Map.Entry<String, ChunkPos> other : SITES.all().entrySet()) {
+            assertTrue(other.getValue().equals(washing) || washing.getChessboardDistance(other.getValue()) >= 12, "away from " + other);
+        }
         assertTrue(covadonga.z - cave.z >= Altamira.MIN_DISTANCE, "the cave far north of Covadonga: " + cave);
         assertTrue(MAP.reliefAt(cave.getMiddleBlockX(), cave.getMiddleBlockZ()) < Altamira.MAX_MAP_RELIEF, "the cave not on a mountain");
         ChunkPos glacier = Altamira.mapOffset(MitofusMapData.west());

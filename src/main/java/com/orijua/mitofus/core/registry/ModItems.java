@@ -246,6 +246,8 @@ public final class ModItems {
             () -> new DeferredSpawnEggItem(ModEntities.GUESTIA_WANDERER, UNTINTED, UNTINTED, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> LOBISHOME_SPAWN_EGG = ITEMS.register("lobishome_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.LOBISHOME, UNTINTED, UNTINTED, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> LAVANDEIRA_SPAWN_EGG = ITEMS.register("lavandeira_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.LAVANDEIRA, UNTINTED, UNTINTED, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> TARASCA_SPAWN_EGG = ITEMS.register("tarasca_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.TARASCA, UNTINTED, UNTINTED, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> BONE_LORD_SPAWN_EGG = ITEMS.register("bone_lord_spawn_egg",
