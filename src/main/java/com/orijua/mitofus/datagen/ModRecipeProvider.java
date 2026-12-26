@@ -152,15 +152,15 @@ final class ModRecipeProvider extends RecipeProvider {
 
     private void forging(RecipeOutput output) {
         vanillaGear(output);
-        forge(output, "iron_sword", Items.IRON_INGOT, 2, Items.STICK, Items.IRON_SWORD, 10, Optional.empty());
-        forge(output, "iron_chestplate", Items.IRON_INGOT, 8, null, Items.IRON_CHESTPLATE, 20, Optional.empty());
-        forge(output, "iron_smithing_hammer", Items.IRON_INGOT, 4, Items.LEATHER, ModItems.IRON_SMITHING_HAMMER.get(), 15, Optional.empty());
-        forge(output, "wolfram_smithing_hammer", ModItems.WOLFRAM_INGOT.get(), 4, Items.LEATHER, ModItems.WOLFRAM_SMITHING_HAMMER.get(), 25, Optional.empty());
-        forge(output, "mithril_smithing_hammer", ModItems.MITHRIL_INGOT.get(), 4, Items.LEATHER, ModItems.MITHRIL_SMITHING_HAMMER.get(), 45,
+        forge(output, "iron_sword", Items.IRON_INGOT, 2, Items.STICK, Items.IRON_SWORD, 20, Optional.empty());
+        forge(output, "iron_chestplate", Items.IRON_INGOT, 8, null, Items.IRON_CHESTPLATE, 40, Optional.empty());
+        forge(output, "iron_smithing_hammer", Items.IRON_INGOT, 4, Items.LEATHER, ModItems.IRON_SMITHING_HAMMER.get(), 30, Optional.empty());
+        forge(output, "wolfram_smithing_hammer", ModItems.WOLFRAM_INGOT.get(), 4, Items.LEATHER, ModItems.WOLFRAM_SMITHING_HAMMER.get(), 50, Optional.empty());
+        forge(output, "mithril_smithing_hammer", ModItems.MITHRIL_INGOT.get(), 4, Items.LEATHER, ModItems.MITHRIL_SMITHING_HAMMER.get(), 60,
                 Optional.empty());
-        forge(output, "wolfram_sword", ModItems.WOLFRAM_INGOT.get(), 2, Items.STICK, ModItems.WOLFRAM_SWORD.get(), 15,
+        forge(output, "wolfram_sword", ModItems.WOLFRAM_INGOT.get(), 2, Items.STICK, ModItems.WOLFRAM_SWORD.get(), 30,
                 Optional.of(new EquipRequirements(2, Map.of(StatType.STRENGTH, 2))));
-        forge(output, "durandarte", Items.DIAMOND, 4, Items.BLAZE_ROD, ModItems.DURANDARTE.get(), 60,
+        forge(output, "durandarte", Items.DIAMOND, 4, Items.BLAZE_ROD, ModItems.DURANDARTE.get(), 120,
                 Optional.of(new EquipRequirements(10, Map.of(StatType.STRENGTH, 8))));
         // Guadalete: 15 blue azurite on its blueprint, only for the Legendary Blacksmith. It comes out
         // Unique or Legendary with the fixed effects, and asks for what nobody has (level 300, 5000 STR).
@@ -190,14 +190,15 @@ final class ModRecipeProvider extends RecipeProvider {
      * The anvil also forges vanilla equipment (the crafting table still makes it): tools, weapons and armor from wood
      * (planks, no armor), stone (no armor), iron, gold and diamond, plus the shield. Same counts as vanilla. Netherite,
      * the bow, shears and flint and steel are left out on purpose. Diamond asks for level 5 and 4 STR (weapons and
-     * tools) or 4 STA (armor): design. The iron sword and chestplate keep their own lines below.
+     * tools) or 4 STA (armor): design. Wood and stone cost almost nothing to get, so they give little XP (rounded down) and
+     * are not the quickest way to level. The iron sword and chestplate keep their own lines below.
      */
     private void vanillaGear(RecipeOutput output) {
-        vanillaTier(output, "wooden", Ingredient.of(ItemTags.PLANKS), 4, null);
-        vanillaTier(output, "stone", Ingredient.of(ItemTags.STONE_TOOL_MATERIALS), 6, null);
-        vanillaTier(output, "iron", Ingredient.of(Items.IRON_INGOT), 10, null);
-        vanillaTier(output, "golden", Ingredient.of(Items.GOLD_INGOT), 12, null);
-        vanillaTier(output, "diamond", Ingredient.of(Items.DIAMOND), 25, 5);
+        vanillaTier(output, "wooden", Ingredient.of(ItemTags.PLANKS), 2, null);
+        vanillaTier(output, "stone", Ingredient.of(ItemTags.STONE_TOOL_MATERIALS), 3, null);
+        vanillaTier(output, "iron", Ingredient.of(Items.IRON_INGOT), 20, null);
+        vanillaTier(output, "golden", Ingredient.of(Items.GOLD_INGOT), 24, null);
+        vanillaTier(output, "diamond", Ingredient.of(Items.DIAMOND), 50, 5);
         ForgingRecipe shield = new ForgingRecipe(Ingredient.of(ItemTags.PLANKS), 6, Ingredient.of(Items.IRON_INGOT),
                 new ItemStack(Items.SHIELD), 15, Optional.empty(), ForgingExtras.NONE);
         output.accept(Mitofus.id("forging/shield"), shield, null);
@@ -216,7 +217,7 @@ final class ModRecipeProvider extends RecipeProvider {
             Optional<EquipRequirements> requirements = requiredLevel == null ? Optional.empty()
                     : Optional.of(new EquipRequirements(requiredLevel, Map.of(piece.armor() ? StatType.STAMINA : StatType.STRENGTH, 4)));
             ForgingRecipe recipe = new ForgingRecipe(material, piece.count(), piece.stick() ? Ingredient.of(Items.STICK) : Ingredient.EMPTY,
-                    new ItemStack(result), (int) Math.round(baseXp * piece.xpFactor()), requirements,
+                    new ItemStack(result), (int) (baseXp * piece.xpFactor()), requirements,
                     ForgingExtras.NONE);
             output.accept(Mitofus.id("forging/" + name), recipe, null);
         }
@@ -228,8 +229,8 @@ final class ModRecipeProvider extends RecipeProvider {
      * Iron (1150-1250) and wolfram (950-1000) follow the temperatures; the rest keep the default zone width.
      */
     private void melting(RecipeOutput output) {
-        melt(output, "iron_ingot", Items.IRON_INGOT, 1150, 1250, 0, 160, 3, Items.RAW_IRON, Items.IRON_ORE, Items.DEEPSLATE_IRON_ORE);
-        melt(output, "wolfram_ingot", ModItems.WOLFRAM_INGOT.get(), 950, 1000, 0, 160, 4,
+        melt(output, "iron_ingot", Items.IRON_INGOT, 1150, 1250, 0, 160, 6, Items.RAW_IRON, Items.IRON_ORE, Items.DEEPSLATE_IRON_ORE);
+        melt(output, "wolfram_ingot", ModItems.WOLFRAM_INGOT.get(), 950, 1000, 0, 160, 8,
                 ModItems.RAW_WOLFRAM.get(), ModItems.WOLFRAM_ORE.get(), ModItems.DEEPSLATE_WOLFRAM_ORE.get());
         melt(output, "mithril_ingot", ModItems.MITHRIL_INGOT.get(), 1200, 3, 240, 8,
                 ModItems.RAW_MITHRIL.get(), ModItems.MITHRIL_ORE.get(), ModItems.DEEPSLATE_MITHRIL_ORE.get());
