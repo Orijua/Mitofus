@@ -86,6 +86,7 @@ class BalanceDataTest {
         assertShippedIsDefault("passive_xp", PassiveXpBalance.CODEC, PassiveXpBalance.DEFAULT);
         assertShippedIsDefault("form_xp", FormXpBalance.CODEC, FormXpBalance.DEFAULT);
         assertShippedIsDefault("skill_cast", SkillBalance.CODEC, SkillBalance.DEFAULT);
+        assertShippedIsDefault("skill_mastery", SkillMasteryBalance.CODEC, SkillMasteryBalance.DEFAULT);
     }
 
     private static JsonObject anchor(JsonObject mob, int index) {
@@ -166,6 +167,15 @@ class BalanceDataTest {
         older.remove("work");
         older.remove("growth");
         assertEquals(ApprenticeBalance.DEFAULT, parse(a, older).getOrThrow(), "a file from before the groups still loads");
+    }
+
+    @Test
+    void skillMasteryRefusesBadNumbers() throws IOException {
+        Codec<SkillMasteryBalance> s = SkillMasteryBalance.CODEC;
+        assertRefused("skill_mastery", s, "a first step of 0", j -> j.addProperty("first_step_uses", 0));
+        assertRefused("skill_mastery", s, "a fractional first step", j -> j.addProperty("first_step_uses", 99.5));
+        assertRefused("skill_mastery", s, "steps that shrink", j -> j.addProperty("growth", 0.9));
+        assertRefused("skill_mastery", s, "steps that outgrow an int", j -> j.addProperty("growth", 2.1));
     }
 
     @Test

@@ -14,6 +14,7 @@ import com.orijua.mitofus.core.config.AltamiraBalance;
 import com.orijua.mitofus.core.config.BossBalance;
 import com.orijua.mitofus.core.config.OutsideBalance;
 import com.orijua.mitofus.core.config.StunBalance;
+import com.orijua.mitofus.core.config.SkillMasteryBalance;
 import com.orijua.mitofus.core.config.SmeltingBalance;
 import com.orijua.mitofus.core.config.ForgingBalance;
 import com.orijua.mitofus.core.config.CoachBalance;
@@ -130,6 +131,7 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.PASSIVE_XP, PassiveXpBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.FORM_XP, com.orijua.mitofus.core.config.FormXpBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.SKILL_CAST, SkillBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.SKILL_MASTERY, SkillMasteryBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.JOB_PERK, com.orijua.mitofus.core.config.JobPerkBalance.CODEC));
 
     private ReloadableDefinitions() {

@@ -30,6 +30,7 @@ import com.orijua.mitofus.core.config.AltamiraBalance;
 import com.orijua.mitofus.core.config.BossBalance;
 import com.orijua.mitofus.core.config.OutsideBalance;
 import com.orijua.mitofus.core.config.StunBalance;
+import com.orijua.mitofus.core.config.SkillMasteryBalance;
 import com.orijua.mitofus.core.config.SmeltingBalance;
 import com.orijua.mitofus.core.config.ForgingBalance;
 import com.orijua.mitofus.core.config.CoachBalance;
@@ -142,6 +143,8 @@ public final class ModDatapackRegistries {
     /** What a heal, a block or a status is worth in form use XP. */
     public static final ResourceKey<Registry<FormXpBalance>> FORM_XP = key("form_xp");
     public static final ResourceKey<Registry<SkillBalance>> SKILL_CAST = key("skill_cast");
+    /** How many uses the mastery of a skill takes ({@code skill_mastery/default.json}). */
+    public static final ResourceKey<Registry<SkillMasteryBalance>> SKILL_MASTERY = key("skill_mastery");
 
     /** The milestone perks of a job, one file per job ({@code job_perk/blacksmith.json}). */
     public static final ResourceKey<Registry<JobPerkBalance>> JOB_PERK = key("job_perk");
@@ -217,6 +220,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(PASSIVE_XP, PassiveXpBalance.CODEC, PassiveXpBalance.CODEC);
         event.dataPackRegistry(FORM_XP, FormXpBalance.CODEC, FormXpBalance.CODEC);
         event.dataPackRegistry(SKILL_CAST, SkillBalance.CODEC, SkillBalance.CODEC);
+        event.dataPackRegistry(SKILL_MASTERY, SkillMasteryBalance.CODEC, SkillMasteryBalance.CODEC);
         event.dataPackRegistry(JOB_PERK, JobPerkBalance.CODEC, JobPerkBalance.CODEC);
         // The limit is only read by the server: it is not sent to the clients.
         event.dataPackRegistry(WALLET_LIMIT, com.orijua.mitofus.feature.economy.WalletLimit.CODEC);
