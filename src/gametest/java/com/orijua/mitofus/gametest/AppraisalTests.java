@@ -30,6 +30,7 @@ import com.orijua.mitofus.feature.equipment.EquipmentEvents;
 import com.orijua.mitofus.feature.equipment.EquipmentService;
 import com.orijua.mitofus.feature.equipment.EquipmentTooltip;
 import com.orijua.mitofus.feature.equipment.ItemRating;
+import com.orijua.mitofus.feature.equipment.RatingIndicators;
 import com.orijua.mitofus.feature.equipment.RatingRoller;
 import com.orijua.mitofus.feature.equipment.option.RolledOption;
 import com.orijua.mitofus.feature.npc.ApprenticeContractItem;
@@ -176,6 +177,36 @@ public final class AppraisalTests {
     }
 
     /** The rating line names the rank only; its damage is its own effect line, formatted like a rolled bonus, once in force. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void slotFramesAndAurasKeepTheHiddenRatingSecret(GameTestHelper helper) {
+        defaults(() -> {
+            for (ItemRating rating : ItemRating.values()) {
+                ItemStack piece = bigPiece(rating);
+                Optional<ResourceLocation> frame = RatingIndicators.frame(piece);
+                Optional<ItemRating> aura = RatingIndicators.aura(piece);
+                helper.assertTrue(frame.isPresent() == (rating != ItemRating.COMMON), rating + ": frame from Rare");
+                helper.assertTrue(aura.equals(Optional.of(rating).filter(RatingIndicators::hasAura)), rating + ": aura from Epic, in its own look");
+
+                piece.set(ModDataComponents.APPRAISAL, new Appraisal(1L, List.of(AppraisalRules.LEVEL)));
+                ItemStack before = piece.copy();
+                helper.assertTrue(RatingIndicators.frame(piece).isEmpty() && RatingIndicators.aura(piece).isEmpty(),
+                        rating + ": nothing shows while the rating is hidden");
+                helper.assertTrue(ItemStack.isSameItemSameComponents(before, piece), rating + ": asking changes nothing on the piece");
+
+                piece.set(ModDataComponents.APPRAISAL, new Appraisal(1L, List.of(AppraisalRules.RATING)));
+                helper.assertTrue(RatingIndicators.frame(piece).equals(frame) && RatingIndicators.aura(piece).equals(aura),
+                        rating + ": both show once the Eye reveals the rating, before the rest");
+            }
+
+            ItemStack unrated = new ItemStack(Items.IRON_SWORD);
+            unrated.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+            helper.assertTrue(RatingIndicators.frame(unrated).isEmpty() && RatingIndicators.aura(unrated).isEmpty(),
+                    "an unrated item keeps the vanilla look");
+            helper.assertTrue(RatingIndicators.frame(rated(Items.STICK, ItemRating.MYTHIC)).isEmpty(), "only equipment has a frame");
+        });
+        helper.succeed();
+    }
+
     @GameTest(template = TestSupport.EMPTY)
     public static void theRatingDamageIsItsOwnEffectLine(GameTestHelper helper) {
         defaults(() -> {

@@ -3,6 +3,8 @@ package com.orijua.mitofus.core.config;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import com.orijua.mitofus.feature.equipment.ItemRating;
+
 /**
  * Prices (in gold) and stocks of Smith's shop, apart from {@link Balance}. The enhancement stones follow the reference prices
  * (180 and 2.500, halved); the rest is the mod's own design. A smith already in the world takes the new numbers the
@@ -18,16 +20,19 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
  * @param skillBookPrice     each skill book
  * @param eyePrice           Appraiser Eye (it also asks for 2 diamonds)
  * @param eyeDailyStock      Appraiser Eyes on sale each Minecraft day
+ * @param bowPrice           the signed bow, always on sale
+ * @param bowRating          rating of the signed bow
  */
 public record SmithShopBalance(int stonePrice, int blessedStonePrice, int blessedScrollPrice, int stoneStock, int blessedStock,
-                               int respecScrollPrice, int mithrilSaleGold, int skillBookPrice, int eyePrice, int eyeDailyStock) {
+                               int respecScrollPrice, int mithrilSaleGold, int skillBookPrice, int eyePrice, int eyeDailyStock,
+                               int bowPrice, ItemRating bowRating) {
     /** Smith's shop takes the price from the whole inventory (SmithShop), so it may be more than a stack. */
     public static final int MAX_PRICE = 100_000;
     public static final int MAX_STOCK = 999;
     /** The gold he pays comes out as one stack in the result slot. */
     public static final int MAX_MITHRIL_SALE = 64;
 
-    public static final SmithShopBalance DEFAULT = new SmithShopBalance(90, 1_250, 1_250, 16, 3, 4, 1, 5, 10, 4);
+    public static final SmithShopBalance DEFAULT = new SmithShopBalance(90, 1_250, 1_250, 16, 3, 4, 1, 5, 10, 4, 15, ItemRating.RARE);
 
     public SmithShopBalance {
         check("stonePrice", stonePrice, 1, MAX_PRICE);
@@ -40,6 +45,7 @@ public record SmithShopBalance(int stonePrice, int blessedStonePrice, int blesse
         check("skillBookPrice", skillBookPrice, 1, MAX_PRICE);
         check("eyePrice", eyePrice, 1, MAX_PRICE);
         check("eyeDailyStock", eyeDailyStock, 1, MAX_STOCK);
+        check("bowPrice", bowPrice, 1, MAX_PRICE);
     }
 
     private static void check(String name, int value, int min, int max) {
@@ -59,7 +65,9 @@ public record SmithShopBalance(int stonePrice, int blessedStonePrice, int blesse
             BalanceData.WHOLE.fieldOf("mithril_sale_gold").forGetter(SmithShopBalance::mithrilSaleGold),
             BalanceData.WHOLE.fieldOf("skill_book_price").forGetter(SmithShopBalance::skillBookPrice),
             BalanceData.WHOLE.fieldOf("eye_price").forGetter(SmithShopBalance::eyePrice),
-            BalanceData.WHOLE.fieldOf("eye_daily_stock").forGetter(SmithShopBalance::eyeDailyStock)
+            BalanceData.WHOLE.fieldOf("eye_daily_stock").forGetter(SmithShopBalance::eyeDailyStock),
+            BalanceData.WHOLE.fieldOf("bow_price").forGetter(SmithShopBalance::bowPrice),
+            ItemRating.CODEC.fieldOf("bow_rating").forGetter(SmithShopBalance::bowRating)
     ).apply(instance, SmithShopBalance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */

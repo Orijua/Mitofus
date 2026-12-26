@@ -3,6 +3,7 @@ package com.orijua.mitofus.feature.vrhelmet;
 import com.orijua.mitofus.feature.guide.FirstStepsGuide;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModAttachments;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import com.orijua.mitofus.feature.world.WorldSites;
 import net.minecraft.core.BlockPos;
@@ -12,6 +13,7 @@ import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,6 +32,10 @@ import java.util.Optional;
  * only ways across ({@link WorldSeparation}). Dying in Mitofus is vanilla, see {@link MitofusRespawn}.
  */
 public final class VrHelmetService {
+    /** What only the traveller hears once a crossing has really happened, into Mitofus or out of it. */
+    public static final ResourceLocation ENTERED_CUE = Mitofus.id("helmet/entered");
+    public static final ResourceLocation LEFT_CUE = Mitofus.id("helmet/left");
+
     /** Why a player was taken out of Mitofus. */
     public enum Reason { MANUAL, DEBUG }
 
@@ -107,6 +113,7 @@ public final class VrHelmetService {
             showArrivalTitle(player);
             FirstStepsGuide.firstArrival(player);
         }
+        VfxEvents.toSelf(player, ENTERED_CUE);
         return true;
     }
 
@@ -139,6 +146,7 @@ public final class VrHelmetService {
         }
         player.resetFallDistance();
         player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.disconnected"), true);
+        VfxEvents.toSelf(player, LEFT_CUE);
         return true;
     }
 

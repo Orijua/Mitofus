@@ -2,6 +2,7 @@ package com.orijua.mitofus.feature.npc;
 
 import com.orijua.mitofus.core.config.ApprenticeBalance;
 import com.orijua.mitofus.core.config.SmithShopBalance;
+import com.orijua.mitofus.feature.equipment.ItemRating;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -27,6 +28,8 @@ class SmithCatalogueTest {
         assertEquals(1L, SmithShopBalance.DEFAULT.mithrilSaleGold());
         assertEquals(5L, SmithShopBalance.DEFAULT.skillBookPrice());
         assertEquals(10L, SmithShopBalance.DEFAULT.eyePrice());
+        assertEquals(15, SmithShopBalance.DEFAULT.bowPrice());
+        assertEquals(ItemRating.RARE, SmithShopBalance.DEFAULT.bowRating());
         assertEquals(21L, ApprenticeBalance.DEFAULT.contractPrice());
         assertEquals(1L, ApprenticeBalance.DEFAULT.dailyWage());
     }
