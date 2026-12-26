@@ -173,27 +173,26 @@ public final class BossFeedbackTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void theChargeMarksAHitButNotABlock(GameTestHelper helper) {
         Tarasca boss = tarasca(helper);
-        Player player = beside(helper, boss, 3);
-        float full = player.getHealth();
-        boss.startCharge(T, player);
-        List<VfxPayload> landed = sent(() -> boss.strike(player, T.charge().damage(), T.charge().knockback()));
+        Player hit = beside(helper, boss, 3);
+        float full = hit.getHealth();
+        boss.startCharge(T, hit);
+        List<VfxPayload> landed = sent(() -> boss.strike(hit, T.charge().damage(), T.charge().knockback()));
         helper.assertTrue(landed.size() == 1 && count(landed, EARTH_IMPACT) == 1, "one Earth impact: " + landed);
-        TestSupport.assertClose(helper, full - T.charge().damage(), player.getHealth(), "the charge's own damage");
+        TestSupport.assertClose(helper, full - T.charge().damage(), hit.getHealth(), "the charge's own damage");
 
-        player.invulnerableTime = 0;
-        player.setHealth(full);
-        player.moveTo(player.getX(), player.getY(), player.getZ(), 90.0f, 0.0f); // facing her
-        player.setYHeadRot(90.0f);
-        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
-        player.startUsingItem(InteractionHand.OFF_HAND);
-        int remaining = ObfuscationReflectionHelper.getPrivateValue(LivingEntity.class, player, "useItemRemaining");
-        ObfuscationReflectionHelper.setPrivateValue(LivingEntity.class, player, remaining - 10, "useItemRemaining");
-        helper.assertTrue(player.isBlocking(), "shield raised");
-        player.setDeltaMovement(0, 0, 0);
-        List<VfxPayload> blocked = sent(() -> boss.strike(player, T.charge().damage(), T.charge().knockback()));
-        TestSupport.assertClose(helper, full, player.getHealth(), "the shield stops the damage");
+        // Another player: a blow this strong stuns the one it hurts, and a stunned player cannot raise a shield.
+        Player blocker = beside(helper, boss, 3);
+        blocker.moveTo(blocker.getX(), blocker.getY(), blocker.getZ(), 90.0f, 0.0f); // facing her
+        blocker.setYHeadRot(90.0f);
+        blocker.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        blocker.startUsingItem(InteractionHand.OFF_HAND);
+        int remaining = ObfuscationReflectionHelper.getPrivateValue(LivingEntity.class, blocker, "useItemRemaining");
+        ObfuscationReflectionHelper.setPrivateValue(LivingEntity.class, blocker, remaining - 10, "useItemRemaining");
+        helper.assertTrue(blocker.isBlocking(), "shield raised");
+        List<VfxPayload> blocked = sent(() -> boss.strike(blocker, T.charge().damage(), T.charge().knockback()));
+        TestSupport.assertClose(helper, full, blocker.getHealth(), "the shield stops the damage");
         helper.assertTrue(blocked.isEmpty(), "a blocked blow shows no impact: " + blocked);
-        helper.assertTrue(player.getDeltaMovement().x > 0.3, "and still throws back: " + player.getDeltaMovement());
+        helper.assertTrue(blocker.getDeltaMovement().x > 0.3, "and still throws back: " + blocker.getDeltaMovement());
         boss.discard();
         helper.succeed();
     }
