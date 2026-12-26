@@ -88,6 +88,8 @@ public class MitofusClient {
                 net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
                 event.registerReloadListener(com.orijua.mitofus.feature.vfx.client.VfxCues.INSTANCE));
+        modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
+                event.registerReloadListener(com.orijua.mitofus.feature.weapon.client.ShieldPatternTextures.INSTANCE));
         modEventBus.addListener(com.orijua.mitofus.feature.vfx.client.VfxParticles::register);
         modEventBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> event.registerLayerDefinition(
                 com.orijua.mitofus.feature.region.client.GuestiaWandererModel.LAYER, com.orijua.mitofus.feature.region.client.GuestiaWandererModel::createLayer));

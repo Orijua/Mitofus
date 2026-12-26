@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-26T11:21:28.988046396	Item Models: mitofus
+// 1.21.1	2026-12-26T11:38:48.05572451	Item Models: mitofus
 d211e5bf563d882ab320a134e7fd58be7b8bd7a8 assets/mitofus/models/item/alchemists_staff.json
 8b154cc4a14da49f00ef58af438aed26d8742838 assets/mitofus/models/item/alchemists_staff_fire.json
 e533b73fff069f21748e986a30a45cba6b12727a assets/mitofus/models/item/alchemists_staff_fire_3d.json
@@ -38,10 +38,14 @@ ab90e6c7a19c62adac5f965d2d049936829574f3 assets/mitofus/models/item/falconers_bo
 19b14491fe01607d3bf1ccb09e56f41f799ac3ab assets/mitofus/models/item/fine_baked_potato.json
 42af5ecdc2ccb9035a739dddc35a157b1177d975 assets/mitofus/models/item/fine_plank.json
 db811eb12dd9d76875419011988bb65ac08fc353 assets/mitofus/models/item/fine_potato.json
+e1e6b71f878b81ae76332a736e7bb8bb46fe5123 assets/mitofus/models/item/frontier_castle_banner_pattern.json
 c31d3187393a2cc82f8127f903a79a9356cf11ef assets/mitofus/models/item/frontier_mail_boots.json
 646b38e8c60561287b4ef34626b5d0090430bf4b assets/mitofus/models/item/frontier_mail_chestplate.json
 9f4892a3b74d211bc6a3790e5d32bb18c7aeaa12 assets/mitofus/models/item/frontier_mail_helmet.json
 d368aadf4e5b4444648cae154db3d8c0ea5d0dbe assets/mitofus/models/item/frontier_mail_leggings.json
+a0c81ce82848f55fb2234ecb4226ddc9cec8abf9 assets/mitofus/models/item/frontier_moon_banner_pattern.json
+4bca8b5b297af84d9803be45a0471999bf5e6d86 assets/mitofus/models/item/frontier_tower_banner_pattern.json
+c767a1c76e6f569bfa21f8f4889db58de587f4eb assets/mitofus/models/item/frontier_wheat_banner_pattern.json
 107bb1bca44640ae9e940cae4c9fe83e4e82b479 assets/mitofus/models/item/gold_coin.json
 2cbf551c286364d4c5e0f433722f30541b27befa assets/mitofus/models/item/golden_orb.json
 8a5bea893d39aea92e6587dacc7c693ce429ac2c assets/mitofus/models/item/green_wicker_bow.json
