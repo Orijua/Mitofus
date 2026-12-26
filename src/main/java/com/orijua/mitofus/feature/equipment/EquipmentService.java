@@ -156,10 +156,10 @@ public final class EquipmentService {
     private static void applyRating(List<Definitions.Entry<ItemOptionDefinition>> all, ItemStack stack, ItemRating rating,
                                     int extraOptions, RandomSource random) {
         stack.set(ModDataComponents.ITEM_RATING, rating);
-        List<Definitions.Entry<ItemOptionDefinition>> pool = all.stream()
-                .filter(e -> e.value().weight() > 0 && e.value().canRollOn(stack))
+        List<Definitions.Entry<ItemOptionDefinition.Roll>> pool = all.stream()
+                .flatMap(e -> e.value().rollOn(stack).map(roll -> new Definitions.Entry<>(e.id(), roll)).stream())
                 .toList();
-        int count = EquipmentRules.optionCount(rating) + extraOptions;
+        int count = EquipmentRules.optionCount(stack, rating) + extraOptions;
         List<RolledOption> options = EquipmentRules.pickWeighted(pool, e -> e.value().weight(), count, random::nextDouble)
                 .stream()
                 .map(e -> new RolledOption(e.id(), EquipmentRules.rollValue(e.value().min(), e.value().max(), rating, random.nextDouble())))

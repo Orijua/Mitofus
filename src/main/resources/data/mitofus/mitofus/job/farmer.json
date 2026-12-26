@@ -8,5 +8,7 @@
   "bonus_stats": {
     "stamina": 2
   },
+  "max_level": 100,
+  "earned_level": true,
   "skills": []
 }

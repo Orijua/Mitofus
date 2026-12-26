@@ -65,7 +65,8 @@ public final class NamedBossLootTests {
                         ModItems.TAIFA_SWORD.get(), ModItems.TAIFA_RODELA.get(), ModItems.MESNADERO_GREATSWORD.get())),
                 new Boss(AltamiraKeeper.LOOT, Set.of(ModItems.PILGRIMS_BLADE.get(), ModItems.HERMITAGE_MORNING_STAR.get(),
                         ModItems.JET_WAND.get(), ModItems.PILGRIMS_GAMBESON_HELMET.get(), ModItems.PILGRIMS_GAMBESON_CHESTPLATE.get(),
-                        ModItems.PILGRIMS_GAMBESON_LEGGINGS.get(), ModItems.PILGRIMS_GAMBESON_BOOTS.get())),
+                        ModItems.PILGRIMS_GAMBESON_LEGGINGS.get(), ModItems.PILGRIMS_GAMBESON_BOOTS.get(),
+                        ModItems.ALMOND_STAFF.get(), ModItems.ALCHEMISTS_STAFF.get())),
                 new Boss(ModEntities.TARASCA.get().getDefaultLootTable().location(), Set.of(ModItems.BELL_MACE.get())));
     }
 

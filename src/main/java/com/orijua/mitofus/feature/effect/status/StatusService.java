@@ -1,9 +1,12 @@
 package com.orijua.mitofus.feature.effect.status;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.StunBalance;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModEffects;
+import com.orijua.mitofus.feature.mob.StunRules;
+import com.orijua.mitofus.feature.mob.StunService;
 import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -100,11 +103,22 @@ public final class StatusService {
      * @return whether the target now has the new instance
      */
     public static boolean refresh(LivingEntity target, MobEffectInstance effect, @Nullable LivingEntity source) {
+        boolean stun = effect.getEffect().is(ModEffects.STUNNED.getId());
+        long now = target.level().getGameTime();
+        if (stun && StunRules.isImmune(now, target.getPersistentData().getLong(StunService.IMMUNE_UNTIL_TAG))) {
+            // Any source: nobody is stunned again until the immunity after the last stun has passed.
+            return false;
+        }
         MobEffectInstance current = target.getEffect(effect.getEffect());
         if (current != null && StatusRules.keepsExisting(current.getAmplifier(), current.getDuration(), effect.getAmplifier(), effect.getDuration())) {
             return false;
         }
         target.removeEffect(effect.getEffect());
-        return target.addEffect(effect, source);
+        boolean added = target.addEffect(effect, source);
+        if (stun && added) {
+            target.getPersistentData().putLong(StunService.IMMUNE_UNTIL_TAG,
+                    now + effect.getDuration() + StunBalance.current().immunityTicks());
+        }
+        return added;
     }
 }

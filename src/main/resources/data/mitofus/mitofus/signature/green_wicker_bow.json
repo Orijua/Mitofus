@@ -4,5 +4,6 @@
     "mark_every": 3,
     "mark_effect": "mitofus:slowed",
     "mark_duration": 40
-  }
+  },
+  "arrow_look": "mitofus:wicker_arrow"
 }
