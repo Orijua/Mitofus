@@ -144,7 +144,7 @@ public final class BaseFormTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void formSkillsAcceptASwordOrAMace(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         SkillService.learn(player, Mitofus.id("radiant_cut"));
         player.setData(ModAttachments.MANA, 1000f);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));

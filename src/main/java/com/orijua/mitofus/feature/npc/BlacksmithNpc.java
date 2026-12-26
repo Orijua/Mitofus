@@ -3,7 +3,10 @@ package com.orijua.mitofus.feature.npc;
 import com.orijua.mitofus.core.config.SmithShopBalance;
 import com.orijua.mitofus.core.config.ApprenticeBalance;
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModItems;
+import com.orijua.mitofus.feature.equipment.EquipmentService;
+import com.orijua.mitofus.feature.equipment.Makers;
 import com.orijua.mitofus.feature.quest.client.NpcQuestScreen;
 import com.orijua.mitofus.feature.rumor.Rumors;
 import com.orijua.mitofus.feature.skill.SkillBookItem;
@@ -12,6 +15,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -82,12 +86,12 @@ public class BlacksmithNpc extends AbstractVillager implements PeacefulNpc {
     /** The shop. Edit {@link #catalogue} to change what the blacksmith sells or buys. */
     @Override
     protected void updateTrades() {
-        getOffers().addAll(catalogue(SmithShopBalance.current(), ApprenticeBalance.current()));
+        getOffers().addAll(catalogue(level(), SmithShopBalance.current(), ApprenticeBalance.current()));
         shopVersion = SHOP_VERSION;
     }
 
     /** Everything Smith sells or buys, with the prices and stocks of the config. */
-    static List<MerchantOffer> catalogue(SmithShopBalance shop, ApprenticeBalance apprentices) {
+    static List<MerchantOffer> catalogue(Level level, SmithShopBalance shop, ApprenticeBalance apprentices) {
         List<MerchantOffer> offers = new ArrayList<>();
         offers.add(goldOffer(shop.stonePrice(), ModItems.ENHANCEMENT_STONE.get(), shop.stoneStock()));
         offers.add(goldOffer(shop.stonePrice(), ModItems.ARMOR_ENHANCEMENT_STONE.get(), shop.stoneStock()));
@@ -103,7 +107,26 @@ public class BlacksmithNpc extends AbstractVillager implements PeacefulNpc {
         }
         offers.add(eyeOfAppraiser(shop));
         offers.add(apprenticeContract(apprentices));
+        signedBow(level, shop).ifPresent(offers::add);
         return offers;
+    }
+
+    /**
+     * The bow he makes to order: rated, appraised and signed, with no limit of uses. What the shop shows is the very bow the
+     * player gets, so any options its rating rolled would be the same in every bow (the seed is fixed). Empty if the data has
+     * no Ferrán: an unsigned bow is not what he sells.
+     */
+    private static Optional<MerchantOffer> signedBow(Level level, SmithShopBalance shop) {
+        ItemStack bow = new ItemStack(Items.BOW);
+        if (!Makers.sign(level, bow, Makers.FERRAN)) {
+            return Optional.empty();
+        }
+        EquipmentService.rateAs(level, bow, shop.bowRating(), RandomSource.create(0L));
+        return Optional.of(new MerchantOffer(new ItemCost(ModItems.GOLD_COIN.get(), shop.bowPrice()), bow, Integer.MAX_VALUE, 0, 0.05f));
+    }
+
+    private static boolean isSignedBow(ItemStack stack) {
+        return stack.is(Items.BOW) && stack.has(ModDataComponents.MAKER);
     }
 
     private static MerchantOffer goldOffer(int price, Item item, int stock) {
@@ -149,6 +172,9 @@ public class BlacksmithNpc extends AbstractVillager implements PeacefulNpc {
         if (offers.stream().noneMatch(offer -> offer.getResult().is(ModItems.APPRENTICE_CONTRACT.get()))) {
             offers.add(apprenticeContract(ApprenticeBalance.current()));
         }
+        if (offers.stream().noneMatch(offer -> isSignedBow(offer.getResult()))) {
+            signedBow(level(), SmithShopBalance.current()).ifPresent(offers::add);
+        }
         followCatalogue();
         refillEyeEachDay(offers);
     }
@@ -160,7 +186,7 @@ public class BlacksmithNpc extends AbstractVillager implements PeacefulNpc {
     public void followCatalogue() {
         SmithShopBalance shop = SmithShopBalance.current();
         ApprenticeBalance apprentices = ApprenticeBalance.current();
-        followConfig(getOffers(), catalogue(shop, apprentices));
+        followConfig(getOffers(), catalogue(level(), shop, apprentices));
         followed = List.of(shop, apprentices);
     }
 
@@ -191,16 +217,16 @@ public class BlacksmithNpc extends AbstractVillager implements PeacefulNpc {
         }
     }
 
-    /** The same thing paid with the same item (the skill books differ by the skill they teach). */
+    /** The same thing paid with the same item (the skill books differ by the skill they teach; his signed bow is one deal whatever its numbers). */
     private static boolean sameDeal(MerchantOffer a, MerchantOffer b) {
         return a.getItemCostA().item().equals(b.getItemCostA().item())
-                && ItemStack.isSameItemSameComponents(a.getResult(), b.getResult());
+                && (ItemStack.isSameItemSameComponents(a.getResult(), b.getResult()) || (isSignedBow(a.getResult()) && isSignedBow(b.getResult())));
     }
 
     private static boolean sameTerms(MerchantOffer a, MerchantOffer b) {
         return a.getItemCostA().count() == b.getItemCostA().count()
                 && a.getItemCostB().equals(b.getItemCostB())
-                && a.getResult().getCount() == b.getResult().getCount()
+                && ItemStack.matches(a.getResult(), b.getResult())
                 && a.getMaxUses() == b.getMaxUses();
     }
 

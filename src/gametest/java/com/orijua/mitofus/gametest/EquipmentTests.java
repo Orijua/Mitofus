@@ -115,7 +115,7 @@ public final class EquipmentTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void requirementsCountStatsFromOtherEquipment(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
         armor.set(ModDataComponents.ITEM_OPTIONS, List.of(new RolledOption(Mitofus.id("guadalete_agility"), 10f)));
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
@@ -209,7 +209,7 @@ public final class EquipmentTests {
             ItemStack armor = DebugGear.armor(stat, 10);
             atTheirLevel(player, sword);
             Item.TooltipContext context = Item.TooltipContext.of(helper.getLevel());
-            String inactive = Component.translatable("tooltip.mitofus.bonuses_inactive").getString();
+            String inactive = Component.translatable("tooltip.mitofus.cannot_use").getString();
 
             for (boolean assigned : new boolean[]{false, true}) {
                 if (assigned) {
@@ -223,7 +223,7 @@ public final class EquipmentTests {
                 helper.assertTrue(requirement.getStyle().getColor() != null && requirement.getStyle().getColor().equals(assigned ? gray : red),
                         who + "requirement line color (assigned=" + assigned + "): " + requirement.getStyle().getColor());
                 helper.assertTrue(lines.stream().anyMatch(line -> line.getString().equals(inactive)) == !meets,
-                        who + "the inactive-bonuses line shows exactly when unmet: " + lines);
+                        who + "the cannot-be-used line shows exactly when unmet: " + lines);
             }
 
             List<Component> armorLines = armor.getTooltipLines(context, player, TooltipFlag.Default.NORMAL);

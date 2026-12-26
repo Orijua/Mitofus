@@ -10,6 +10,6 @@
   "mana_per_intelligence": 2.5,
   "base_mana_regen": 1.0,
   "mana_regen_per_intelligence": 0.1,
-  "starting_stat_points": 2,
+  "starting_stat_points": 5,
   "branch_change_combat_seconds": 3
 }

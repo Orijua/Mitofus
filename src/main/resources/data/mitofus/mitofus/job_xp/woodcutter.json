@@ -1,0 +1,10 @@
+{
+  "xp_per_level_squared": 10,
+  "milestones": [25, 50, 100],
+  "activities": {
+    "log_cut": {
+      "items": "#minecraft:logs",
+      "xp": 10
+    }
+  }
+}

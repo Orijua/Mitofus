@@ -35,6 +35,7 @@ public final class VfxParticles {
     public static void register(RegisterParticleProvidersEvent event) {
         // Brightness follows the art rules: sparks, fire, lightning, light and magic glow; drops and earth take world light.
         sprite(event, ModParticles.STEEL_SPARK.get(), VfxSpriteParticle.Motion.SPARK, true);
+        sprite(event, ModParticles.CLAW_MARKS.get(), VfxSpriteParticle.Motion.CLAWS, true);
         sprite(event, ModParticles.FIRE_EMBER.get(), VfxSpriteParticle.Motion.EMBER, true);
         sprite(event, ModParticles.WATER_DROP.get(), VfxSpriteParticle.Motion.DROP, false);
         sprite(event, ModParticles.LIGHTNING_SPARK.get(), VfxSpriteParticle.Motion.SPARK, true);
@@ -59,6 +60,10 @@ public final class VfxParticles {
         status(event, ModParticles.STATUS_STAR.get(), VfxSpriteParticle.Motion.STAR, true);
         status(event, ModParticles.STATUS_SLOW.get(), VfxSpriteParticle.Motion.DROP, false);
         status(event, ModParticles.STATUS_DULL.get(), VfxSpriteParticle.Motion.DROP, false);
+        sprite(event, ModParticles.SAND_GRAIN.get(), VfxSpriteParticle.Motion.GRAIN, false);
+        sprite(event, ModParticles.HEATHER_EMBER.get(), VfxSpriteParticle.Motion.EMBER, true);
+        sprite(event, ModParticles.BELL_RING.get(), VfxSpriteParticle.Motion.RING, true);
+        sprite(event, ModParticles.LAPIS_SPARKLE.get(), VfxSpriteParticle.Motion.STAR, true);
         for (var ground : List.of(ModParticles.GROUND_CIRCLE, ModParticles.SHOCKWAVE)) {
             event.registerSpriteSet(ground.get(), sprites -> (options, level, x, y, z, xd, yd, zd) ->
                     new GroundParticle(level, x, y, z, options, sprites));

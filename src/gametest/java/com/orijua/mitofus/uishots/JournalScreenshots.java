@@ -3,8 +3,11 @@ package com.orijua.mitofus.uishots;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.client.MitofusTab;
 import com.orijua.mitofus.core.client.MitofusTabs;
+import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.economy.client.ShopTab;
 import com.orijua.mitofus.feature.economy.client.TradeTab;
+import com.orijua.mitofus.feature.fishing.PlayerCatchLog;
+import com.orijua.mitofus.feature.fishing.client.CatchLogTab;
 import com.orijua.mitofus.feature.form.client.FormsTab;
 import com.orijua.mitofus.feature.npc.client.WorkshopTab;
 import com.orijua.mitofus.feature.progression.client.ProfileTab;
@@ -17,6 +20,7 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
@@ -43,7 +47,7 @@ import java.util.List;
 @EventBusSubscriber(modid = Mitofus.MODID, value = Dist.CLIENT)
 public final class JournalScreenshots {
     private static final boolean ENABLED = "true".equals(System.getenv("MITOFUS_JOURNAL_SHOTS"));
-    private static final List<Class<? extends MitofusTab>> VIEWS = List.of(StatusTab.class, ProfileTab.class,
+    private static final List<Class<? extends MitofusTab>> VIEWS = List.of(StatusTab.class, ProfileTab.class, CatchLogTab.class,
             SkillsTab.class, TalentsTab.class, FormsTab.class, QuestsTab.class, TradeTab.class, ShopTab.class, WorkshopTab.class);
     /**
      * Window size in pixels and GUI scale: roomy, the default window, the smallest the game allows at scale 2
@@ -59,6 +63,7 @@ public final class JournalScreenshots {
             "item replace entity @s armor.chest with minecraft:iron_chestplate",
             "item replace entity @s weapon.mainhand with minecraft:iron_sword",
             "item replace entity @s weapon.offhand with minecraft:shield",
+            "mitofus set profession farmer 60", "mitofus set profession fisher 50", "mitofus set profession woodcutter 23", "mitofus set mastery farmer",
             "give @s mitofus:gold_coin 3"};
 
     private static final Deque<Runnable> steps = new ArrayDeque<>();
@@ -150,6 +155,20 @@ public final class JournalScreenshots {
         for (String command : SETUP) {
             steps.add(() -> minecraft.player.connection.sendCommand(command));
         }
+        // A few catches, one of them of a mod that is gone, so the Catch log has something to show.
+        steps.add(() -> {
+            PlayerCatchLog log = PlayerCatchLog.EMPTY;
+            for (String line : List.of("minecraft:cod overworld river", "minecraft:cod overworld windswept_gravelly_hills", "minecraft:cod the_nether nether_wastes",
+                    "minecraft:salmon overworld frozen_river", "mitofus:spotted_trout overworld river", "mitofus:spotted_trout the_end old_river",
+                    "gone_mod:silver_eel overworld river")) {
+                String[] part = line.split(" ");
+                log = log.caught(ResourceLocation.parse(part[0]), new PlayerCatchLog.Area(ResourceLocation.withDefaultNamespace(part[1]),
+                        ResourceLocation.withDefaultNamespace(part[2])));
+            }
+            PlayerCatchLog caught = log;
+            minecraft.getSingleplayerServer().execute(() -> minecraft.getSingleplayerServer().getPlayerList()
+                    .getPlayer(minecraft.player.getUUID()).setData(ModAttachments.CATCH_LOG, caught));
+        });
         for (String language : LANGUAGES) {
             steps.add(() -> {
                 minecraft.getLanguageManager().setSelected(language);
@@ -179,7 +198,7 @@ public final class JournalScreenshots {
                         Screenshot.grab(minecraft.gameDirectory, name, minecraft.getMainRenderTarget(),
                                 message -> Mitofus.LOGGER.info("Journal shot: {}", message.getString()));
                     });
-                    if (view == StatusTab.class || view == ProfileTab.class) {
+                    if (view == StatusTab.class || view == ProfileTab.class || view == CatchLogTab.class) {
                         // The same view scrolled to its end, for the views that scroll on a short window.
                         steps.add(() -> {
                             int x = minecraft.getWindow().getGuiScaledWidth() / 2;

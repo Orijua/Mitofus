@@ -1,0 +1,29 @@
+{
+  "tiers": {
+    "starter": {
+      "min_level": 1,
+      "max_level": 5,
+      "random_elites": false
+    },
+    "ordinary": {
+      "min_level": 6,
+      "max_level": 12
+    },
+    "rough": {
+      "min_level": 13,
+      "max_level": 20
+    }
+  },
+  "default_tier": "ordinary",
+  "biomes": {
+    "minecraft:plains": "starter",
+    "minecraft:sunflower_plains": "starter",
+    "minecraft:meadow": "starter",
+    "minecraft:dark_forest": "rough",
+    "minecraft:jagged_peaks": "rough",
+    "minecraft:frozen_peaks": "rough",
+    "minecraft:stony_peaks": "rough"
+  },
+  "elite_headroom_percent": 10,
+  "elite_headroom_min_levels": 2
+}

@@ -32,5 +32,15 @@
         "hit_stop": 3
       }
     }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:item.firecharge.use",
+      "volume": 0.8,
+      "pitch": [
+        0.7,
+        0.8
+      ]
+    }
   ]
 }

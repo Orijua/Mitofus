@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "cookingtime": 200,
+  "experience": 0.35,
+  "ingredient": {
+    "item": "mitofus:spotted_trout"
+  },
+  "result": {
+    "count": 1,
+    "id": "mitofus:cooked_spotted_trout"
+  }
+}

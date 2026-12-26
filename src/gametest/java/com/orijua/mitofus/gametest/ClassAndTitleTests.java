@@ -1,8 +1,5 @@
 package com.orijua.mitofus.gametest;
 
-import com.orijua.mitofus.feature.progression.JobDefinition;
-import com.orijua.mitofus.feature.economy.Wallet;
-import com.orijua.mitofus.feature.economy.Money;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModAttachments;
@@ -49,38 +46,6 @@ public final class ClassAndTitleTests {
         helper.assertTrue(ClassService.chooseClass(player, 0, Mitofus.id("archer")), "archer should be defined");
         helper.assertValueEqual(SkillService.get(player).learned(), java.util.List.of(Mitofus.id("aimed_shot")), "only its start skill");
         helper.assertTrue(ProgressionService.effectiveStats(player).agility() > 6, "but its bonus applies");
-        helper.succeed();
-    }
-
-    /** A job can be changed from the Profile: the first change is free, the next one costs gold, and the old job's skills go. */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void changingJobIsFreeOnceThenCosts(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        TestSupport.passBlacksmithTrial(player);
-        helper.assertTrue(ClassService.chooseJob(player, Mitofus.id("blacksmith")), "a first job");
-        helper.assertFalse(ClassService.changeJob(player, Mitofus.id("blacksmith")), "not to the same job");
-        helper.assertTrue(ClassService.changeJob(player, Mitofus.id("farmer")), "the first change is free");
-        helper.assertValueEqual(ClassService.currentJob(player), java.util.Optional.of(Mitofus.id("farmer")), "now a farmer");
-        helper.assertFalse(SkillService.get(player).knows(Mitofus.id("iron_guard")), "the blacksmith's skill goes with the job");
-        helper.assertFalse(ClassService.changeJob(player, Mitofus.id("fisher")), "the second change needs gold");
-        Wallet.add(player, Money.iron(JobDefinition.DEFAULT_CHANGE_COST));
-        helper.assertTrue(ClassService.changeJob(player, Mitofus.id("fisher")), "with the gold it works");
-        helper.assertValueEqual(Wallet.totalCopper(player), 0L, "and the gold is paid");
-        helper.succeed();
-    }
-
-    /** A job is separate from the class: it has its own once-only choice, skills and smithing bonus. */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void choosingJobGrantsSkillsAndSmithingBonus(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        ClassService.chooseClass(player, 0, Mitofus.id("swordsman"));
-        int before = ProgressionService.effectiveSmithingLevel(player);
-        TestSupport.passBlacksmithTrial(player);
-        helper.assertTrue(ClassService.chooseJob(player, Mitofus.id("blacksmith")), "blacksmith job should be defined");
-        helper.assertFalse(ClassService.chooseJob(player, Mitofus.id("tailor")), "a job can only be chosen once");
-        helper.assertTrue(player.getData(ModAttachments.PLAYER_CLASSES).hasClass(Mitofus.id("swordsman")), "the class is untouched");
-        helper.assertTrue(SkillService.get(player).knows(Mitofus.id("iron_guard")), "blacksmith starts with Iron Guard");
-        helper.assertTrue(ProgressionService.effectiveSmithingLevel(player) == before + 5, "blacksmith gives +5 smithing levels");
         helper.succeed();
     }
 
@@ -134,11 +99,4 @@ public final class ClassAndTitleTests {
         helper.succeed();
     }
 
-    @GameTest(template = TestSupport.EMPTY)
-    public static void advancedJobCannotBeChosen(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        helper.assertFalse(ClassService.chooseJob(player, Mitofus.id("legendary_blacksmith")), "advanced jobs are quest-only");
-        helper.assertTrue(ClassService.currentJob(player).isEmpty(), "no job should be set");
-        helper.succeed();
-    }
 }

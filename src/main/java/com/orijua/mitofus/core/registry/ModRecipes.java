@@ -1,11 +1,13 @@
 package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.feature.equipment.MakerRepairRecipe;
 import com.orijua.mitofus.feature.smelting.MeltingRecipe;
 import com.orijua.mitofus.feature.smithing.ForgingRecipe;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -27,6 +29,9 @@ public final class ModRecipes {
 
     public static final DeferredHolder<RecipeSerializer<?>, MeltingRecipe.Serializer> MELTING_SERIALIZER =
             RECIPE_SERIALIZERS.register("melting", MeltingRecipe.Serializer::new);
+
+    public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<MakerRepairRecipe>> MAKER_REPAIR_SERIALIZER =
+            RECIPE_SERIALIZERS.register("maker_repair", () -> new SimpleCraftingRecipeSerializer<>(MakerRepairRecipe::new));
 
     private ModRecipes() {
     }
