@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.bag;
 
+import com.orijua.mitofus.core.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -16,16 +17,22 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 /**
- * Opens what its holder keeps in bags of its color (see {@link MaterialsBag}). The item itself holds nothing, so losing it, having two of
- * a color or dyeing it changes no contents. What they are is shown on it by {@code client.BagPreview}.
+ * Opens what its holder keeps in bags of its color (see {@link MaterialsBag}). The item itself holds nothing, so losing it or having two of
+ * a color changes no contents. The wool it is made of gives the color. What they are is shown on it by {@code client.BagPreview}.
  */
 public final class MaterialsBagItem extends Item {
     public MaterialsBagItem(Properties properties) {
-        super(properties.stacksTo(1).component(DataComponents.BASE_COLOR, MaterialsBag.UNDYED));
+        super(properties.stacksTo(1).component(DataComponents.BASE_COLOR, MaterialsBag.DEFAULT));
+    }
+
+    public static ItemStack of(DyeColor color) {
+        ItemStack bag = new ItemStack(ModItems.MATERIALS_BAG.get());
+        bag.set(DataComponents.BASE_COLOR, color);
+        return bag;
     }
 
     public static DyeColor color(ItemStack stack) {
-        return stack.getOrDefault(DataComponents.BASE_COLOR, MaterialsBag.UNDYED);
+        return stack.getOrDefault(DataComponents.BASE_COLOR, MaterialsBag.DEFAULT);
     }
 
     @Override

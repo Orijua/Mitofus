@@ -3,7 +3,7 @@
   "criteria": {
     "has_the_recipe": {
       "conditions": {
-        "recipe": "mitofus:materials_bag"
+        "recipe": "mitofus:red_materials_bag"
       },
       "trigger": "minecraft:recipe_unlocked"
     },
@@ -11,7 +11,7 @@
       "conditions": {
         "items": [
           {
-            "items": "#minecraft:wool"
+            "items": "minecraft:red_wool"
           }
         ]
       },
@@ -26,7 +26,7 @@
   ],
   "rewards": {
     "recipes": [
-      "mitofus:materials_bag"
+      "mitofus:red_materials_bag"
     ]
   }
 }

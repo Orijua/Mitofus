@@ -8,6 +8,7 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.bag.BagMenu;
 import com.orijua.mitofus.feature.bag.MaterialsBag;
+import com.orijua.mitofus.feature.bag.MaterialsBagItem;
 import com.orijua.mitofus.feature.progression.ProfessionService;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -28,6 +29,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -73,9 +75,9 @@ public final class MaterialsBagTests {
     }
 
     private static void store(ServerPlayer player, int slot, ItemStack stack) {
-        List<MaterialsBag.Entry> entries = new java.util.ArrayList<>(saved(player).of(MaterialsBag.UNDYED));
+        List<MaterialsBag.Entry> entries = new java.util.ArrayList<>(saved(player).of(MaterialsBag.DEFAULT));
         entries.add(new MaterialsBag.Entry(slot, (CompoundTag) stack.save(player.registryAccess())));
-        player.setData(ModAttachments.MATERIALS_BAG.get(), MaterialsBag.EMPTY.with(MaterialsBag.UNDYED, entries));
+        player.setData(ModAttachments.MATERIALS_BAG.get(), MaterialsBag.EMPTY.with(MaterialsBag.DEFAULT, entries));
     }
 
     private static MaterialsBag saved(ServerPlayer player) {
@@ -83,7 +85,7 @@ public final class MaterialsBagTests {
     }
 
     private static int inBag(ServerPlayer player, Item item) {
-        return saved(player).of(MaterialsBag.UNDYED).stream().map(entry -> ItemStack.parseOptional(player.registryAccess(), entry.item()))
+        return saved(player).of(MaterialsBag.DEFAULT).stream().map(entry -> ItemStack.parseOptional(player.registryAccess(), entry.item()))
                 .filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
     }
 
@@ -206,7 +208,7 @@ public final class MaterialsBagTests {
         ServerPlayer player = player(helper);
         BagMenu menu = open(helper, player);
         menu.clicked(0, 40, ClickType.SWAP, player);
-        helper.assertTrue(saved(player).of(MaterialsBag.UNDYED).isEmpty(), "nor the bag into itself with the off hand key");
+        helper.assertTrue(saved(player).of(MaterialsBag.DEFAULT).isEmpty(), "nor the bag into itself with the off hand key");
         helper.succeed();
     }
 
@@ -221,7 +223,7 @@ public final class MaterialsBagTests {
         counts(helper, player, Items.WHEAT, 32, 32, "half by hand");
         menu.clicked(slotOf(menu, 0), 0, ClickType.QUICK_MOVE, player);
         counts(helper, player, Items.WHEAT, 64, 0, "the rest by shift-click");
-        helper.assertValueEqual(saved(player).of(MaterialsBag.UNDYED).size(), 1, "in one stack");
+        helper.assertValueEqual(saved(player).of(MaterialsBag.DEFAULT).size(), 1, "in one stack");
         menu.clicked(3, 2, ClickType.SWAP, player);
         counts(helper, player, Items.WHEAT, 0, 64, "out by number key");
         menu.clicked(4, 2, ClickType.SWAP, player);
@@ -233,7 +235,7 @@ public final class MaterialsBagTests {
         }
         menu.clicked(-999, AbstractContainerMenu.getQuickcraftMask(2, 0), ClickType.QUICK_CRAFT, player);
         total.accept("dragging");
-        helper.assertValueEqual(saved(player).of(MaterialsBag.UNDYED).size(), 4, "dragged over four slots");
+        helper.assertValueEqual(saved(player).of(MaterialsBag.DEFAULT).size(), 4, "dragged over four slots");
         menu.clicked(5, 0, ClickType.PICKUP, player);
         menu.clicked(5, 0, ClickType.PICKUP_ALL, player);
         counts(helper, player, Items.WHEAT, 0, 64, "a double click gathers them");
@@ -383,14 +385,14 @@ public final class MaterialsBagTests {
         gone.putString("id", "othermod:gone");
         gone.putInt("count", 5);
         List<MaterialsBag.Entry> odd = List.of(new MaterialsBag.Entry(2, gone), new MaterialsBag.Entry(-1, gone), new MaterialsBag.Entry(400, gone));
-        player.setData(ModAttachments.MATERIALS_BAG.get(), MaterialsBag.EMPTY.with(MaterialsBag.UNDYED, odd));
+        player.setData(ModAttachments.MATERIALS_BAG.get(), MaterialsBag.EMPTY.with(MaterialsBag.DEFAULT, odd));
         store(player, 3, new ItemStack(Items.COD, 1));
         store(player, 3, new ItemStack(Items.SALMON, 1));
         BagMenu menu = open(helper, player);
         player.getInventory().setItem(0, new ItemStack(Items.WHEAT, 9));
         menu.clicked(2, 0, ClickType.SWAP, player);
         menu.clicked(3, 1, ClickType.SWAP, player);
-        helper.assertTrue(saved(player).of(MaterialsBag.UNDYED).containsAll(odd), "unknown items are saved again as they were");
+        helper.assertTrue(saved(player).of(MaterialsBag.DEFAULT).containsAll(odd), "unknown items are saved again as they were");
         counts(helper, player, Items.WHEAT, 9, 0, "their slot can be used");
         counts(helper, player, Items.COD, 0, 1, "the first of two in one slot comes out");
         helper.assertTrue(open(helper, player).getSlot(3).getItem().is(Items.SALMON), "and then the second is there");
@@ -403,12 +405,12 @@ public final class MaterialsBagTests {
         CompoundTag many = (CompoundTag) new ItemStack(Items.IRON_INGOT, 5).save(half.registryAccess());
         many.putInt("count", 500);
         List<MaterialsBag.Entry> partly = List.of(new MaterialsBag.Entry(0, strange), new MaterialsBag.Entry(1, many));
-        half.setData(ModAttachments.MATERIALS_BAG.get(), MaterialsBag.EMPTY.with(MaterialsBag.UNDYED, partly));
+        half.setData(ModAttachments.MATERIALS_BAG.get(), MaterialsBag.EMPTY.with(MaterialsBag.DEFAULT, partly));
         store(half, 2, new ItemStack(Items.COD));
         pickUp(half, new ItemStack(Items.COD));
         open(helper, half).clicked(2, 0, ClickType.QUICK_MOVE, half);
         counts(helper, half, Items.COD, 0, 2, "picked up and taken out");
-        helper.assertValueEqual(saved(half).of(MaterialsBag.UNDYED), partly, "an item only partly known is saved again whole");
+        helper.assertValueEqual(saved(half).of(MaterialsBag.DEFAULT), partly, "an item only partly known is saved again whole");
 
         ServerPlayer broken = player(helper);
         CompoundTag file = broken.saveWithoutId(new CompoundTag());
@@ -441,12 +443,6 @@ public final class MaterialsBagTests {
         helper.succeed();
     }
 
-    private static ItemStack bag(DyeColor color) {
-        ItemStack bag = new ItemStack(ModItems.MATERIALS_BAG.get());
-        bag.set(DataComponents.BASE_COLOR, color);
-        return bag;
-    }
-
     private static int inBag(ServerPlayer player, DyeColor color, Item item) {
         return saved(player).of(color).stream().map(entry -> ItemStack.parseOptional(player.registryAccess(), entry.item()))
                 .filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
@@ -456,7 +452,7 @@ public final class MaterialsBagTests {
     public static void eachColorIsABagOfItsOwn(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         store(player, 0, new ItemStack(Items.OAK_LOG, 20));
-        player.setItemInHand(InteractionHand.OFF_HAND, bag(DyeColor.RED));
+        player.setItemInHand(InteractionHand.OFF_HAND, MaterialsBagItem.of(DyeColor.RED));
         BagMenu red = open(helper, player);
         helper.assertTrue(red.getContainer().isEmpty(), "the red bag starts empty");
         player.getInventory().setItem(0, new ItemStack(Items.COAL, 9));
@@ -465,9 +461,9 @@ public final class MaterialsBagTests {
         counts(helper, player, Items.OAK_LOG, 20, 0, "in the first bag, untouched");
         counts(helper, player, Items.COAL, 0, 0, "in the first bag");
         player.closeContainer();
-        player.setItemInHand(InteractionHand.OFF_HAND, bag(DyeColor.RED));
+        player.setItemInHand(InteractionHand.OFF_HAND, MaterialsBagItem.of(DyeColor.RED));
         helper.assertTrue(open(helper, player).getSlot(0).getItem().is(Items.COAL), "another red bag shows the same");
-        player.setItemInHand(InteractionHand.OFF_HAND, bag(MaterialsBag.UNDYED));
+        player.setItemInHand(InteractionHand.OFF_HAND, MaterialsBagItem.of(MaterialsBag.DEFAULT));
         helper.assertTrue(open(helper, player).getSlot(0).getItem().is(Items.OAK_LOG), "blue is the bag as it is made");
 
         MaterialsBag before = saved(player);
@@ -494,7 +490,7 @@ public final class MaterialsBagTests {
         pickUp(player, new ItemStack(Items.COAL, 3));
         helper.assertTrue(inBag(player, DyeColor.RED, Items.COAL) == 1 && carried(player, Items.COAL) == 3, "no red bag is carried");
 
-        player.getInventory().setItem(5, bag(DyeColor.RED));
+        player.getInventory().setItem(5, MaterialsBagItem.of(DyeColor.RED));
         BagMenu open = open(helper, player);
         pickUp(player, new ItemStack(Items.COAL, 3));
         helper.assertValueEqual(inBag(player, DyeColor.RED, Items.COAL), 4, "coal in the red bag");
@@ -511,50 +507,53 @@ public final class MaterialsBagTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void dyeingABagLosesNothingAndPaysNoXp(GameTestHelper helper) {
+    public static void theWoolGivesTheColorAndEveryColorPaysTheSame(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        store(player, 0, new ItemStack(Items.OAK_LOG, 20));
-        ItemStack named = new ItemStack(ModItems.MATERIALS_BAG.get());
-        named.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Mine"));
-        ItemStack red = dye(player, named, Items.RED_DYE);
-        helper.assertTrue(red.is(ModItems.MATERIALS_BAG.get()) && red.get(DataComponents.BASE_COLOR) == DyeColor.RED && red.has(DataComponents.CUSTOM_NAME), "a red bag with its name");
-        counts(helper, player, Items.OAK_LOG, 20, 0, "after dyeing");
-        helper.assertTrue(dye(player, red, Items.RED_DYE).isEmpty(), "no dye is spent on the same color");
-        ItemStack back = dye(player, red, Items.BLUE_DYE);
-        player.setItemInHand(InteractionHand.OFF_HAND, back);
-        helper.assertTrue(open(helper, player).getSlot(0).getItem().getCount() == 20, "back to blue, everything is there");
-        helper.assertValueEqual(ProfessionService.get(player).xp(TAILOR), 0, "tailor XP");
+        int made = 0;
+        for (DyeColor color : DyeColor.values()) {
+            ItemStack bag = make(player, wool(color), wool(color));
+            helper.assertTrue(ItemStack.matches(bag, MaterialsBagItem.of(color)), color + " wool makes a " + color + " bag, not " + bag.getComponentsPatch());
+            helper.assertValueEqual(ProfessionService.get(player).xp(TAILOR), 55 * ++made, "tailor XP with the " + color + " one");
+        }
+        helper.assertTrue(make(player, wool(DyeColor.RED), wool(DyeColor.WHITE)).isEmpty(), "mixed wool makes nothing");
         helper.succeed();
     }
 
-    /** Takes what a crafting table makes of that bag and that dye. */
-    private static ItemStack dye(ServerPlayer player, ItemStack bag, Item dye) {
-        CraftingMenu table = new CraftingMenu(1, player.getInventory(), ContainerLevelAccess.create(player.level(), player.blockPosition()));
-        table.getSlot(1).set(bag.copy());
-        table.getSlot(2).set(new ItemStack(dye));
+    /** A bag keeps the color it was made with, and one without a color of its own is the blue one. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void noDyeChangesABag(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        for (DyeColor color : DyeColor.values()) {
+            CraftingMenu table = table(player);
+            table.getSlot(1).set(MaterialsBagItem.of(DyeColor.RED));
+            table.getSlot(2).set(new ItemStack(DyeItem.byColor(color)));
+            helper.assertTrue(table.getSlot(0).getItem().isEmpty(), color + " dye makes nothing with a bag");
+        }
+        ItemStack plain = new ItemStack(ModItems.MATERIALS_BAG.get());
+        helper.assertTrue(MaterialsBagItem.color(plain) == DyeColor.BLUE && ItemStack.matches(plain, MaterialsBagItem.of(DyeColor.BLUE)), "blue without a color");
+        helper.succeed();
+    }
+
+    private static Item wool(DyeColor color) {
+        return BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(color.getName() + "_wool"));
+    }
+
+    private static CraftingMenu table(ServerPlayer player) {
+        return new CraftingMenu(1, player.getInventory(), ContainerLevelAccess.create(player.level(), player.blockPosition()));
+    }
+
+    /** Takes what a crafting table makes of the bag's pattern with those two wools in turn. */
+    private static ItemStack make(ServerPlayer player, Item one, Item other) {
+        CraftingMenu table = table(player);
+        String pattern = "SWSW WWWW";
+        for (int i = 0; i < pattern.length(); i++) {
+            if (pattern.charAt(i) != ' ') {
+                table.getSlot(1 + i).set(new ItemStack(pattern.charAt(i) == 'S' ? Items.STRING : i % 2 == 0 ? one : other));
+            }
+        }
         table.clicked(0, 0, ClickType.PICKUP, player);
         ItemStack made = table.getCarried();
         table.setCarried(ItemStack.EMPTY);
         return made;
-    }
-
-    @GameTest(template = TestSupport.EMPTY)
-    public static void makingOneGivesTailorXp(GameTestHelper helper) {
-        ServerPlayer player = player(helper);
-        make(helper, player);
-        helper.assertValueEqual(ProfessionService.get(player).xp(TAILOR), 55, "tailor XP for one bag");
-        helper.succeed();
-    }
-
-    private static void make(GameTestHelper helper, ServerPlayer player) {
-        CraftingMenu table = new CraftingMenu(1, player.getInventory(), ContainerLevelAccess.create(player.level(), player.blockPosition()));
-        String pattern = "SWSW WWWW";
-        for (int i = 0; i < pattern.length(); i++) {
-            if (pattern.charAt(i) != ' ') {
-                table.getSlot(1 + i).set(new ItemStack(pattern.charAt(i) == 'S' ? Items.STRING : i % 2 == 0 ? Items.RED_WOOL : Items.WHITE_WOOL));
-            }
-        }
-        table.clicked(0, 0, ClickType.PICKUP, player);
-        helper.assertTrue(table.getCarried().is(ModItems.MATERIALS_BAG.get()), "a bag is made");
     }
 }

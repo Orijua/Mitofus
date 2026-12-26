@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "group": "materials_bag",
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "W": {
+      "item": "minecraft:white_wool"
+    }
+  },
+  "pattern": [
+    "SWS",
+    "W W",
+    "WWW"
+  ],
+  "result": {
+    "components": {
+      "minecraft:base_color": "white"
+    },
+    "count": 1,
+    "id": "mitofus:materials_bag"
+  }
+}

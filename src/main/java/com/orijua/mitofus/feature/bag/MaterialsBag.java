@@ -30,13 +30,13 @@ public record MaterialsBag(Map<DyeColor, List<Entry>> contents) {
         ).apply(instance, Entry::new));
     }
 
-    /** The bag as it is made. Its contents are the saved {@code entries}, from when all bags were this one. */
-    public static final DyeColor UNDYED = DyeColor.BLUE;
+    /** The color of a bag item that has none of its own. Its contents are the saved {@code entries}; {@code dyed} has the other colors. */
+    public static final DyeColor DEFAULT = DyeColor.BLUE;
 
     public static final MaterialsBag EMPTY = new MaterialsBag(Map.of());
 
     public static final Codec<MaterialsBag> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Entry.CODEC.listOf().optionalFieldOf("entries", List.of()).forGetter(bag -> bag.of(UNDYED)),
+            Entry.CODEC.listOf().optionalFieldOf("entries", List.of()).forGetter(bag -> bag.of(DEFAULT)),
             Codec.unboundedMap(DyeColor.CODEC, Entry.CODEC.listOf()).optionalFieldOf("dyed", Map.of()).forGetter(MaterialsBag::dyed)
     ).apply(instance, MaterialsBag::load));
 
@@ -53,11 +53,11 @@ public record MaterialsBag(Map<DyeColor, List<Entry>> contents) {
     }
 
     private static MaterialsBag load(List<Entry> undyed, Map<DyeColor, List<Entry>> dyed) {
-        return new MaterialsBag(dyed).with(UNDYED, Stream.concat(undyed.stream(), dyed.getOrDefault(UNDYED, List.of()).stream()).toList());
+        return new MaterialsBag(dyed).with(DEFAULT, Stream.concat(undyed.stream(), dyed.getOrDefault(DEFAULT, List.of()).stream()).toList());
     }
 
     private Map<DyeColor, List<Entry>> dyed() {
-        return with(UNDYED, List.of()).contents;
+        return with(DEFAULT, List.of()).contents;
     }
 
     /** What the bags of that color hold. The same list for as long as nothing changes it. */

@@ -1,12 +1,13 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
+  "group": "materials_bag",
   "key": {
     "S": {
       "item": "minecraft:string"
     },
     "W": {
-      "tag": "minecraft:wool"
+      "item": "minecraft:yellow_wool"
     }
   },
   "pattern": [
@@ -15,6 +16,9 @@
     "WWW"
   ],
   "result": {
+    "components": {
+      "minecraft:base_color": "yellow"
+    },
     "count": 1,
     "id": "mitofus:materials_bag"
   }

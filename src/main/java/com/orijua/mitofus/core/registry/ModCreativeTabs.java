@@ -1,11 +1,14 @@
 package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.feature.bag.MaterialsBag;
+import com.orijua.mitofus.feature.bag.MaterialsBagItem;
 import com.orijua.mitofus.feature.skill.SkillBookItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -14,6 +17,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.stream.Stream;
 import java.util.stream.Stream;
 
 public final class ModCreativeTabs {
@@ -75,6 +79,7 @@ public final class ModCreativeTabs {
                     .icon(() -> ModItems.SMITHING_ANVIL.get().getDefaultInstance())
                     .displayItems((parameters, output) -> {
                         TAB_ITEMS.forEach(output::accept);
+                        Stream.of(DyeColor.values()).filter(color -> color != MaterialsBag.DEFAULT).forEach(color -> output.accept(MaterialsBagItem.of(color)));
                         // One book per skill defined in the loaded datapacks.
                         parameters.holders().lookup(ModDatapackRegistries.SKILL).ifPresent(skills -> skills.listElementIds()
                                 .forEach(key -> output.accept(SkillBookItem.forSkill(ModItems.SKILL_BOOK.get(), key.location()))));
