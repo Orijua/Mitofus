@@ -18,11 +18,6 @@
       "event": "minecraft:block.note_block.bell",
       "volume": 1.0,
       "pitch": 1.4
-    },
-    {
-      "event": "minecraft:block.note_block.chime",
-      "volume": 1.0,
-      "pitch": 1.4
     }
   ]
 }
