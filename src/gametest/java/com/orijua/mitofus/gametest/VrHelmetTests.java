@@ -15,6 +15,8 @@ import com.orijua.mitofus.feature.vrhelmet.StarterVrHelmet;
 import com.orijua.mitofus.feature.vrhelmet.WorldSeparation;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionService;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
+import com.orijua.mitofus.feature.vfx.VfxPayload;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import com.orijua.mitofus.feature.world.WorldSites;
 import net.minecraft.core.BlockPos;
@@ -23,6 +25,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.nbt.CompoundTag;
@@ -48,6 +51,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -89,6 +94,15 @@ public final class VrHelmetTests {
         } finally {
             MitofusWorld.restoreStandIn();
         }
+    }
+
+    /** Checks that {@code body} sends exactly these cues, in order, all on {@code player}. */
+    private static void assertCues(GameTestHelper helper, ServerPlayer player, String what, Runnable body, ResourceLocation... expected) {
+        List<VfxPayload> sent = new ArrayList<>();
+        VfxEvents.recording(sent::add, body);
+        List<ResourceLocation> cues = sent.stream().map(VfxPayload::cue).toList();
+        helper.assertTrue(cues.equals(List.of(expected)), what + ": " + cues);
+        helper.assertTrue(sent.stream().allMatch(payload -> payload.source() == player.getId()), what + ": on the traveller");
     }
 
     static GlobalPos at(GameTestHelper helper, BlockPos relative) {
@@ -614,6 +628,21 @@ public final class VrHelmetTests {
         helper.succeed();
     }
 
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theHelmetSoundsOncePerRealCrossing(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        outsideMitofus(helper, () -> {
+            assertCues(helper, player, "there is no Mitofus", () -> VrHelmetService.use(player, false));
+            assertCues(helper, player, "not in Mitofus", () -> VrHelmetService.disconnect(player, VrHelmetService.Reason.MANUAL));
+        });
+        inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
+            assertCues(helper, player, "the first way in", () -> VrHelmetService.connect(player), VrHelmetService.ENTERED_CUE);
+            assertCues(helper, player, "the way out", () -> VrHelmetService.use(player, false), VrHelmetService.LEFT_CUE);
+            assertCues(helper, player, "the way back in", () -> VrHelmetService.connect(player), VrHelmetService.ENTERED_CUE);
+        });
+        helper.succeed();
+    }
+
     /** Another mod cancels the trip (simulated): the player stays in the real world and so must the saved state. */
     @GameTest(template = TestSupport.EMPTY)
     public static void aTripAnotherModCancelsIsUndone(GameTestHelper helper) {
@@ -629,7 +658,8 @@ public final class VrHelmetTests {
                 MitofusWorld.standIn(other);
                 NeoForge.EVENT_BUS.addListener(canceller);
                 VrHelmetState before = VrHelmetService.state(player);
-                helper.assertFalse(VrHelmetService.connect(player), "the trip did not happen: not connected");
+                assertCues(helper, player, "a cancelled trip is silent",
+                        () -> helper.assertFalse(VrHelmetService.connect(player), "the trip did not happen: not connected"));
                 helper.assertTrue(VrHelmetService.state(player).equals(before), "and the saved state is back as it was");
             } finally {
                 NeoForge.EVENT_BUS.unregister(canceller);

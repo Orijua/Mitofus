@@ -13,6 +13,7 @@ import com.orijua.mitofus.feature.board.CommissionBoards;
 import com.orijua.mitofus.feature.coach.CoachInfoPayload;
 import com.orijua.mitofus.feature.dialogue.DialogueDefinition;
 import com.orijua.mitofus.feature.dialogue.NpcDialogue;
+import com.orijua.mitofus.feature.dialogue.NpcGreeting;
 import com.orijua.mitofus.feature.economy.Wallet;
 import com.orijua.mitofus.feature.eibar.EibarStory;
 import com.orijua.mitofus.feature.eibar.VelascoContest;
@@ -24,7 +25,9 @@ import com.orijua.mitofus.feature.quest.goal.GoalTracker;
 import com.orijua.mitofus.feature.sancho.SanchoStory;
 import com.orijua.mitofus.feature.storage.StorageInfoPayload;
 import com.orijua.mitofus.feature.storage.StorageRules;
+import com.orijua.mitofus.feature.vfx.VfxCue;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -98,6 +101,26 @@ public final class NpcDialogueTests {
                 "the chief, Smith, the storekeeper, the coachman, Velasco and the explorer: " + npcs);
         ServerPlayer player = TestSupport.fakePlayer(helper);
         helper.assertTrue(NpcDialogue.line(player, ModEntities.MENCIA.get()).isEmpty(), "an NPC with no file keeps its window as it is");
+        helper.succeed();
+    }
+
+    /** The five NPCs greet with their own cue, a registered sound; an NPC with no dialogue data (the Conde Nuño, Mencia) does not. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void onlyNpcsWithDialogueGreet(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        for (EntityType<?> npc : List.of(ModEntities.VILLAGE_CHIEF.get(), ModEntities.BLACKSMITH.get(), ModEntities.STOREKEEPER.get(),
+                ModEntities.COACHMAN.get(), ModEntities.VELASCO.get())) {
+            String name = BuiltInRegistries.ENTITY_TYPE.getKey(npc).getPath();
+            ResourceLocation id = NpcGreeting.cue(player, npc).orElseThrow();
+            helper.assertTrue(id.equals(Mitofus.id("greeting/" + name)), name + " greets with " + id);
+            VfxCue cue = VfxCue.CODEC.parse(JsonOps.INSTANCE, json("assets/" + id.getNamespace() + "/vfx/" + id.getPath() + ".json")).getOrThrow();
+            for (VfxCue.Sound sound : cue.sounds()) {
+                helper.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(sound.event()), name + " names no known sound: " + sound.event());
+            }
+        }
+        for (EntityType<?> npc : List.of(ModEntities.CONDE_NUNO.get(), ModEntities.MENCIA.get())) {
+            helper.assertTrue(NpcGreeting.cue(player, npc).isEmpty(), npc + " has no greeting");
+        }
         helper.succeed();
     }
 

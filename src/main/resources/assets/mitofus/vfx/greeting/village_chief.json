@@ -1,0 +1,5 @@
+{
+  "sound": [
+    { "event": "minecraft:entity.villager.ambient", "volume": 0.6, "pitch": [0.82, 0.88] }
+  ]
+}

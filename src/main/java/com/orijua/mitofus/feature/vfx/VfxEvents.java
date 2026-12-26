@@ -12,6 +12,7 @@ package com.orijua.mitofus.feature.vfx;
 
 import com.orijua.mitofus.Mitofus;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -144,6 +145,15 @@ public final class VfxEvents {
             recorder.accept(payload);
         }
         PacketDistributor.sendToPlayersTrackingEntity(player, payload);
+    }
+
+    /** A cue only {@code player} sees and hears, on themselves: private feedback such as a sale. */
+    public static void toSelf(ServerPlayer player, ResourceLocation cue) {
+        VfxPayload payload = payload(cue, player, player.getBoundingBox().getCenter(), player.getLookAngle(), 0, 0, Optional.empty(), 0, (byte) 0);
+        if (recorder != null) {
+            recorder.accept(payload);
+        }
+        PacketDistributor.sendToPlayer(player, payload);
     }
 
     /** The reveal cue from the player's feet, facing their body; also built by their own client. */

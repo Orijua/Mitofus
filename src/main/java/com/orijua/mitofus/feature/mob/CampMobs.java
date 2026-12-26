@@ -1,8 +1,6 @@
 package com.orijua.mitofus.feature.mob;
 
 import com.orijua.mitofus.Mitofus;
-import com.orijua.mitofus.core.config.MobBalance;
-import com.orijua.mitofus.feature.progression.ProgressionService;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.Wolf;
@@ -13,8 +11,8 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 /**
  * The creatures of the camps around Covadonga (feature.world.CovadongaCamps). A structure places them without the
  * spawn event that levels other mobs, so they get their level and elite roll here, the first time they join the world,
- * from the nearest player as in Mitofus. Den wolves also hunt players who come near, which vanilla wolves never do; the
- * trail pack's wolves hunt only as the trail tells them.
+ * from the nearest player (the camps keep this rule; ordinary spawns in Mitofus use the biome table). Den wolves also hunt
+ * players who come near, which vanilla wolves never do; the trail pack's wolves hunt only as the trail tells them.
  */
 public final class CampMobs {
     /** Entity tag of every camp creature. */
@@ -26,7 +24,6 @@ public final class CampMobs {
      * no other wolf; the trail decides whom it notices, calls and lets go of.
      */
     public static final String TRAIL_WOLF = Mitofus.MODID + ".trail_wolf";
-    private static final double PLAYER_RANGE = 128.0;
 
     private CampMobs() {
     }
@@ -44,16 +41,7 @@ public final class CampMobs {
 
     /** Levels a camp creature once (a saved level is kept; a trail wolf is never an elite) and makes a den wolf hostile (goals are not saved, so every join). */
     public static void prepare(Mob mob) {
-        if (!MobLevelService.get(mob).isLeveled()) {
-            Player nearest = mob.level().getNearestPlayer(mob, PLAYER_RANGE);
-            int playerLevel = nearest != null ? ProgressionService.get(nearest).level() : 0;
-            MobBalance balance = MobBalance.current();
-            MobLevel level = MobLevelRules.roll(balance, playerLevel, mob.getRandom());
-            if (mob.getTags().contains(TRAIL_WOLF)) {
-                level = new MobLevel(level.level(), false);
-            }
-            MobLevelService.assign(mob, level, balance);
-        }
+        MobLevelEvents.levelByNearestPlayer(mob, !mob.getTags().contains(TRAIL_WOLF));
         if (mob instanceof Wolf wolf && wolf.getTags().contains(DEN_WOLF) && !wolf.isTame()) {
             wolf.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(wolf, Player.class, true));
         }

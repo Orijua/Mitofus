@@ -22,7 +22,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
  */
 public final class StunService {
     /** Game tick until which the victim cannot be stunned again, in its persistent data. */
-    private static final String IMMUNE_UNTIL_TAG = "mitofus_stun_immune_until";
+    public static final String IMMUNE_UNTIL_TAG = "mitofus_stun_immune_until";
 
     private StunService() {
     }

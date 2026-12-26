@@ -76,6 +76,15 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("mesnadero"));
 
+    // A spell's bolt that is not fire (Flame Bolt with Water in the Alchemist's Staff); sized and tracked like the small fireball.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.orijua.mitofus.feature.effect.SpellBolt>> SPELL_BOLT =
+            ENTITIES.register("spell_bolt", () -> EntityType.Builder.<com.orijua.mitofus.feature.effect.SpellBolt>of(
+                            com.orijua.mitofus.feature.effect.SpellBolt::new, MobCategory.MISC)
+                    .sized(0.3125f, 0.3125f)
+                    .clientTrackingRange(4)
+                    .updateInterval(10)
+                    .build("spell_bolt"));
+
     // The champion of a duel trial: called for one player by a quest (feature.trial.DuelService).
     public static final DeferredHolder<EntityType<?>, EntityType<com.orijua.mitofus.feature.trial.DuelChampion>> DUEL_CHAMPION =
             ENTITIES.register("duel_champion", () -> EntityType.Builder.of(com.orijua.mitofus.feature.trial.DuelChampion::new, MobCategory.MISC)

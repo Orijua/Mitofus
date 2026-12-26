@@ -1,0 +1,5 @@
+{
+  "sound": [
+    { "event": "minecraft:block.amethyst_cluster.place", "volume": 0.7, "pitch": [1.2, 1.3] }
+  ]
+}

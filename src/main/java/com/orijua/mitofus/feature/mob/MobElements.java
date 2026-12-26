@@ -2,13 +2,17 @@ package com.orijua.mitofus.feature.mob;
 
 import com.orijua.mitofus.core.config.AltamiraBalance;
 import com.orijua.mitofus.core.config.MobElementBalance;
+import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModAttachments;
+import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import com.orijua.mitofus.feature.form.ElementRules;
 import com.orijua.mitofus.feature.form.FormService;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -34,6 +38,16 @@ public final class MobElements {
             return boss.element();
         }
         return target instanceof Mob mob ? mob.getData(ModAttachments.MOB_LEVEL).element() : Optional.empty();
+    }
+
+    /** The damage multiplier of a hit of {@code element} on {@code target}: 1 when either has no element. See {@link ElementRules}. */
+    public static double matchup(ServerLevel level, Optional<ResourceLocation> element, LivingEntity target) {
+        if (element.isEmpty()) {
+            return 1.0;
+        }
+        Optional<ResourceLocation> defender = of(target);
+        return ElementRules.multiplier(element, Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, element.get()),
+                defender, defender.flatMap(id -> Definitions.get(level, ModDatapackRegistries.ELEMENT_TYPE, id)));
     }
 
     /**

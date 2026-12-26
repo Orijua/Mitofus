@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.quest;
 
+import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.feature.board.CommissionBoards;
@@ -22,6 +23,7 @@ import com.orijua.mitofus.feature.quest.goal.DeliverGoal;
 import com.orijua.mitofus.feature.quest.goal.Goal;
 import com.orijua.mitofus.feature.quest.goal.PlayerCounters;
 import com.orijua.mitofus.feature.skill.SkillService;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -47,6 +49,10 @@ import javax.annotation.Nullable;
 
 public final class QuestService {
     public enum Result { SUCCESS, UNKNOWN_QUEST, NOT_AVAILABLE, NOT_ACTIVE, NOT_DONE, TALK_TO_GIVER, NOTHING_TO_DELIVER, TRACKING_FULL }
+
+    /** What only the player hears when they take a quest on themselves, or when it is refused. */
+    public static final ResourceLocation ACCEPTED_CUE = Mitofus.id("quest/accepted");
+    public static final ResourceLocation REFUSED_CUE = Mitofus.id("quest/refused");
 
     /** How close (in blocks) the player must stand to an NPC to deal with its quests. */
     public static final double GIVER_REACH = 8.0;
@@ -245,7 +251,20 @@ public final class QuestService {
         return accept(player, id, new Desk(null, board));
     }
 
+    /**
+     * The player's own request, answered with one private sound. A second click on a quest they already hold stays silent: the
+     * first one was answered. Quests that start on their own ({@link #startOwnQuests}) do not come through here.
+     */
     private static Result accept(ServerPlayer player, ResourceLocation id, Desk at) {
+        boolean held = get(player).isActive(id);
+        Result result = tryAccept(player, id, at);
+        if (!held) {
+            VfxEvents.toSelf(player, result == Result.SUCCESS ? ACCEPTED_CUE : REFUSED_CUE);
+        }
+        return result;
+    }
+
+    private static Result tryAccept(ServerPlayer player, ResourceLocation id, Desk at) {
         Optional<QuestDefinition> quest = Definitions.get(player.level(), ModDatapackRegistries.QUEST, id);
         if (quest.isEmpty()) {
             return Result.UNKNOWN_QUEST;
