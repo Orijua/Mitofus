@@ -1,0 +1,25 @@
+{
+  "dimensions": [],
+  "zombie": {
+    "entities": ["minecraft:zombie", "minecraft:husk", "minecraft:zombie_villager"],
+    "windup_ticks": 20,
+    "recovery_ticks": 16,
+    "sound": "minecraft:entity.zombie.ambient",
+    "volume": 0.8,
+    "pitch": 0.7
+  },
+  "wolf": {
+    "entities": ["minecraft:wolf"],
+    "windup_ticks": 16,
+    "recovery_ticks": 12,
+    "sound": "minecraft:entity.wolf.growl",
+    "volume": 0.8,
+    "pitch": 1.0
+  },
+  "archer": {
+    "entities": ["minecraft:skeleton", "minecraft:stray"],
+    "sound": "minecraft:item.crossbow.loading_start",
+    "volume": 0.6,
+    "pitch": 1.2
+  }
+}

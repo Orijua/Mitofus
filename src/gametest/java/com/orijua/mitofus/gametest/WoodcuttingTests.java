@@ -17,8 +17,6 @@ import com.orijua.mitofus.core.registry.ModRecipes;
 import com.orijua.mitofus.core.registry.ReloadableDefinitions;
 import com.orijua.mitofus.feature.equipment.EquipmentService;
 import com.orijua.mitofus.feature.equipment.ItemRating;
-import com.orijua.mitofus.feature.progression.ClassService;
-import com.orijua.mitofus.feature.progression.PlayerClasses;
 import com.orijua.mitofus.feature.progression.PlayerProfessions;
 import com.orijua.mitofus.feature.progression.ProfessionService;
 import com.orijua.mitofus.feature.progression.ProgressionService;
@@ -107,7 +105,6 @@ public final class WoodcuttingTests {
 
     private static ServerPlayer woodcutter(GameTestHelper helper) {
         ServerPlayer player = player(helper, GameType.SURVIVAL);
-        helper.assertTrue(ClassService.chooseJob(player, WOODCUTTER), "the woodcutter job is chosen");
         return player;
     }
 
@@ -175,11 +172,11 @@ public final class WoodcuttingTests {
     }
 
     private static int xp(ServerPlayer player) {
-        return ProfessionService.get(player).xp().getOrDefault(WOODCUTTER, -1);
+        return ProfessionService.get(player).xp(WOODCUTTER);
     }
 
     private static void setXp(ServerPlayer player, int xp) {
-        player.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(WOODCUTTER, xp)));
+        player.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(WOODCUTTER, xp), List.of(WOODCUTTER), List.of(), 0));
     }
 
     /** Runs {@code body} with {@code woodcutting/default.json} changed by {@code edit}, as after a reload. */
@@ -365,6 +362,7 @@ public final class WoodcuttingTests {
             ItemStack vanilla = craft(level, new ItemStack(log)).orElse(ItemStack.EMPTY);
             helper.assertTrue(vanilla.is(planks) && vanilla.getCount() == WoodcuttingBalance.PLANKS_PER_LOG, logId + " in the grid gives " + vanilla);
             player.getInventory().clearContent();
+            setXp(player, 0); // from level 1 on, some would have a rank
             cut(helper, player, block, log, 0);
             helper.assertValueEqual(count(player, planks), 4, "planks of " + logId);
             helper.assertTrue(block.log().isEmpty() && block.cut() == null && count(player, log) == 0, "and the log is used up");
@@ -698,20 +696,17 @@ public final class WoodcuttingTests {
     // ---- The woodcutter's level ----
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void onlyAFinishedCutOfALearnedWoodcutterGivesXp(GameTestHelper helper) {
+    public static void onlyAFinishedCutGivesXp(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = spot(helper);
         CuttingBlockEntity block = station(helper, pos);
         ServerPlayer player = player(helper, GameType.SURVIVAL);
         cut(helper, player, block, Items.OAK_LOG, 0);
         helper.assertValueEqual(count(player, Items.OAK_PLANKS), 4, "anyone gets ordinary planks");
-        helper.assertTrue(ProfessionService.get(player).equals(PlayerProfessions.EMPTY), "but learns nothing by it");
-
-        ClassService.chooseJob(player, WOODCUTTER);
-        helper.assertValueEqual(xp(player), 0, "the earlier cut is not paid afterwards");
+        helper.assertValueEqual(xp(player), LOG_XP, "and the first XP");
         var smithing = ProgressionService.get(player);
         var counters = player.getData(ModAttachments.PLAYER_COUNTERS);
-        int expected = 0;
+        int expected = LOG_XP;
         for (Item log : List.of(Items.OAK_LOG, Items.CRIMSON_STEM)) {
             for (int away : new int[]{0, 13}) {
                 cut(helper, player, block, log, away);
@@ -730,12 +725,7 @@ public final class WoodcuttingTests {
         helper.assertValueEqual(player.getData(ModAttachments.PLAYER_COUNTERS).get(MilestoneGoal.counterKey(JobActivity.LOGS_CHOPPED)), 3,
                 "the quests still count the chopped logs");
 
-        helper.assertTrue(ClassService.changeJob(player, Mitofus.id("tailor")), "another job");
-        cut(helper, player, block, Items.OAK_LOG, 0);
-        helper.assertValueEqual(xp(player), expected + LOG_XP, "what was learned keeps training");
-
         ServerPlayer creative = player(helper, GameType.CREATIVE);
-        ClassService.chooseJob(creative, WOODCUTTER);
         setXp(creative, 100_000);
         block.put(creative, new ItemStack(Items.OAK_LOG));
         hold(creative, new ItemStack(Items.IRON_AXE));
@@ -754,13 +744,10 @@ public final class WoodcuttingTests {
         helper.succeed();
     }
 
-    /** A woodcutter from before the level existed has it learned at login; the level, the cap and what is saved are those of the other jobs. */
+    /** The level and the cap are those of the other professions. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void theWoodcutterIsLearnedLikeTheOtherJobs(GameTestHelper helper) {
+    public static void theWoodcutterRisesLikeTheOtherProfessions(GameTestHelper helper) {
         ServerPlayer old = player(helper, GameType.SURVIVAL);
-        old.setData(ModAttachments.PLAYER_CLASSES, PlayerClasses.DEFAULT.withJob(WOODCUTTER));
-        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(old));
-        helper.assertValueEqual(xp(old), 0, "learned at login, with no XP");
         int[][] edges = {{0, 0}, {10, 1}, {6249, 24}, {6250, 25}, {25_000, 50}, {99_999, 99}, {100_000, 100}, {Integer.MAX_VALUE - 1, 100}};
         for (int[] edge : edges) {
             setXp(old, edge[0]);

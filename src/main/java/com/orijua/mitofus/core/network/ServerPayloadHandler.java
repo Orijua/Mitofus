@@ -1,6 +1,8 @@
 package com.orijua.mitofus.core.network;
 
 import com.orijua.mitofus.feature.guide.FirstStepsGuide;
+import com.orijua.mitofus.feature.progression.ProfessionService;
+import com.orijua.mitofus.feature.progression.MasteryPayload;
 import com.orijua.mitofus.feature.guide.StatusOpenedPayload;
 import com.orijua.mitofus.feature.economy.OfferBuyPayload;
 import com.orijua.mitofus.feature.economy.OfferRequestPayload;
@@ -26,8 +28,6 @@ import com.orijua.mitofus.feature.progression.ChooseClassPayload;
 import com.orijua.mitofus.feature.progression.ChangeBranchPayload;
 import com.orijua.mitofus.feature.talent.BuyTalentPayload;
 import com.orijua.mitofus.feature.talent.TalentService;
-import com.orijua.mitofus.feature.progression.ChangeJobPayload;
-import com.orijua.mitofus.feature.progression.ChooseJobPayload;
 import com.orijua.mitofus.feature.progression.ClassService;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.quest.NpcQuestPayload;
@@ -115,22 +115,9 @@ final class ServerPayloadHandler {
         }
     }
 
-    static void changeJob(ChangeJobPayload payload, IPayloadContext context) {
+    static void mastery(MasteryPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
-            ClassService.changeJob(player, payload.job());
-        }
-    }
-
-    /** From an artisan's window; JobInvitations checks the NPC is near and offers that job. */
-    static void learnJob(com.orijua.mitofus.feature.progression.LearnJobPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player) {
-            com.orijua.mitofus.feature.progression.JobInvitations.learn(player, player.level().getEntity(payload.npc()), payload.job());
-        }
-    }
-
-    static void chooseJob(ChooseJobPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player) {
-            ClassService.chooseJob(player, payload.job());
+            ProfessionService.master(player, payload.profession(), payload.leaving());
         }
     }
 

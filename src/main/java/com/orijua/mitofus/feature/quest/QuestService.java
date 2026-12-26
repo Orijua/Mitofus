@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.quest;
 
+import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.feature.board.CommissionBoards;
@@ -9,6 +10,7 @@ import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.feature.notification.NotificationEvents;
 import com.orijua.mitofus.feature.notification.SystemNotification;
+import com.orijua.mitofus.feature.progression.ClassGrade;
 import com.orijua.mitofus.feature.progression.ClassService;
 import com.orijua.mitofus.feature.progression.ClassSlot;
 import com.orijua.mitofus.feature.progression.ClassSlotRules;
@@ -17,11 +19,13 @@ import com.orijua.mitofus.feature.quest.goal.GoalTracker;
 import com.orijua.mitofus.feature.talent.TalentRules;
 import com.orijua.mitofus.feature.talent.TalentService;
 import com.orijua.mitofus.feature.progression.PlayerStats;
+import com.orijua.mitofus.feature.progression.ProfessionService;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.quest.goal.DeliverGoal;
 import com.orijua.mitofus.feature.quest.goal.Goal;
 import com.orijua.mitofus.feature.quest.goal.PlayerCounters;
 import com.orijua.mitofus.feature.skill.SkillService;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -47,6 +51,10 @@ import javax.annotation.Nullable;
 
 public final class QuestService {
     public enum Result { SUCCESS, UNKNOWN_QUEST, NOT_AVAILABLE, NOT_ACTIVE, NOT_DONE, TALK_TO_GIVER, NOTHING_TO_DELIVER, TRACKING_FULL }
+
+    /** What only the player hears when they take a quest on themselves, or when it is refused. */
+    public static final ResourceLocation ACCEPTED_CUE = Mitofus.id("quest/accepted");
+    public static final ResourceLocation REFUSED_CUE = Mitofus.id("quest/refused");
 
     /** How close (in blocks) the player must stand to an NPC to deal with its quests. */
     public static final double GIVER_REACH = 8.0;
@@ -123,12 +131,13 @@ public final class QuestService {
                 && fitsFinalClass(player, quest)
                 && quest.isUnlockedBy(quests)
                 && !quest.closed(CommissionBoards.state(player.level()))
-                && gradeCheck(player, quest).map(check -> check == GradeQuestRules.Check.OK).orElse(true);
+                && gradeCheck(player, quest).map(check -> check == GradeQuestRules.Check.OK).orElse(true)
+                && !doingSameGrade(player, quest);
     }
 
     /**
      * For a class grade quest, whether the player can take it now and, if not, why; empty for any other quest. Reads the player's
-     * slot, talent tree and job, and the other grade quests of the same class and grade to know if their job has its own variant.
+     * slot, talent tree and masteries.
      */
     public static Optional<GradeQuestRules.Check> gradeCheck(Player player, QuestDefinition quest) {
         if (quest.gradeQuest().isEmpty() || quest.requiredClass().isEmpty()) {
@@ -139,11 +148,15 @@ public final class QuestService {
         PlayerClasses classes = player.getData(ModAttachments.PLAYER_CLASSES);
         Optional<ClassSlot> slot = classes.slots().stream().filter(placed -> placed.classId().equals(classId)).findFirst();
         boolean treeComplete = slot.isPresent() && TalentRules.treeComplete(TalentService.all(player.level()), slot.get());
-        boolean variant = classes.job().isPresent() && Definitions.all(player.level(), ModDatapackRegistries.QUEST).stream()
-                .map(entry -> entry.value())
-                .anyMatch(other -> other.gradeQuest().filter(g -> g.from() == grade.from() && g.job().equals(classes.job())).isPresent()
-                        && other.requiredClass().equals(quest.requiredClass()));
-        return Optional.of(GradeQuestRules.check(grade, slot, treeComplete, classes.job(), variant));
+        return Optional.of(GradeQuestRules.check(grade, slot, treeComplete, ProfessionService.get(player).masteries()));
+    }
+
+    /** Whether the player already has another quest for the same grade of the same class: only one of them is done. */
+    private static boolean doingSameGrade(Player player, QuestDefinition quest) {
+        return quest.gradeQuest().isPresent() && get(player).active().keySet().stream()
+                .flatMap(id -> Definitions.get(player.level(), ModDatapackRegistries.QUEST, id).stream())
+                .anyMatch(other -> other.requiredClass().equals(quest.requiredClass())
+                        && other.gradeQuest().filter(grade -> grade.from() == quest.gradeQuest().get().from()).isPresent());
     }
 
     /** The player holds the quest's {@code required_classes} and has its {@code required_level}. */
@@ -234,7 +247,20 @@ public final class QuestService {
         return accept(player, id, new Desk(null, board));
     }
 
+    /**
+     * The player's own request, answered with one private sound. A second click on a quest they already hold stays silent: the
+     * first one was answered. Quests that start on their own ({@link #startOwnQuests}) do not come through here.
+     */
     private static Result accept(ServerPlayer player, ResourceLocation id, Desk at) {
+        boolean held = get(player).isActive(id);
+        Result result = tryAccept(player, id, at);
+        if (!held) {
+            VfxEvents.toSelf(player, result == Result.SUCCESS ? ACCEPTED_CUE : REFUSED_CUE);
+        }
+        return result;
+    }
+
+    private static Result tryAccept(ServerPlayer player, ResourceLocation id, Desk at) {
         Optional<QuestDefinition> quest = Definitions.get(player.level(), ModDatapackRegistries.QUEST, id);
         if (quest.isEmpty()) {
             return Result.UNKNOWN_QUEST;
@@ -522,9 +548,9 @@ public final class QuestService {
         }
     }
 
-    /** A class grade quest was claimed: the class goes up a grade, and that counts as a story milestone (the grade titles use it). */
-    private static void raiseGrade(ServerPlayer player, ResourceLocation classId) {
-        ClassService.slotOf(player, classId).ifPresent(slot -> {
+    /** A class grade quest was claimed: a class still at the quest's grade {@code from} goes up to the next, and that counts as a story milestone (the grade titles use it). */
+    private static void raiseGrade(ServerPlayer player, ResourceLocation classId, ClassGrade from) {
+        ClassService.slotOf(player, classId).filter(slot -> ClassService.classes(player).slot(slot).orElseThrow().grade() == from).ifPresent(slot -> {
             if (ClassService.advanceGrade(player, slot) == ClassSlotRules.Advance.OK) {
                 int number = ClassService.classes(player).slot(slot).map(placed -> placed.grade().number()).orElse(1);
                 GoalTracker.milestone(player, ResourceLocation.fromNamespaceAndPath("mitofus", "grade_" + number));
@@ -574,10 +600,10 @@ public final class QuestService {
         }
         giveRewards(player, quest);
         quest.classReward().ifPresent(classId -> ClassService.grantClass(player, classId));
-        quest.jobReward().ifPresent(jobId -> ClassService.grantJob(player, jobId));
+        quest.jobReward().ifPresent(form -> ProfessionService.grantLegendary(player, form));
         quest.formReward().ifPresent(formId -> com.orijua.mitofus.feature.form.FormService.grant(player, formId));
         quest.talentReward().ifPresent(reward -> com.orijua.mitofus.feature.combination.LegendService.grantTalent(player, reward.combination(), reward.talent()));
-        quest.gradeQuest().ifPresent(grade -> quest.requiredClass().ifPresent(classId -> raiseGrade(player, classId)));
+        quest.gradeQuest().ifPresent(grade -> quest.requiredClass().ifPresent(classId -> raiseGrade(player, classId, grade.from())));
         player.displayClientMessage(Component.translatable("message.mitofus.quest_completed", quest.name()), false);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.5f);
         NeoForge.EVENT_BUS.post(new QuestCompletedEvent(player, id));

@@ -19,6 +19,7 @@ import com.orijua.mitofus.feature.progression.ClassService;
 import com.orijua.mitofus.feature.progression.ClassSlotRules;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionRules;
+import com.orijua.mitofus.feature.progression.ProfessionService;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.progression.StatType;
 import com.orijua.mitofus.feature.progression.XpRate;
@@ -50,6 +51,9 @@ import com.orijua.mitofus.feature.talent.TalentService;
 public final class ProgressionDebugCommands {
     private static final SuggestionProvider<CommandSourceStack> STATS = (ctx, builder) -> SharedSuggestionProvider.suggest(
             Arrays.stream(StatType.values()).map(StatType::getSerializedName), builder);
+
+    private static final SuggestionProvider<CommandSourceStack> PROFESSIONS = (ctx, builder) -> SharedSuggestionProvider.suggest(
+            Definitions.all(ctx.getSource().getLevel(), ModDatapackRegistries.JOB).stream().map(entry -> entry.id().getPath()), builder);
 
     private ProgressionDebugCommands() {
     }
@@ -85,12 +89,16 @@ public final class ProgressionDebugCommands {
                                                 .then(Commands.argument("grade", IntegerArgumentType.integer(1, 5))
                                                         .executes(ctx -> setGrade(ctx, StringArgumentType.getString(ctx, "class"),
                                                                 IntegerArgumentType.getInteger(ctx, "grade"))))))
-                                .then(Commands.literal("job")
-                                        .then(Commands.argument("job", StringArgumentType.word())
-                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
-                                                        Definitions.all(ctx.getSource().getLevel(), ModDatapackRegistries.JOB).stream()
-                                                                .map(entry -> entry.id().getPath()), builder))
-                                                .executes(ctx -> setJob(ctx, StringArgumentType.getString(ctx, "job")))))
+                                .then(Commands.literal("profession")
+                                        .then(Commands.argument("profession", StringArgumentType.word())
+                                                .suggests(PROFESSIONS)
+                                                .then(Commands.argument("level", IntegerArgumentType.integer(0, JobDefinition.MAX_LEVEL_LIMIT))
+                                                        .executes(ctx -> setProfession(ctx, StringArgumentType.getString(ctx, "profession"),
+                                                                IntegerArgumentType.getInteger(ctx, "level"))))))
+                                .then(Commands.literal("mastery")
+                                        .then(Commands.argument("profession", StringArgumentType.word())
+                                                .suggests(PROFESSIONS)
+                                                .executes(ctx -> setMastery(ctx, StringArgumentType.getString(ctx, "profession")))))
                                 .then(Commands.literal("stat")
                                         .then(Commands.argument("stat", StringArgumentType.word())
                                                 .suggests(STATS)
@@ -165,6 +173,12 @@ public final class ProgressionDebugCommands {
                                                         .then(Commands.argument("bonus", IntegerArgumentType.integer(1, 100_000))
                                                                 .executes(ctx -> giveGear(ctx, OptionalInt.of(IntegerArgumentType.getInteger(ctx, "bonus")))))))),
                 Commands.literal("reset")
+                                .then(Commands.literal("masteries")
+                                        .executes(ctx -> {
+                                            ProfessionService.resetMasteries(ctx.getSource().getPlayerOrException());
+                                            ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_masteries_reset"), false);
+                                            return 1;
+                                        }))
                                 .then(Commands.literal("talents")
                                         .executes(ctx -> {
                                             int refunded = TalentService.refundAll(ctx.getSource().getPlayerOrException());
@@ -194,7 +208,7 @@ public final class ProgressionDebugCommands {
                                         })));
     }
 
-    /** Sets the blacksmith level (its smithing XP); the reply gives the level every screen shows, with the job bonus. */
+    /** Sets the blacksmith level (its smithing XP); the reply gives the level every screen shows, with what the mastery adds. */
     private static int setBlacksmith(CommandContext<CommandSourceStack> ctx, int level) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ProgressionService.set(player, ProgressionService.get(player).withSmithingXp(ProgressionRules.smithingXpFor(level)));
@@ -341,13 +355,34 @@ public final class ProgressionDebugCommands {
         return grade;
     }
 
-    /** Gives the player any job (basic or legendary) as a quest would, for testing. */
-    private static int setJob(CommandContext<CommandSourceStack> ctx, String name) throws CommandSyntaxException {
+    /** Sets the level of a profession (its XP), as {@code set blacksmith} does for that one. A profession that is no mastery works up to its cap. */
+    private static int setProfession(CommandContext<CommandSourceStack> ctx, String name, int level) throws CommandSyntaxException {
+        ResourceLocation id = com.orijua.mitofus.Mitofus.id(name);
+        if (id.equals(ClassService.BLACKSMITH)) {
+            return setBlacksmith(ctx, level);
+        }
         ServerPlayer player = ctx.getSource().getPlayerOrException();
-        if (!ClassService.grantJob(player, com.orijua.mitofus.Mitofus.id(name))) {
-            ctx.getSource().sendFailure(Component.translatable("message.mitofus.debug_no_job", name));
+        if (!ProfessionService.setLevel(player, id, level)) {
+            ctx.getSource().sendFailure(Component.translatable("message.mitofus.debug_no_profession", name));
             return 0;
         }
+        int now = ProfessionService.workingLevel(player, id);
+        ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_profession", name, now), false);
+        return Math.max(1, now);
+    }
+
+    /** Makes a profession a mastery whatever its level, or gives a legendary form as its quest would. */
+    private static int setMastery(CommandContext<CommandSourceStack> ctx, String name) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        ResourceLocation id = com.orijua.mitofus.Mitofus.id(name);
+        if (ProfessionService.grantLegendary(player, id)) {
+            return 1;
+        }
+        if (!ProfessionService.forceMastery(player, id)) {
+            ctx.getSource().sendFailure(Component.translatable("message.mitofus.debug_no_mastery", name));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_mastery", name), false);
         return 1;
     }
 

@@ -1,0 +1,21 @@
+{
+  "flask": {
+    "fills": [
+      {
+        "bucket": "minecraft:water_bucket",
+        "element": "mitofus:water",
+        "ignites": false,
+        "vfx": {
+          "cast": "mitofus:water_bolt",
+          "launch": "mitofus:water_bolt_trail",
+          "hit": "mitofus:water_impact"
+        }
+      },
+      {
+        "bucket": "minecraft:lava_bucket",
+        "element": "mitofus:fire",
+        "burn_seconds": 10
+      }
+    ]
+  }
+}

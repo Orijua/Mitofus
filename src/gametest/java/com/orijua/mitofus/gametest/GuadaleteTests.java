@@ -13,7 +13,6 @@ import com.orijua.mitofus.feature.equipment.option.RolledOption;
 import com.orijua.mitofus.feature.mob.BoneLord;
 import com.orijua.mitofus.feature.mob.MobLevel;
 import com.orijua.mitofus.feature.mob.MobLevelService;
-import com.orijua.mitofus.feature.progression.ClassService;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.progression.StatType;
 import com.orijua.mitofus.feature.skill.SkillService;
@@ -97,11 +96,10 @@ public final class GuadaleteTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void onlyTheSuccessorCanUseTheBlueprint(GameTestHelper helper) {
         ServerPlayer smith = TestSupport.fakePlayer(helper);
-        TestSupport.passBlacksmithTrial(smith);
-        ClassService.chooseJob(smith, Mitofus.id("blacksmith"));
+        TestSupport.master(smith, Mitofus.id("blacksmith"));
         helper.assertFalse(anvilWithGuadaleteInputs(helper, smith).canForge(), "a plain blacksmith can't forge Guadalete");
 
-        ClassService.grantJob(smith, SUCCESSOR);
+        TestSupport.heir(smith);
         helper.assertTrue(anvilWithGuadaleteInputs(helper, smith).canForge(), "the Legendary Blacksmith can");
         helper.succeed();
     }
@@ -109,7 +107,7 @@ public final class GuadaleteTests {
     @GameTest(template = TestSupport.EMPTY, timeoutTicks = ForgingRules.MAX_AUTO_TICKS + 40)
     public static void forgingGuadaleteUsesUpTheBlueprint(GameTestHelper helper) {
         ServerPlayer smith = TestSupport.fakePlayer(helper);
-        ClassService.grantJob(smith, SUCCESSOR);
+        TestSupport.heir(smith);
         SmithingAnvilMenu menu = anvilWithGuadaleteInputs(helper, smith);
         helper.assertTrue(menu.clickMenuButton(smith, SmithingAnvilMenu.AUTO_FORGE_BUTTON), "auto forging starts");
         helper.runAtTickTime(ForgingRules.MAX_AUTO_TICKS + 5, () -> {
@@ -125,7 +123,7 @@ public final class GuadaleteTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void guadaleteIsUniqueOrLegendaryWithTheFixedEffects(GameTestHelper helper) {
         ServerPlayer smith = TestSupport.fakePlayer(helper);
-        ClassService.grantJob(smith, SUCCESSOR);
+        TestSupport.heir(smith);
         ForgingRecipe recipe = guadaleteRecipe(helper);
         // Even a sure extra option changes nothing: Guadalete only carries its fixed options.
         double surelyAnExtraOption = 1.0;
@@ -175,7 +173,7 @@ public final class GuadaleteTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void guadaleteGivesAgilityOnlyToWhoMeetsItsRequirements(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        ClassService.grantJob(player, SUCCESSOR);
+        TestSupport.heir(player);
         ItemStack guadalete = forgedGuadalete(helper, player, ItemRating.UNIQUE);
         int baseAgility = ProgressionService.effectiveStats(player).agility();
 
@@ -194,7 +192,7 @@ public final class GuadaleteTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void bisectionIsTheLegendaryGuadaletesWeaponSkill(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        ClassService.grantJob(player, SUCCESSOR);
+        TestSupport.heir(player);
         ItemStack unique = forgedGuadalete(helper, player, ItemRating.UNIQUE);
         ItemStack legendary = forgedGuadalete(helper, player, ItemRating.LEGENDARY);
         helper.assertTrue(SkillService.weaponSkill(unique).isEmpty(), "a Unique Guadalete has no skill");
@@ -235,7 +233,7 @@ public final class GuadaleteTests {
 
     private static ServerPlayer guadaleteWielder(GameTestHelper helper, boolean meetRequirements) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        ClassService.grantJob(player, SUCCESSOR);
+        TestSupport.heir(player);
         hold(player, forgedGuadalete(helper, player, ItemRating.UNIQUE));
         if (meetRequirements) {
             meetRequirements(player);
@@ -287,6 +285,7 @@ public final class GuadaleteTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void guadaleteFearReachesItsRadius(GameTestHelper helper) {
+        TestSupport.loadAround(helper, new BlockPos(0, 1, 0), 13); // the monsters stand up to 12 blocks away
         ServerPlayer player = guadaleteWielder(helper, true);
         // The player stands at (0.5, 0.5) and the search box is the player's box inflated by the radius (8): a zombie in
         // block x=8 overlaps it, one in block x=10 doesn't.
@@ -301,6 +300,7 @@ public final class GuadaleteTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void guadaleteFearDoesNotReachFarMonsters(GameTestHelper helper) {
+        TestSupport.loadAround(helper, new BlockPos(0, 1, 0), 13); // the monsters stand up to 12 blocks away
         ServerPlayer player = guadaleteWielder(helper, true);
         Zombie far = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 12, 1, 0); // the radius is 8 blocks
         EquipmentEvents.forEachActiveOption(player, (effect, value) -> effect.tickWorn(player, value));

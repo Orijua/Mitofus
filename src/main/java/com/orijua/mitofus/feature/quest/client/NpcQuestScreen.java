@@ -10,17 +10,9 @@ import com.orijua.mitofus.feature.board.BoardQuestPayload;
 import com.orijua.mitofus.feature.board.BoardState;
 import com.orijua.mitofus.feature.board.CommissionBoards;
 import com.orijua.mitofus.feature.dialogue.NpcDialogue;
+import com.orijua.mitofus.feature.dialogue.client.NpcGreetings;
 import com.orijua.mitofus.feature.npc.ChiefWalkPayload;
 import com.orijua.mitofus.feature.npc.NpcTradePayload;
-import com.orijua.mitofus.core.client.MitofusConfirmScreen;
-import com.orijua.mitofus.core.registry.ModAttachments;
-import com.orijua.mitofus.feature.economy.Money;
-import com.orijua.mitofus.feature.economy.MoneyText;
-import com.orijua.mitofus.feature.progression.ClassSlotRules;
-import com.orijua.mitofus.feature.progression.JobDefinition;
-import com.orijua.mitofus.feature.progression.JobInvitations;
-import com.orijua.mitofus.feature.progression.LearnJobPayload;
-import com.orijua.mitofus.feature.progression.PlayerClasses;
 import com.orijua.mitofus.feature.quest.NpcQuestPayload;
 import com.orijua.mitofus.feature.quest.PlayerQuests;
 import com.orijua.mitofus.feature.quest.QuestDefinition;
@@ -35,8 +27,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
@@ -45,14 +35,13 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import javax.annotation.Nullable;
 
 /**
  * An NPC's quest window (right-click on Smith or the village chief): what the NPC says to the player, when it has dialogue
  * data ({@link NpcDialogue}), then the quests it gives that the player can accept or
  * has active, each with Accept, Deliver or Claim, and under them today's rumor (see {@link Rumors}). A merchant also
- * gets a Trade button, and an artisan whose trial the player completed a button to learn the job (see {@link JobInvitations});
+ * gets a Trade button;
  * the chief, the branch change and his welcome walk. Quests with a giver can only be
  * dealt with here; the server checks it again (QuestService.atGiver).
  * <p>
@@ -88,8 +77,6 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
     private PlayerQuests shownState;
     /** The board state the rows were built for: the chief posting or a board destroyed changes what this window offers. */
     private BoardState shownBoard;
-    /** The job this NPC invites the player to learn, as the buttons were built: learning it or changing job changes the window. */
-    private Optional<ResourceLocation> shownOffer = Optional.empty();
     private int left;
     private int top;
     private int panelHeight;
@@ -123,12 +110,12 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
 
     /** Client only: called from the NPC's interaction on the client side. */
     public static void open(Entity npc, boolean merchant) {
-        Minecraft.getInstance().setScreen(new NpcQuestScreen(npc, merchant, false));
+        NpcGreetings.open(new NpcQuestScreen(npc, merchant, false), npc);
     }
 
     /** Client only: the village chief's window, with the button to become a resident. */
     public static void openChief(Entity npc) {
-        Minecraft.getInstance().setScreen(new NpcQuestScreen(npc, false, true));
+        NpcGreetings.open(new NpcQuestScreen(npc, false, true), npc);
     }
 
     private Player player() {
@@ -167,8 +154,6 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
         rows.clear();
         shownState = QuestService.get(player());
         shownBoard = CommissionBoards.state(player().level());
-        Optional<Definitions.Entry<JobDefinition>> offer = offer();
-        shownOffer = offer.map(Definitions.Entry::id);
         List<Definitions.Entry<QuestDefinition>> quests = Definitions.all(player().level(), ModDatapackRegistries.QUEST).stream()
                 .filter(entry -> deals(entry.value()))
                 .filter(entry -> shownState.isActive(entry.id()) || QuestService.canAccept(player(), entry.id(), entry.value()))
@@ -208,50 +193,12 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
                     .bounds(left + WIDTH - PADDING - half, top + panelHeight - PADDING - 18, half, 18)
                     .build(MitofusButton::new));
         }
-        if (merchant && offer.isPresent()) {
-            int half = (WIDTH - 2 * PADDING - 4) / 2;
-            addRenderableWidget(Button.builder(Component.translatable("screen.mitofus.npc_trade"),
-                            b -> PacketDistributor.sendToServer(new NpcTradePayload(npc.getId())))
-                    .bounds(left + PADDING, top + panelHeight - PADDING - 18, half, 18)
-                    .build(MitofusButton::new));
-            Definitions.Entry<JobDefinition> job = offer.get();
-            Component learn = Component.translatable("screen.mitofus.job_learn", job.value().name());
-            Button button = Button.builder(UiStyle.ellipsize(font, learn, half - 6), b -> confirmLearn(job))
-                    .bounds(left + WIDTH - PADDING - half, top + panelHeight - PADDING - 18, half, 18)
-                    .build(MitofusButton::new);
-            button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(learn));
-            addRenderableWidget(button);
-        } else if (merchant) {
+        if (merchant) {
             addRenderableWidget(Button.builder(Component.translatable("screen.mitofus.npc_trade"),
                             b -> PacketDistributor.sendToServer(new NpcTradePayload(npc.getId())))
                     .bounds(left + (WIDTH - 90) / 2, top + panelHeight - PADDING - 18, 90, 18)
                     .build(MitofusButton::new));
         }
-    }
-
-    /** The job this NPC invites the player to learn now, if any; never at the board. */
-    private Optional<Definitions.Entry<JobDefinition>> offer() {
-        return npc == null ? Optional.empty() : JobInvitations.offered(player(), npc.getType());
-    }
-
-    /**
-     * Asks before accepting the invitation: what the job is and, when it replaces one, which and at what price (the ordinary job
-     * change rules). Saying no keeps the invitation.
-     */
-    private void confirmLearn(Definitions.Entry<JobDefinition> job) {
-        PlayerClasses classes = player().getData(ModAttachments.PLAYER_CLASSES);
-        MutableComponent message = job.value().description().copy();
-        classes.job().ifPresent(current -> {
-            Component currentName = Definitions.get(player().level(), ModDatapackRegistries.JOB, current)
-                    .map(JobDefinition::name).orElse(Component.literal(current.toString()));
-            int gold = ClassSlotRules.jobChangeCost(classes, job.value().changeCost());
-            Component price = gold == 0 ? Component.translatable("screen.mitofus.job_change_free") : MoneyText.iron(Money.iron(gold));
-            message.append("\n\n").append(Component.translatable("screen.mitofus.job_learn_replaces", currentName, price));
-        });
-        message.append("\n\n").append(Component.translatable("screen.mitofus.job_learn_later"));
-        int id = npc.getId();
-        minecraft.setScreen(new MitofusConfirmScreen(this, Component.translatable("screen.mitofus.job_learn_title", job.value().name(), title),
-                message, () -> PacketDistributor.sendToServer(new LearnJobPayload(id, job.id()))));
     }
 
     /** Accept a new quest; for an active one, Deliver while items are still missing, otherwise Claim. */
@@ -316,7 +263,6 @@ public final class NpcQuestScreen extends Screen implements MitofusStyledScreen 
             return;
         }
         if (!QuestService.get(player()).equals(shownState) || CommissionBoards.state(player().level()) != shownBoard
-                || !offer().map(Definitions.Entry::id).equals(shownOffer)
                 || rows.stream().anyMatch(row -> row.button().active != enabled(row.quest(), row.action()))) {
             rebuildWidgets();
         }

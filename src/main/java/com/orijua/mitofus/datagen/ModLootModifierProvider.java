@@ -1,6 +1,7 @@
 package com.orijua.mitofus.datagen;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.feature.equipment.FoundBows;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.equipment.RateEquipmentModifier;
 import com.orijua.mitofus.feature.fishing.SpottedTroutModifier;
@@ -15,6 +16,7 @@ import net.neoforged.neoforge.common.data.GlobalLootModifierProvider;
 import net.neoforged.neoforge.common.loot.AddTableLootModifier;
 import net.neoforged.neoforge.common.loot.LootTableIdCondition;
 
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /** Global loot modifiers: changes to the loot of tables that already exist (vanilla's and other mods'). */
@@ -25,8 +27,9 @@ final class ModLootModifierProvider extends GlobalLootModifierProvider {
 
     @Override
     protected void start() {
-        // Weapons and armor in any chest come rated, at base odds (the same as a novice smith).
-        add("rate_chest_equipment", new RateEquipmentModifier(new LootItemCondition[0], "chests/", 0, ItemRating.COMMON));
+        // Weapons and armor in any chest come rated, at base odds (the same as a novice smith). The camp tent rates its bow itself.
+        add("rate_chest_equipment", new RateEquipmentModifier(new LootItemCondition[0], "chests/", 0, ItemRating.COMMON,
+                List.of(FoundBows.TENT_CHEST.location())));
         // End City treasure chests may hold the Ender Lens; its chance is in the added table (Mitofus-docs#331).
         add("end_city_ender_lens", new AddTableLootModifier(new LootItemCondition[]{
                 LootTableIdCondition.builder(ResourceLocation.withDefaultNamespace("chests/end_city_treasure")).build()},

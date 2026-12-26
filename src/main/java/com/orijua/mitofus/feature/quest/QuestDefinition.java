@@ -23,7 +23,8 @@ import java.util.Set;
 /**
  * A quest from data/<namespace>/mitofus/quest/<id>.json: accept it, meet its goal, claim the rewards.
  * {@code form_reward} gives the player that form (see form.FormService) when claimed.
- * {@code required_class} limits who can accept it; {@code class_reward} changes the player's class and {@code job_reward} their job when claimed.
+ * {@code required_class} limits who can accept it; {@code class_reward} changes the player's class
+ * and {@code job_reward} gives the legendary form of a profession (see ProfessionService) when claimed.
  * {@code requires_quest} chains quests: this one unlocks once that one has been completed.
  * {@code discover_when} makes it a hidden quest: invisible until the player meets that secret goal
  * (counted over their whole life, like titles), then it shows up and can be accepted.

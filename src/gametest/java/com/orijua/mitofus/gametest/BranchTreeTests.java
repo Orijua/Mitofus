@@ -49,7 +49,7 @@ public final class BranchTreeTests {
 
     /** A player whose first slot holds {@code branchClass} at a high level and grade Adept, with plenty of mana. */
     private static ServerPlayer holder(GameTestHelper helper, String branchClass) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ServerPlayer player = TestSupport.armedPlayer(helper);
         helper.assertTrue(ClassService.chooseClass(player, 0, Mitofus.id(branchClass)), branchClass + " is chosen");
         ClassService.setClassLevel(player, 0, 100);
         var classes = ClassService.classes(player);

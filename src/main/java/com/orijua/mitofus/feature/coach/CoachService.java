@@ -1,17 +1,20 @@
 package com.orijua.mitofus.feature.coach;
 
+import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.CoachBalance;
 import com.orijua.mitofus.core.debug.SiteLanding;
 import com.orijua.mitofus.feature.economy.CoinPurse;
 import com.orijua.mitofus.feature.economy.MoneyText;
 import com.orijua.mitofus.feature.economy.Wallet;
 import com.orijua.mitofus.feature.quest.QuestService;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import com.orijua.mitofus.feature.world.WorldSites;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -35,6 +38,11 @@ import java.util.UUID;
  * land on the safe ground of the destination.
  */
 public final class CoachService {
+    /** What only the traveller hears: the ride starts, the ride has landed, or the coachman's no (always with its message). */
+    public static final ResourceLocation DEPARTURE_CUE = Mitofus.id("coach/departure");
+    public static final ResourceLocation ARRIVAL_CUE = Mitofus.id("coach/arrival");
+    public static final ResourceLocation REFUSED_CUE = Mitofus.id("coach/refused");
+
     private static final int FADE_IN = 5;
     private static final int FADE_OUT = 15;
     private static final int TICKS_PER_SECOND = 20;
@@ -92,22 +100,22 @@ public final class CoachService {
         ServerLevel level = player.serverLevel();
         String origin = WorldSites.siteNear(level, coachman.blockPosition());
         if (!CoachRules.canGo(origin, destination)) {
-            player.displayClientMessage(Component.translatable("message.mitofus.coach.here"), true);
+            refuse(player, Component.translatable("message.mitofus.coach.here"));
             return false;
         }
         SiteLanding.Landing landing = SiteLanding.locate(level, destination);
         if (landing.pos().isEmpty()) {
-            player.displayClientMessage(Component.translatable("message.mitofus.coach.no_road"), true);
+            refuse(player, Component.translatable("message.mitofus.coach.no_road"));
             return false;
         }
         long fare = fare(coachman, landing.pos().get());
         if (fare != seenFare) {
-            player.displayClientMessage(Component.translatable("message.mitofus.coach.stale"), true);
+            refuse(player, Component.translatable("message.mitofus.coach.stale"));
             sendInfo(player, coachman);
             return false;
         }
         if (!Wallet.canAfford(player, fare)) {
-            player.displayClientMessage(Component.translatable("message.mitofus.coach.no_money", MoneyText.iron(fare)), true);
+            refuse(player, Component.translatable("message.mitofus.coach.no_money", MoneyText.iron(fare)));
             return false;
         }
         Component place = Component.translatable("site.mitofus." + destination);
@@ -119,7 +127,13 @@ public final class CoachService {
         player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("message.mitofus.coach.travelling", place)));
         applyRide(player, ticks + FADE_OUT);
         TRIPS.put(player.getUUID(), new Trip(destination, fare, level.getGameTime() + ticks));
+        VfxEvents.toSelf(player, DEPARTURE_CUE);
         return true;
+    }
+
+    private static void refuse(ServerPlayer player, Component reason) {
+        player.displayClientMessage(reason, true);
+        VfxEvents.toSelf(player, REFUSED_CUE);
     }
 
     private static void applyRide(ServerPlayer player, int ticks) {
@@ -151,23 +165,25 @@ public final class CoachService {
         ServerLevel level = player.serverLevel();
         SiteLanding.Landing landing = SiteLanding.locate(level, destination);
         if (landing.pos().isEmpty()) {
-            player.displayClientMessage(Component.translatable("message.mitofus.coach.no_road"), true);
+            refuse(player, Component.translatable("message.mitofus.coach.no_road"));
             endRide(player);
             return false;
         }
         if (!CoinPurse.pay(player, fare)) {
-            player.displayClientMessage(Component.translatable("message.mitofus.coach.no_money", MoneyText.iron(fare)), true);
+            refuse(player, Component.translatable("message.mitofus.coach.no_money", MoneyText.iron(fare)));
             endRide(player);
             return false;
         }
         BlockPos target = landing.pos().get();
         Component place = Component.translatable("site.mitofus." + destination);
         player.teleportTo(level, target.getX() + 0.5, target.getY(), target.getZ() + 0.5, landing.yaw(), 0.0f);
+        com.orijua.mitofus.feature.danger.DangerNotices.arrived(player.getUUID());
         player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
         player.removeEffect(MobEffects.JUMP);
         // The blindness stays a moment on arrival, so the player comes out of the dark instead of jumping out of it.
         player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, FADE_OUT, 0, false, false, false));
         player.displayClientMessage(Component.translatable("message.mitofus.coach.arrived", place, MoneyText.iron(fare)), false);
+        VfxEvents.toSelf(player, ARRIVAL_CUE);
         return true;
     }
 

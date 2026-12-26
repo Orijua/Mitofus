@@ -32,5 +32,15 @@
         "hit_stop": 3
       }
     }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:item.trident.hit",
+      "volume": 1.0,
+      "pitch": [
+        0.6,
+        0.7
+      ]
+    }
   ]
 }
