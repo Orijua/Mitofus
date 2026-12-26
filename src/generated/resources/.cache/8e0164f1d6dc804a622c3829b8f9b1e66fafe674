@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-22T14:45:41.56591011	Item Models: mitofus
+// 1.21.1	2026-12-26T10:05:50.523311521	Item Models: mitofus
 0be03787b1a9a3a5990a9df8ff9324d3a5375dd2 assets/mitofus/models/item/alchemists_staff.json
 f15e194e1304039f54e25a545a36103fbe276d4b assets/mitofus/models/item/alchemists_staff_fire.json
 e533b73fff069f21748e986a30a45cba6b12727a assets/mitofus/models/item/alchemists_staff_fire_3d.json
@@ -20,6 +20,7 @@ c47aac15458b8ac5f90c06103960c1bbf3cf70ca assets/mitofus/models/item/blacksmith_s
 3cef1d6bd04a188058b6d8ee2e80cc78b4bf6f63 assets/mitofus/models/item/blessed_enhancement_scroll.json
 0a686d4065cdac82b7ae20b0652e94743d7e56cd assets/mitofus/models/item/blessed_weapon_enhancement_stone.json
 6ec305f790c0f6637d957d79ce6b39683592a33b assets/mitofus/models/item/bone_lord_spawn_egg.json
+44fd20a1e1b2fb1521520e1a17c323f4cafbbb92 assets/mitofus/models/item/cloth_tunic.json
 69485c82ac47c46ae17287ebc9bd0e2af7b7e82e assets/mitofus/models/item/coachman_spawn_egg.json
 66c70f10dd149aeb2393ffe7cd4fc9aac1422481 assets/mitofus/models/item/commanders_sword.json
 b8a6749a61e234a19ae1c519bbd70e44f8b0ba88 assets/mitofus/models/item/cooked_spotted_trout.json
@@ -39,6 +40,7 @@ c31d3187393a2cc82f8127f903a79a9356cf11ef assets/mitofus/models/item/frontier_mai
 d368aadf4e5b4444648cae154db3d8c0ea5d0dbe assets/mitofus/models/item/frontier_mail_leggings.json
 107bb1bca44640ae9e940cae4c9fe83e4e82b479 assets/mitofus/models/item/gold_coin.json
 2cbf551c286364d4c5e0f433722f30541b27befa assets/mitofus/models/item/golden_orb.json
+04a036fb123afeee94e689662d21c976e088fa2b assets/mitofus/models/item/graded_planks.json
 8a5bea893d39aea92e6587dacc7c693ce429ac2c assets/mitofus/models/item/green_wicker_bow.json
 ca149c294661167dc20e0c3505f9d761eb52d85c assets/mitofus/models/item/green_wicker_bow_pulling_0.json
 1daa164c133bb7d2aa2c2e37f028d889c5030886 assets/mitofus/models/item/green_wicker_bow_pulling_1.json

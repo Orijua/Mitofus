@@ -12,6 +12,7 @@ import com.orijua.mitofus.feature.equipment.EquipmentService;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.eibar.VelascoContest;
+import com.orijua.mitofus.feature.woodcutting.GradedPlanks;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
@@ -349,9 +350,10 @@ public class SmithingAnvilMenu extends AbstractContainerMenu {
         ItemStack hammer = hammerHand.map(smith::getItemBySlot).orElse(ItemStack.EMPTY);
         double hammerSkill = SmithingHammers.skillBonus(smith.registryAccess(), hammer);
         double hammerXp = SmithingHammers.xpBonus(smith.registryAccess(), hammer);
+        int plankSkill = GradedPlanks.forgeSkill(recipe, inputs.getItem(TOP_SLOT));
         double greatChance = ForgingRules.greatSuccessChance(ProgressionService.effectiveStats(smith).dexterity(),
                 ProgressionService.effectiveSmithingLevel(smith), precision);
-        boolean great = EquipmentService.stampForged(smith, forged, recipe.requirements(), recipe.extras(), skillBonus + hammerSkill,
+        boolean great = EquipmentService.stampForged(smith, forged, recipe.requirements(), recipe.extras(), skillBonus + hammerSkill + plankSkill,
                 extraOptionChance, greatChance);
         if (great) {
             access.execute((level, pos) -> GreatSuccess.celebrate(smith, forged, pos));

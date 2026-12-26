@@ -10,6 +10,7 @@ import com.orijua.mitofus.feature.smelting.MeltingRecipe;
 import com.orijua.mitofus.feature.smelting.SmelterRules;
 import com.orijua.mitofus.feature.smithing.ForgingExtras;
 import com.orijua.mitofus.feature.smithing.ForgingRecipe;
+import com.orijua.mitofus.feature.woodcutting.PlankConversionRecipe;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
@@ -20,6 +21,7 @@ import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
 import net.minecraft.data.recipes.SmithingTransformRecipeBuilder;
+import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
@@ -53,6 +55,19 @@ final class ModRecipeProvider extends RecipeProvider {
                 .define('B', Items.BRICKS).define('F', Items.BLAST_FURNACE).define('i', Items.IRON_INGOT)
                 .unlockedBy("has_blast_furnace", has(Items.BLAST_FURNACE))
                 .save(output, Mitofus.id("smelter"));
+        // Ordinary wood of any kind, so the first cutting block is within a new player's reach.
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModItems.CUTTING_BLOCK.get())
+                .pattern(" L ").pattern("PPP")
+                .define('L', ItemTags.LOGS).define('P', ItemTags.PLANKS)
+                .unlockedBy("has_log", has(ItemTags.LOGS))
+                .save(output, Mitofus.id("cutting_block"));
+        // Wool of any color: the first garment is within a new player's reach.
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CLOTH_TUNIC.get())
+                .pattern("W W").pattern("SWS").pattern("W W")
+                .define('W', ItemTags.WOOL).define('S', Items.STRING)
+                .unlockedBy("has_wool", has(ItemTags.WOOL))
+                .save(output, Mitofus.id("cloth_tunic"));
+        SpecialRecipeBuilder.special(PlankConversionRecipe::new).save(output, Mitofus.id("plank_conversion"));
         // The basic helmet (own design): glass for the visor, a bed to lie on, iron and redstone for the circuits.
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.HELMET.get())
                 .pattern("GGG").pattern("IBI").pattern("IRI")
@@ -142,6 +157,10 @@ final class ModRecipeProvider extends RecipeProvider {
     private record GearPiece(String name, int count, boolean stick, double xpFactor, boolean armor) {
     }
 
+    /** The one recipe that takes planks above Common, as a first use for them. */
+    private static final ForgingExtras GRADED_PLANKS =
+            new ForgingExtras(Optional.empty(), ItemRating.COMMON, ItemRating.HIGHEST, List.of(), true);
+
     private static final List<GearPiece> GEAR_PIECES = List.of(
             new GearPiece("sword", 2, true, 1, false), new GearPiece("pickaxe", 3, true, 1.5, false),
             new GearPiece("axe", 3, true, 1.5, false), new GearPiece("shovel", 1, true, 0.5, false),
@@ -179,7 +198,8 @@ final class ModRecipeProvider extends RecipeProvider {
             Optional<EquipRequirements> requirements = requiredLevel == null ? Optional.empty()
                     : Optional.of(new EquipRequirements(requiredLevel, Map.of(piece.armor() ? StatType.STAMINA : StatType.STRENGTH, 4)));
             ForgingRecipe recipe = new ForgingRecipe(material, piece.count(), piece.stick() ? Ingredient.of(Items.STICK) : Ingredient.EMPTY,
-                    new ItemStack(result), (int) Math.round(baseXp * piece.xpFactor()), requirements, ForgingExtras.NONE);
+                    new ItemStack(result), (int) Math.round(baseXp * piece.xpFactor()), requirements,
+                    name.equals("wooden_sword") ? GRADED_PLANKS : ForgingExtras.NONE);
             output.accept(Mitofus.id("forging/" + name), recipe, null);
         }
     }

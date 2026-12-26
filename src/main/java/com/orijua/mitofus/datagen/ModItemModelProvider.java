@@ -34,6 +34,8 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.HELMET.get());
         basicItem(ModItems.SPOTTED_TROUT.get());
         basicItem(ModItems.COOKED_SPOTTED_TROUT.get());
+        // Two layers, tinted by wood and grade (woodcutting.client.GradedPlanksColors).
+        basicItem(ModItems.GRADED_PLANKS.get()).texture("layer1", modLoc("item/graded_planks_band"));
         basicItem(ModItems.ATTUNED_HELMET.get());
         basicItem(ModItems.ENDER_LENS.get());
         hammer3d(ModItems.IRON_SMITHING_HAMMER.get());
@@ -98,6 +100,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.PILGRIMS_GAMBESON_CHESTPLATE.get());
         basicItem(ModItems.PILGRIMS_GAMBESON_LEGGINGS.get());
         basicItem(ModItems.PILGRIMS_GAMBESON_BOOTS.get());
+        basicItem(ModItems.CLOTH_TUNIC.get());
         agingIcon(ModItems.RIVERBANK_HARNESS_HELMET.get());
         agingIcon(ModItems.RIVERBANK_HARNESS_CHESTPLATE.get());
         agingIcon(ModItems.RIVERBANK_HARNESS_LEGGINGS.get());

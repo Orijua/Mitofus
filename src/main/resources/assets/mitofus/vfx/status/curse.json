@@ -1,0 +1,12 @@
+{
+  "sound": [
+    {
+      "event": "minecraft:particle.soul_escape",
+      "volume": 0.8,
+      "pitch": [
+        0.7,
+        0.8
+      ]
+    }
+  ]
+}

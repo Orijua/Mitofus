@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.orijua.mitofus.core.registry.ModRecipes;
 import com.orijua.mitofus.feature.equipment.EquipRequirements;
+import com.orijua.mitofus.feature.woodcutting.GradedPlanks;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -93,7 +94,7 @@ public record ForgingRecipe(Ingredient material, int materialCount, Ingredient h
     @Override
     public boolean matches(ForgingRecipeInput input, Level level) {
         // Ingredient.EMPTY only matches an empty slot, so a recipe without handle needs that slot empty.
-        return material.test(input.material())
+        return GradedPlanks.fits(this, input.material())
                 && input.material().getCount() >= materialCount
                 && handle.test(input.handle());
     }

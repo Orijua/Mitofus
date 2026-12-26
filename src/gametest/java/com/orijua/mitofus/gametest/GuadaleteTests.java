@@ -287,6 +287,7 @@ public final class GuadaleteTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void guadaleteFearReachesItsRadius(GameTestHelper helper) {
+        TestSupport.loadAround(helper, new BlockPos(0, 1, 0), 13); // the monsters stand up to 12 blocks away
         ServerPlayer player = guadaleteWielder(helper, true);
         // The player stands at (0.5, 0.5) and the search box is the player's box inflated by the radius (8): a zombie in
         // block x=8 overlaps it, one in block x=10 doesn't.
@@ -301,6 +302,7 @@ public final class GuadaleteTests {
 
     @GameTest(template = TestSupport.EMPTY)
     public static void guadaleteFearDoesNotReachFarMonsters(GameTestHelper helper) {
+        TestSupport.loadAround(helper, new BlockPos(0, 1, 0), 13); // the monsters stand up to 12 blocks away
         ServerPlayer player = guadaleteWielder(helper, true);
         Zombie far = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 12, 1, 0); // the radius is 8 blocks
         EquipmentEvents.forEachActiveOption(player, (effect, value) -> effect.tickWorn(player, value));
