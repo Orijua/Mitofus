@@ -6,13 +6,14 @@ import net.minecraft.util.StringRepresentable;
 /**
  * The ranks of a material that stacks, from worst to best; an ordinary one is the game's own item and has none. A profession gives one
  * rank at a time, that of the last milestone reached (see {@link RankBand}). Only the name and the color live here: what each rank is worth
- * is data. No color is that of an equipment rating, and the icon tells the ranks apart by its marks too.
+ * is data. On screen each rank has the name and the color of an equipment rating, Rare to Unique, so there is one ladder to learn; it is not
+ * a rating, and the saved names stay as they are. The icon tells the ranks apart by its marks too.
  */
 public enum MaterialRank implements StringRepresentable {
-    FINE("fine", 0xC6D9A6),
-    SELECT("select", 0x8FE04A),
-    SUPERIOR("superior", 0x1F9D55),
-    MASTERWORK("masterwork", 0x7C5CFF);
+    FINE("fine", 0x5FB4F5),
+    SELECT("select", 0xE05AD0),
+    SUPERIOR("superior", 0xF28C28),
+    MASTERWORK("masterwork", 0xE0484A);
 
     public static final Codec<MaterialRank> CODEC = StringRepresentable.fromEnum(MaterialRank::values);
 
