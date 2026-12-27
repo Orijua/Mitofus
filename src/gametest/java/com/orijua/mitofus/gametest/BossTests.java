@@ -73,6 +73,7 @@ public final class BossTests {
 
     /** Spawned the way a spawn egg does it, so the spawn events (and mob levels) run. */
     static BoneLord spawnBoss(GameTestHelper helper) {
+        TestSupport.loadAround(helper, new BlockPos(1, 1, 1), 3); // it raises its skeletons 2 blocks away
         BoneLord boss = ModEntities.BONE_LORD.get().spawn(helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 1)), MobSpawnType.SPAWN_EGG);
         helper.assertTrue(boss != null, "the boss should spawn");
         return boss;
@@ -168,6 +169,8 @@ public final class BossTests {
         TestSupport.assertClose(helper, 10.0, before - boss.getHealth(), "full damage once the guards fell");
 
         int delay = B.guardRaiseSeconds() * 20;
+        // It has walked by then, and the chunks asked for when it spawned expire before the new guards rise.
+        helper.runAtTickTime(delay - 100, () -> TestSupport.loadAround(helper, helper.relativePos(boss.blockPosition()), 3));
         helper.runAtTickTime(delay - 40, () -> helper.assertTrue(boss.raisedGuards().isEmpty(), "no new guards before the delay"));
         helper.runAtTickTime(delay + 40, () -> {
             helper.assertTrue(boss.raisedGuards().size() == B.guards(), "new guards rose after the delay: " + boss.raisedGuards().size());
