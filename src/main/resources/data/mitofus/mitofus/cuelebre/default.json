@@ -15,7 +15,12 @@
     "speed": 0.55,
     "damage": 7.0,
     "return_speed": 0.4,
-    "stuck_seconds": 5
+    "stuck_seconds": 5,
+    "shield_down_seconds": 3,
+    "shots": {
+      "beyond_blows": 0.0,
+      "every_seconds": 8
+    }
   },
   "gaps": {
     "distance": 8.0,

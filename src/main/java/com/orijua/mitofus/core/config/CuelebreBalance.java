@@ -8,7 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * The tunable numbers of the Cuélebre, the boss that sleeps on its gold: {@code data/mitofus/mitofus/cuelebre/default.json}.
- * It lunges at whoever robs its heap; led through a gap between two pillars its neck gets stuck and its throat is open.
+ * It lunges at whoever robs its heap or shoots it from afar; led through a gap between two pillars its neck gets stuck and its throat is open.
  *
  * @param element            its fixed elemental type
  * @param health             its max health
@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param damageTaken        how much of a blow its scales let through (0.4 = 40 %)
  * @param openDamageTaken    the same while its throat is open: stuck or yawning (1.3 = 130 %)
  * @param theft              the piece of gold and who may hold it
- * @param lunge              its lunge after a theft, and its neck stuck in a gap
+ * @param lunge              its lunge after a theft or a shot, and its neck stuck in a gap
  * @param gaps               the four gaps around the heap
  * @param yawn               its yawn when nobody robs it
  * @param bite               its bite at whoever comes close
@@ -55,21 +55,43 @@ public record CuelebreBalance(ResourceLocation element, double health, double ar
         ).apply(instance, Theft::new)));
     }
 
-    /** The head moves {@code speed} blocks a tick, hits for {@code damage} and goes home at {@code returnSpeed}. A gap holds it for {@code stuckSeconds}. */
-    public record Lunge(double speed, double damage, double returnSpeed, int stuckSeconds) {
+    /**
+     * The head moves {@code speed} blocks a tick, hits for {@code damage} and goes home at {@code returnSpeed}. A gap holds it for
+     * {@code stuckSeconds}. A shield that stops it, or the wing beat, is down for {@code shieldDownSeconds}.
+     */
+    public record Lunge(double speed, double damage, double returnSpeed, int stuckSeconds, int shieldDownSeconds, Shots shots) {
         public Lunge {
             check("lunge.speed", speed, 0.05, 2.0);
             check("lunge.damage", damage, 0.0, MAX_DAMAGE);
             check("lunge.return_speed", returnSpeed, 0.05, 2.0);
             check("lunge.stuck_seconds", stuckSeconds, 1, 60);
+            check("lunge.shield_down_seconds", shieldDownSeconds, 0, 60);
         }
 
         static final Codec<Lunge> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
                 Codec.DOUBLE.fieldOf("speed").forGetter(Lunge::speed),
                 Codec.DOUBLE.fieldOf("damage").forGetter(Lunge::damage),
                 Codec.DOUBLE.fieldOf("return_speed").forGetter(Lunge::returnSpeed),
-                BalanceData.WHOLE.fieldOf("stuck_seconds").forGetter(Lunge::stuckSeconds)
+                BalanceData.WHOLE.fieldOf("stuck_seconds").forGetter(Lunge::stuckSeconds),
+                BalanceData.WHOLE.fieldOf("shield_down_seconds").forGetter(Lunge::shieldDownSeconds),
+                Shots.CODEC.fieldOf("shots").forGetter(Lunge::shots)
         ).apply(instance, Lunge::new)));
+    }
+
+    /**
+     * It also lunges at whoever shoots it from more than {@code beyondBlows} blocks past the reach of its other blows, at most
+     * once every {@code everySeconds}.
+     */
+    public record Shots(double beyondBlows, int everySeconds) {
+        public Shots {
+            check("lunge.shots.beyond_blows", beyondBlows, 0.0, 32.0);
+            check("lunge.shots.every_seconds", everySeconds, 1, MAX_SECONDS);
+        }
+
+        static final Codec<Shots> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
+                Codec.DOUBLE.fieldOf("beyond_blows").forGetter(Shots::beyondBlows),
+                BalanceData.WHOLE.fieldOf("every_seconds").forGetter(Shots::everySeconds)
+        ).apply(instance, Shots::new)));
     }
 
     /** Places, not blocks: north, east, south and west of the heap, {@code distance} blocks from its middle, {@code width} wide and {@code height} high. */
@@ -206,9 +228,9 @@ public record CuelebreBalance(ResourceLocation element, double health, double ar
         ).apply(instance, Defeat::new)));
     }
 
-    /** The Cuélebre as designed on 2026-12-26; every number is a trial value. */
+    /** The Cuélebre as designed on 2026-12-26 and changed after Orijua played it on 2026-12-27; every number is a trial value. */
     public static final CuelebreBalance DEFAULT = new CuelebreBalance(Mitofus.id("lightning"), 200.0, 10.0, 13.0, 0.4, 1.3,
-            new Theft(2.5, 20, 10, 24.0), new Lunge(0.55, 7.0, 0.4, 5), new Gaps(8.0, 2.0, 4.0), new Yawn(25, 3),
+            new Theft(2.5, 20, 10, 24.0), new Lunge(0.55, 7.0, 0.4, 5, 3, new Shots(0.0, 8)), new Gaps(8.0, 2.0, 4.0), new Yawn(25, 3),
             new Blow(18, 4.5, 100.0, 7.0, 0.0, 4), new Blow(20, 5.5, 180.0, 5.0, 0.7, 9),
             new Phases(0.66, 0.33, new Hiss(26, 9.0, 70.0, 2.0, 3, 14), 20, 0.7, new Blow(24, 6.5, 120.0, 6.0, 1.2, 8)),
             new LeftAlone(2.0, 30.0), new BossBalance.Rising(10.0, 3, 1200, 30, 24, 2), new Defeat(80, 6.0, 120));

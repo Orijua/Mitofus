@@ -130,6 +130,43 @@ public final class CuelebreCaveTests {
         });
     }
 
+    /** When it wakes, its captive tells the players in the cave who she is and then the trick: once in each fight, and never of one that did not wake. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theXanaTellsTheTrickOnceWhenItWakes(GameTestHelper helper) {
+        Marker stone = stone(helper, 0);
+        whenLoaded(helper, stone, () -> {
+            CuelebreTests.Listener inside = new CuelebreTests.Listener(helper.getLevel(), stone.position().add(5, 0, 0));
+            CuelebreTests.Listener outside = new CuelebreTests.Listener(helper.getLevel(), stone.position().add(28, 0, 0));
+            CuelebreBalance.withOverride(AT_ONCE, () -> {
+                for (int i = 0; i < 3; i++) {
+                    check(stone, inside, outside);
+                }
+                Cuelebre boss = near(stone).getFirst();
+                helper.assertFalse(boss.isAsleep(), "awake");
+                for (int fight = 1; fight <= 2; fight++) {
+                    int captive = 0;
+                    int hint = 0;
+                    for (int i = 1; i <= 600; i++) {
+                        inside.setHealth(inside.getMaxHealth());
+                        boss.fight(List.of(inside, outside));
+                        captive = captive == 0 && inside.heard("xana_captive") == fight ? i : captive;
+                        hint = hint == 0 && inside.heard("xana_hint") == fight ? i : hint;
+                    }
+                    helper.assertTrue(captive > 0 && hint >= captive + 60 && hint <= 160, "first who she is, then the trick: " + captive + ", " + hint);
+                    helper.assertTrue(inside.heard("xana_captive") == fight && inside.heard("xana_hint") == fight, "each line once in a fight");
+                    boss.layDown(stone);
+                    boss.stir();
+                    boss.wakeUp();
+                }
+                helper.assertTrue(outside.heard("xana_captive") == 0 && outside.heard("xana_hint") == 0, "not heard outside");
+                boss.discard();
+            });
+            helper.getLevel().getEntitiesOfClass(com.orijua.mitofus.feature.mob.Xana.class, stone.getBoundingBox().inflate(24)).forEach(Entity::discard);
+            stone.discard();
+            helper.succeed();
+        });
+    }
+
     /** Beaten, its cave rests from that moment, also while the ending plays, and it does not come back that day. */
     @GameTest(template = TestSupport.EMPTY)
     public static void itsCaveRestsAfterADefeat(GameTestHelper helper) {

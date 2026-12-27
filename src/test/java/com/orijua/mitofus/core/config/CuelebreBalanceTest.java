@@ -43,6 +43,8 @@ class CuelebreBalanceTest {
                 () -> assertEquals(20, D.theft().warningTicks()),
                 () -> assertEquals(10, D.theft().pieceSeconds()),
                 () -> assertEquals(5, D.lunge().stuckSeconds()),
+                () -> assertEquals(3, D.lunge().shieldDownSeconds()),
+                () -> assertEquals(8, D.lunge().shots().everySeconds()),
                 () -> assertEquals(25, D.yawn().afterSeconds()),
                 () -> assertEquals(3, D.yawn().seconds()),
                 () -> assertEquals(18, D.bite().warningTicks()),
@@ -76,6 +78,8 @@ class CuelebreBalanceTest {
         assertRefused("a lunge with no warning", json -> json.getAsJsonObject("theft").addProperty("warning_ticks", 0));
         assertRefused("half a second of piece", json -> json.getAsJsonObject("theft").addProperty("piece_seconds", 0.5));
         assertRefused("a head that does not move", json -> json.getAsJsonObject("lunge").addProperty("speed", 0));
+        assertRefused("a shield down for ever", json -> json.getAsJsonObject("lunge").addProperty("shield_down_seconds", 61));
+        assertRefused("an answer to every shot", json -> json.getAsJsonObject("lunge").getAsJsonObject("shots").addProperty("every_seconds", 0));
         assertRefused("a gap nobody fits in", json -> json.getAsJsonObject("gaps").addProperty("width", 0.5));
         assertRefused("a yawn that never comes", json -> json.getAsJsonObject("yawn").addProperty("after_seconds", 601));
         assertRefused("a bite without warning", json -> json.getAsJsonObject("bite").addProperty("warning_ticks", 0));

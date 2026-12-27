@@ -6,8 +6,10 @@ import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.effect.AreaDamageEffect;
+import com.orijua.mitofus.feature.effect.ArrowShotEffect;
 import com.orijua.mitofus.feature.effect.EffectContext;
 import com.orijua.mitofus.feature.effect.EffectSource;
+import com.orijua.mitofus.feature.effect.ProjectileEffect;
 import com.orijua.mitofus.feature.equipment.EquipmentService;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.mob.Cuelebre;
@@ -32,6 +34,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -1049,6 +1052,316 @@ public final class CuelebreTests {
         helper.succeed();
     }
 
+    // --- The shots -------------------------------------------------------------------------------------------------------
+
+    /** A bow, a crossbow whose bolt goes through, a skill that shoots arrows and one that shoots a bolt of fire. */
+    private static final List<Consumer<ServerPlayer>> SHOTS = List.of(
+            player -> arrow(player, new ItemStack(Items.BOW), 0),
+            player -> arrow(player, new ItemStack(Items.CROSSBOW), 2),
+            player -> new ArrowShotEffect(1, 1.0, 0.0, 0.0, 0, 3.0, List.of(), Optional.empty(), 0, 1.0)
+                    .apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)),
+            player -> new ProjectileEffect(1, 1.0).apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)));
+
+    private static void arrow(ServerPlayer player, ItemStack weapon, int pierce) {
+        Arrow arrow = new Arrow(player.level(), player, new ItemStack(Items.ARROW), weapon);
+        arrow.setPierceLevel((byte) pierce);
+        arrow.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0f, 3.0f, 0.0f);
+        player.level().addFreshEntity(arrow);
+    }
+
+    /** {@code player} shoots at the head from where they are and the shot flies there; returns the health it took. */
+    private static float shoot(Cuelebre boss, ServerPlayer player, Consumer<ServerPlayer> shot) {
+        boss.invulnerableTime = 0;
+        float before = boss.getHealth();
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, boss.getBoundingBox().getCenter());
+        shot.accept(player);
+        for (Projectile flying : boss.level().getEntitiesOfClass(Projectile.class, player.getBoundingBox().inflate(4.0), found -> found.getOwner() == player)) {
+            for (int i = 0; i < 60 && !flying.isRemoved() && boss.getHealth() == before; i++) {
+                flying.tick();
+            }
+            flying.discard();
+        }
+        return before - boss.getHealth();
+    }
+
+    private static float shoot(Cuelebre boss, ServerPlayer player) {
+        return shoot(boss, player, SHOTS.getFirst());
+    }
+
+    private static ServerPlayer archer(GameTestHelper helper, Cuelebre boss, double x, double z) {
+        ServerPlayer archer = woundable(helper);
+        stand(archer, boss, x, z);
+        return archer;
+    }
+
+    /** A real player past the moment after joining in which nothing hurts them (nothing ever hurts a fake one). */
+    private static ServerPlayer woundable(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.realPlayer(helper.getLevel(), GameType.SURVIVAL);
+        net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(ServerPlayer.class, player, 0, "spawnInvulnerableTime");
+        return player;
+    }
+
+    /** The same second of warning as a theft, then the lunge, without any gold; and the next answer waits its time. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aShotFromBeyondItsBlowsMakesItLungeAtTheShooter(GameTestHelper helper) {
+        for (Consumer<ServerPlayer> shot : SHOTS) {
+            String kind = "shot " + SHOTS.indexOf(shot);
+            Cuelebre boss = boss(helper);
+            ServerPlayer archer = archer(helper, boss, 7, 7);
+            float full = archer.getHealth();
+            helper.assertTrue(shoot(boss, archer, shot) > 0, kind + " hurts it");
+            int since = 0;
+            fight(boss, 1, archer);
+            assertState(helper, boss, Cuelebre.State.ALERT, kind);
+            helper.assertFalse(boss.isPieceOut(), "no gold in it");
+            fight(boss, WARNING - 1, archer);
+            assertState(helper, boss, Cuelebre.State.ALERT, "during the warning");
+            fight(boss, 1, archer);
+            assertState(helper, boss, Cuelebre.State.LUNGE, "one second after the shot");
+            for (; since < LONG_ENOUGH && boss.state() == Cuelebre.State.LUNGE; since++) {
+                fight(boss, 1, archer);
+            }
+            TestSupport.assertClose(helper, C.lunge().damage(), full - archer.getHealth(), "the lunge's damage, " + kind);
+            assertState(helper, boss, Cuelebre.State.RETURN, "after the hit");
+            for (since += WARNING + 1; since < C.lunge().shots().everySeconds() * 20 - 1; since++) {
+                if (since % 10 == 0) {
+                    shoot(boss, archer);
+                }
+                fight(boss, 1, archer);
+                helper.assertFalse(boss.state() == Cuelebre.State.ALERT, "no second answer so soon, tick " + since);
+            }
+            fight(boss, 2, archer);
+            shoot(boss, archer);
+            fight(boss, 1, archer);
+            assertState(helper, boss, Cuelebre.State.ALERT, "but later there is");
+            boss.discard();
+        }
+        helper.succeed();
+    }
+
+    /** From the reach of a blow of its phase there is no answer; just beyond it, or above its blows, there is. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void onlyShotsFromBeyondItsOtherBlowsAreAnswered(GameTestHelper helper) {
+        record Case(double health, double far, double up, boolean answered) {
+        }
+        for (Case shot : List.of(new Case(1.0, C.sweep().range() - 0.1, 0, false), new Case(1.0, C.sweep().range() + 0.1, 0, true),
+                new Case(1.0, 3, 6, true), new Case(P.twoHealth(), P.hiss().range() - 0.1, 0, false), new Case(P.twoHealth(), P.hiss().range() + 0.1, 0, true),
+                new Case(P.threeHealth(), P.hiss().range() + 0.1, 0, true))) {
+            Cuelebre boss = boss(helper);
+            hitTo(boss, shot.health());
+            ServerPlayer archer = archer(helper, boss, 0, 0);
+            archer.setPos(boss.heap().add(shot.far(), shot.up(), 0));
+            helper.assertTrue(shoot(boss, archer) > 0, "it hurts: " + shot);
+            fight(boss, 1, archer);
+            helper.assertTrue((boss.state() == Cuelebre.State.ALERT) == shot.answered(), shot + ": " + boss.state());
+            boss.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aGapTrapsItWhenItLungesAtAShooter(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        ServerPlayer archer = archer(helper, boss, 6, 0);
+        shoot(boss, archer);
+        for (int step = 0; step < WARNING + LONG_ENOUGH && boss.state() != Cuelebre.State.STUCK; step++) {
+            stand(archer, boss, Math.min(6 + step * 0.28, 11), 0);
+            fight(boss, 1, archer);
+        }
+        assertState(helper, boss, Cuelebre.State.STUCK, "led through the gap by a shooter");
+        TestSupport.assertClose(helper, archer.getMaxHealth(), archer.getHealth(), "who got away unhurt");
+        TestSupport.assertClose(helper, 13.0, damageOfTen(boss), "with its throat open");
+        for (int i = 0; i < STUCK + LONG_ENOUGH; i++) { // shooting at the open throat is what the trick is for
+            if (boss.state() == Cuelebre.State.STUCK && i % 10 == 0) {
+                helper.assertTrue(shoot(boss, archer) > 0, "it hurts, stuck");
+                boss.setHealth(boss.getMaxHealth());
+            }
+            fight(boss, 1, archer);
+            helper.assertFalse(boss.state() == Cuelebre.State.ALERT, "no answer to that");
+        }
+        boss.discard();
+        helper.succeed();
+    }
+
+    /** From the mouth of its cave every shot bounces off with a spark, also into its open throat, and none is answered. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void shotsFromWhereItsNeckCannotReachBounceOff(GameTestHelper helper) {
+        for (boolean stuck : new boolean[]{false, true}) {
+            Cuelebre boss = boss(helper);
+            if (stuck) {
+                stickIn(helper, boss, Direction.SOUTH);
+            }
+            ServerPlayer archer = archer(helper, boss, 0, 0);
+            archer.setPos(boss.inLair(0.5, 0, 16.5));
+            for (Consumer<ServerPlayer> shot : SHOTS) {
+                List<com.orijua.mitofus.feature.vfx.VfxPayload> shown = new ArrayList<>();
+                com.orijua.mitofus.feature.vfx.VfxEvents.recording(shown::add,
+                        () -> TestSupport.assertClose(helper, 0.0, shoot(boss, archer, shot), "shot " + SHOTS.indexOf(shot) + (stuck ? ", stuck" : "")));
+                helper.assertTrue(shown.stream().anyMatch(cue -> cue.cue().equals(Cuelebre.BOUNCE_CUE)), "a spark shows it");
+            }
+            Cuelebre.State before = boss.state();
+            fight(boss, 1, archer);
+            helper.assertTrue(boss.state() == before, "no answer: " + boss.state());
+            archer.setPos(boss.inLair(0.5, 0, 12.5));
+            helper.assertTrue(shoot(boss, archer) > 0, "closer they hurt");
+            boss.discard();
+        }
+        helper.succeed();
+    }
+
+    /** One player with the gold and one shooting: it goes after the thief, also when it was already warning the shooter. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aStolenPieceComesBeforeAShot(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        ServerPlayer archer = archer(helper, boss, -7, -7);
+        Player thief = player(helper, boss, 3, 3);
+        shoot(boss, archer);
+        fight(boss, 5, archer);
+        assertState(helper, boss, Cuelebre.State.ALERT, "at the shooter");
+        rob(helper, boss, thief);
+        stand(thief, boss, 6, 6);
+        fight(boss, WARNING - 1, archer, thief);
+        assertState(helper, boss, Cuelebre.State.ALERT, "a whole warning for the thief");
+        for (int i = 0; i < LONG_ENOUGH && boss.isPieceOut(); i++) {
+            shoot(boss, archer);
+            fight(boss, 1, archer, thief);
+        }
+        TestSupport.assertClose(helper, C.lunge().damage(), thief.getMaxHealth() - thief.getHealth(), "the thief is hit");
+        TestSupport.assertClose(helper, archer.getMaxHealth(), archer.getHealth(), "the shooter is not");
+        boss.discard();
+        helper.succeed();
+    }
+
+    /** With somebody beside the heap and somebody shooting without rest, the hiss and the wing beat still come. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void shotsWithoutRestNeverHoldBackTheHissOrTheWingBeat(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        ServerPlayer archer = archer(helper, boss, -7, -7);
+        Player near = player(helper, boss, 5, 0);
+        hitTo(boss, P.threeHealth());
+        int answers = 0;
+        int hisses = 0;
+        int beats = 0;
+        int lastAnswer = -1000;
+        Cuelebre.State before = boss.state();
+        for (int i = 0; i < 60 * 20; i++) {
+            archer.setHealth(archer.getMaxHealth());
+            near.setHealth(near.getMaxHealth());
+            if (i % 10 == 0) {
+                shoot(boss, archer);
+                boss.setHealth(boss.getMaxHealth() * 0.3f);
+            }
+            fight(boss, 1, archer, near);
+            hisses += boss.state() == Cuelebre.State.BREATH && before != Cuelebre.State.BREATH ? 1 : 0;
+            beats += boss.state() == Cuelebre.State.BEAT && before != Cuelebre.State.BEAT ? 1 : 0;
+            if (boss.state() == Cuelebre.State.ALERT && before != Cuelebre.State.ALERT) {
+                helper.assertTrue(i - lastAnswer >= C.lunge().shots().everySeconds() * 20, "answers too close: " + lastAnswer + ", " + i);
+                lastAnswer = i;
+                answers++;
+            }
+            before = boss.state();
+        }
+        String seen = "in a minute: " + answers + " answers, " + hisses + " hisses, " + beats + " beats";
+        helper.assertTrue(answers >= 3 && hisses >= 3 && beats >= 4, seen);
+        boss.discard();
+        helper.succeed();
+    }
+
+    // --- Shields ---------------------------------------------------------------------------------------------------------
+
+    /** A shield held up long enough to block, towards the heap. */
+    private static void raise(Player player, Cuelebre boss) {
+        player.setHealth(player.getMaxHealth());
+        player.invulnerableTime = 0;
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, boss.heap().add(0, 1.5, 0));
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        player.startUsingItem(InteractionHand.OFF_HAND);
+        int remaining = net.neoforged.fml.util.ObfuscationReflectionHelper.getPrivateValue(LivingEntity.class, player, "useItemRemaining");
+        net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(LivingEntity.class, player, remaining - 10, "useItemRemaining");
+    }
+
+    private static void assertShield(GameTestHelper helper, Player player, boolean down, String blow) {
+        TestSupport.assertClose(helper, player.getMaxHealth(), player.getHealth(), "the shield stops " + blow);
+        helper.assertTrue(player.isBlocking() != down, (down ? "down after " : "still up after ") + blow);
+        helper.assertTrue(player.getCooldowns().isOnCooldown(Items.SHIELD) == down, (down ? "it rests after " : "no rest after ") + blow);
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theLungeKnocksAShieldDownForAWhile(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        Player thief = player(helper, boss, 5, 5);
+        rob(helper, boss, thief);
+        fight(boss, WARNING, thief);
+        raise(thief, boss);
+        helper.assertTrue(thief.isBlocking(), "the shield is raised");
+        for (int i = 0; i < LONG_ENOUGH && boss.state() == Cuelebre.State.LUNGE; i++) {
+            fight(boss, 1, thief);
+        }
+        assertShield(helper, thief, true, "the lunge");
+        for (int i = 0; i < C.lunge().shieldDownSeconds() * 20 - 1; i++) {
+            thief.getCooldowns().tick();
+        }
+        helper.assertTrue(thief.getCooldowns().isOnCooldown(Items.SHIELD), "until its time is over");
+        thief.getCooldowns().tick();
+        helper.assertFalse(thief.getCooldowns().isOnCooldown(Items.SHIELD), "then it is ready");
+        boss.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theWingBeatKnocksAShieldDownAndTheOtherBlowsDoNot(GameTestHelper helper) {
+        record Case(double health, double far, Cuelebre.State warning, int ticks, boolean down) {
+        }
+        for (Case blow : List.of(new Case(1.0, 3, Cuelebre.State.BITE, C.bite().warningTicks(), false),
+                new Case(1.0, 5, Cuelebre.State.SWEEP, C.sweep().warningTicks(), false),
+                new Case(P.twoHealth(), 7, Cuelebre.State.HISS, P.hiss().warningTicks() + P.hiss().seconds() * 20, false),
+                new Case(P.threeHealth(), 6, Cuelebre.State.WINGS, P.wingBeat().warningTicks(), true))) {
+            Cuelebre boss = boss(helper);
+            Player player = player(helper, boss, blow.far(), 0);
+            hitTo(boss, blow.health());
+            until(helper, boss, blow.warning(), player);
+            raise(player, boss);
+            player.setDeltaMovement(Vec3.ZERO);
+            fight(boss, blow.ticks(), player);
+            assertShield(helper, player, blow.down(), "the blow of " + blow.warning());
+            if (blow.down()) {
+                helper.assertTrue(player.getDeltaMovement().x > 0.5, "the push is as before: " + player.getDeltaMovement());
+            }
+            boss.discard();
+        }
+        helper.succeed();
+    }
+
+    /** The shield is down, but the block still opened the cleric's Shield Bash, and it hits. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aShieldBashAnswersTheLungeThatKnockedTheShieldDown(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        ServerPlayer thief = woundable(helper);
+        ProgressionService.set(thief, ProgressionService.get(thief).withProgress(TestSupport.IRON_LEVEL, 0, 0));
+        ClericTests.cleric(helper, thief);
+        try {
+            com.orijua.mitofus.feature.skill.SkillService.assign(thief, 0, Optional.of(Mitofus.id("shield_bash")));
+            thief.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.MACE));
+            stand(thief, boss, 5, 5);
+            boss.rob(thief);
+            fight(boss, WARNING, thief);
+            raise(thief, boss);
+            for (int i = 0; i < LONG_ENOUGH && boss.state() == Cuelebre.State.LUNGE; i++) {
+                fight(boss, 1, thief);
+            }
+            assertShield(helper, thief, true, "the lunge");
+            thief.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, boss.getBoundingBox().getCenter());
+            float before = boss.getHealth();
+            var cast = ClericTests.cast(thief, 0);
+            helper.assertTrue(cast == com.orijua.mitofus.feature.skill.SkillService.Result.SUCCESS, "the bash: " + cast);
+            helper.assertTrue(boss.getHealth() < before, "it hits the serpent");
+        } finally {
+            com.orijua.mitofus.feature.skill.CounterWindow.close(thief);
+            boss.discard();
+        }
+        helper.succeed();
+    }
+
     // --- Its ending ------------------------------------------------------------------------------------------------------
 
     private static List<ItemStack> onTheHeap(Cuelebre boss) {
@@ -1175,6 +1488,64 @@ public final class CuelebreTests {
             clearHeap(boss);
         }
         helper.succeed();
+    }
+
+    /** She thanks whoever is in the cave, once, as she arrives at the heap with the reward. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theXanaThanksThePlayersInTheCaveOnce(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        Listener inside = new Listener(helper.getLevel(), boss.heap().add(5, 0, 5));
+        Listener outside = new Listener(helper.getLevel(), boss.heap().add(26, 0, 0));
+        helper.getLevel().addNewPlayer(inside);
+        helper.getLevel().addNewPlayer(outside);
+        try {
+            boss.kill();
+            com.orijua.mitofus.feature.mob.Xana xana = null;
+            for (int i = 0; i < C.defeat().endingTicks() + 200; i++) {
+                if (!boss.isRemoved()) {
+                    boss.tick();
+                }
+                if (xana == null) {
+                    xana = helper.getLevel().getEntitiesOfClass(com.orijua.mitofus.feature.mob.Xana.class, new AABB(boss.home(), boss.home()).inflate(20.0))
+                            .stream().findFirst().orElse(null);
+                } else if (!xana.isRemoved()) {
+                    xana.tick();
+                }
+                helper.assertTrue(i < C.defeat().endingTicks() - 5 || i > C.defeat().endingTicks() + 5 || inside.heard("xana_thanks") <= 1, "once");
+                helper.assertTrue(i >= C.defeat().endingTicks() - 5 || inside.heard("xana_thanks") == 0, "not before the reward, tick " + i);
+            }
+            helper.assertValueEqual(inside.heard("xana_thanks"), 1, "thanks heard in the cave");
+            helper.assertValueEqual(outside.heard("xana_thanks"), 0, "thanks heard outside");
+        } finally {
+            helper.getLevel().removePlayerImmediately(inside, Entity.RemovalReason.DISCARDED);
+            helper.getLevel().removePlayerImmediately(outside, Entity.RemovalReason.DISCARDED);
+            boss.discard();
+            clearHeap(boss);
+        }
+        helper.succeed();
+    }
+
+    /** A player who remembers the lines above their hotbar. */
+    static final class Listener extends net.neoforged.neoforge.common.util.FakePlayer {
+        private final List<Component> lines = new ArrayList<>();
+
+        Listener(ServerLevel level, Vec3 at) {
+            super(level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "mitofus-listener"));
+            setPos(at);
+        }
+
+        @Override
+        public void displayClientMessage(Component message, boolean overlay) {
+            if (overlay) {
+                lines.add(message);
+            }
+        }
+
+        /** How many times the line {@code message.mitofus.<key>} was shown. */
+        int heard(String key) {
+            return (int) lines.stream().filter(line -> line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
+                    && text.getKey().equals("message.mitofus." + key)).count();
+        }
     }
 
     /** The experience is paid at the death, when the ending is already on, and neither its end nor a restart pays it again. */

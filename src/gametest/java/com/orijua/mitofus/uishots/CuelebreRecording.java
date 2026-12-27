@@ -54,6 +54,10 @@ final class CuelebreRecording {
             new Take("wings", CameraType.FIRST_PERSON, 0, 170, 6.3, 0, (minecraft, boss, tick) -> inPhase(minecraft, boss, tick, 0.3)),
             new Take("coils", CameraType.FIRST_PERSON, 0, 110, 5.2, 0, CuelebreRecording::strikeTheCoils),
             new Take("theft_in_phase_three", CameraType.FIRST_PERSON, 0, 260, 4.6, 0, CuelebreRecording::robWithoutRest),
+            new Take("shot_answered", CameraType.FIRST_PERSON, 0, 150, 6.6, 6.6, CuelebreRecording::shootAndWait),
+            new Take("shield_down", CameraType.FIRST_PERSON, 0, 170, 4.4, 4.4, CuelebreRecording::blockTheLunge),
+            new Take("cave_hint", CameraType.FIRST_PERSON, 0, 380, 0, 14, CuelebreRecording::listen),
+            new Take("cave_bounce", CameraType.FIRST_PERSON, 0, 110, 0.5, 16.5, CuelebreRecording::shootFromTooFar),
             new Take("cave_wakes", CameraType.FIRST_PERSON, 0, 200, 0, 22, CuelebreRecording::intoTheCave),
             new Take("cave_xana", CameraType.FIRST_PERSON, 0, 40, 0.5, -11, (minecraft, boss, tick) -> look(minecraft, boss.inLair(0.5, 1.0, -15.5))),
             new Take("cave_outside", CameraType.FIRST_PERSON, 0, 5, 14, 40, (minecraft, boss, tick) -> look(minecraft, boss.heap().add(0, 5, 0))),
@@ -235,6 +239,54 @@ final class CuelebreRecording {
         minecraft.options.keyUp.setDown(minecraft.player.position().subtract(boss.heap()).horizontalDistance() > 8.5);
     }
 
+    /** Near enough to wake it, and then still while the xana speaks from her pool. */
+    private static void listen(Minecraft minecraft, Cuelebre boss, int tick) {
+        look(minecraft, boss.inLair(0.5, 1.4, -15.5));
+        minecraft.options.keyUp.setDown(minecraft.player.position().subtract(boss.heap()).horizontalDistance() > 9.5);
+    }
+
+    /** One arrow, drawn whole with the real keys, at {@code from}. */
+    private static void drawBow(Minecraft minecraft, Cuelebre boss, int tick, int from, int ticks) {
+        if (tick == 1) {
+            command(minecraft, "item replace entity @s weapon.mainhand with minecraft:bow");
+            command(minecraft, "item replace entity @s hotbar.8 with minecraft:arrow 16");
+        } else if (tick == from) {
+            KeyMapping.click(minecraft.options.keyUse.getKey());
+        } else if (tick == ticks - 1) {
+            command(minecraft, "item replace entity @s weapon.mainhand with minecraft:iron_sword");
+        }
+        minecraft.options.keyUse.setDown(tick >= from && tick < from + 24);
+        look(minecraft, boss.getBoundingBox().getCenter().add(0, 0.25, 0));
+    }
+
+    private static void shootAndWait(Minecraft minecraft, Cuelebre boss, int tick) {
+        drawBow(minecraft, boss, tick, 15, 150);
+    }
+
+    /** From the mouth of the cave, awake. */
+    private static void shootFromTooFar(Minecraft minecraft, Cuelebre boss, int tick) {
+        if (tick == 1) {
+            wound(minecraft, boss, 0.9);
+        }
+        drawBow(minecraft, boss, tick, 25, 110);
+    }
+
+    /** Robs the heap, backs away and holds a shield up for the lunge and after it. */
+    private static void blockTheLunge(Minecraft minecraft, Cuelebre boss, int tick) {
+        if (tick == 1) {
+            command(minecraft, "item replace entity @s weapon.offhand with minecraft:shield");
+        } else if (tick == 15) {
+            rob(minecraft, boss);
+        } else if (tick == 30) {
+            KeyMapping.click(minecraft.options.keyUse.getKey());
+        } else if (tick == 169) {
+            command(minecraft, "item replace entity @s weapon.offhand with minecraft:air");
+        }
+        minecraft.options.keyUse.setDown(tick >= 30 && tick < 150);
+        minecraft.options.keyDown.setDown(tick > 18 && tick < 40);
+        look(minecraft, boss.getEyePosition());
+    }
+
     /** Beaten awake: the whole ending from one place, and the notices once it is over. */
     private static void ending(Minecraft minecraft, Cuelebre boss, int tick) {
         if (tick == 1) {
@@ -301,6 +353,7 @@ final class CuelebreRecording {
         minecraft.options.keyDown.setDown(false);
         minecraft.options.keyJump.setDown(false);
         minecraft.options.keySprint.setDown(false);
+        minecraft.options.keyUse.setDown(false);
     }
 
     private static void command(Minecraft minecraft, String command) {

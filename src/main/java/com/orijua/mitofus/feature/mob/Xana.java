@@ -3,6 +3,7 @@ package com.orijua.mitofus.feature.mob;
 import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.feature.world.CuelebreCave;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -25,7 +27,7 @@ import java.util.List;
 
 /**
  * The xana that the {@link Cuelebre} keeps in the pool of its cave, behind the curtain of water. When it is beaten she walks to
- * the heap with its stone, leaves the reward there (the boss pays it) and walks back into the water. Nothing touches her and she
+ * the heap with its stone, leaves the reward there (the boss pays it), thanks the players and walks back into the water. Nothing touches her and she
  * is never saved: after a restart the boss brings her back to her pool, or what was left of her walk is skipped.
  */
 public class Xana extends PathfinderMob {
@@ -35,6 +37,8 @@ public class Xana extends PathfinderMob {
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Xana.class, EntityDataSerializers.INT);
     private static final double WALK = 0.17;
     private static final int STAY_TICKS = 25;
+    /** Whoever is this close to the heap is in the cave and hears her. */
+    private static final double HEARD = 20.0;
     /** She stands in the water of the pool, not on it. */
     private static final double IN_THE_WATER = -0.6;
 
@@ -119,6 +123,9 @@ public class Xana extends PathfinderMob {
             }
         } else if (staysFor > 0) {
             if (walk(speed)) {
+                if (staysFor == STAY_TICKS) {
+                    say(level().players(), "message.mitofus.xana_thanks");
+                }
                 setState(State.STAYING);
                 lookAlong(heap.subtract(position()));
                 if (--staysFor == 0) {
@@ -155,6 +162,16 @@ public class Xana extends PathfinderMob {
         setYRot(yaw);
         setYBodyRot(yaw);
         setYHeadRot(yaw);
+    }
+
+    /** A short line of hers above the hotbar of the {@code players} in the cave; it stops nothing and covers nothing of the fight. */
+    void say(List<? extends Player> players, String key) {
+        for (Player player : players) {
+            if (player.level() == level() && player.position().distanceTo(heap) <= HEARD) {
+                player.displayClientMessage(Component.translatable(key, getDisplayName()), true);
+            }
+        }
+        playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.8f, 1.2f);
     }
 
     private void splash() {
