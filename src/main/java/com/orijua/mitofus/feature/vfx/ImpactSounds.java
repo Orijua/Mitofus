@@ -26,7 +26,7 @@ import java.util.stream.Stream;
  * different impact cues, never silence each other. Presentation only: the server knows nothing of it.
  */
 public final class ImpactSounds {
-    /** The impact cues the skills share, by family; every other hit cue sounds at once and on each target. */
+    /** The impact cues the skills share, by family; every other hit cue sounds at once and on each target, except the surprise sign, which also waits. */
     public static final Set<ResourceLocation> CUES = Stream.of("steel_impact", "steel_impact_strong", "big_impact",
             "fire_impact", "fire_big_impact", "water_impact", "water_big_impact", "earth_impact", "earth_big_impact",
             "lightning_impact", "lightning_big_impact", "light_impact", "light_big_impact", "shadow_impact", "shadow_big_impact")
@@ -42,7 +42,7 @@ public final class ImpactSounds {
 
     /** Whether the sounds of this event wait here instead of playing at once. */
     public static boolean coalesces(VfxPayload payload) {
-        return (payload.flags() & VfxPayload.FLAG_HIT) != 0 && CUES.contains(payload.cue());
+        return payload.cue().equals(VfxEvents.SURPRISE_HIT) || (payload.flags() & VfxPayload.FLAG_HIT) != 0 && CUES.contains(payload.cue());
     }
 
     /** Keeps the event if it is the nearest to the listener at {@code x, y, z} of its caster and cue so far. */

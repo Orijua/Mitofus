@@ -13,6 +13,8 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.ArrayList;
@@ -28,15 +30,15 @@ public final class TraitEvents {
     public static final double BASE_CRIT_MULTIPLIER = 1.5;
     private static final int REGEN_INTERVAL_TICKS = 20;
 
-    /** A critical rolled for a hit whose damage has not landed yet: its cue waits for it. */
-    private record PendingCritical(DamageSource source, LivingEntity target, long time) {
+    /** A hit with something to show whose damage has not landed yet: its cues wait for it. */
+    private record PendingHit(DamageSource source, LivingEntity target, long time, boolean critical, boolean surprise) {
         private boolean of(DamageSource hit, LivingEntity entity) {
             return source == hit && target == entity;
         }
     }
 
-    /** More than one only when a hit causes another before it lands. Those that never land go with the next roll. */
-    private static final List<PendingCritical> PENDING_CRITICALS = new ArrayList<>();
+    /** More than one only when a hit causes another before it lands. Those that never land go with the next hit. */
+    private static final List<PendingHit> PENDING_HITS = new ArrayList<>();
 
     private TraitEvents() {
     }
@@ -46,6 +48,10 @@ public final class TraitEvents {
         gameBus.addListener(TraitEvents::onDamaged);
         gameBus.addListener(TraitEvents::onDeath);
         gameBus.addListener(TraitEvents::onPlayerTick);
+        gameBus.addListener((PlayerEvent.PlayerLoggedOutEvent event) ->
+                PENDING_HITS.removeIf(hit -> hit.source.getEntity() == event.getEntity()));
+        gameBus.addListener((ServerStoppedEvent event) -> PENDING_HITS.clear());
+        SurpriseHits.register(gameBus);
     }
 
     /** The attacker's damage passives (+10 % with swords, at night, critical hits...) and the victim's damage reduction. */
@@ -67,20 +73,34 @@ public final class TraitEvents {
         int level = ProgressionService.get(attacker).level();
         double bonus = ActiveTraits.damageBonus(attacker, bonuses, level);
         LivingEntity target = event.getEntity();
-        if (target instanceof Mob mob && mob.getTarget() != attacker) {
-            bonus += ActiveTraits.total(bonuses, level, BonusType.DAMAGE_VS_UNAWARE);
-        }
+        double surprise = target instanceof Mob mob && mob.getTarget() != attacker
+                ? ActiveTraits.total(bonuses, level, BonusType.DAMAGE_VS_UNAWARE) : 0;
+        bonus += surprise;
         double multiplier = 1 + bonus;
         long time = target.level().getGameTime();
-        PENDING_CRITICALS.removeIf(critical -> critical.time != time || critical.of(event.getSource(), target));
+        PENDING_HITS.removeIf(hit -> hit.time != time || hit.of(event.getSource(), target));
         double critChance = ActiveTraits.total(bonuses, level, BonusType.CRIT_CHANCE);
-        if (critChance > 0 && attacker.getRandom().nextDouble() < critChance) {
+        boolean critical = critChance > 0 && attacker.getRandom().nextDouble() < critChance;
+        if (critical) {
             multiplier *= BASE_CRIT_MULTIPLIER + ActiveTraits.total(bonuses, level, BonusType.CRIT_DAMAGE);
             com.orijua.mitofus.feature.training.TrainingDummy.critical(target);
-            PENDING_CRITICALS.add(new PendingCritical(event.getSource(), target, time));
+        }
+        if (critical || surprise > 0) {
+            PENDING_HITS.add(new PendingHit(event.getSource(), target, time, critical, surprise > 0));
         }
         if (multiplier != 1) {
             event.setAmount((float) (event.getAmount() * multiplier));
+        }
+    }
+
+    private static void show(PendingHit hit, ServerPlayer attacker) {
+        if (hit.critical && hit.source.getDirectEntity() == attacker) {
+            VfxEvents.crit(attacker, hit.target);
+        } else if (hit.critical && hit.target != attacker) {
+            VfxEvents.rangedCrit(attacker, hit.target);
+        }
+        if (hit.surprise) {
+            SurpriseHits.landed(attacker, hit.target);
         }
     }
 
@@ -89,13 +109,10 @@ public final class TraitEvents {
         if (!(event.getSource().getEntity() instanceof ServerPlayer attacker) || event.getNewDamage() <= 0) {
             return;
         }
-        if (PENDING_CRITICALS.removeIf(critical -> critical.of(event.getSource(), event.getEntity()))) {
-            if (event.getSource().getDirectEntity() == attacker) {
-                VfxEvents.crit(attacker, event.getEntity());
-            } else if (event.getEntity() != attacker) {
-                VfxEvents.rangedCrit(attacker, event.getEntity());
-            }
-        }
+        PENDING_HITS.stream().filter(hit -> hit.of(event.getSource(), event.getEntity())).findFirst().ifPresent(hit -> {
+            PENDING_HITS.remove(hit);
+            show(hit, attacker);
+        });
         // Damage the player actually dealt (damage over time has no attacker, so it never counts): one form credit per action.
         boolean training = com.orijua.mitofus.feature.training.TrainingTargets.is(event.getEntity());
         if (attacker != event.getEntity() && !training) {

@@ -121,6 +121,8 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.BiomeLevelBalance>> BIOME_LEVEL = key("biome_level");
     /** When a player is warned about land above their level ({@code danger_notice/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.DangerNoticeBalance>> DANGER_NOTICE = key("danger_notice");
+    /** How often the sign of a surprise hit shows on one creature ({@code surprise_hit/default.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.SurpriseHitBalance>> SURPRISE_HIT = key("surprise_hit");
     /** The numbers of the region mobs ({@code region_mob/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.RegionMobBalance>> REGION_MOB = key("region_mob");
     /** La Tarasca's numbers ({@code tarasca/default.json}): its mechanic has its own fields, so it is not in {@code boss/}. */
@@ -210,6 +212,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(MOB_TYPE, com.orijua.mitofus.core.config.MobElementBalance.CODEC, com.orijua.mitofus.core.config.MobElementBalance.CODEC);
         event.dataPackRegistry(BIOME_LEVEL, com.orijua.mitofus.core.config.BiomeLevelBalance.CODEC, com.orijua.mitofus.core.config.BiomeLevelBalance.CODEC);
         event.dataPackRegistry(DANGER_NOTICE, com.orijua.mitofus.core.config.DangerNoticeBalance.CODEC, com.orijua.mitofus.core.config.DangerNoticeBalance.CODEC);
+        event.dataPackRegistry(SURPRISE_HIT, com.orijua.mitofus.core.config.SurpriseHitBalance.CODEC, com.orijua.mitofus.core.config.SurpriseHitBalance.CODEC);
         event.dataPackRegistry(REGION_MOB, com.orijua.mitofus.core.config.RegionMobBalance.CODEC, com.orijua.mitofus.core.config.RegionMobBalance.CODEC);
         event.dataPackRegistry(TARASCA, com.orijua.mitofus.core.config.TarascaBalance.CODEC, com.orijua.mitofus.core.config.TarascaBalance.CODEC);
         event.dataPackRegistry(CUELEBRE, com.orijua.mitofus.core.config.CuelebreBalance.CODEC, com.orijua.mitofus.core.config.CuelebreBalance.CODEC);
