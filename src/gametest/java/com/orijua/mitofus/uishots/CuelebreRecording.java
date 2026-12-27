@@ -28,6 +28,9 @@ final class CuelebreRecording {
     static final boolean ENABLED = "true".equals(System.getenv("MITOFUS_CUELEBRE_SHOTS"));
     private static final String ONLY = System.getenv().getOrDefault("MITOFUS_CUELEBRE_TAKES", "");
 
+    /** The takes in the real cave need the structures of Mitofus. */
+    static final boolean IN_THE_CAVE = ENABLED && (ONLY.isEmpty() || ONLY.contains("cave"));
+
     /** What the player does in each tick of a take that lasts {@code ticks}; the first {@code skipped} are not saved. */
     private record Take(String name, CameraType camera, int skipped, int ticks, double x, double z, Script script) {
     }
@@ -48,10 +51,10 @@ final class CuelebreRecording {
             new Take("hiss", CameraType.FIRST_PERSON, 0, 170, 6.8, 0, (minecraft, boss, tick) -> inPhase(minecraft, boss, tick, 0.6)),
             new Take("rubble", CameraType.FIRST_PERSON, 0, 290, 3.4, 0, CuelebreRecording::rubble),
             new Take("wings", CameraType.FIRST_PERSON, 0, 170, 6.3, 0, (minecraft, boss, tick) -> inPhase(minecraft, boss, tick, 0.3)),
-            new Take("cave_wakes", CameraType.FIRST_PERSON, 0, 230, 0, 22, CuelebreRecording::intoTheCave),
-            new Take("cave_ending", CameraType.FIRST_PERSON, 0, 260, 4.5, 4.5, CuelebreRecording::ending),
+            new Take("cave_wakes", CameraType.FIRST_PERSON, 0, 200, 0, 22, CuelebreRecording::intoTheCave),
             new Take("cave_xana", CameraType.FIRST_PERSON, 0, 40, 2, -9.5, (minecraft, boss, tick) -> look(minecraft, boss.inLair(0, 1.0, -15.5))),
-            new Take("cave_outside", CameraType.FIRST_PERSON, 0, 5, 14, 40, (minecraft, boss, tick) -> look(minecraft, boss.heap().add(0, 5, 0))));
+            new Take("cave_outside", CameraType.FIRST_PERSON, 0, 5, 14, 40, (minecraft, boss, tick) -> look(minecraft, boss.heap().add(0, 5, 0))),
+            new Take("cave_ending", CameraType.FIRST_PERSON, 0, 260, 4.5, 4.5, CuelebreRecording::ending));
 
     private static Cuelebre last;
     private static int setup;

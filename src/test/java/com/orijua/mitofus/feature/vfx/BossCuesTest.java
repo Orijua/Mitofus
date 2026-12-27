@@ -61,4 +61,12 @@ class BossCuesTest {
         assertReadableHit("tarasca_recover");
         assertEquals(1, cue("tarasca_recover").getAsJsonArray("sound").size());
     }
+
+    /** What tells the player that the Cuélebre is stuck, that its breath hurts or that a gap has closed. */
+    @Test
+    void theCuelebresCuesShowAtEveryIntensity() throws IOException {
+        for (String id : List.of("breath", "wing_beat", "stuck", "rubble", "petrified")) {
+            assertReadableHit("cuelebre/" + id);
+        }
+    }
 }

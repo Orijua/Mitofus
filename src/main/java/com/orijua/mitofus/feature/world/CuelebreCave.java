@@ -44,12 +44,12 @@ public final class CuelebreCave {
 
     static final int SIZE_X = 38;
     static final int SIZE_Y = 19;
-    static final int SIZE_Z = 43;
+    static final int SIZE_Z = 44;
     /** The block south-east of the middle of the heap. */
     static final int MIDDLE_X = SIZE_X / 2;
     static final int MIDDLE_Z = 24;
-    /** The blocks people walk on; below is rock, so a slope leaves no holes under it. */
-    static final int FLOOR = 2;
+    /** The blocks people walk on. The world levels the ground outside with the row below, so there is one step at the mouth. */
+    static final int FLOOR = 1;
     private static final int GROUND = FLOOR + 1;
     private static final double ROOM = 13.6;
     /** How far behind the room the headland goes on, over the pool. */
@@ -64,7 +64,9 @@ public final class CuelebreCave {
     private static final int POOL_HALF = 3;
     private static final int MAX_SLOPE = 6;
     private static final String AIR = "minecraft:air";
+    private static final String LIGHT = "minecraft:light[level=15,waterlogged=false]";
     static final String GOLD = Mitofus.MODID + ":cuelebre_gold";
+    static final String SKYLIGHT = "minecraft:barrier[waterlogged=false]";
     static final String WATER = "minecraft:water[level=0]";
     static final String FALLING_WATER = "minecraft:water[level=8]";
 
@@ -134,8 +136,8 @@ public final class CuelebreCave {
             for (int y = GROUND; y <= top; y++) {
                 put(piece, x, y, z, AIR);
             }
-            // Leaves over the hole: light comes in, but no snow, and nobody falls through it.
-            put(piece, x, top, z, "minecraft:azalea_leaves[distance=1,persistent=true,waterlogged=false]");
+            // Unseen over the hole: light comes in, but no snow, and nobody falls through it.
+            put(piece, x, top, z, SKYLIGHT);
         }
     }
 
@@ -146,12 +148,13 @@ public final class CuelebreCave {
 
     /** The way in, level with the ground: four blocks wide and four high. */
     private static void mouth(TemplateBuilder piece) {
-        for (int z = (int) ROOM - 1; z < SIZE_Z - MIDDLE_Z; z++) {
+        int outside = SIZE_Z - MIDDLE_Z - 1;
+        for (int z = (int) ROOM - 1; z <= outside; z++) {
             for (int x = -2; x <= 1; x++) {
                 for (int y = 0; y < FLOOR; y++) {
                     put(piece, x, y, z, "minecraft:stone");
                 }
-                put(piece, x, FLOOR, z, floor(x, z));
+                put(piece, x, FLOOR, z, z == outside ? "minecraft:stone_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]" : floor(x, z));
                 for (int y = GROUND; y < GROUND + 4; y++) {
                     put(piece, x, y, z, AIR);
                 }
@@ -234,7 +237,10 @@ public final class CuelebreCave {
     /** Unseen light, so that every warning can be read and no monster comes out in the cave. */
     private static void lights(TemplateBuilder piece) {
         for (int[] spot : new int[][]{{9, 9}, {-10, 9}, {-10, -10}, {5, -10}, {11, 0}, {-12, 0}, {0, 11}, {0, -12}, {4, 4}, {-5, 4}, {-5, -5}, {4, -5}}) {
-            put(piece, spot[0], GROUND + 2, spot[1], "minecraft:light[level=11,waterlogged=false]");
+            put(piece, spot[0], GROUND + 2, spot[1], LIGHT);
+        }
+        for (int[] spot : new int[][]{{5, 5}, {-6, 5}, {-6, -6}, {5, -6}}) {
+            put(piece, spot[0], GROUND + 7, spot[1], LIGHT);
         }
     }
 

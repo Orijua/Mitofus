@@ -564,8 +564,9 @@ public class Cuelebre extends Monster implements BossMob, BossRising.Sleeper {
                     cue(STUCK_CUE, position().add(0, getBbHeight() + 0.7, 0), getLookAngle(), 1.0, 360.0);
                 }
                 if (--stateTicks <= 0) {
-                    if (phases.now() >= 2) {
-                        close(gaps().indexOf(trap));
+                    int held = gaps().indexOf(trap);
+                    if (phases.now() >= 2 && held >= 0) { // a /reload may have moved the gaps
+                        close(held);
                     }
                     trap = null;
                     setState(State.RETURN, 0);

@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Marker;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
@@ -56,6 +57,12 @@ public final class CuelebreCaveTests {
         return stone;
     }
 
+    /** Runs {@code body} once the entities around the stone are loaded: before that nothing is laid down there. */
+    private static void whenLoaded(GameTestHelper helper, Marker stone, Runnable body) {
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(stone.chunkPosition(), 1)
+                .allMatch(chunk -> helper.getLevel().areEntitiesLoaded(chunk.toLong())), "loaded")).thenExecute(body);
+    }
+
     private static List<Cuelebre> near(Marker stone) {
         return stone.level().getEntitiesOfClass(Cuelebre.class, stone.getBoundingBox().inflate(16), Entity::isAlive);
     }
@@ -68,54 +75,58 @@ public final class CuelebreCaveTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void itSleepsOnItsHeapAndWakesWhenSomebodyComesNear(GameTestHelper helper) {
         Marker stone = stone(helper, 0);
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        player.setPos(stone.position().add(20, 0, 0));
-        CuelebreBalance.withOverride(AT_ONCE, () -> {
-            check(stone);
-            helper.assertTrue(near(stone).isEmpty(), "nobody near: nothing there");
-            check(stone, player);
-            check(stone, player);
-            helper.assertValueEqual(near(stone).size(), 1, "one Cuélebre");
-            Cuelebre boss = near(stone).getFirst();
-            helper.assertTrue(boss.state() == Cuelebre.State.SLEEP, "asleep from afar: " + boss.state());
-            helper.assertTrue(boss.heap().equals(stone.position().subtract(0.5, 0, 0.5)), "on its heap");
-            helper.assertFalse(boss.hurt(boss.damageSources().generic(), 50.0f), "nothing hurts it asleep");
-            helper.assertValueEqual(boss.rob(player), Cuelebre.Robbery.ASLEEP, "a theft while it sleeps");
+        whenLoaded(helper, stone, () -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            player.setPos(stone.position().add(20, 0, 0));
+            CuelebreBalance.withOverride(AT_ONCE, () -> {
+                check(stone);
+                helper.assertTrue(near(stone).isEmpty(), "nobody near: nothing there");
+                check(stone, player);
+                check(stone, player);
+                helper.assertValueEqual(near(stone).size(), 1, "one Cuélebre");
+                Cuelebre boss = near(stone).getFirst();
+                helper.assertTrue(boss.state() == Cuelebre.State.SLEEP, "asleep from afar: " + boss.state());
+                helper.assertTrue(boss.heap().equals(stone.position().subtract(0.5, 0, 0.5)), "on its heap");
+                helper.assertFalse(boss.hurt(boss.damageSources().generic(), 50.0f), "nothing hurts it asleep");
+                helper.assertValueEqual(boss.rob(player), Cuelebre.Robbery.ASLEEP, "a theft while it sleeps");
 
-            player.setPos(stone.position().add(9, 0, 0));
-            check(stone, player);
-            helper.assertTrue(boss.state() == Cuelebre.State.STIR, "one eye opens first: " + boss.state());
-            check(stone, player);
-            helper.assertTrue(boss.state() == Cuelebre.State.REST, "then it wakes: " + boss.state());
-            helper.assertValueEqual(MobLevelService.get(boss).level(), 24, "its level");
-            check(stone, player);
-            helper.assertValueEqual(near(stone).size(), 1, "still one");
-            boss.discard();
+                player.setPos(stone.position().add(9, 0, 0));
+                check(stone, player);
+                helper.assertTrue(boss.state() == Cuelebre.State.STIR, "one eye opens first: " + boss.state());
+                check(stone, player);
+                helper.assertTrue(boss.state() == Cuelebre.State.REST, "then it wakes: " + boss.state());
+                helper.assertValueEqual(MobLevelService.get(boss).level(), 24, "its level");
+                check(stone, player);
+                helper.assertValueEqual(near(stone).size(), 1, "still one");
+                boss.discard();
+            });
+            stone.discard();
+            helper.succeed();
         });
-        stone.discard();
-        helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)
     public static void theEyeStaysOpenForThreeSecondsAndItsLevelIsAboveThePlayers(GameTestHelper helper) {
         Marker stone = stone(helper, 0);
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        player.setPos(stone.position().add(5, 0, 0));
-        ProgressionService.set(player, ProgressionService.get(player).withProgress(40, 0, 0));
-        check(stone, player);
-        check(stone, player);
-        Cuelebre boss = near(stone).getFirst();
-        helper.runAfterDelay(C.rising().warningSeconds() * 20L - 5, () -> {
+        whenLoaded(helper, stone, () -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            player.setPos(stone.position().add(5, 0, 0));
+            ProgressionService.set(player, ProgressionService.get(player).withProgress(40, 0, 0));
             check(stone, player);
-            helper.assertTrue(boss.state() == Cuelebre.State.STIR, "still stirring: " + boss.state());
-        });
-        helper.runAfterDelay(C.rising().warningSeconds() * 20L + 5, () -> {
             check(stone, player);
-            helper.assertFalse(boss.isAsleep(), "awake after 3 s");
-            helper.assertValueEqual(MobLevelService.get(boss).level(), 42, "the player's level plus 2");
-            boss.discard();
-            stone.discard();
-            helper.succeed();
+            Cuelebre boss = near(stone).getFirst();
+            helper.runAfterDelay(C.rising().warningSeconds() * 20L - 5, () -> {
+                check(stone, player);
+                helper.assertTrue(boss.state() == Cuelebre.State.STIR, "still stirring: " + boss.state());
+            });
+            helper.runAfterDelay(C.rising().warningSeconds() * 20L + 5, () -> {
+                check(stone, player);
+                helper.assertFalse(boss.isAsleep(), "awake after 3 s");
+                helper.assertValueEqual(MobLevelService.get(boss).level(), 42, "the player's level plus 2");
+                boss.discard();
+                stone.discard();
+                helper.succeed();
+            });
         });
     }
 
@@ -123,55 +134,59 @@ public final class CuelebreCaveTests {
     @GameTest(template = TestSupport.EMPTY)
     public static void itsCaveRestsAfterADefeat(GameTestHelper helper) {
         Marker stone = stone(helper, 0);
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        player.setPos(stone.position().add(5, 0, 0));
-        CuelebreBalance.withOverride(AT_ONCE, () -> {
-            check(stone, player);
-            check(stone, player);
-            check(stone, player);
-            Cuelebre boss = near(stone).getFirst();
-            boss.kill();
-            check(stone, player);
-            helper.assertTrue(near(stone).isEmpty(), "no second one during the ending");
-            boss.discard();
-            check(stone, player);
-            helper.assertTrue(near(stone).isEmpty(), "nor after it");
+        whenLoaded(helper, stone, () -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            player.setPos(stone.position().add(5, 0, 0));
+            CuelebreBalance.withOverride(AT_ONCE, () -> {
+                check(stone, player);
+                check(stone, player);
+                check(stone, player);
+                Cuelebre boss = near(stone).getFirst();
+                boss.kill();
+                check(stone, player);
+                helper.assertTrue(near(stone).isEmpty(), "no second one during the ending");
+                boss.discard();
+                check(stone, player);
+                helper.assertTrue(near(stone).isEmpty(), "nor after it");
+            });
+            stone.discard();
+            helper.succeed();
         });
-        stone.discard();
-        helper.succeed();
     }
 
     /** Left alone and whole it goes back to sleep in the same place; saved asleep, it is loaded asleep. One of the test arena stays awake. */
     @GameTest(template = TestSupport.EMPTY)
     public static void leftAloneItSleepsAgain(GameTestHelper helper) {
         Marker stone = stone(helper, 90);
-        ServerPlayer player = TestSupport.fakePlayer(helper);
-        player.setPos(stone.position().add(5, 0, 0));
-        CuelebreBalance quick = CuelebreTests.with(new CuelebreBalance.LeftAlone(100.0, 0.0), new BossBalance.Rising(10.0, 0, 1200, 1, 24, 2));
-        CuelebreBalance.withOverride(quick, () -> {
-            check(stone, player);
-            check(stone, player);
-            check(stone, player);
-            Cuelebre boss = near(stone).getFirst();
-            boss.setHealth(boss.getMaxHealth() * 0.3f);
-            boss.hurt(boss.damageSources().generic(), 0.1f);
-            helper.assertValueEqual(boss.phase(), 3, "in its last phase");
-            for (int i = 0; i < 60; i++) {
-                boss.tick();
-            }
-            helper.assertTrue(boss.state() == Cuelebre.State.SLEEP && !boss.isRemoved(), "asleep again: " + boss.state());
-            helper.assertValueEqual(boss.phase(), 1, "calm");
-            CompoundTag saved = new CompoundTag();
-            boss.save(saved);
-            Cuelebre loaded = (Cuelebre) EntityType.loadEntityRecursive(saved, helper.getLevel(), entity -> entity);
-            helper.assertTrue(loaded.isAsleep() && loaded.heap().equals(boss.heap()), "loaded asleep on its heap");
-            check(stone, player);
-            check(stone, player);
-            helper.assertFalse(boss.isAsleep(), "and it wakes again");
-            boss.discard();
+        whenLoaded(helper, stone, () -> {
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            player.setPos(stone.position().add(5, 0, 0));
+            CuelebreBalance quick = CuelebreTests.with(new CuelebreBalance.LeftAlone(100.0, 0.0), new BossBalance.Rising(10.0, 0, 1200, 1, 24, 2));
+            CuelebreBalance.withOverride(quick, () -> {
+                check(stone, player);
+                check(stone, player);
+                check(stone, player);
+                Cuelebre boss = near(stone).getFirst();
+                boss.setHealth(boss.getMaxHealth() * 0.3f);
+                boss.hurt(boss.damageSources().generic(), 0.1f);
+                helper.assertValueEqual(boss.phase(), 3, "in its last phase");
+                for (int i = 0; i < 60; i++) {
+                    boss.tick();
+                }
+                helper.assertTrue(boss.state() == Cuelebre.State.SLEEP && !boss.isRemoved(), "asleep again: " + boss.state());
+                helper.assertValueEqual(boss.phase(), 1, "calm");
+                CompoundTag saved = new CompoundTag();
+                boss.save(saved);
+                Cuelebre loaded = (Cuelebre) EntityType.loadEntityRecursive(saved, helper.getLevel(), entity -> entity);
+                helper.assertTrue(loaded.isAsleep() && loaded.heap().equals(boss.heap()), "loaded asleep on its heap");
+                check(stone, player);
+                check(stone, player);
+                helper.assertFalse(boss.isAsleep(), "and it wakes again");
+                boss.discard();
+            });
+            stone.discard();
+            helper.succeed();
         });
-        stone.discard();
-        helper.succeed();
     }
 
     /**

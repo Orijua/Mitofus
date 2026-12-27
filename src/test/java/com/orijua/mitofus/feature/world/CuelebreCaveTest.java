@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The Cuélebre's Cave as it is built: closed water, a roof with leaves in its hole, and places that turn with it. */
+/** The Cuélebre's Cave as it is built: closed water, a covered hole in its roof, and places that turn with it. */
 class CuelebreCaveTest {
     private static final TemplateBuilder CAVE = CuelebreCave.cave();
 
@@ -48,10 +48,10 @@ class CuelebreCaveTest {
 
     private static boolean holds(int x, int y, int z) {
         String block = CAVE.blockAt(x, y, z);
-        return block != null && !block.equals("minecraft:air") && !block.startsWith("minecraft:light") && !block.startsWith("minecraft:azalea");
+        return block != null && !block.equals("minecraft:air") && !block.startsWith("minecraft:light");
     }
 
-    /** From the sky, the first block over the room is rock or a leaf: no snow gets in, and nobody falls. */
+    /** From the sky, the first block over the room is rock or the unseen cover of the hole: no snow gets in, and nobody falls. */
     @Test
     void nothingFallsIntoTheRoom() {
         for (int x = -13; x < 13; x++) {

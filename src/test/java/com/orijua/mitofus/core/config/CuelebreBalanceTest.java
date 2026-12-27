@@ -48,7 +48,23 @@ class CuelebreBalanceTest {
                 () -> assertEquals(18, D.bite().warningTicks()),
                 () -> assertEquals(7.0, D.bite().damage()),
                 () -> assertEquals(20, D.sweep().warningTicks()),
-                () -> assertEquals(5.0, D.sweep().damage()));
+                () -> assertEquals(5.0, D.sweep().damage()),
+                () -> assertEquals(0.66, D.phases().twoHealth()),
+                () -> assertEquals(0.33, D.phases().threeHealth()),
+                () -> assertEquals(26, D.phases().hiss().warningTicks()),
+                () -> assertEquals(2.0, D.phases().hiss().damagePerSecond()),
+                () -> assertEquals(3, D.phases().hiss().seconds()),
+                () -> assertEquals(20, D.phases().rubbleSeconds()),
+                () -> assertEquals(24, D.phases().wingBeat().warningTicks()),
+                () -> assertEquals(6.0, D.phases().wingBeat().damage()),
+                () -> assertTrue(D.phases().lungeSpeed() > D.lunge().speed(), "a faster lunge"),
+                () -> assertEquals(10.0, D.rising().radius()),
+                () -> assertEquals(24, D.rising().level(1)),
+                () -> assertEquals(32, D.rising().level(30)),
+                () -> assertEquals(24_000, D.rising().restSeconds() * 20),
+                () -> assertEquals(80, D.defeat().endingTicks()),
+                () -> assertEquals(6.0, D.defeat().stoneHeal()),
+                () -> assertEquals(120, D.defeat().stoneRestSeconds()));
     }
 
     @Test
@@ -64,6 +80,11 @@ class CuelebreBalanceTest {
         assertRefused("a yawn that never comes", json -> json.getAsJsonObject("yawn").addProperty("after_seconds", 601));
         assertRefused("a bite without warning", json -> json.getAsJsonObject("bite").addProperty("warning_ticks", 0));
         assertRefused("a sweep that heals", json -> json.getAsJsonObject("sweep").addProperty("damage", -1));
+        assertRefused("a last phase before the second", json -> json.getAsJsonObject("phases").addProperty("three_health", 0.7));
+        assertRefused("a hiss without warning", json -> json.getAsJsonObject("phases").getAsJsonObject("hiss").addProperty("warning_ticks", 0));
+        assertRefused("a gap closed for ever", json -> json.getAsJsonObject("phases").addProperty("rubble_seconds", 601));
+        assertRefused("an ending nobody sees", json -> json.getAsJsonObject("defeat").addProperty("ending_ticks", 0));
+        assertRefused("a stone that hurts", json -> json.getAsJsonObject("defeat").addProperty("stone_heal", -1));
         assertRefused("a missing group", json -> json.remove("gaps"));
     }
 }

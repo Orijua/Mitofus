@@ -238,6 +238,13 @@ public final class CuelebreRenderer extends EntityRenderer<Cuelebre> {
             default -> 6.0f + 2.0f * Mth.sin(time * 0.08f);
         };
         jaw.xRot = gape * Mth.DEG_TO_RAD;
+        // Its throat swells with the breath before the hiss, and empties with it.
+        float swell = state == Cuelebre.State.HISS ? 0.7f * Math.min(1.0f, age / 20.0f) : state == Cuelebre.State.BREATH ? 0.3f : 0.0f;
+        for (int ring = 0; ring < neck.size(); ring++) {
+            float size = 1.0f + swell * ring / (neck.size() - 1.0f);
+            neck.get(ring).xScale = size;
+            neck.get(ring).yScale = size;
+        }
         // Asleep both eyes are shut; one opens before it wakes.
         lidRight.visible = state == Cuelebre.State.SLEEP || state == Cuelebre.State.STIR;
         lidLeft.visible = state == Cuelebre.State.SLEEP;
