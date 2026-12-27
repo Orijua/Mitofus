@@ -105,7 +105,7 @@ public final class VfxTests {
         return sent;
     }
 
-    private static Effect decode(String json) {
+    static Effect decode(String json) {
         return Effect.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow(IllegalStateException::new);
     }
 
