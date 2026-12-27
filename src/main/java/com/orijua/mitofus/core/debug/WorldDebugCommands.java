@@ -57,6 +57,7 @@ public final class WorldDebugCommands {
                                                 .then(Commands.argument("level", IntegerArgumentType.integer(1, 1000))
                                                         .executes(ctx -> spawnLeveledMob(ctx, true)))))
                                 .then(Commands.literal("merchant").executes(WorldDebugCommands::spawnMerchant))
+                                .then(Commands.literal("cuelebre_arena").executes(WorldDebugCommands::spawnCuelebreArena))
                                 .then(Commands.literal("apprentice")
                                         .then(Commands.argument("grade", StringArgumentType.word())
                                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
@@ -163,6 +164,19 @@ public final class WorldDebugCommands {
         merchant.moveTo(at.x, at.y, at.z, player.getYRot() + 180, 0);
         level.addFreshEntity(merchant);
         ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_merchant", merchant.getDisplayName()), false);
+        return 1;
+    }
+
+    /** The Cuélebre has no place in the world yet: an operator builds a plain arena around where they stand, and starts beside a pillar. */
+    private static int spawnCuelebreArena(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        BlockPos heap = player.blockPosition();
+        if (!com.orijua.mitofus.feature.world.CuelebreArena.fits(player.serverLevel(), heap)) {
+            throw new SimpleCommandExceptionType(Component.translatable("message.mitofus.debug_cuelebre_refused")).create();
+        }
+        var boss = com.orijua.mitofus.feature.world.CuelebreArena.build(player.serverLevel(), heap);
+        player.teleportTo(player.serverLevel(), heap.getX() + 6, heap.getY(), heap.getZ() + 6, 135, 0);
+        ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.debug_cuelebre", boss.getDisplayName()), true);
         return 1;
     }
 

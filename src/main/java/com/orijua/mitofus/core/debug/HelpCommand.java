@@ -34,7 +34,7 @@ public final class HelpCommand {
             new Entry("purse", "purse", true),
             new Entry("trade", "trade [reset]", true),
             new Entry("vrhelmet", "vrhelmet [disconnect …]", true),
-            new Entry("spawn", "spawn <mob> normal|elite <level> | apprentice <grade> [level] | merchant", true),
+            new Entry("spawn", "spawn <mob> normal|elite <level> | apprentice <grade> [level] | merchant | cuelebre_arena", true),
             new Entry("goto", "goto <place>", true),
             new Entry("simulate", "simulate kill|forge … | finalclass", true));
 

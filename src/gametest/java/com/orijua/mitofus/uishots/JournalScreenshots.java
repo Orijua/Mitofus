@@ -59,13 +59,14 @@ import java.util.Optional;
  * screenshot of each in {@code run/screenshots/}, then quits. Run it under a virtual display, for example
  * {@code MITOFUS_JOURNAL_SHOTS=true xvfb-run -s "-screen 0 1280x720x24" ./gradlew runClient}. With {@code MITOFUS_TARGET_SHOTS=true}
  * instead, it saves the display over targeted creatures (one per danger band, elite or not, identified or not) and quits. With
- * {@code MITOFUS_MERCHANT_SHOTS=true}, it places the general merchant, saves his window and really sells him three fish.
+ * {@code MITOFUS_MERCHANT_SHOTS=true}, it places the general merchant, saves his window and really sells him three fish. With
+ * {@code MITOFUS_CUELEBRE_SHOTS=true}, {@link CuelebreRecording} plays and records the Cuélebre's fight.
  */
 @EventBusSubscriber(modid = Mitofus.MODID, value = Dist.CLIENT)
 public final class JournalScreenshots {
     private static final boolean TARGETS = "true".equals(System.getenv("MITOFUS_TARGET_SHOTS"));
     private static final boolean MERCHANT = "true".equals(System.getenv("MITOFUS_MERCHANT_SHOTS"));
-    private static final boolean ENABLED = TARGETS || MERCHANT || "true".equals(System.getenv("MITOFUS_JOURNAL_SHOTS"));
+    private static final boolean ENABLED = TARGETS || MERCHANT || CuelebreRecording.ENABLED || "true".equals(System.getenv("MITOFUS_JOURNAL_SHOTS"));
     private static final List<Class<? extends MitofusTab>> VIEWS = List.of(StatusTab.class, ProfileTab.class, BestiaryTab.class, CatchLogTab.class,
             SkillsTab.class, TalentsTab.class, FormsTab.class, QuestsTab.class, TradeTab.class, ShopTab.class, WorkshopTab.class);
     /**
@@ -120,6 +121,10 @@ public final class JournalScreenshots {
         }
         // Wait while a language reload (or any loading overlay) runs, so the next size is not set under it.
         if (minecraft.player == null || minecraft.level == null || minecraft.getOverlay() != null) {
+            return;
+        }
+        if (CuelebreRecording.ENABLED) {
+            CuelebreRecording.tick(minecraft);
             return;
         }
         if (!planned) {
