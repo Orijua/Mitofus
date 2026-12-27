@@ -10,7 +10,7 @@ import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.feature.equipment.AppraisalService;
 import com.orijua.mitofus.feature.equipment.EquipLevels;
-import com.orijua.mitofus.feature.equipment.FoundBows;
+import com.orijua.mitofus.feature.equipment.FoundWeapons;
 import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.equipment.Makers;
 import com.orijua.mitofus.feature.equipment.RarityPity;
@@ -35,6 +35,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -54,6 +55,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -71,7 +73,7 @@ public final class FoundBowTests {
     // ---- Helpers ----
 
     /** Runs {@code body} with {@code biome} around the test area, and puts the old one back in the same tick. */
-    private static void inBiome(GameTestHelper helper, ResourceKey<Biome> biome, Runnable body) {
+    static void inBiome(GameTestHelper helper, ResourceKey<Biome> biome, Runnable body) {
         ServerLevel level = helper.getLevel();
         BlockPos center = helper.absolutePos(SPOT);
         Holder<Biome> before = level.getBiome(center);
@@ -89,24 +91,24 @@ public final class FoundBowTests {
                 .left().isPresent(), "the biome changes");
     }
 
-    private static LootParams chestAt(GameTestHelper helper) {
+    static LootParams chestAt(GameTestHelper helper) {
         return new LootParams.Builder(helper.getLevel())
                 .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(helper.absolutePos(SPOT))).create(LootContextParamSets.CHEST);
     }
 
-    private static LootTable table(GameTestHelper helper, ResourceKey<LootTable> key) {
+    static LootTable table(GameTestHelper helper, ResourceKey<LootTable> key) {
         return helper.getLevel().getServer().reloadableRegistries().getLootTable(key);
     }
 
     private static LootItemFunction skeletonBow(GameTestHelper helper) {
-        return helper.getLevel().getServer().reloadableRegistries().lookup().get(Registries.ITEM_MODIFIER, FoundBows.SKELETON_BOW)
+        return helper.getLevel().getServer().reloadableRegistries().lookup().get(Registries.ITEM_MODIFIER, FoundWeapons.SKELETON_BOW)
                 .orElseThrow().value();
     }
 
     /** The loot function as a file would write it, with these odds. */
-    private static LootItemFunction withOdds(GameTestHelper helper, double rare, double maker) {
+    static LootItemFunction withOdds(GameTestHelper helper, double rare, double maker) {
         return LootItemFunctions.ROOT_CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess()),
-                JsonParser.parseString("{\"function\": \"mitofus:found_bow\", \"rare_chance\": " + rare
+                JsonParser.parseString("{\"function\": \"mitofus:found_weapon\", \"rare_chance\": " + rare
                         + ", \"maker\": \"mitofus:ferran\", \"maker_chance\": " + maker + "}")).getOrThrow();
     }
 
@@ -146,13 +148,13 @@ public final class FoundBowTests {
         Tally tally = new Tally();
         RandomSource random = RandomSource.create(609);
         for (int i = 0; i < ROLLS; i++) {
-            table(helper, FoundBows.TENT_CHEST).getRandomItems(chestAt(helper), random).stream().filter(stack -> stack.is(Items.BOW))
+            table(helper, FoundWeapons.TENT_CHEST).getRandomItems(chestAt(helper), random).stream().filter(stack -> stack.is(Items.BOW))
                     .forEach(bow -> tally.add(helper, bow));
         }
         return tally;
     }
 
-    private static void assertShare(GameTestHelper helper, int count, int total, double expected, String what) {
+    static void assertShare(GameTestHelper helper, int count, int total, double expected, String what) {
         double share = (double) count / total;
         helper.assertTrue(share > expected * 0.6 && share < expected * 1.4, what + ": expected about " + expected + ", got " + share);
     }
@@ -186,8 +188,12 @@ public final class FoundBowTests {
         return mob;
     }
 
-    /** A player kills {@code mob}: the bows it really drops, after every listener. */
+    /** A player kills {@code mob}: the bows (or the given weapon) it really drops, after every listener. */
     private static List<ItemStack> kill(GameTestHelper helper, Mob mob) {
+        return kill(helper, mob, Items.BOW);
+    }
+
+    static List<ItemStack> kill(GameTestHelper helper, Mob mob, Item weapon) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         RarityPity luck = new RarityPity(3, 40);
         player.setData(ModAttachments.RARITY_PITY.get(), luck);
@@ -202,16 +208,16 @@ public final class FoundBowTests {
         if (!MobLevelService.get(mob).elite()) {
             helper.assertTrue(player.getData(ModAttachments.RARITY_PITY.get()).equals(luck), "the bad-luck bonus is not touched");
         }
-        List<ItemStack> bows = recorder.drops.stream().map(ItemEntity::getItem).filter(stack -> stack.is(Items.BOW)).toList();
+        List<ItemStack> weapons = recorder.drops.stream().map(ItemEntity::getItem).filter(stack -> stack.is(weapon)).toList();
         recorder.drops.forEach(ItemEntity::discard);
-        return bows;
+        return weapons;
     }
 
     // ---- The tent chest ----
 
     @GameTest(template = TestSupport.EMPTY)
     public static void theTentChestKeepsItsLootAndSometimesAddsOneBow(GameTestHelper helper) {
-        LootTable tent = table(helper, FoundBows.TENT_CHEST);
+        LootTable tent = table(helper, FoundWeapons.TENT_CHEST);
         LootTable weaponsmith = table(helper, BuiltInLootTables.VILLAGE_WEAPONSMITH);
         RandomSource seeds = RandomSource.create(609);
         int withBow = 0;
@@ -219,7 +225,9 @@ public final class FoundBowTests {
         for (int i = 0; i < 1000; i++) {
             long seed = seeds.nextLong();
             List<ItemStack> usual = weaponsmith.getRandomItems(chestAt(helper), seed);
-            List<ItemStack> found = tent.getRandomItems(chestAt(helper), seed);
+            List<ItemStack> found = new ArrayList<>(tent.getRandomItems(chestAt(helper), seed));
+            // The iron sword the tent may add has its own tests (IronSwordTests); it is the only one with a maker.
+            found.removeIf(stack -> stack.is(Items.IRON_SWORD) && stack.has(ModDataComponents.MAKER));
             long bows = found.stream().filter(stack -> stack.is(Items.BOW)).count();
             helper.assertTrue(bows <= 1, "at most one bow: " + found);
             helper.assertTrue(contents(usual).equals(contents(found)), "the rest is the usual loot: " + usual + " and " + found);
@@ -252,7 +260,7 @@ public final class FoundBowTests {
     @GameTest(template = AdventurerCamp.TENT)
     public static void anOpenedTentChestIsNotFilledAgain(GameTestHelper helper) {
         ChestBlockEntity chest = helper.getBlockEntity(new BlockPos(2, 2, 1));
-        helper.assertTrue(FoundBows.TENT_CHEST.equals(chest.getLootTable()), "a new tent uses its own table");
+        helper.assertTrue(FoundWeapons.TENT_CHEST.equals(chest.getLootTable()), "a new tent uses its own table");
         ServerPlayer player = TestSupport.fakePlayer(helper);
         chest.unpackLootTable(player);
         helper.assertTrue(!chest.isEmpty() && chest.getLootTable() == null, "the first opening fills it");
@@ -422,7 +430,7 @@ public final class FoundBowTests {
             OutsideBalance.withOverride(MitofusOnlyTests.outsideAt(5, 0.5), () -> {
                 RandomSource random = RandomSource.create(609);
                 List<ItemStack> bows = java.util.stream.IntStream.range(0, ROLLS)
-                        .mapToObj(i -> table(helper, FoundBows.TENT_CHEST).getRandomItems(chestAt(helper), random))
+                        .mapToObj(i -> table(helper, FoundWeapons.TENT_CHEST).getRandomItems(chestAt(helper), random))
                         .flatMap(List::stream).filter(stack -> stack.is(Items.BOW)).toList();
                 List<ItemStack> found = bows.stream().filter(bow -> bow.has(ModDataComponents.ITEM_RATING)).toList();
                 found.forEach(bow -> assertFound(helper, bow));
@@ -436,7 +444,7 @@ public final class FoundBowTests {
     private static ItemStack firstChestBow(GameTestHelper helper) {
         RandomSource random = RandomSource.create(609);
         while (true) {
-            Optional<ItemStack> bow = table(helper, FoundBows.TENT_CHEST).getRandomItems(chestAt(helper), random).stream()
+            Optional<ItemStack> bow = table(helper, FoundWeapons.TENT_CHEST).getRandomItems(chestAt(helper), random).stream()
                     .filter(stack -> stack.is(Items.BOW)).findFirst();
             if (bow.isPresent()) {
                 return bow.get();

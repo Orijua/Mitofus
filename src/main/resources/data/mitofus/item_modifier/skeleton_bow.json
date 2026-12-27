@@ -1,5 +1,5 @@
 {
-  "function": "mitofus:found_bow",
+  "function": "mitofus:found_weapon",
   "rare_chance": 0.02,
   "maker": "mitofus:ferran",
   "maker_chance": 0.05

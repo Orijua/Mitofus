@@ -6,6 +6,7 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.equipment.EquipmentService;
+import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.equipment.Makers;
 import com.orijua.mitofus.feature.quest.client.NpcQuestScreen;
 import com.orijua.mitofus.feature.rumor.Rumors;
@@ -42,6 +43,7 @@ import net.minecraft.world.level.Level;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * A blacksmith NPC: right-click opens his quest window (with a Trade button for the shop).
@@ -107,26 +109,33 @@ public class BlacksmithNpc extends AbstractVillager implements PeacefulNpc {
         }
         offers.add(eyeOfAppraiser(shop));
         offers.add(apprenticeContract(apprentices));
-        signedBow(level, shop).ifPresent(offers::add);
+        offers.addAll(signedWeapons(level, shop));
         return offers;
     }
 
-    /**
-     * The bow he makes to order: rated, appraised and signed, with no limit of uses. What the shop shows is the very bow the
-     * player gets, so any options its rating rolled would be the same in every bow (the seed is fixed). Empty if the data has
-     * no Ferrán: an unsigned bow is not what he sells.
-     */
-    private static Optional<MerchantOffer> signedBow(Level level, SmithShopBalance shop) {
-        ItemStack bow = new ItemStack(Items.BOW);
-        if (!Makers.sign(level, bow, Makers.FERRAN)) {
-            return Optional.empty();
-        }
-        EquipmentService.rateAs(level, bow, shop.bowRating(), RandomSource.create(0L));
-        return Optional.of(new MerchantOffer(new ItemCost(ModItems.GOLD_COIN.get(), shop.bowPrice()), bow, Integer.MAX_VALUE, 0, 0.05f));
+    /** The weapons he makes to order: one bow and one iron sword. */
+    private static List<MerchantOffer> signedWeapons(Level level, SmithShopBalance shop) {
+        return Stream.of(signedWeapon(level, Items.BOW, shop.bowPrice(), shop.bowRating()),
+                signedWeapon(level, Items.IRON_SWORD, shop.swordPrice(), shop.swordRating())).flatMap(Optional::stream).toList();
     }
 
-    private static boolean isSignedBow(ItemStack stack) {
-        return stack.is(Items.BOW) && stack.has(ModDataComponents.MAKER);
+    /**
+     * A weapon he makes to order: rated, appraised and signed, with no limit of uses. What the shop shows is the very piece the
+     * player gets, so any options its rating rolled would be the same in every one (the seed is fixed). Empty if the data has
+     * no Ferrán: an unsigned weapon is not what he sells.
+     */
+    private static Optional<MerchantOffer> signedWeapon(Level level, Item item, int price, ItemRating rating) {
+        ItemStack weapon = new ItemStack(item);
+        if (!Makers.sign(level, weapon, Makers.FERRAN)) {
+            return Optional.empty();
+        }
+        EquipmentService.rateAs(level, weapon, rating, RandomSource.create(0L));
+        return Optional.of(new MerchantOffer(new ItemCost(ModItems.GOLD_COIN.get(), price), weapon, Integer.MAX_VALUE, 0, 0.05f));
+    }
+
+    /** Whether both are the same weapon made to order, whatever their numbers. */
+    private static boolean sameSignedWeapon(ItemStack a, ItemStack b) {
+        return a.is(b.getItem()) && a.has(ModDataComponents.MAKER) && b.has(ModDataComponents.MAKER);
     }
 
     private static MerchantOffer goldOffer(int price, Item item, int stock) {
@@ -172,8 +181,10 @@ public class BlacksmithNpc extends AbstractVillager implements PeacefulNpc {
         if (offers.stream().noneMatch(offer -> offer.getResult().is(ModItems.APPRENTICE_CONTRACT.get()))) {
             offers.add(apprenticeContract(ApprenticeBalance.current()));
         }
-        if (offers.stream().noneMatch(offer -> isSignedBow(offer.getResult()))) {
-            signedBow(level(), SmithShopBalance.current()).ifPresent(offers::add);
+        for (MerchantOffer signed : signedWeapons(level(), SmithShopBalance.current())) {
+            if (offers.stream().noneMatch(offer -> sameSignedWeapon(offer.getResult(), signed.getResult()))) {
+                offers.add(signed);
+            }
         }
         followCatalogue();
         refillEyeEachDay(offers);
@@ -217,10 +228,10 @@ public class BlacksmithNpc extends AbstractVillager implements PeacefulNpc {
         }
     }
 
-    /** The same thing paid with the same item (the skill books differ by the skill they teach; his signed bow is one deal whatever its numbers). */
+    /** The same thing paid with the same item (the skill books differ by the skill they teach; each signed weapon is one deal whatever its numbers). */
     private static boolean sameDeal(MerchantOffer a, MerchantOffer b) {
         return a.getItemCostA().item().equals(b.getItemCostA().item())
-                && (ItemStack.isSameItemSameComponents(a.getResult(), b.getResult()) || (isSignedBow(a.getResult()) && isSignedBow(b.getResult())));
+                && (ItemStack.isSameItemSameComponents(a.getResult(), b.getResult()) || sameSignedWeapon(a.getResult(), b.getResult()));
     }
 
     private static boolean sameTerms(MerchantOffer a, MerchantOffer b) {

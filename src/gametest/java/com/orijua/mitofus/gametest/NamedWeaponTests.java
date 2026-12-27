@@ -220,7 +220,9 @@ public final class NamedWeaponTests {
         crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStack(Items.ARROW)));
         player.setItemInHand(InteractionHand.MAIN_HAND, crossbow);
         ModItems.WATCHTOWER_CROSSBOW.get().performShooting(helper.getLevel(), player, InteractionHand.MAIN_HAND, crossbow, 3.15f, 1f, null);
-        List<AbstractArrow> bolts = helper.getLevel().getEntitiesOfClass(AbstractArrow.class, new AABB(player.blockPosition()).inflate(8));
+        // Only its own: an arrow of a neighbouring test can be this near.
+        List<AbstractArrow> bolts = helper.getLevel().getEntitiesOfClass(AbstractArrow.class, new AABB(player.blockPosition()).inflate(8),
+                arrow -> arrow.getOwner() == player);
         helper.assertTrue(bolts.size() == 1, "one bolt fired: " + bolts);
         helper.assertTrue(bolts.get(0).getPierceLevel() == 1, "pierce level " + bolts.get(0).getPierceLevel());
         bolts.forEach(AbstractArrow::discard);

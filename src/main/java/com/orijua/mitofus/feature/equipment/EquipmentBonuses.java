@@ -131,8 +131,9 @@ public final class EquipmentBonuses {
         if (isWeapon(stack)) {
             // An unappraised piece counts as Normal (no rating bonus) until it is appraised in full.
             ItemRating rating = AppraisalService.activeRating(stack);
-            if (rating != null && rating.attackDamageBonus() > 0) {
-                add.accept(Attributes.ATTACK_DAMAGE, flat(base + "rating", rating.attackDamageBonus()));
+            double bonus = rating == null ? 0 : EquipmentRules.attackBonus(stack, rating);
+            if (bonus > 0) {
+                add.accept(Attributes.ATTACK_DAMAGE, flat(base + "rating", bonus));
             }
         }
         enhancementBonus(stack, EnhanceBalance.current())

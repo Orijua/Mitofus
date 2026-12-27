@@ -14,8 +14,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The maker of an ordinary bow (who, in {@link MakerDefinition}): independent of its rating and of how it was obtained. The
- * trait is written on the bow when it is signed, so it stays with that bow even if the maker's numbers change later.
+ * The maker of an ordinary bow or iron sword (who, in {@link MakerDefinition}): independent of its rating and of how it was obtained.
+ * The trait is written on the piece when it is signed, so it stays with that piece even if the maker's numbers change later.
  */
 public final class Makers {
     public static final ResourceLocation FERRAN = Mitofus.id("ferran");
@@ -25,12 +25,17 @@ public final class Makers {
     private Makers() {
     }
 
+    /** The weapons a maker can sign. */
+    static boolean canSign(ItemStack stack) {
+        return BowRarity.appliesTo(stack) || SwordRarity.appliesTo(stack);
+    }
+
     /**
-     * Signs {@code stack} as made by {@code maker} and gives it the maker's trait. Returns whether it did: only an ordinary bow
-     * nobody has signed yet can be, and the maker must exist in the data.
+     * Signs {@code stack} as made by {@code maker} and gives it the maker's trait. Returns whether it did: only a weapon
+     * that {@link #canSign} and nobody has signed yet can be, and the maker must exist in the data.
      */
     public static boolean sign(Level level, ItemStack stack, ResourceLocation maker) {
-        if (!BowRarity.appliesTo(stack) || stack.has(ModDataComponents.MAKER)) {
+        if (!canSign(stack) || stack.has(ModDataComponents.MAKER)) {
             return false;
         }
         Optional<MakerDefinition> definition = Definitions.get(level, ModDatapackRegistries.MAKER, maker);
@@ -51,13 +56,13 @@ public final class Makers {
     }
 
     /**
-     * The grindstone repairs the top piece and gives it the larger maximum durability of both. A bow would get the trait of the
-     * one below under its own maker, so that order gives nothing: the bow with the trait goes on top.
+     * The grindstone repairs the top piece and gives it the larger maximum durability of both. A piece would get the trait of the
+     * one below under its own maker, so that order gives nothing: the piece with the trait goes on top.
      */
     static void onGrindstone(GrindstoneEvent.OnPlaceItem event) {
         ItemStack top = event.getTopItem();
         ItemStack bottom = event.getBottomItem();
-        if (BowRarity.appliesTo(top) && BowRarity.appliesTo(bottom) && bottom.has(ModDataComponents.MAKER)
+        if (canSign(top) && canSign(bottom) && bottom.has(ModDataComponents.MAKER)
                 && bottom.getMaxDamage() > top.getMaxDamage()) {
             event.setCanceled(true);
         }
