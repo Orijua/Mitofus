@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.feature.mob.Cuelebre;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.tutorial.TutorialSteps;
@@ -51,11 +52,14 @@ final class CuelebreRecording {
             new Take("hiss", CameraType.FIRST_PERSON, 0, 170, 6.8, 0, (minecraft, boss, tick) -> inPhase(minecraft, boss, tick, 0.6)),
             new Take("rubble", CameraType.FIRST_PERSON, 0, 290, 3.4, 0, CuelebreRecording::rubble),
             new Take("wings", CameraType.FIRST_PERSON, 0, 170, 6.3, 0, (minecraft, boss, tick) -> inPhase(minecraft, boss, tick, 0.3)),
+            new Take("coils", CameraType.FIRST_PERSON, 0, 110, 5.2, 0, CuelebreRecording::strikeTheCoils),
+            new Take("theft_in_phase_three", CameraType.FIRST_PERSON, 0, 260, 4.6, 0, CuelebreRecording::robWithoutRest),
             new Take("cave_wakes", CameraType.FIRST_PERSON, 0, 200, 0, 22, CuelebreRecording::intoTheCave),
             new Take("cave_xana", CameraType.FIRST_PERSON, 0, 40, 0.5, -11, (minecraft, boss, tick) -> look(minecraft, boss.inLair(0.5, 1.0, -15.5))),
             new Take("cave_outside", CameraType.FIRST_PERSON, 0, 5, 14, 40, (minecraft, boss, tick) -> look(minecraft, boss.heap().add(0, 5, 0))),
             new Take("cave_ending", CameraType.FIRST_PERSON, 0, 340, 0, 7.2, CuelebreRecording::ending),
             new Take("cave_ending_from_the_east", CameraType.FIRST_PERSON, 0, 220, 7.2, 0, CuelebreRecording::ending),
+            new Take("cave_reward", CameraType.FIRST_PERSON, 110, 260, 0, 5.2, CuelebreRecording::reward),
             new Take("cave_ending_from_the_west", CameraType.FIRST_PERSON, 0, 220, -7.2, 0, CuelebreRecording::ending));
 
     private static Cuelebre last;
@@ -250,6 +254,36 @@ final class CuelebreRecording {
         minecraft.options.keyDown.setDown(tick > 18 && tick < 60);
     }
 
+    /** Real clicks at whatever the crosshair finds: the coils in front of the heap. */
+    private static void strikeTheCoils(Minecraft minecraft, Cuelebre boss, int tick) {
+        look(minecraft, boss.heap().add(3.2, 0.6, 0));
+        if (tick >= 15 && tick % 16 == 0) {
+            KeyMapping.click(minecraft.options.keyAttack.getKey());
+            Mitofus.LOGGER.info("Cuelebre recording: strikes {} with {} health left", minecraft.crosshairPickEntity, boss.getHealth());
+        }
+    }
+
+    /** Real clicks on the gold ten times a second, in the third phase. */
+    private static void robWithoutRest(Minecraft minecraft, Cuelebre boss, int tick) {
+        if (tick == 5) {
+            wound(minecraft, boss, 0.3);
+        }
+        look(minecraft, boss.heap().add(0, 1.3, 0));
+        if (tick >= 20 && tick % 2 == 0) {
+            KeyMapping.click(minecraft.options.keyUse.getKey());
+        }
+        // Back to the gold after each push.
+        minecraft.options.keyUp.setDown(boss.state() != Cuelebre.State.BEAT && minecraft.player.position().subtract(boss.heap()).horizontalDistance() > 4.4);
+    }
+
+    /** The reward on the heap, and picking it up. */
+    private static void reward(Minecraft minecraft, Cuelebre boss, int tick) {
+        ending(minecraft, boss, tick);
+        look(minecraft, boss.heap().add(0, 2.0, 0));
+        minecraft.options.keyUp.setDown(tick > 190);
+        minecraft.options.keyJump.setDown(tick > 190);
+    }
+
     private static void rob(Minecraft minecraft, Cuelebre boss) {
         Vec3 way = minecraft.player.position().subtract(boss.heap()).multiply(1, 0, 1).normalize();
         Vec3 gold = boss.heap().add(way.scale(1.4)).add(0, 1, 0);
@@ -265,6 +299,7 @@ final class CuelebreRecording {
     private static void stop(Minecraft minecraft) {
         minecraft.options.keyUp.setDown(false);
         minecraft.options.keyDown.setDown(false);
+        minecraft.options.keyJump.setDown(false);
         minecraft.options.keySprint.setDown(false);
     }
 

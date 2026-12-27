@@ -112,6 +112,7 @@
   "message.mitofus.cuelebre_ignores": "%s ignores you: it only wakes for a thief in Survival, not on Peaceful",
   "message.mitofus.cuelebre_piece_out": "A piece of the gold is already out",
   "message.mitofus.cuelebre_head_away": "The head is away: wait until it is back on its gold",
+  "message.mitofus.cuelebre_striking": "It is about to strike: take the gold when it is over",
   "message.mitofus.cuelebre_asleep": "%s is not awake yet",
   "message.mitofus.cuelebre_stirs": "Coins tinkle on the heap... and one eye opens.",
   "message.mitofus.cuelebre_wakes": "%s wakes up on its gold!",

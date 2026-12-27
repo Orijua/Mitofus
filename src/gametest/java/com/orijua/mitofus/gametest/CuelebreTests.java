@@ -100,6 +100,16 @@ public final class CuelebreTests {
         helper.assertValueEqual(boss.rob(thief), Cuelebre.Robbery.TAKEN, "the theft");
     }
 
+    /** From the second phase a hiss or a wing beat that is due comes before the theft: waits for it to end. */
+    private static void robAfterItsBlow(GameTestHelper helper, Cuelebre boss, Player thief) {
+        Cuelebre.Robbery robbery = boss.rob(thief);
+        for (int i = 0; i < 200 && robbery == Cuelebre.Robbery.STRIKING; i++) {
+            fight(boss, 1, thief);
+            robbery = boss.rob(thief);
+        }
+        helper.assertValueEqual(robbery, Cuelebre.Robbery.TAKEN, "the theft");
+    }
+
     private static void assertState(GameTestHelper helper, Cuelebre boss, Cuelebre.State state, String when) {
         helper.assertTrue(boss.state() == state, when + ": expected " + state + ", got " + boss.state());
     }
@@ -107,7 +117,7 @@ public final class CuelebreTests {
     /** A thief who robs, waits for the lunge and goes out through the gap to {@code out}, with the head behind. */
     private static Player stickIn(GameTestHelper helper, Cuelebre boss, Direction out) {
         Player thief = player(helper, boss, out.getStepX() * 3, out.getStepZ() * 3);
-        rob(helper, boss, thief);
+        robAfterItsBlow(helper, boss, thief);
         for (int step = 0; step < WARNING + 10; step++) {
             double far = Math.min(3 + step * 0.28, 11);
             stand(thief, boss, out.getStepX() * far, out.getStepZ() * far);
@@ -347,12 +357,15 @@ public final class CuelebreTests {
         rock.forEach(pos -> helper.getLevel().setBlock(pos, Blocks.STONE_BRICKS.defaultBlockState(), Block.UPDATE_CLIENTS));
         try {
             stickIn(helper, boss, Direction.EAST);
+            List<Float> taken = new ArrayList<>();
             for (int side : new int[]{-1, 1}) {
                 boss.setHealth(boss.getMaxHealth());
                 boss.invulnerableTime = 0;
                 blow.accept(boss, boss.heap().add(C.gaps().distance() + side * 2.6, 0, 0));
                 helper.assertTrue(boss.getHealth() < boss.getMaxHealth(), side < 0 ? "from the heap's side" : "from outside");
+                taken.add(boss.getMaxHealth() - boss.getHealth());
             }
+            TestSupport.assertClose(helper, taken.get(1), taken.get(0), "the neck in the gap does not protect the throat");
         } finally {
             rock.forEach(pos -> helper.getLevel().removeBlock(pos, false));
             boss.discard();
@@ -400,6 +413,132 @@ public final class CuelebreTests {
             ServerPlayer player = facing(helper, boss, from);
             helper.assertTrue(sweep.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)), "the skill finds the head");
         });
+    }
+
+    // --- Its coils and its neck ------------------------------------------------------------------------------------------
+
+    /** Whatever the crosshair of {@code player} finds within {@code reach}, as the game looks for it. */
+    private static Entity underTheCrosshair(ServerPlayer player, double reach) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 end = eye.add(player.getLookAngle().scale(reach));
+        var hit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(player, eye, end, new AABB(eye, end).inflate(1.0),
+                entity -> !entity.isSpectator() && entity.isPickable(), reach * reach);
+        return hit == null ? null : hit.getEntity();
+    }
+
+    private static ServerPlayer lookingAt(GameTestHelper helper, Cuelebre boss, Vec3 from, Vec3 at) {
+        ServerPlayer player = TestSupport.armedPlayer(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        player.setPos(boss.heap().add(from));
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, boss.heap().add(at));
+        return player;
+    }
+
+    /** What a sword, an arrow and an area skill take from it, from {@code from} towards {@code at}. */
+    private static List<Float> threeBlows(GameTestHelper helper, Cuelebre boss, Vec3 from, Vec3 at, String where) {
+        List<Consumer<ServerPlayer>> blows = List.of(
+                player -> {
+                    Entity found = underTheCrosshair(player, player.entityInteractionRange());
+                    helper.assertTrue(found != null && found != boss, "the crosshair finds " + where + ": " + found);
+                    player.attack(found);
+                },
+                player -> {
+                    Arrow arrow = new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), null);
+                    arrow.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0f, 3.0f, 0.0f);
+                    helper.getLevel().addFreshEntity(arrow);
+                    for (int i = 0; i < 5 && !arrow.isRemoved(); i++) {
+                        arrow.tick();
+                    }
+                    arrow.discard();
+                },
+                player -> helper.assertTrue(new AreaDamageEffect(4.0, 60.0, 1.0, 0.0, 0.0, List.of())
+                        .apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT)), "the skill finds " + where));
+        List<Float> taken = new ArrayList<>();
+        for (Consumer<ServerPlayer> blow : blows) {
+            boss.setHealth(boss.getMaxHealth());
+            boss.invulnerableTime = 0;
+            blow.accept(lookingAt(helper, boss, from, at));
+            helper.assertTrue(boss.getHealth() < boss.getMaxHealth(), "blow " + taken.size() + " on " + where);
+            taken.add(boss.getMaxHealth() - boss.getHealth());
+        }
+        boss.setHealth(boss.getMaxHealth());
+        boss.invulnerableTime = 0;
+        return taken;
+    }
+
+    /** Sword, arrow and skill hurt it on the coils and on the neck, always through its scales, also while its throat is open. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void itsCoilsAndItsNeckTakeBlowsThroughTheScales(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        Vec3 west = new Vec3(-5, 0, 0);
+        Vec3 coil = new Vec3(-3, 0.6, 0);
+        List<Float> atRest = threeBlows(helper, boss, west, coil, "the coils at rest");
+        stickIn(helper, boss, Direction.EAST);
+        List<Float> stuck = threeBlows(helper, boss, west, coil, "the coils while it is stuck");
+        List<Float> neck = threeBlows(helper, boss, new Vec3(6, 0, 2.6), new Vec3(6, 1.1, 0), "the neck while it is stuck");
+        for (int i = 0; i < atRest.size(); i++) {
+            TestSupport.assertClose(helper, atRest.get(i), stuck.get(i), "blow " + i + " on the coils, stuck");
+            TestSupport.assertClose(helper, atRest.get(i), neck.get(i), "blow " + i + " on the neck, stuck");
+        }
+        for (Entity part : partsAround(boss)) {
+            boss.setHealth(boss.getMaxHealth());
+            boss.invulnerableTime = 0;
+            part.hurt(boss.damageSources().generic(), 10.0f);
+            TestSupport.assertClose(helper, 4.0, boss.getMaxHealth() - boss.getHealth(), "40 % on every part, stuck");
+        }
+        TestSupport.assertClose(helper, 13.0, damageOfTen(boss), "130 % on the head");
+        boss.discard();
+        helper.succeed();
+    }
+
+    private static List<Entity> partsAround(Cuelebre boss) {
+        return boss.level().getEntities((Entity) null, new AABB(boss.heap(), boss.heap()).inflate(12.0),
+                entity -> entity instanceof net.neoforged.neoforge.entity.PartEntity<?> part && part.getParent() == boss);
+    }
+
+    /** The sweep of the same swing or an arrow that goes through hurts once; the next blow hurts again. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void oneBlowOnTwoPartsCountsOnce(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        ServerPlayer player = (ServerPlayer) TestSupport.realPlayer(helper.getLevel(), GameType.SURVIVAL);
+        stickIn(helper, boss, Direction.EAST);
+        stand(player, boss, -5, 0); // looks at neither
+        player.setXRot(90.0f);
+        List<Entity> parts = partsAround(boss);
+        helper.assertTrue(parts.size() > 2, "it has parts: " + parts.size());
+        Arrow arrow = new Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), null);
+        for (var source : List.of(boss.damageSources().playerAttack(player), boss.damageSources().arrow(arrow, player))) {
+            boss.setHealth(boss.getMaxHealth());
+            boss.invulnerableTime = 0;
+            helper.assertTrue(parts.getFirst().hurt(source, 10.0f), "the first part is hurt");
+            float once = boss.getHealth();
+            helper.assertFalse(parts.get(1).hurt(source, 20.0f), "not another part");
+            helper.assertFalse(boss.hurt(source, 20.0f), "nor the head");
+            TestSupport.assertClose(helper, once, boss.getHealth(), "one blow");
+            boss.invulnerableTime = 0;
+            helper.assertTrue(boss.hurt(source, 10.0f) && boss.getHealth() < once, "the next blow counts");
+        }
+        boss.discard();
+        helper.succeed();
+    }
+
+    /** Nobody is stopped or trapped by its body, and through it the gold can still be taken. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void itsBodyStopsNobodyAndTheHeapIsUsedThroughIt(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        ServerPlayer player = lookingAt(helper, boss, new Vec3(-4.6, 0, 0), new Vec3(-3, 0.6, 0));
+        Entity coil = underTheCrosshair(player, player.entityInteractionRange());
+        helper.assertTrue(coil != null && coil != boss, "a coil in front: " + coil);
+        helper.assertTrue(helper.getLevel().getEntityOrPart(coil.getId()) == coil, "the client's click finds it by its number");
+        for (Entity part : partsAround(boss)) {
+            helper.assertFalse(part.canBeCollidedWith() || part.isPushable(), "it stops and pushes nobody");
+        }
+        player.setPos(coil.position());
+        helper.assertTrue(helper.getLevel().noCollision(player), "a player fits inside the coils");
+        stand(player, boss, -4.6, 0);
+        helper.assertTrue(coil.interact(player, InteractionHand.MAIN_HAND).consumesAction() && boss.isRobbedBy(player), "a click on the coils takes the gold");
+        boss.discard();
+        helper.succeed();
     }
 
     // --- Bite and sweep --------------------------------------------------------------------------------------------------
@@ -758,6 +897,66 @@ public final class CuelebreTests {
         helper.succeed();
     }
 
+    /** Robbed in the middle of its warning or of its breath, the hiss and the wing beat still land; right after, the gold can be taken. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aTheftNeverStopsTheHissOrTheWingBeat(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        Player player = player(helper, boss, 3, 0);
+        hitTo(boss, P.twoHealth());
+        until(helper, boss, Cuelebre.State.HISS, player);
+        int whole = P.hiss().warningTicks() + P.hiss().seconds() * 20;
+        for (int i = 0; i < whole; i++) {
+            helper.assertFalse(boss.rob(player) == Cuelebre.Robbery.TAKEN, "no gold during the hiss, tick " + i);
+            fight(boss, 1, player);
+        }
+        helper.assertTrue(player.getHealth() < player.getMaxHealth(), "the hiss landed");
+        rob(helper, boss, player);
+        fight(boss, WARNING + 2 * LONG_ENOUGH, player);
+
+        hitTo(boss, P.threeHealth());
+        until(helper, boss, Cuelebre.State.WINGS, player);
+        player.setDeltaMovement(Vec3.ZERO);
+        for (int i = 0; i < P.wingBeat().warningTicks(); i++) {
+            helper.assertFalse(boss.rob(player) == Cuelebre.Robbery.TAKEN, "no gold during the warning of the wings, tick " + i);
+            fight(boss, 1, player);
+        }
+        TestSupport.assertClose(helper, 6.0, player.getMaxHealth() - player.getHealth(), "the beat");
+        helper.assertTrue(player.getDeltaMovement().x > 0.5, "and its push: " + player.getDeltaMovement());
+        while (boss.rob(player) != Cuelebre.Robbery.TAKEN) { // the hiss may be due too, once
+            helper.assertTrue(boss.state() == Cuelebre.State.HISS || boss.state() == Cuelebre.State.BREATH, "only a hiss may come first: " + boss.state());
+            fight(boss, 1, player);
+        }
+        boss.discard();
+        helper.succeed();
+    }
+
+    /** Whoever takes the gold again and again, as soon as it can be taken, still meets the hiss and the wing beat. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aThiefWithoutRestStillMeetsTheHissAndTheWingBeat(GameTestHelper helper) {
+        for (int phase = 2; phase <= 3; phase++) {
+            Cuelebre boss = boss(helper);
+            Player thief = player(helper, boss, 3, 0);
+            hitTo(boss, phase == 2 ? P.twoHealth() : P.threeHealth());
+            int thefts = 0;
+            int hisses = 0;
+            int beats = 0;
+            Cuelebre.State before = boss.state();
+            for (int i = 0; i < 60 * 20; i++) {
+                thief.setHealth(thief.getMaxHealth());
+                thefts += boss.rob(thief) == Cuelebre.Robbery.TAKEN ? 1 : 0;
+                fight(boss, 1, thief);
+                hisses += boss.state() == Cuelebre.State.BREATH && before != Cuelebre.State.BREATH ? 1 : 0;
+                beats += boss.state() == Cuelebre.State.BEAT && before != Cuelebre.State.BEAT ? 1 : 0;
+                before = boss.state();
+            }
+            String seen = "in phase " + phase + ", in a minute: " + thefts + " thefts, " + hisses + " hisses, " + beats + " beats";
+            helper.assertTrue(hisses >= 3 && thefts >= 5, seen);
+            helper.assertTrue(phase == 2 ? beats == 0 : beats >= 4, seen);
+            boss.discard();
+        }
+        helper.succeed();
+    }
+
     /** From the second phase a gap that held it is closed for 20 s: it traps nothing and pushes back. The first phase closes none. */
     @GameTest(template = TestSupport.EMPTY)
     public static void theGapThatHeldItClosesForAWhile(GameTestHelper helper) {
@@ -786,7 +985,7 @@ public final class CuelebreTests {
 
         fight(boss, LONG_ENOUGH);
         Player thief = player(helper, boss, 3, 0);
-        rob(helper, boss, thief);
+        robAfterItsBlow(helper, boss, thief);
         fight(boss, 5, thief);
         stand(thief, boss, 11, 0);
         for (int i = 0; i < WARNING + LONG_ENOUGH && boss.isPieceOut(); i++) {
@@ -867,6 +1066,21 @@ public final class CuelebreTests {
         helper.assertTrue(rating != null && rating.ordinal() >= ItemRating.RARE.ordinal(), "rare or better: " + rating);
     }
 
+    /** Each piece on the top step of the heap, and none on another. */
+    private static void assertApart(GameTestHelper helper, Cuelebre boss) {
+        List<Vec3> places = boss.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(boss.home(), boss.home()).inflate(2.0))
+                .stream().map(item -> item.position().subtract(boss.heap())).toList();
+        helper.assertValueEqual(places.size(), 3, "pieces in sight");
+        for (int i = 0; i < places.size(); i++) {
+            helper.assertTrue(Math.abs(places.get(i).x) < 1.0 && Math.abs(places.get(i).z) < 1.0, "on the top of the heap: " + places);
+            for (int j = 0; j < i; j++) {
+                helper.assertTrue(places.get(i).distanceTo(places.get(j)) > 1.0, "apart: " + places);
+                Vec3 between = places.get(i).subtract(places.get(j));
+                helper.assertTrue(Math.abs(between.x) > 0.25 && Math.abs(between.z) > 0.25, "none hides another from a gap: " + places);
+            }
+        }
+    }
+
     private static void clearHeap(Cuelebre boss) {
         boss.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(boss.home(), boss.home()).inflate(4.0)).forEach(Entity::discard);
         boss.level().getEntitiesOfClass(com.orijua.mitofus.feature.mob.Xana.class, new AABB(boss.home(), boss.home()).inflate(20.0)).forEach(Entity::discard);
@@ -895,6 +1109,7 @@ public final class CuelebreTests {
             boss.tick();
             helper.assertTrue(boss.isRemoved(), "gone at the end");
             assertReward(helper, onTheHeap(boss));
+            assertApart(helper, boss);
             TestSupport.assertClose(helper, health, killer.getHealth(), "nobody is hurt");
             clearHeap(boss);
         }

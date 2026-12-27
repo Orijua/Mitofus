@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.CuelebreBalance;
 import com.orijua.mitofus.feature.mob.Cuelebre;
+import com.orijua.mitofus.feature.mob.CuelebreBody;
 import com.orijua.mitofus.feature.world.CuelebreCave;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -54,20 +55,9 @@ public final class CuelebreRenderer extends EntityRenderer<Cuelebre> {
     private static final double PIXEL = SCALE / 16.0;
     private static final double OVERLAP = 0.3;
 
-    private static final int NECK_PARTS = 12;
-    private static final int COIL_PARTS = 24;
     /** The widest rings go around the heap over and over; the others taper into the tail. */
     private static final int WIDE_RINGS = 6;
     private static final int FIRST_TAIL_RING = 8;
-    private static final int TAIL_PARTS = 9;
-    private static final double COIL_RADIUS = 3.0;
-    private static final double COIL_HEIGHT = 0.6;
-    /** Where on the ring the neck leaves the coils and the tail lies at rest, in degrees. */
-    private static final float NECK_AT = 225.0f;
-    private static final float TAIL_AT = 250.0f;
-    private static final double TAIL_REACH = 5.5;
-    /** The tail rises this far to the side of whoever it aims at, so it does not hide the boss from them. */
-    private static final float TAIL_ASIDE = 40.0f;
     /** Its roar at the end lasts until the stone is in, for the four seconds of the default data. */
     private static final float ENDING_ROAR = 20.0f;
     private static final int RUBBLE_ROCKS = 14;
@@ -97,7 +87,7 @@ public final class CuelebreRenderer extends EntityRenderer<Cuelebre> {
         left = new Wing(body.getChild("w1"), body.getChild("w1").getChild("v1"), 1);
         right = new Wing(body.getChild("w_1"), body.getChild("w_1").getChild("v_1"), -1);
         neck = IntStream.range(0, 5).mapToObj(i -> root.getChild("neck" + i)).toList();
-        coils = IntStream.range(0, FIRST_TAIL_RING + TAIL_PARTS).mapToObj(i -> root.getChild("coil" + i)).toList();
+        coils = IntStream.range(0, FIRST_TAIL_RING + CuelebreBody.TAIL_RINGS).mapToObj(i -> root.getChild("coil" + i)).toList();
         shadowRadius = 0.8f;
     }
 
@@ -159,7 +149,7 @@ public final class CuelebreRenderer extends EntityRenderer<Cuelebre> {
         }
 
         int overlay = OverlayTexture.pack(0.0f, boss.hurtTime > 0);
-        Vec3 nape = headAt.add(forward.scale(-0.55)).add(0, 0.75, 0);
+        Vec3 nape = CuelebreBody.nape(headAt, forward);
         VertexConsumer skin = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
         serpent(new Paint(pose, skin, overlay, 0xFFFFFFFF), headPose, heap, nape, forward, state, boss.aim(), age, time, heapLight, light);
         if (rock > 0) {
@@ -178,16 +168,23 @@ public final class CuelebreRenderer extends EntityRenderer<Cuelebre> {
     /** Everything that is the serpent, once in its own skin and, as it turns to rock, again over it. */
     private void serpent(Paint paint, PoseStack headPose, Vec3 heap, Vec3 nape, Vec3 forward, Cuelebre.State state, float aim, float age, float time,
                          int heapLight, int light) {
-        for (int i = 0; i < COIL_PARTS; i++) {
-            Vec3 from = heap.add(onRing(NECK_AT - 360.0f * i / COIL_PARTS, COIL_RADIUS)).add(0, COIL_HEIGHT, 0);
-            Vec3 to = heap.add(onRing(NECK_AT - 360.0f * (i + 1) / COIL_PARTS, COIL_RADIUS)).add(0, COIL_HEIGHT, 0);
-            paint.ring(coils.get(i % WIDE_RINGS), from, to, coilLength(i % WIDE_RINGS), false, heapLight);
+        List<Vec3> around = CuelebreBody.coils(heap);
+        for (int i = 0; i < CuelebreBody.COIL_RINGS; i++) {
+            paint.ring(coils.get(i % WIDE_RINGS), around.get(i), around.get(i + 1), coilLength(i % WIDE_RINGS), false, heapLight);
         }
-        Vec3 root = heap.add(onRing(NECK_AT, COIL_RADIUS)).add(0, COIL_HEIGHT + 0.05, 0);
-        Vec3 ahead = onRing(NECK_AT + 90.0f, 1.0);
+        Vec3 root = CuelebreBody.shoulders(heap);
+        Vec3 ahead = CuelebreBody.ahead();
         paint.ring(body, root.add(ahead.scale(-0.05)), root.add(ahead.scale(0.05)), 0, true, heapLight);
-        tail(paint, heap, state, aim, age, time, heapLight);
-        neck(paint, root, nape, forward, light);
+        List<Vec3> tail = CuelebreBody.tail(heap, state, aim, age, time);
+        for (int i = 0; i < CuelebreBody.TAIL_RINGS; i++) {
+            int ring = FIRST_TAIL_RING + i;
+            paint.ring(coils.get(ring), tail.get(i), tail.get(i + 1), coilLength(ring), false, heapLight);
+        }
+        List<Vec3> stretched = CuelebreBody.neck(heap, nape, forward);
+        for (int i = 0; i < CuelebreBody.NECK_RINGS; i++) {
+            int ring = i * neck.size() / CuelebreBody.NECK_RINGS;
+            paint.ring(neck.get(ring), stretched.get(i), stretched.get(i + 1), ring == 0 ? 11 : ring == neck.size() - 1 ? 9 : 10, true, light);
+        }
         headPose.pushPose();
         asModel(headPose, 1.0f);
         head.render(headPose, paint.buffer, light, paint.overlay, paint.color);
@@ -269,50 +266,6 @@ public final class CuelebreRenderer extends EntityRenderer<Cuelebre> {
         }
     }
 
-    private void neck(Paint paint, Vec3 from, Vec3 nape, Vec3 forward, int light) {
-        Vec3 up = from.add(onRing(NECK_AT + 90.0f, 0.8)).add(0, 2.8, 0);
-        Vec3 behind = nape.subtract(forward.scale(Math.min(3.0, nape.distanceTo(from) / 2.0)));
-        Vec3 last = from;
-        for (int i = 1; i <= NECK_PARTS; i++) {
-            Vec3 at = curve(from, up, behind, nape, i / (double) NECK_PARTS);
-            int ring = (i - 1) * neck.size() / NECK_PARTS;
-            paint.ring(neck.get(ring), last, at, ring == 0 ? 11 : ring == neck.size() - 1 ? 9 : 10, true, light);
-            last = at;
-        }
-    }
-
-    /** At rest it lies along the coils. Before a sweep it slides to where it aims and its tip rises; then it swings flat across. */
-    private void tail(Paint paint, Vec3 heap, Cuelebre.State state, float aim, float age, float time, int light) {
-        Vec3 root = onRing(TAIL_AT, COIL_RADIUS);
-        Vec3 tip = onRing(TAIL_AT + 45.0f, COIL_RADIUS + 1.2).add(0, 0.15 + 0.05 * Mth.sin(time * 0.1f), 0);
-        if (state == Cuelebre.State.SWEEP || state == Cuelebre.State.SWING) {
-            // A yaw of 0 looks to +Z, which is 90 degrees on the ring.
-            float centre = aim + 90.0f;
-            if (state == Cuelebre.State.SWEEP) {
-                float slide = Math.min(1.0f, age / 6.0f);
-                float rise = Mth.clamp((age - 3.0f) / 8.0f, 0.0f, 1.0f);
-                float at = TAIL_AT + Mth.wrapDegrees(centre - TAIL_ASIDE - TAIL_AT) * slide;
-                root = onRing(at, COIL_RADIUS);
-                tip = onRing(at, COIL_RADIUS + 1.4 - 2.0 * rise).add(0, 0.2 + 3.2 * rise + 0.12 * rise * Mth.sin(time * 1.5f), 0);
-            } else {
-                float swing = Math.min(1.0f, age / 6.0f);
-                root = onRing(centre, COIL_RADIUS);
-                tip = onRing(centre + Mth.lerp(swing, -90.0f, 90.0f), TAIL_REACH).add(0, 0.5, 0);
-            }
-        }
-        Vec3 from = heap.add(root).add(0, COIL_HEIGHT, 0);
-        Vec3 end = heap.add(tip);
-        Vec3 middle = from.lerp(end, 0.5).add(root.normalize().scale(0.8));
-        Vec3 last = from;
-        for (int i = 1; i <= TAIL_PARTS; i++) {
-            double t = i / (double) TAIL_PARTS;
-            Vec3 at = curve(from, middle, middle, end, t);
-            int ring = FIRST_TAIL_RING + i - 1;
-            paint.ring(coils.get(ring), last, at, coilLength(ring), false, light);
-            last = at;
-        }
-    }
-
     /** The cone of its breath on the ground: its edge from the first moment, filled from the heap outwards as the warning runs. */
     private static void cone(Brush brush, Cuelebre boss, Vec3 heap, Cuelebre.State state, float age) {
         if (state != Cuelebre.State.HISS && state != Cuelebre.State.BREATH) {
@@ -342,7 +295,7 @@ public final class CuelebreRenderer extends EntityRenderer<Cuelebre> {
     }
 
     private static Vec3 onGround(Vec3 heap, float degrees, double radius) {
-        return heap.add(onRing(degrees, radius)).add(0, 0.05, 0);
+        return heap.add(CuelebreBody.onRing(degrees, radius)).add(0, 0.05, 0);
     }
 
     /** Rocks heaped in every closed gap, from side to side and higher than a player. */
@@ -383,18 +336,6 @@ public final class CuelebreRenderer extends EntityRenderer<Cuelebre> {
             block(Blocks.MAGMA_BLOCK.defaultBlockState(), fire.lerp(mouth, way).add(0, 2.5 * Mth.sin(Mth.PI * way), 0), 0.45f, way * 400.0f, pose,
                     buffers, LightTexture.FULL_BRIGHT);
         }
-    }
-
-    private static Vec3 onRing(float degrees, double radius) {
-        return new Vec3(Mth.cos(degrees * Mth.DEG_TO_RAD) * radius, 0, Mth.sin(degrees * Mth.DEG_TO_RAD) * radius);
-    }
-
-    /** A Bézier curve from {@code a} to {@code d}. */
-    private static Vec3 curve(Vec3 a, Vec3 b, Vec3 c, Vec3 d, double t) {
-        Vec3 ab = a.lerp(b, t);
-        Vec3 bc = b.lerp(c, t);
-        Vec3 cd = c.lerp(d, t);
-        return ab.lerp(bc, t).lerp(bc.lerp(cd, t), t);
     }
 
     /** Turns the pose so that its z looks along {@code way}. */

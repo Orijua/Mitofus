@@ -112,6 +112,7 @@
   "message.mitofus.cuelebre_ignores": "%s no te hace caso: solo despierta para un ladrón en Supervivencia, nunca en Pacífico",
   "message.mitofus.cuelebre_piece_out": "Ya hay una pieza de oro fuera",
   "message.mitofus.cuelebre_head_away": "La cabeza está lejos: espera a que vuelva a su oro",
+  "message.mitofus.cuelebre_striking": "Está a punto de atacar: coge el oro cuando acabe",
   "message.mitofus.cuelebre_asleep": "%s aún no ha despertado",
   "message.mitofus.cuelebre_stirs": "Tintinean las monedas del montón... y se abre un ojo.",
   "message.mitofus.cuelebre_wakes": "¡%s despierta sobre su oro!",

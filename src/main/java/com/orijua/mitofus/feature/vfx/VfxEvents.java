@@ -11,6 +11,7 @@
 package com.orijua.mitofus.feature.vfx;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.feature.mob.Cuelebre;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -60,13 +61,13 @@ public final class VfxEvents {
     /** The hit cue, on one target the server confirmed was hit. Nothing is sent when the effect names no hit cue. */
     public static void hit(Entity caster, Optional<Vfx> vfx, Entity target, Vec3 direction, Optional<ResourceLocation> element, int level) {
         vfx.flatMap(Vfx::hit).ifPresent(cue ->
-                send(caster, payload(cue, caster, target.getBoundingBox().getCenter(), direction, 0, 0, element, level, VfxPayload.FLAG_HIT)));
+                send(caster, payload(cue, caster, middle(target), direction, 0, 0, element, level, VfxPayload.FLAG_HIT)));
     }
 
     /** The finishing-blow cue, on a target the server confirmed was killed by this hit: {@code vfx.kill}, or the default. */
     public static void kill(Entity caster, Optional<Vfx> vfx, Entity target, Vec3 direction, Optional<ResourceLocation> element, int level) {
         ResourceLocation cue = vfx.flatMap(Vfx::kill).orElse(DEFAULT_KILL);
-        send(caster, payload(cue, caster, target.getBoundingBox().getCenter(), direction, 0, 0, element, level, VfxPayload.FLAG_HIT));
+        send(caster, payload(cue, caster, middle(target), direction, 0, 0, element, level, VfxPayload.FLAG_HIT));
     }
 
     /** Tag prefixes a Mitofus projectile carries, so its hit and kill cues can be sent when its damage lands. */
@@ -85,7 +86,7 @@ public final class VfxEvents {
 
     /** A Mitofus projectile's damage landed on {@code target}: its hit cue, if it has one. */
     public static void projectileHit(Entity projectile, Entity owner, Entity target) {
-        cueTag(projectile, HIT_TAG).ifPresent(cue -> send(audience(owner, target), payload(cue, owner, target.getBoundingBox().getCenter(),
+        cueTag(projectile, HIT_TAG).ifPresent(cue -> send(audience(owner, target), payload(cue, owner, middle(target),
                 projectile.getDeltaMovement(), 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT)));
     }
 
@@ -95,8 +96,13 @@ public final class VfxEvents {
             return;
         }
         ResourceLocation cue = cueTag(projectile, KILL_TAG).orElse(DEFAULT_KILL);
-        send(audience(owner, target), payload(cue, owner, target.getBoundingBox().getCenter(), projectile.getDeltaMovement(), 0, 0,
+        send(audience(owner, target), payload(cue, owner, middle(target), projectile.getDeltaMovement(), 0, 0,
                 Optional.empty(), 0, VfxPayload.FLAG_HIT));
+    }
+
+    /** Where a cue on {@code target} plays: its middle or, for a creature with a long body, the piece of it that was struck. */
+    private static Vec3 middle(Entity target) {
+        return target instanceof Cuelebre boss ? boss.struckAt() : target.getBoundingBox().getCenter();
     }
 
     /**
@@ -135,8 +141,8 @@ public final class VfxEvents {
         lastCritAttacker = attacker.getId();
         lastCritTarget = target.getId();
         lastCritTime = time;
-        Vec3 direction = target.getBoundingBox().getCenter().subtract(attacker.getEyePosition());
-        send(attacker, payload(cue, attacker, target.getBoundingBox().getCenter(), direction, 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT)
+        Vec3 direction = middle(target).subtract(attacker.getEyePosition());
+        send(attacker, payload(cue, attacker, middle(target), direction, 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT)
                 .following(target));
     }
 
@@ -147,14 +153,14 @@ public final class VfxEvents {
     public static void hitWeight(Entity attacker, HitWeight weight, Entity target, boolean killed) {
         Vec3 direction = target.position().subtract(attacker.position()).multiply(1, 0, 1);
         byte flags = killed ? VfxPayload.FLAG_HIT | VfxPayload.FLAG_KILL : VfxPayload.FLAG_HIT;
-        send(attacker, payload(weight.cue(), attacker, target.getBoundingBox().getCenter(), direction, 0, 0, Optional.empty(), 0, flags)
+        send(attacker, payload(weight.cue(), attacker, middle(target), direction, 0, 0, Optional.empty(), 0, flags)
                 .following(target));
     }
 
     /** A cue of the server's own on {@code target}, as a hit cue (e.g. the Mirror Arrow's double, feature.effect.MirrorArrow). */
     public static void on(Entity caster, ResourceLocation cue, Entity target) {
-        Vec3 direction = target.getBoundingBox().getCenter().subtract(caster.getEyePosition());
-        send(audience(caster, target), payload(cue, caster, target.getBoundingBox().getCenter(), direction, 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT));
+        Vec3 direction = middle(target).subtract(caster.getEyePosition());
+        send(audience(caster, target), payload(cue, caster, middle(target), direction, 0, 0, Optional.empty(), 0, VfxPayload.FLAG_HIT));
     }
 
     /** Where {@link #blow} shows its cue, from the target's eyes: towards the attacker, to one side and up, in blocks. */
