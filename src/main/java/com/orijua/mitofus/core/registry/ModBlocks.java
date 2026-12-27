@@ -2,6 +2,7 @@ package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.feature.alchemy.InfusionCauldronBlock;
+import com.orijua.mitofus.feature.cooking.CookingPotBlock;
 import com.orijua.mitofus.feature.farming.HerbCropBlock;
 import com.orijua.mitofus.feature.farming.WildHerbBlock;
 import com.orijua.mitofus.feature.sancho.GoldenTableBlock;
@@ -105,6 +106,15 @@ public final class ModBlocks {
                     .mapColor(MapColor.WOOD)
                     .strength(2.0f, 3.0f)
                     .sound(SoundType.WOOD)
+                    .noOcclusion());
+
+    // The cook's pot on its hearth: the cooking happens in its window (feature.cooking.CookingMenu) and it holds nothing.
+    public static final DeferredBlock<CookingPotBlock> COOKING_POT = BLOCKS.registerBlock("cooking_pot",
+            CookingPotBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE)
+                    .strength(2.0f, 3.0f)
+                    .sound(SoundType.STONE)
                     .noOcclusion());
 
     // The first herb: the crop grown from a cutting, and the wild plant it comes from.

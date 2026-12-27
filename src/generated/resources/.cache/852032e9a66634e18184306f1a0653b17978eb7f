@@ -1,10 +1,10 @@
-// 1.21.1	2026-12-27T19:07:56.18644978	Tags for minecraft:block mod id mitofus
+// 1.21.1	2026-12-27T23:32:06.323654994	Tags for minecraft:block mod id mitofus
 343883839111b3669a4dc3fcae03ef6359d8ed0e data/c/tags/block/ores.json
 bab6f253a44fe086b52123a854bd0af87c5cb6b2 data/minecraft/tags/block/cauldrons.json
 d6431b088e8aa7c99dbdca37f583b3b23d247a14 data/minecraft/tags/block/crops.json
 d6431b088e8aa7c99dbdca37f583b3b23d247a14 data/minecraft/tags/block/maintains_farmland.json
 f31859429e69a0b167f93e0b9710963caa9fb4a0 data/minecraft/tags/block/mineable/axe.json
-a67a6cd4944609c6cb41be3b11ee5758ebe6b90d data/minecraft/tags/block/mineable/pickaxe.json
+75ee1af3a021f9ae05d72c58ee1c18fa08024ad1 data/minecraft/tags/block/mineable/pickaxe.json
 befc56d2cd09a2c45f0f666ddee0659ae8009adb data/minecraft/tags/block/needs_diamond_tool.json
 9163a0760cea68303c9e38625861270e6a035ef9 data/minecraft/tags/block/needs_iron_tool.json
 2714e3a45c29ab9c054134ff7346eb46130cc09c data/minecraft/tags/block/needs_stone_tool.json

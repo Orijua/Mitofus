@@ -31,6 +31,9 @@ final class ModItemTagsProvider extends ItemTagsProvider {
     /** What the materials bag takes: what the professions gather, make and use, never equipment. */
     static final TagKey<Item> BAG_MATERIALS = ItemTags.create(Mitofus.id("bag_materials"));
 
+    /** The dishes of the cooking pot, of every rank ({@code job_xp/cook.json}). */
+    static final TagKey<Item> COOK_MEALS = ItemTags.create(Mitofus.id("cook_meals"));
+
     ModItemTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookup,
                         CompletableFuture<TagLookup<Block>> blockTags, ExistingFileHelper files) {
         super(output, lookup, blockTags, Mitofus.MODID, files);
@@ -95,6 +98,10 @@ final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ItemTags.FISHES).add(ModItems.SPOTTED_TROUT.get(), ModItems.COOKED_SPOTTED_TROUT.get());
         tag(Tags.Items.FOODS_RAW_FISH).add(ModItems.SPOTTED_TROUT.get());
         tag(Tags.Items.FOODS_COOKED_FISH).add(ModItems.COOKED_SPOTTED_TROUT.get());
+        // What pays the cook, and other mods' soups.
+        tag(COOK_MEALS).add(ModItems.FISH_AND_VEGETABLE_STEW.get());
+        ModItems.RANKED_FISH_AND_VEGETABLE_STEWS.values().forEach(stew -> tag(COOK_MEALS).add(stew.get()));
+        tag(Tags.Items.FOODS_SOUP).addTag(COOK_MEALS);
         tag(SMITH_IRON).add(Items.RAW_IRON, Items.IRON_ORE, Items.DEEPSLATE_IRON_ORE);
 
         tag(BAG_MATERIALS)

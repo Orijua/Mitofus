@@ -85,14 +85,14 @@ class CovadongaFixturesTest {
         assertTrue(board.candidates().size() >= 3, "the board has other spots on the square");
     }
 
-    /** The walk has a stop for each job with a workplace in the village: all but the alchemist, who has none yet, and the legendary ones. */
+    /** The walk has a stop for each job with a workplace in the village: all but the alchemist and the cook, who have none yet, and the legendary ones. */
     @Test
     void theWalkStopsAtEveryCurrentJob() throws Exception {
         Path jobs = Path.of("src/main/resources/data/mitofus/mitofus/job");
         Set<String> current;
         try (Stream<Path> files = Files.list(jobs)) {
             current = files.map(file -> file.getFileName().toString().replace(".json", ""))
-                    .filter(job -> !job.startsWith("legendary_") && !job.equals("alchemist")).collect(Collectors.toSet());
+                    .filter(job -> !job.startsWith("legendary_") && !Set.of("alchemist", "cook").contains(job)).collect(Collectors.toSet());
         }
         assertEquals(Set.of("blacksmith", "tailor", "farmer", "woodcutter", "fisher"), current);
         assertEquals(current, Set.copyOf(CovadongaFixtures.JOB_STOPS));
