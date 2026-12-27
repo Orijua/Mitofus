@@ -6,12 +6,14 @@ import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.config.BalanceData;
 import com.orijua.mitofus.core.config.PassiveXpBalance;
 import com.orijua.mitofus.core.config.SkillBalance;
+import com.orijua.mitofus.core.config.SkillMasteryBalance;
 import com.orijua.mitofus.core.registry.DefinitionOverlay;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ReloadableDefinitions;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionService;
+import com.orijua.mitofus.feature.skill.MasteryRules;
 import com.orijua.mitofus.feature.skill.SkillService;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.gametest.framework.GameTest;
@@ -38,7 +40,7 @@ import static com.orijua.mitofus.gametest.BalanceReloadTests.serverEntry;
 import static com.orijua.mitofus.gametest.BalanceReloadTests.shipped;
 
 /**
- * The RPG core numbers (progression and mana, peaceful-mob XP, casting) after a {@code /reload}: both sides read the new ones,
+ * The RPG core numbers (progression and mana, peaceful-mob XP, casting, skill mastery) after a {@code /reload}: both sides read the new ones,
  * a broken or missing file keeps the last good ones, and a reload never adds or takes XP, stat points or mana, nor ends a
  * running skill cooldown.
  */
@@ -46,7 +48,7 @@ import static com.orijua.mitofus.gametest.BalanceReloadTests.shipped;
 @PrefixGameTestTemplate(false)
 public final class CoreBalanceReloadTests {
     private static final List<ResourceKey<?>> CORE = List.of(ModDatapackRegistries.PROGRESSION, ModDatapackRegistries.PASSIVE_XP,
-            ModDatapackRegistries.SKILL_CAST);
+            ModDatapackRegistries.SKILL_CAST, ModDatapackRegistries.SKILL_MASTERY);
 
     private CoreBalanceReloadTests() {
     }
@@ -60,6 +62,7 @@ public final class CoreBalanceReloadTests {
         });
         edit(files, ModDatapackRegistries.PASSIVE_XP, json -> json.addProperty("one_xp_from_level", 40));
         edit(files, ModDatapackRegistries.SKILL_CAST, json -> json.addProperty("global_cooldown_ticks", 20));
+        edit(files, ModDatapackRegistries.SKILL_MASTERY, json -> json.addProperty("first_step_uses", 50));
         return files;
     }
 
@@ -67,6 +70,7 @@ public final class CoreBalanceReloadTests {
         helper.assertTrue(Balance.current().xpBase() == 10, "progression " + when);
         helper.assertTrue(PassiveXpBalance.current().oneXpFromLevel() == 40, "passive xp " + when);
         helper.assertTrue(SkillBalance.current().globalCooldownTicks() == 20, "skill cast " + when);
+        helper.assertTrue(MasteryRules.usesToReach(2) == 50, "skill mastery " + when);
     }
 
     @GameTest(template = TestSupport.EMPTY)
@@ -74,6 +78,7 @@ public final class CoreBalanceReloadTests {
         helper.assertTrue(Balance.current().equals(Balance.DEFAULT), "progression");
         helper.assertTrue(PassiveXpBalance.current().equals(PassiveXpBalance.DEFAULT), "passive xp");
         helper.assertTrue(SkillBalance.current().equals(SkillBalance.DEFAULT), "skill cast");
+        helper.assertTrue(SkillMasteryBalance.current().equals(SkillMasteryBalance.DEFAULT), "skill mastery");
         helper.succeed();
     }
 
@@ -106,6 +111,7 @@ public final class CoreBalanceReloadTests {
             edit(bad, ModDatapackRegistries.PROGRESSION, json -> json.addProperty("spawner_xp_multiplier", 1.5));
             edit(bad, ModDatapackRegistries.PASSIVE_XP, json -> json.addProperty("full_xp_until_level", 10.5));
             edit(bad, ModDatapackRegistries.SKILL_CAST, json -> json.addProperty("global_cooldown_ticks", SkillBalance.MAX_TICKS + 1));
+            edit(bad, ModDatapackRegistries.SKILL_MASTERY, json -> json.addProperty("growth", 0.5));
             reload(helper, bad);
             assertChanged(helper, "kept after a broken file");
 

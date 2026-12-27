@@ -61,6 +61,8 @@ class BalanceDataTest {
         assertShippedIsDefault("bow_rarity", BowRarityBalance.CODEC, BowRarityBalance.DEFAULT);
         assertShippedIsDefault("equip_level", EquipLevelBalance.CODEC, EquipLevelBalance.DEFAULT);
         assertShippedIsDefault("appraisal", AppraisalBalance.CODEC, AppraisalBalance.DEFAULT);
+        assertShippedIsDefault("forging", ForgingBalance.CODEC, ForgingBalance.DEFAULT);
+        assertShippedIsDefault("smelting", SmeltingBalance.CODEC, SmeltingBalance.DEFAULT);
         assertShippedIsDefault("mob", MobBalance.CODEC, MobBalance.DEFAULT);
         assertShippedIsDefault("stun", StunBalance.CODEC, StunBalance.DEFAULT);
         assertShippedIsDefault("training_dummy", TrainingBalance.CODEC, TrainingBalance.DEFAULT);
@@ -84,6 +86,107 @@ class BalanceDataTest {
         assertShippedIsDefault("passive_xp", PassiveXpBalance.CODEC, PassiveXpBalance.DEFAULT);
         assertShippedIsDefault("form_xp", FormXpBalance.CODEC, FormXpBalance.DEFAULT);
         assertShippedIsDefault("skill_cast", SkillBalance.CODEC, SkillBalance.DEFAULT);
+        assertShippedIsDefault("skill_mastery", SkillMasteryBalance.CODEC, SkillMasteryBalance.DEFAULT);
+        assertShippedIsDefault("legend_title", LegendTitleBalance.CODEC, LegendTitleBalance.DEFAULT);
+    }
+
+    private static JsonObject anchor(JsonObject mob, int index) {
+        return mob.getAsJsonObject("elite_gear").getAsJsonArray("materials").get(index).getAsJsonObject();
+    }
+
+    @Test
+    void eliteGearRefusesBadNumbers() throws IOException {
+        Codec<MobBalance> m = MobBalance.CODEC;
+        assertRefused("mob", m, "Epic before Rare", j -> j.getAsJsonObject("elite_gear").addProperty("epic_from_level", 34));
+        assertRefused("mob", m, "half a level", j -> j.getAsJsonObject("elite_gear").addProperty("rare_from_level", 35.5));
+        assertRefused("mob", m, "negative luck", j -> j.getAsJsonObject("elite_gear").addProperty("max_luck", -1));
+        assertRefused("mob", m, "no materials", j -> j.getAsJsonObject("elite_gear").add("materials", new com.google.gson.JsonArray()));
+        assertRefused("mob", m, "levels out of order", j -> anchor(j, 1).addProperty("level", 5));
+        assertRefused("mob", m, "a missing material", j -> anchor(j, 0).getAsJsonObject("weights").remove("netherite"));
+        assertRefused("mob", m, "an unknown material", j -> anchor(j, 0).getAsJsonObject("weights").addProperty("mithril", 1));
+        assertRefused("mob", m, "a negative weight", j -> anchor(j, 0).getAsJsonObject("weights").addProperty("iron", -1));
+        assertRefused("mob", m, "a weight that is no number", j -> anchor(j, 0).getAsJsonObject("weights").addProperty("iron", Double.NaN));
+        assertRefused("mob", m, "a level with no weight at all", j -> {
+            JsonObject weights = anchor(j, 0).getAsJsonObject("weights");
+            List.copyOf(weights.keySet()).forEach(material -> weights.addProperty(material, 0));
+        });
+        JsonObject older = shipped("mob");
+        older.remove("elite_gear");
+        assertEquals(MobBalance.DEFAULT, parse(m, older).getOrThrow(), "a file from before the group still loads");
+    }
+
+    @Test
+    void forgingRefusesBadNumbers() throws IOException {
+        Codec<ForgingBalance> f = ForgingBalance.CODEC;
+        assertRefused("forging", f, "a negative swing", j -> j.getAsJsonObject("manual").addProperty("skill_swing", -1));
+        assertRefused("forging", f, "no XP by hand", j -> j.getAsJsonObject("manual").addProperty("xp_multiplier", 0));
+        assertRefused("forging", f, "a fractional XP multiplier", j -> j.getAsJsonObject("manual").addProperty("xp_multiplier", 1.5));
+        assertRefused("forging", f, "an extra option with no room to grow", j -> j.getAsJsonObject("manual").addProperty("extra_option_from", 1));
+        assertRefused("forging", f, "an extra option chance over 1", j -> j.getAsJsonObject("manual").addProperty("max_extra_option_chance", 1.1));
+        for (String chance : new String[]{"base", "per_smithing_level", "per_dexterity", "max", "manual_from"}) {
+            assertRefused("forging", f, "a negative " + chance, j -> j.getAsJsonObject("great_success").addProperty(chance, -0.1));
+            assertRefused("forging", f, chance + " over 1", j -> j.getAsJsonObject("great_success").addProperty(chance, 1.1));
+            assertRefused("forging", f, chance + " that is no number", j -> j.getAsJsonObject("great_success").addProperty(chance, Double.NaN));
+            assertRefused("forging", f, "no " + chance, j -> j.getAsJsonObject("great_success").remove(chance));
+        }
+        assertRefused("forging", f, "a precise hand that makes it worse", j -> j.getAsJsonObject("great_success").addProperty("manual_multiplier", 0.5));
+        assertRefused("forging", f, "a chance over certain by hand", j -> j.getAsJsonObject("great_success").addProperty("manual_multiplier", 13));
+    }
+
+    @Test
+    void smeltingRefusesBadNumbers() throws IOException {
+        Codec<SmeltingBalance> s = SmeltingBalance.CODEC;
+        for (String rate : new String[]{"heat_per_tick", "cool_per_tick", "idle_cool_per_tick", "heating_fuel_ticks"}) {
+            assertRefused("smelting", s, rate + " of 0", j -> j.getAsJsonObject("heat").addProperty(rate, 0));
+            assertRefused("smelting", s, "a fractional " + rate, j -> j.getAsJsonObject("heat").addProperty(rate, 1.5));
+        }
+        assertRefused("smelting", s, "a negative chance per level", j -> j.getAsJsonObject("auto").addProperty("extra_chance_per_level", -0.01));
+        assertRefused("smelting", s, "an automatic chance over 1", j -> j.getAsJsonObject("auto").addProperty("max_extra_chance", 1.1));
+        assertRefused("smelting", s, "no XP by hand", j -> j.getAsJsonObject("manual").addProperty("xp_multiplier", 0));
+        assertRefused("smelting", s, "an extra ingot with no room to grow", j -> j.getAsJsonObject("manual").addProperty("extra_from", 1));
+        assertRefused("smelting", s, "a manual chance over 1", j -> j.getAsJsonObject("manual").addProperty("max_extra_chance", 1.1));
+        assertRefused("smelting", s, "slag where the extra ingot already starts", j -> j.getAsJsonObject("manual").addProperty("slag_below", 0.71));
+        assertRefused("smelting", s, "a slag chance that is no number", j -> j.getAsJsonObject("manual").addProperty("max_slag_chance", Double.NaN));
+        assertRefused("smelting", s, "no heat", j -> j.remove("heat"));
+    }
+
+    @Test
+    void apprenticeWorkAndGrowthRefuseBadNumbers() throws IOException {
+        Codec<ApprenticeBalance> a = ApprenticeBalance.CODEC;
+        assertRefused("apprentice", a, "a fail chance over 1", j -> j.getAsJsonObject("work").addProperty("max_fail_chance", 1.1));
+        assertRefused("apprentice", a, "a least fail chance above the most", j -> j.getAsJsonObject("work").addProperty("min_fail_chance", 0.31));
+        assertRefused("apprentice", a, "practice that makes him worse", j -> j.getAsJsonObject("work").addProperty("fail_chance_per_level", -0.01));
+        assertRefused("apprentice", a, "a penalty that helps", j -> j.getAsJsonObject("work").addProperty("rating_penalty", 1));
+        assertRefused("apprentice", a, "a craftsman penalty that is no number", j -> j.getAsJsonObject("work").addProperty("craftsman_rating_penalty", Double.NaN));
+        assertRefused("apprentice", a, "fractional ticks saved", j -> j.getAsJsonObject("work").addProperty("ticks_saved_per_level", 2.5));
+        assertRefused("apprentice", a, "negative starting XP", j -> j.getAsJsonObject("growth").addProperty("starting_xp", -1));
+        assertRefused("apprentice", a, "a grade that unlearns", j -> j.getAsJsonObject("growth").getAsJsonObject("normal").addProperty("xp_multiplier", -1));
+        assertRefused("apprentice", a, "a level cap of 0", j -> j.getAsJsonObject("growth").getAsJsonObject("normal").addProperty("level_cap", 0));
+        assertRefused("apprentice", a, "a fractional level cap", j -> j.getAsJsonObject("growth").getAsJsonObject("semi_named").addProperty("level_cap", 70.5));
+        assertRefused("apprentice", a, "a missing grade", j -> j.getAsJsonObject("growth").remove("named"));
+        JsonObject older = shipped("apprentice");
+        older.remove("work");
+        older.remove("growth");
+        assertEquals(ApprenticeBalance.DEFAULT, parse(a, older).getOrThrow(), "a file from before the groups still loads");
+    }
+
+    @Test
+    void skillMasteryRefusesBadNumbers() throws IOException {
+        Codec<SkillMasteryBalance> s = SkillMasteryBalance.CODEC;
+        assertRefused("skill_mastery", s, "a first step of 0", j -> j.addProperty("first_step_uses", 0));
+        assertRefused("skill_mastery", s, "a fractional first step", j -> j.addProperty("first_step_uses", 99.5));
+        assertRefused("skill_mastery", s, "steps that shrink", j -> j.addProperty("growth", 0.9));
+        assertRefused("skill_mastery", s, "steps that outgrow an int", j -> j.addProperty("growth", 2.1));
+    }
+
+    @Test
+    void theLegendTitleRefusesBadNumbers() throws IOException {
+        Codec<LegendTitleBalance> l = LegendTitleBalance.CODEC;
+        assertRefused("legend_title", l, "a chance over 1", j -> j.addProperty("resist_chance", 1.1));
+        assertRefused("legend_title", l, "a chance that is no number", j -> j.addProperty("resist_chance", Double.NaN));
+        assertRefused("legend_title", l, "no wait between saves", j -> j.addProperty("save_cooldown_seconds", 0));
+        assertRefused("legend_title", l, "a fractional wait", j -> j.addProperty("save_cooldown_seconds", 0.5));
+        assertRefused("legend_title", l, "a missing wait", j -> j.remove("save_cooldown_seconds"));
     }
 
     @Test

@@ -12,5 +12,19 @@
   "wage_level_step": 25,
   "wage_per_step": 1,
   "sell_share": 0.3,
-  "daily_sale_cap": 10
+  "daily_sale_cap": 10,
+  "work": {
+    "max_fail_chance": 0.3,
+    "min_fail_chance": 0.05,
+    "fail_chance_per_level": 0.004,
+    "rating_penalty": -10.0,
+    "craftsman_rating_penalty": 0.0,
+    "ticks_saved_per_level": 10
+  },
+  "growth": {
+    "starting_xp": 250,
+    "normal": { "xp_multiplier": 1.0, "level_cap": 40 },
+    "semi_named": { "xp_multiplier": 1.5, "level_cap": 70 },
+    "named": { "xp_multiplier": 2.0 }
+  }
 }

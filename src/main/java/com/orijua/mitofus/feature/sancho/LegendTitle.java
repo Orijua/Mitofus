@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.sancho;
 
+import com.orijua.mitofus.core.config.LegendTitleBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,13 +15,11 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 
 /**
- * What the title "One Who Became a Legend" does. Here: a harmful effect has a {@link #RESIST_CHANCE} chance not to take
- * hold, and a killing blow leaves the player at 1 health instead, once every {@link #COOLDOWN_TICKS}.
+ * What the title "One Who Became a Legend" does. Here: a harmful effect has a chance not to take hold, and a killing blow
+ * leaves the player at 1 health instead, once every some minutes. Both numbers are data ({@link LegendTitleBalance}).
  */
 public final class LegendTitle {
-    public static final double RESIST_CHANCE = 0.3;
-    /** Five minutes between two saves from death. */
-    public static final int COOLDOWN_TICKS = 20 * 60 * 5;
+    private static final int TICKS_PER_SECOND = 20;
     private static final String READY_AT = "mitofus.legend_ready_at";
 
     private LegendTitle() {
@@ -50,7 +49,7 @@ public final class LegendTitle {
         }
         event.setCanceled(true);
         player.setHealth(1.0f);
-        player.getPersistentData().putLong(READY_AT, now + COOLDOWN_TICKS);
+        player.getPersistentData().putLong(READY_AT, now + (long) LegendTitleBalance.current().saveCooldownSeconds() * TICKS_PER_SECOND);
         player.displayClientMessage(Component.translatable("message.mitofus.legend_saved"), true);
         player.level().playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.8f, 1.2f);
     }
@@ -58,7 +57,7 @@ public final class LegendTitle {
     private static void onEffect(MobEffectEvent.Applicable event) {
         if (event.getEntity() instanceof Player player && !player.level().isClientSide && has(player)
                 && event.getEffectInstance().getEffect().value().getCategory() == MobEffectCategory.HARMFUL
-                && player.getRandom().nextDouble() < RESIST_CHANCE) {
+                && player.getRandom().nextDouble() < LegendTitleBalance.current().resistChance()) {
             event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
         }
     }

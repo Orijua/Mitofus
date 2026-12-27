@@ -1,6 +1,7 @@
 package com.orijua.mitofus.feature.npc;
 
 import com.orijua.mitofus.core.config.ApprenticeBalance;
+
 /**
  * An NPC's growth grade. It says how an NPC grows, never what trade he has or how well he
  * works it: normal NPCs stop early, semi-named ones grow further but still stop, and named ones (gold name, like Nuno)
@@ -8,32 +9,33 @@ import com.orijua.mitofus.core.config.ApprenticeBalance;
  * <p>
  * For apprentices it is rolled at hiring: {@link ApprenticeBalance#namedChance()} named,
  * {@link ApprenticeBalance#semiNamedChance()} semi-named, the rest normal. It only touches growth: how much each
- * piece teaches him and the highest level he can reach.
+ * piece teaches him and the highest level he can reach, both in {@link ApprenticeBalance.Growth}.
  */
 public enum NpcGrade {
-    NORMAL(1.0, 40),
-    SEMI_NAMED(1.5, 70),
-    NAMED(2.0, Integer.MAX_VALUE);
-
-    private final double xpMultiplier;
-    private final int levelCap;
-
-    NpcGrade(double xpMultiplier, int levelCap) {
-        this.xpMultiplier = xpMultiplier;
-        this.levelCap = levelCap;
-    }
+    NORMAL,
+    SEMI_NAMED,
+    NAMED;
 
     /** Experience gained is multiplied by this. */
     public double xpMultiplier() {
-        return xpMultiplier;
+        return growth().xpMultiplier();
     }
 
     /** The highest level he can reach ({@link Integer#MAX_VALUE}: none). */
     public int levelCap() {
-        return levelCap;
+        return growth().levelCap().orElse(Integer.MAX_VALUE);
     }
 
-    /** The grade a roll in [0, 1) gives: 1 % named, 9 % semi-named, 90 % normal. */
+    private ApprenticeBalance.Grade growth() {
+        ApprenticeBalance.Growth growth = ApprenticeBalance.current().growth();
+        return switch (this) {
+            case NORMAL -> growth.normal();
+            case SEMI_NAMED -> growth.semiNamed();
+            case NAMED -> growth.named();
+        };
+    }
+
+    /** The grade a roll in [0, 1) gives: by default 1 % named, 9 % semi-named, 90 % normal. */
     public static NpcGrade roll(double roll01) {
         ApprenticeBalance balance = ApprenticeBalance.current();
         if (roll01 < balance.namedChance()) {
