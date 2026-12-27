@@ -226,7 +226,7 @@ public final class FoundBowTests {
             long seed = seeds.nextLong();
             List<ItemStack> usual = weaponsmith.getRandomItems(chestAt(helper), seed);
             List<ItemStack> found = new ArrayList<>(tent.getRandomItems(chestAt(helper), seed));
-            // The iron sword the tent may add has its own tests (FoundSwordTests); it is the only one with a maker.
+            // The iron sword the tent may add has its own tests (IronSwordTests); it is the only one with a maker.
             found.removeIf(stack -> stack.is(Items.IRON_SWORD) && stack.has(ModDataComponents.MAKER));
             long bows = found.stream().filter(stack -> stack.is(Items.BOW)).count();
             helper.assertTrue(bows <= 1, "at most one bow: " + found);
