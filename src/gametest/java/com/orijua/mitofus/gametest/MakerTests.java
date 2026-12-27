@@ -67,27 +67,35 @@ public final class MakerTests {
         return bow;
     }
 
-    private static List<String> tooltip(GameTestHelper helper, ItemStack stack) {
+    static List<String> tooltip(GameTestHelper helper, ItemStack stack) {
         return EquipmentTooltip.lines(stack, helper.getLevel().registryAccess(), TestSupport.fakePlayer(helper)).stream()
                 .map(Component::getString).toList();
     }
 
-    private static void assertMadeBy(GameTestHelper helper, ItemStack stack, ResourceLocation maker, int durability, String when) {
+    static void assertMadeBy(GameTestHelper helper, ItemStack stack, ResourceLocation maker, int durability, String when) {
         helper.assertTrue(maker.equals(stack.get(ModDataComponents.MAKER)), when + ", the maker: " + stack.get(ModDataComponents.MAKER));
         helper.assertTrue(stack.getMaxDamage() == durability, when + ", the maximum durability: " + stack.getMaxDamage());
     }
 
     private static List<MerchantOffer> bowOffers(BlacksmithNpc smith) {
-        return smith.getOffers().stream().filter(offer -> offer.getResult().is(Items.BOW)).toList();
+        return offers(smith, Items.BOW);
+    }
+
+    static List<MerchantOffer> offers(BlacksmithNpc smith, Item item) {
+        return smith.getOffers().stream().filter(offer -> offer.getResult().is(item)).toList();
     }
 
     private static SmithShop.Result buyBow(ServerPlayer player, BlacksmithNpc smith) {
-        MerchantOffer offer = bowOffers(smith).getFirst();
+        return buy(player, smith, Items.BOW);
+    }
+
+    static SmithShop.Result buy(ServerPlayer player, BlacksmithNpc smith, Item item) {
+        MerchantOffer offer = offers(smith, item).getFirst();
         return SmithShop.buy(player, smith, smith.getOffers().indexOf(offer), offer.getResult().copy(), offer.getItemCostA().count(), 0);
     }
 
     /** A level 1 player with {@code gold} in the purse, trading with a smith. */
-    private static ServerPlayer customer(GameTestHelper helper, BlacksmithNpc smith, int gold) {
+    static ServerPlayer customer(GameTestHelper helper, BlacksmithNpc smith, int gold) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
         player.getInventory().clearContent();
         player.setData(ModAttachments.PURSE.get(), new Purse((long) gold * Money.IRON_PER_GOLD));
@@ -95,13 +103,17 @@ public final class MakerTests {
         return player;
     }
 
-    private static long gold(ServerPlayer player) {
+    static long gold(ServerPlayer player) {
         return Wallet.balance(player) / Money.IRON_PER_GOLD;
     }
 
     private static List<ItemStack> droppedBows(GameTestHelper helper, ServerPlayer player) {
+        return dropped(helper, player, Items.BOW);
+    }
+
+    static List<ItemStack> dropped(GameTestHelper helper, ServerPlayer player, Item item) {
         return helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(player.blockPosition()).inflate(3)).stream()
-                .map(ItemEntity::getItem).filter(stack -> stack.is(Items.BOW)).toList();
+                .map(ItemEntity::getItem).filter(stack -> stack.is(item)).toList();
     }
 
     @GameTest(template = TestSupport.EMPTY)
@@ -130,7 +142,8 @@ public final class MakerTests {
 
         SmithShopBalance d = SmithShopBalance.DEFAULT;
         SmithShopBalance changed = new SmithShopBalance(d.stonePrice(), d.blessedStonePrice(), d.blessedScrollPrice(), d.stoneStock(),
-                d.blessedStock(), d.respecScrollPrice(), d.mithrilSaleGold(), d.skillBookPrice(), d.eyePrice(), d.eyeDailyStock(), 20, ItemRating.EPIC);
+                d.blessedStock(), d.respecScrollPrice(), d.mithrilSaleGold(), d.skillBookPrice(), d.eyePrice(), d.eyeDailyStock(), 20, ItemRating.EPIC,
+                d.swordPrice(), d.swordRating());
         SmithShopBalance.withOverride(changed, smith::followCatalogue);
         helper.assertTrue(bowOffers(smith).size() == 1, "still one bow");
         MerchantOffer offer = bowOffers(smith).getFirst();
@@ -217,8 +230,8 @@ public final class MakerTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void onlyAnUnsignedOrdinaryBowIsSignedAndOtherGearShowsNoMaker(GameTestHelper helper) {
-        for (Item item : List.of(Items.IRON_SWORD, Items.CROSSBOW, Items.IRON_CHESTPLATE)) {
+    public static void onlyAnUnsignedOrdinaryWeaponIsSignedAndOtherGearShowsNoMaker(GameTestHelper helper) {
+        for (Item item : List.of(Items.DIAMOND_SWORD, Items.IRON_AXE, Items.CROSSBOW, Items.IRON_CHESTPLATE)) {
             ItemStack stack = new ItemStack(item);
             helper.assertFalse(Makers.sign(helper.getLevel(), stack, Makers.FERRAN), item + " is not signed");
             helper.assertTrue(ItemStack.matches(stack, new ItemStack(item)), item + " is left as it was");
@@ -262,13 +275,13 @@ public final class MakerTests {
         return bow;
     }
 
-    private static ItemStack joinInGrid(GameTestHelper helper, ItemStack first, ItemStack second) {
+    static ItemStack joinInGrid(GameTestHelper helper, ItemStack first, ItemStack second) {
         CraftingInput grid = CraftingInput.of(2, 1, List.of(first, second));
         return helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel()).orElseThrow()
                 .value().assemble(grid, helper.getLevel().registryAccess());
     }
 
-    private static ItemStack grind(ServerPlayer player, ItemStack top, ItemStack bottom) {
+    static ItemStack grind(ServerPlayer player, ItemStack top, ItemStack bottom) {
         GrindstoneMenu menu = new GrindstoneMenu(1, player.getInventory());
         menu.getSlot(GrindstoneMenu.INPUT_SLOT).set(top);
         menu.getSlot(GrindstoneMenu.ADDITIONAL_SLOT).set(bottom);

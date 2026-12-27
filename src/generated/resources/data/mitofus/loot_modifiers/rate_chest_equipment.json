@@ -1,5 +1,8 @@
 {
   "type": "mitofus:rate_equipment",
+  "add_after": {
+    "mitofus:chests/adventurer_camp_tent": "mitofus:chests/adventurer_camp_tent_sword"
+  },
   "conditions": [],
   "own_bows": [
     "mitofus:chests/adventurer_camp_tent"

@@ -141,7 +141,7 @@ public final class HammerTests {
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
         helper.assertTrue(option(helper, "hammer_precision").canRollOn(hammer) && !option(helper, "hammer_precision").canRollOn(sword),
                 "precision is a hammer's");
-        helper.assertTrue(!option(helper, "vitality").canRollOn(hammer) && option(helper, "vitality").canRollOn(sword),
+        helper.assertTrue(!option(helper, "vitality").canRollOn(hammer) && option(helper, "vitality").canRollOn(new ItemStack(Items.IRON_AXE)),
                 "a generic option never lands on a hammer");
         helper.succeed();
     }
