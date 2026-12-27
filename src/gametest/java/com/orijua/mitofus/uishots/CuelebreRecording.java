@@ -256,6 +256,7 @@ final class CuelebreRecording {
             command(minecraft, "item replace entity @s weapon.mainhand with minecraft:iron_sword");
         }
         minecraft.options.keyUse.setDown(tick >= from && tick < from + 24);
+        minecraft.getToasts().clear();
         look(minecraft, boss.getBoundingBox().getCenter().add(0, 0.25, 0));
     }
 
