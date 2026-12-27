@@ -37,7 +37,7 @@ public final class CuelebreCave {
     /** Entity tag of the marker beside the middle of the heap; it looks towards the mouth of the cave. */
     public static final String STONE_TAG = Mitofus.MODID + ".cuelebre_cave_stone";
     /** Where the xana was kept, and where she stops beside the heap. */
-    public static final Vec3 POOL = new Vec3(0, 0, -15.5);
+    public static final Vec3 POOL = new Vec3(0.5, 0, -15.5);
     public static final Vec3 BY_THE_HEAP = new Vec3(0, 0, -3.2);
     /** The small fire. */
     public static final Vec3 FIRE = new Vec3(8.5, 0, -8.5);
@@ -181,7 +181,8 @@ public final class CuelebreCave {
                     }
                     put(piece, x, y, z, !niche || y < FLOOR || y >= GROUND + CURTAIN_HEIGHT ? rock(x, y, z) : y == FLOOR ? WATER : AIR);
                 }
-                if (niche && z == CURTAIN_Z) {
+                // In threads, a block apart, so the xana can be seen behind it.
+                if (niche && z == CURTAIN_Z && Math.floorMod(x, 2) == 1) {
                     put(piece, x, GROUND + CURTAIN_HEIGHT, z, WATER);
                     for (int y = GROUND; y < GROUND + CURTAIN_HEIGHT; y++) {
                         put(piece, x, y, z, FALLING_WATER);
@@ -242,6 +243,7 @@ public final class CuelebreCave {
         for (int[] spot : new int[][]{{5, 5}, {-6, 5}, {-6, -6}, {5, -6}}) {
             put(piece, spot[0], GROUND + 7, spot[1], LIGHT);
         }
+        put(piece, 0, GROUND + 3, CURTAIN_Z - 3, LIGHT);
     }
 
     private static int rough(int x, int z) {

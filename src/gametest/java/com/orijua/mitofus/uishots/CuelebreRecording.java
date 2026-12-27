@@ -52,9 +52,9 @@ final class CuelebreRecording {
             new Take("rubble", CameraType.FIRST_PERSON, 0, 290, 3.4, 0, CuelebreRecording::rubble),
             new Take("wings", CameraType.FIRST_PERSON, 0, 170, 6.3, 0, (minecraft, boss, tick) -> inPhase(minecraft, boss, tick, 0.3)),
             new Take("cave_wakes", CameraType.FIRST_PERSON, 0, 200, 0, 22, CuelebreRecording::intoTheCave),
-            new Take("cave_xana", CameraType.FIRST_PERSON, 0, 40, 2, -9.5, (minecraft, boss, tick) -> look(minecraft, boss.inLair(0, 1.0, -15.5))),
+            new Take("cave_xana", CameraType.FIRST_PERSON, 0, 40, 0.5, -11, (minecraft, boss, tick) -> look(minecraft, boss.inLair(0.5, 1.0, -15.5))),
             new Take("cave_outside", CameraType.FIRST_PERSON, 0, 5, 14, 40, (minecraft, boss, tick) -> look(minecraft, boss.heap().add(0, 5, 0))),
-            new Take("cave_ending", CameraType.FIRST_PERSON, 0, 260, 4.5, 4.5, CuelebreRecording::ending));
+            new Take("cave_ending", CameraType.FIRST_PERSON, 0, 230, 4.6, -5.6, CuelebreRecording::ending));
 
     private static Cuelebre last;
     private static int setup;
@@ -225,7 +225,7 @@ final class CuelebreRecording {
         if (tick == 10) {
             wound(minecraft, boss, 0);
         }
-        look(minecraft, tick < 110 ? boss.heap().add(0, 1.6, 0) : boss.inLair(0, 1.2, -5));
+        look(minecraft, tick < 75 ? boss.heap().add(0, 1.6, 0) : tick < 125 ? boss.inLair(0, 1.4, -2.6) : boss.inLair(0.3, 1.2, -9));
     }
 
     /** Robs the heap and backs away with no gap behind. */

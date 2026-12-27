@@ -248,7 +248,7 @@ public final class CuelebreCaveTests {
                 }
             }
         }
-        BlockPos pool = BlockPos.containing(boss.inLair(CuelebreCave.POOL.x + 0.5, -0.5, CuelebreCave.POOL.z));
+        BlockPos pool = BlockPos.containing(boss.inLair(CuelebreCave.POOL.x, -0.5, CuelebreCave.POOL.z));
         helper.assertTrue(level.getFluidState(pool).isSource(), "the pool at " + pool + ", " + rotation);
         BlockPos fire = BlockPos.containing(boss.inLair(CuelebreCave.FIRE.x, 0.5, CuelebreCave.FIRE.z));
         helper.assertTrue(level.getBlockState(fire).is(Blocks.CAMPFIRE), "the fire at " + fire + ", " + rotation);
@@ -264,6 +264,6 @@ public final class CuelebreCaveTests {
                 helper.assertTrue(behind > 13 && behind < 18, "loose water at " + pos + ", " + rotation);
             }
         }
-        helper.assertValueEqual(wet, 6 * 5 - 2 + 6 * 6, "blocks of water, " + rotation);
+        helper.assertValueEqual(wet, 6 * 5 - 2 + 3 * 6, "blocks of water, " + rotation);
     }
 }

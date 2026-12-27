@@ -108,8 +108,8 @@ public class Cuelebre extends Monster implements BossMob, BossRising.Sleeper {
     /** A new phase starts with a moment to see it before its first blow. */
     private static final int NEW_BLOW_TICKS = 60;
     /** How far to each side of a closed gap its rubble pushes, and how hard. */
-    private static final double RUBBLE_DEPTH = 0.9;
-    private static final double RUBBLE_PUSH = 0.35;
+    private static final double RUBBLE_DEPTH = 1.4;
+    private static final double RUBBLE_PUSH = 0.5;
     private static final int STARS_TICKS = 10;
 
     public static final ResourceLocation BREATH_CUE = Mitofus.id("cuelebre/breath");
