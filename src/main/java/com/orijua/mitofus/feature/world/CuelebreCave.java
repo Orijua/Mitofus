@@ -36,9 +36,12 @@ public final class CuelebreCave {
     public static final String CAVE = "cuelebre_cave/cave";
     /** Entity tag of the marker beside the middle of the heap; it looks towards the mouth of the cave. */
     public static final String STONE_TAG = Mitofus.MODID + ".cuelebre_cave_stone";
-    /** Where the xana was kept, and where she stops beside the heap. */
+    /** Where the xana was kept. */
     public static final Vec3 POOL = new Vec3(0.5, 0, -15.5);
-    public static final Vec3 BY_THE_HEAP = new Vec3(0, 0, -3.2);
+    /** She comes in through the gap on the side of the pool, straight up to here, and only then turns to the heap. */
+    public static final Vec3 INSIDE_THE_GAP = new Vec3(0, 0, -6.5);
+    /** Where she stops, or the same place on the other side: off a corner of the heap, so it hides her from none of the gaps. */
+    public static final Vec3 BY_THE_HEAP = new Vec3(3.4, 0, -3.4);
     /** The small fire. */
     public static final Vec3 FIRE = new Vec3(8.5, 0, -8.5);
 

@@ -69,6 +69,38 @@ class CuelebreCaveTest {
         }
     }
 
+    private static boolean isOpen(Vec3 at) {
+        String block = CAVE.blockAt(CuelebreCave.MIDDLE_X + (int) Math.floor(at.x), CuelebreCave.FLOOR + 1 + (int) Math.floor(at.y),
+                CuelebreCave.MIDDLE_Z + (int) Math.floor(at.z));
+        return "minecraft:air".equals(block) || block != null && block.startsWith("minecraft:light");
+    }
+
+    private static void assertOpen(Vec3 from, Vec3 to, String what) {
+        int steps = (int) Math.ceil(from.distanceTo(to) * 20);
+        for (int i = 0; i <= steps; i++) {
+            Vec3 at = from.lerp(to, i / (double) steps);
+            assertTrue(isOpen(at), what + ": blocked at " + at);
+        }
+    }
+
+    /** She may stop on either side of the heap: from all four gaps nothing hides her from the hips up, and no rock is in her way. */
+    @Test
+    void theXanaIsSeenFromEveryGapWhereSheLeavesTheReward() {
+        for (int side : new int[]{1, -1}) {
+            Vec3 stop = CuelebreCave.BY_THE_HEAP.multiply(side, 1, 1);
+            for (Vec3 gap : List.of(new Vec3(0, 0, 8), new Vec3(8, 0, 0), new Vec3(-8, 0, 0), new Vec3(0, 0, -8))) {
+                for (double height : new double[]{0.9, 1.3, 1.7}) {
+                    assertOpen(gap.add(0, 1.62, 0), stop.add(0, height, 0), "seen from the gap at " + gap);
+                }
+            }
+            for (double height : new double[]{0.1, 1.7}) {
+                Vec3 up = new Vec3(0, height, 0);
+                assertOpen(new Vec3(CuelebreCave.POOL.x, height, -12.5), CuelebreCave.INSIDE_THE_GAP.add(up), "through the gap");
+                assertOpen(CuelebreCave.INSIDE_THE_GAP.add(up), stop.add(up), "to the heap");
+            }
+        }
+    }
+
     @Test
     void itsPlacesTurnWithIt() {
         Vec3 local = new Vec3(3, 1, -7);

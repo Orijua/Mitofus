@@ -13,7 +13,10 @@ import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.mob.Cuelebre;
 import com.orijua.mitofus.feature.mob.CuelebreHeap;
 import com.orijua.mitofus.feature.mob.MobLevelService;
+import com.orijua.mitofus.feature.notification.NotificationEvents;
+import com.orijua.mitofus.feature.notification.SystemNotification;
 import com.orijua.mitofus.feature.progression.PlayerStats;
+import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.world.CuelebreArena;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -922,30 +925,72 @@ public final class CuelebreTests {
         helper.succeed();
     }
 
+    /** Whichever way the cave faces, she stops off a corner of the heap, on the side of the pool and away from the serpent's neck. */
     @GameTest(template = TestSupport.EMPTY)
     public static void theXanaWalksToTheHeapAndBackIntoTheWater(GameTestHelper helper) {
-        Cuelebre boss = boss(helper);
-        boss.setLair(Direction.EAST);
-        boss.kill();
-        com.orijua.mitofus.feature.mob.Xana xana = null;
-        for (int i = 0; i < C.defeat().endingTicks(); i++) {
-            boss.tick();
-            if (xana == null) {
-                xana = helper.getLevel().getEntitiesOfClass(com.orijua.mitofus.feature.mob.Xana.class, new AABB(boss.home(), boss.home()).inflate(20.0))
-                        .stream().findFirst().orElse(null);
-            } else {
+        for (Direction mouth : Direction.Plane.HORIZONTAL) {
+            Cuelebre boss = boss(helper);
+            boss.setLair(mouth);
+            boss.kill();
+            Player watcher = player(helper, boss, 5, 5);
+            com.orijua.mitofus.feature.mob.Xana xana = null;
+            for (int i = 0; i < C.defeat().endingTicks(); i++) {
+                helper.assertTrue(Cuelebre.isEndingNear(watcher), "notices wait, tick " + i);
+                boss.tick();
+                if (xana == null) {
+                    xana = helper.getLevel().getEntitiesOfClass(com.orijua.mitofus.feature.mob.Xana.class, new AABB(boss.home(), boss.home()).inflate(20.0))
+                            .stream().findFirst().orElse(null);
+                } else {
+                    xana.tick();
+                }
+            }
+            helper.assertTrue(boss.isRemoved() && xana != null, "she comes out");
+            Vec3 from = xana.position().subtract(boss.heap());
+            helper.assertTrue(Math.abs(Math.abs(from.x) - 3.4) < 0.3 && Math.abs(Math.abs(from.z) - 3.4) < 0.3, "at a corner of the heap for the reward: " + from);
+            helper.assertTrue(from.dot(Vec3.atLowerCornerOf(mouth.getNormal())) < 0, "on the side of the pool: " + from);
+            helper.assertFalse(from.x < 0 && from.z < 0, "not behind the neck: " + from);
+            helper.assertFalse(xana.hurt(xana.damageSources().generic(), 10.0f), "nothing touches her");
+            for (int i = 0; i < 200 && !xana.isRemoved(); i++) {
+                helper.assertTrue(Cuelebre.isEndingNear(watcher), "notices wait for her too");
                 xana.tick();
             }
+            helper.assertTrue(xana.isRemoved(), "gone into the water");
+            helper.assertTrue(xana.position().distanceTo(boss.inLair(0.5, 0, -15.5)) < 1.0, "where the pool is");
+            helper.assertFalse(Cuelebre.isEndingNear(watcher), "then the notices show");
+            clearHeap(boss);
         }
-        helper.assertTrue(xana != null, "she comes out");
-        helper.assertTrue(xana.position().distanceTo(boss.heap().add(-3.2, 0, 0)) < 0.5, "at the heap for the reward, from the side of the pool: " + xana.position().subtract(boss.heap()));
-        helper.assertFalse(xana.hurt(xana.damageSources().generic(), 10.0f), "nothing touches her");
-        for (int i = 0; i < 200 && !xana.isRemoved(); i++) {
-            xana.tick();
+        helper.succeed();
+    }
+
+    /** The experience is paid at the death, when the ending is already on, and neither its end nor a restart pays it again. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theExperienceIsPaidOnceAndItsNoticesComeDuringTheEnding(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        ServerPlayer killer = TestSupport.fakePlayer(helper);
+        stand(killer, boss, 3, 0);
+        helper.assertFalse(Cuelebre.isEndingNear(killer), "no ending yet");
+        boss.setHealth(1.0f);
+        List<SystemNotification.Kind> notices = new ArrayList<>();
+        NotificationEvents.recording(notice -> {
+            helper.assertTrue(Cuelebre.isEndingNear(killer), "the ending is on before the notice of " + notice.kind());
+            notices.add(notice.kind());
+        }, () -> boss.hurt(boss.damageSources().playerAttack(killer), 100.0f));
+        helper.assertTrue(notices.contains(SystemNotification.Kind.LEVEL_UP), "a level up: " + notices);
+        var paid = ProgressionService.get(killer);
+        for (int i = 0; i < C.defeat().endingTicks() / 2; i++) {
+            boss.tick();
         }
-        helper.assertTrue(xana.isRemoved(), "gone into the water");
-        helper.assertTrue(xana.position().distanceTo(boss.heap().add(-15.5, 0, 0)) < 1.0, "where the pool is");
-        clearHeap(boss);
+        CompoundTag saved = new CompoundTag();
+        helper.assertTrue(boss.save(saved), "it is saved in its ending");
+        boss.discard();
+        Cuelebre loaded = (Cuelebre) net.minecraft.world.entity.EntityType.loadEntityRecursive(saved, helper.getLevel(), entity -> entity);
+        helper.getLevel().addFreshEntity(loaded);
+        for (int i = 0; i < C.defeat().endingTicks() && !loaded.isRemoved(); i++) {
+            loaded.tick();
+        }
+        helper.assertTrue(loaded.isRemoved(), "the ending goes on to its end");
+        helper.assertTrue(paid.equals(ProgressionService.get(killer)), "nothing more is paid: " + paid + " and " + ProgressionService.get(killer));
+        clearHeap(loaded);
         helper.succeed();
     }
 

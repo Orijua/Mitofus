@@ -19,6 +19,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+
 /**
  * The xana that the {@link Cuelebre} keeps in the pool of its cave, behind the curtain of water. When it is beaten she walks to
  * the heap with its stone, leaves the reward there (the boss pays it) and walks back into the water. Nothing touches her and she
@@ -37,7 +41,11 @@ public class Xana extends PathfinderMob {
     @Nullable
     private Cuelebre keeper;
     private Vec3 water = Vec3.ZERO;
+    private Vec3 turn = Vec3.ZERO;
+    private Vec3 stop = Vec3.ZERO;
     private Vec3 heap = Vec3.ZERO;
+    /** Where she still has to go through, in order. */
+    private final Deque<Vec3> way = new ArrayDeque<>();
     private double speed;
     private int staysFor;
 
@@ -78,7 +86,13 @@ public class Xana extends PathfinderMob {
         }
         xana.keeper = keeper;
         xana.water = keeper.inLair(CuelebreCave.POOL.x, IN_THE_WATER, CuelebreCave.POOL.z);
-        xana.heap = keeper.inLair(CuelebreCave.BY_THE_HEAP.x, 0, CuelebreCave.BY_THE_HEAP.z);
+        xana.turn = keeper.inLair(CuelebreCave.INSIDE_THE_GAP.x, 0, CuelebreCave.INSIDE_THE_GAP.z);
+        xana.stop = keeper.inLair(CuelebreCave.BY_THE_HEAP.x, 0, CuelebreCave.BY_THE_HEAP.z);
+        xana.heap = keeper.heap();
+        if (xana.stop.x < xana.heap.x && xana.stop.z < xana.heap.z) {
+            // The serpent's neck and wings are always drawn at the north-west of the heap: there she takes the other side.
+            xana.stop = keeper.inLair(-CuelebreCave.BY_THE_HEAP.x, 0, CuelebreCave.BY_THE_HEAP.z);
+        }
         xana.moveTo(xana.water.x, xana.water.y, xana.water.z, 0, 0);
         xana.lookAlong(xana.heap.subtract(xana.water));
         return level.addFreshEntity(xana) ? xana : null;
@@ -86,7 +100,8 @@ public class Xana extends PathfinderMob {
 
     /** She leaves the water and is at the heap {@code ticks} later. */
     void free(int ticks) {
-        speed = water.distanceTo(heap) / Math.max(1, ticks);
+        way.addAll(List.of(turn, stop));
+        speed = (water.distanceTo(turn) + turn.distanceTo(stop)) / Math.max(1, ticks);
         staysFor = STAY_TICKS;
         setState(State.BRINGING);
         splash();
@@ -103,31 +118,40 @@ public class Xana extends PathfinderMob {
                 discard();
             }
         } else if (staysFor > 0) {
-            if (walkTo(heap, speed)) {
+            if (walk(speed)) {
                 setState(State.STAYING);
-                staysFor--;
+                lookAlong(heap.subtract(position()));
+                if (--staysFor == 0) {
+                    way.addAll(List.of(turn, water));
+                }
             }
         } else {
             setState(State.LEAVING);
-            if (walkTo(water, WALK)) {
+            if (walk(WALK)) {
                 splash();
                 discard();
             }
         }
     }
 
-    private boolean walkTo(Vec3 goal, double step) {
-        Vec3 way = goal.subtract(position());
-        if (way.lengthSqr() < 1.0E-4) {
-            return true;
+    /** {@code step} blocks further along her {@link #way}; returns whether she is at its end. */
+    private boolean walk(double step) {
+        while (!way.isEmpty()) {
+            Vec3 left = way.getFirst().subtract(position());
+            double far = left.length();
+            if (far > step) {
+                setPos(position().add(left.scale(step / far)));
+                lookAlong(left);
+                return false;
+            }
+            setPos(way.removeFirst());
+            step -= far;
         }
-        setPos(way.length() <= step ? goal : position().add(way.normalize().scale(step)));
-        lookAlong(way);
-        return false;
+        return true;
     }
 
-    private void lookAlong(Vec3 way) {
-        float yaw = (float) (Math.atan2(way.z, way.x) * 180.0 / Math.PI) - 90.0f;
+    private void lookAlong(Vec3 direction) {
+        float yaw = (float) (Math.atan2(direction.z, direction.x) * 180.0 / Math.PI) - 90.0f;
         setYRot(yaw);
         setYBodyRot(yaw);
         setYHeadRot(yaw);

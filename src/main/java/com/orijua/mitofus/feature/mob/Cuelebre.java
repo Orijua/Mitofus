@@ -111,6 +111,10 @@ public class Cuelebre extends Monster implements BossMob, BossRising.Sleeper {
     private static final double RUBBLE_DEPTH = 1.4;
     private static final double RUBBLE_PUSH = 0.5;
     private static final int STARS_TICKS = 10;
+    /** Tells the clients at once that its ending began; no entity event of the game has this number. */
+    private static final byte ENDING_EVENT = 90;
+    /** Whoever is this close to its ending is watching it. */
+    private static final double ENDING_RANGE = 32.0;
 
     public static final ResourceLocation BREATH_CUE = Mitofus.id("cuelebre/breath");
     public static final ResourceLocation WING_BEAT_CUE = Mitofus.id("cuelebre/wing_beat");
@@ -874,8 +878,26 @@ public class Cuelebre extends Monster implements BossMob, BossRising.Sleeper {
         trap = null;
         openAll();
         setState(State.ENDING, 0);
+        // Ahead of the notices of what the death pays, which would otherwise reach the client before the new state.
+        level().broadcastEntityEvent(this, ENDING_EVENT);
         super.die(source);
         bossEvent.setProgress(0.0f);
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == ENDING_EVENT) {
+            setState(State.ENDING, 0);
+        } else {
+            super.handleEntityEvent(id);
+        }
+    }
+
+    /** Whether an ending is going on around {@code player}, until the xana is back in the water. Works on both sides. */
+    public static boolean isEndingNear(Player player) {
+        AABB around = player.getBoundingBox().inflate(ENDING_RANGE);
+        return !player.level().getEntitiesOfClass(Cuelebre.class, around, boss -> boss.state() == State.ENDING).isEmpty()
+                || !player.level().getEntitiesOfClass(Xana.class, around, xana -> !xana.isCaptive()).isEmpty();
     }
 
     /**

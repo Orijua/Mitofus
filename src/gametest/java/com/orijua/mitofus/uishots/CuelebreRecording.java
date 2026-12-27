@@ -54,7 +54,9 @@ final class CuelebreRecording {
             new Take("cave_wakes", CameraType.FIRST_PERSON, 0, 200, 0, 22, CuelebreRecording::intoTheCave),
             new Take("cave_xana", CameraType.FIRST_PERSON, 0, 40, 0.5, -11, (minecraft, boss, tick) -> look(minecraft, boss.inLair(0.5, 1.0, -15.5))),
             new Take("cave_outside", CameraType.FIRST_PERSON, 0, 5, 14, 40, (minecraft, boss, tick) -> look(minecraft, boss.heap().add(0, 5, 0))),
-            new Take("cave_ending", CameraType.FIRST_PERSON, 0, 230, 4.6, -5.6, CuelebreRecording::ending));
+            new Take("cave_ending", CameraType.FIRST_PERSON, 0, 340, 0, 7.2, CuelebreRecording::ending),
+            new Take("cave_ending_from_the_east", CameraType.FIRST_PERSON, 0, 220, 7.2, 0, CuelebreRecording::ending),
+            new Take("cave_ending_from_the_west", CameraType.FIRST_PERSON, 0, 220, -7.2, 0, CuelebreRecording::ending));
 
     private static Cuelebre last;
     private static int setup;
@@ -65,6 +67,9 @@ final class CuelebreRecording {
     }
 
     static void tick(Minecraft minecraft) {
+        if (take >= TAKES.size()) {
+            return; // the client is closing
+        }
         if (setup < 100) {
             prepare(minecraft, setup++);
             return;
@@ -91,6 +96,9 @@ final class CuelebreRecording {
         }
         Take now = TAKES.get(take);
         boolean cave = now.name().startsWith("cave");
+        if (cave && tick >= -54 && tick < 0 && minecraft.screen != null) {
+            return; // still loading the world
+        }
         if (cave && tick == -60) {
             command(minecraft, "effect give @s minecraft:instant_health 1 10");
         } else if (cave && tick == -58) {
@@ -98,6 +106,8 @@ final class CuelebreRecording {
         } else if (cave && tick == -55) {
             command(minecraft, "mitofus goto cuelebre_cave");
             command(minecraft, "gamemode creative");
+            // So that a second ending can follow the first: its day of rest is over.
+            command(minecraft, "execute as @e[type=minecraft:marker,tag=mitofus.cuelebre_cave_stone] run data remove entity @s NeoForgeData.mitofus_rest_until");
             minecraft.options.setCameraType(now.camera());
         } else if (cave && tick == -30 && boss != null) {
             Vec3 from = boss.inLair(now.x(), 0, now.z());
@@ -221,11 +231,14 @@ final class CuelebreRecording {
         minecraft.options.keyUp.setDown(minecraft.player.position().subtract(boss.heap()).horizontalDistance() > 8.5);
     }
 
+    /** Beaten awake: the whole ending from one place, and the notices once it is over. */
     private static void ending(Minecraft minecraft, Cuelebre boss, int tick) {
-        if (tick == 10) {
+        if (tick == 1) {
+            wound(minecraft, boss, 0.9);
+        } else if (tick == 30) {
             wound(minecraft, boss, 0);
         }
-        look(minecraft, tick < 75 ? boss.heap().add(0, 1.6, 0) : tick < 125 ? boss.inLair(0, 1.4, -2.6) : boss.inLair(0.3, 1.2, -9));
+        look(minecraft, boss.heap().add(0, 1.7, 0));
     }
 
     /** Robs the heap and backs away with no gap behind. */
