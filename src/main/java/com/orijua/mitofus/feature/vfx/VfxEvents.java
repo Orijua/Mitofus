@@ -41,6 +41,9 @@ public final class VfxEvents {
     /** A passive's healing on a kill, on the killer, only when their health really went up. */
     public static final ResourceLocation HEAL_ON_KILL = Mitofus.id("heal_on_kill");
 
+    /** A hit that got the bonus against the unaware, on its target; only the attacker sees and hears it. */
+    public static final ResourceLocation SURPRISE_HIT = Mitofus.id("surprise_hit");
+
     /** Test seam: when set, every event is also handed to it. Game tests only. */
     private static Consumer<VfxPayload> recorder;
 
@@ -239,7 +242,20 @@ public final class VfxEvents {
 
     /** A cue only {@code player} sees and hears, on themselves: private feedback such as a sale. */
     public static void toSelf(ServerPlayer player, ResourceLocation cue) {
-        VfxPayload payload = payload(cue, player, player.getBoundingBox().getCenter(), player.getLookAngle(), 0, 0, Optional.empty(), 0, (byte) 0);
+        sendToSelf(player, payload(cue, player, player.getBoundingBox().getCenter(), player.getLookAngle(), 0, 0, Optional.empty(), 0, (byte) 0));
+    }
+
+    /**
+     * As {@link #toSelf}, but drawn at the eyes of {@code target}, in the player's own world. It is not a hit event, so it
+     * sounds on the player: an archer hears it however far the target is.
+     */
+    public static void onToSelf(ServerPlayer player, ResourceLocation cue, Entity target) {
+        Vec3 origin = target.getEyePosition();
+        sendToSelf(player, payload(cue, player, origin, origin.subtract(player.getEyePosition()), 0, 0, Optional.empty(), 0, (byte) 0)
+                .following(target));
+    }
+
+    private static void sendToSelf(ServerPlayer player, VfxPayload payload) {
         if (recorder != null) {
             recorder.accept(payload);
         }

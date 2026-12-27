@@ -42,6 +42,17 @@ class ImpactSoundsTest {
         assertEquals(all, sounds.drain());
     }
 
+    /** It sounds on the player, so it is no hit event. */
+    @Test
+    void severalCreaturesSurprisedAtOnceSoundOnce() {
+        for (int x = 2; x < 5; x++) {
+            VfxPayload sign = new VfxPayload(VfxEvents.SURPRISE_HIT, 1, x, 64, 0, 0, 0, 0, 0, (byte) 0, (byte) 0, (byte) 0, x);
+            assertTrue(ImpactSounds.coalesces(sign));
+            sounds.add(sign, 0, 64, 0);
+        }
+        assertEquals(1, sounds.drain().size());
+    }
+
     @Test
     void theNextTickSoundsAgain() {
         VfxPayload payload = hit("steel_impact", 1, 2);

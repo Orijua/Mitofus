@@ -50,8 +50,8 @@ class VfxResourcesTest {
             "mitofus:shadow_zone_warning", "mitofus:shadow_zone_active", "mitofus:shadow_zone_pulse",
             "mitofus:trade/done", "mitofus:trade/refused", "mitofus:option/heal_allies", "mitofus:option/cleanse");
 
-    /** Also named in code: the healing on a kill (TraitEvents) and the statuses that newly land (StatusService). */
-    private static final List<String> PROCS = List.of("mitofus:heal_on_kill", "mitofus:status/shock", "mitofus:status/bleed",
+    /** Also named in code: the healing on a kill (TraitEvents), the surprise hit (SurpriseHits) and the statuses that newly land (StatusService). */
+    private static final List<String> PROCS = List.of("mitofus:heal_on_kill", "mitofus:surprise_hit", "mitofus:status/shock", "mitofus:status/bleed",
             "mitofus:status/curse", "mitofus:status/slow", "mitofus:status/weaken");
 
     @Test

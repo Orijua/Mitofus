@@ -1,0 +1,26 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:shadow_wisp"
+      },
+      "count": 6,
+      "spread": [
+        0.3,
+        0.2,
+        0.3
+      ],
+      "speed": 0.03
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:entity.bat.takeoff",
+      "volume": 0.5,
+      "pitch": [
+        0.8,
+        0.9
+      ]
+    }
+  ]
+}

@@ -75,6 +75,7 @@ class BalanceDataTest {
         assertShippedIsDefault("tailoring", TailoringBalance.CODEC, TailoringBalance.DEFAULT);
         assertShippedIsDefault("materials_bag", MaterialsBagBalance.CODEC, MaterialsBagBalance.DEFAULT);
         assertShippedIsDefault("outside", OutsideBalance.CODEC, OutsideBalance.DEFAULT);
+        assertShippedIsDefault("surprise_hit", SurpriseHitBalance.CODEC, SurpriseHitBalance.DEFAULT);
         assertShippedIsDefault("danger_notice", DangerNoticeBalance.CODEC, DangerNoticeBalance.DEFAULT);
         assertShippedIsDefault("region_mob", RegionMobBalance.CODEC, RegionMobBalance.DEFAULT);
         assertShippedIsDefault("tarasca", TarascaBalance.CODEC, TarascaBalance.DEFAULT);
@@ -222,6 +223,15 @@ class BalanceDataTest {
                 j -> j.getAsJsonArray("profiles").get(0).getAsJsonObject().addProperty("id", "Not An Id"));
         assertRefused("training_dummy", t, "an element that is not an id",
                 j -> j.getAsJsonArray("profiles").get(2).getAsJsonObject().addProperty("element", "Not An Id"));
+    }
+
+    @Test
+    void surpriseHitRefusesBadNumbers() throws IOException {
+        Codec<SurpriseHitBalance> c = SurpriseHitBalance.CODEC;
+        assertRefused("surprise_hit", c, "a negative wait", j -> j.addProperty("repeat_seconds", -1));
+        assertRefused("surprise_hit", c, "more than an hour", j -> j.addProperty("repeat_seconds", 3601));
+        assertRefused("surprise_hit", c, "a fractional wait", j -> j.addProperty("repeat_seconds", 1.5));
+        assertRefused("surprise_hit", c, "a missing number", j -> j.remove("repeat_seconds"));
     }
 
     @Test
