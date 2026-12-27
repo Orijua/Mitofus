@@ -42,6 +42,43 @@
     "push": 0.7,
     "every_seconds": 9
   },
-  "regen_percent": 2.0,
-  "out_of_combat_seconds": 30.0
+  "phases": {
+    "two_health": 0.66,
+    "three_health": 0.33,
+    "hiss": {
+      "warning_ticks": 26,
+      "range": 9.0,
+      "arc": 70.0,
+      "damage_per_second": 2.0,
+      "seconds": 3,
+      "every_seconds": 14
+    },
+    "rubble_seconds": 20,
+    "lunge_speed": 0.7,
+    "wing_beat": {
+      "warning_ticks": 24,
+      "range": 6.5,
+      "arc": 120.0,
+      "damage": 6.0,
+      "push": 1.2,
+      "every_seconds": 8
+    }
+  },
+  "left_alone": {
+    "regen_percent": 2.0,
+    "after_seconds": 30.0
+  },
+  "rising": {
+    "radius": 10.0,
+    "warning_seconds": 3,
+    "rest_seconds": 1200,
+    "sink_seconds": 30,
+    "min_level": 24,
+    "levels_above_player": 2
+  },
+  "defeat": {
+    "ending_ticks": 80,
+    "stone_heal": 6.0,
+    "stone_rest_seconds": 120
+  }
 }

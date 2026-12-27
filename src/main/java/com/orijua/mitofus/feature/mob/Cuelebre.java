@@ -1,11 +1,15 @@
 package com.orijua.mitofus.feature.mob;
 
+import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.CuelebreBalance;
+import com.orijua.mitofus.feature.vfx.VfxEvents;
+import com.orijua.mitofus.feature.world.CuelebreCave;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -25,19 +29,30 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Marker;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 /**
  * The Cuélebre, a serpent coiled on its gold (numbers in {@code cuelebre/default.json}, see {@link CuelebreBalance}). This
@@ -48,13 +63,22 @@ import java.util.Optional;
  *   <li>A thief who crosses one of the four gaps with the head behind leads its neck into it: it is stuck, with its throat open.</li>
  *   <li>Not robbed for a while, it yawns with its throat open. The rest of the time its scales stop most of a blow.</li>
  *   <li>It bites and sweeps its tail at whoever stays near the heap.</li>
+ *   <li>Second phase: it also hisses a cone of bad breath that never kills, and a gap that held it stays closed with rubble for
+ *   a while. The rubble is no block: it is drawn, and pushes players back. One gap is always open.</li>
+ *   <li>Third phase: its wings are open. It lunges faster and beats them at whoever is in front. It never flies.</li>
+ *   <li>Beaten, it plays its {@link #tickDeath ending}, which hurts nobody, and only then leaves its reward on the heap.</li>
  * </ul>
- * Only the heap is saved: loaded again, it is at rest there with every piece in place.
+ * In its cave ({@link CuelebreRising}) it lies asleep until a player comes near. Saved are its heap, its phase and, during the
+ * ending, the reward it still owes: loaded again, it is at rest or asleep on its heap with every piece in place.
  */
-public class Cuelebre extends Monster implements BossMob {
-    /** What it is doing, synced so the client can pose it. {@code SNAP} and {@code SWING} are the blows just dealt. */
+public class Cuelebre extends Monster implements BossMob, BossRising.Sleeper {
+    /**
+     * What it is doing, synced so the client can pose it. {@code SNAP}, {@code SWING} and {@code BEAT} are the blows just dealt by
+     * {@code BITE}, {@code SWEEP} and {@code WINGS}, their warnings; {@code HISS} is the warning of {@code BREATH}.
+     */
     public enum State {
-        REST(true), BITE(true), SNAP(true), SWEEP(true), SWING(true), YAWN(true), ALERT(false), LUNGE(false), STUCK(false), RETURN(false);
+        REST(true), BITE(true), SNAP(true), SWEEP(true), SWING(true), YAWN(true), HISS(true), BREATH(true),
+        WINGS(true), BEAT(true), ALERT(false), LUNGE(false), STUCK(false), RETURN(false), SLEEP(false), STIR(false), ENDING(false);
 
         private final boolean robbable;
 
@@ -64,7 +88,7 @@ public class Cuelebre extends Monster implements BossMob {
     }
 
     /** What came of trying to take a piece. */
-    public enum Robbery { TAKEN, NOT_A_THIEF, PIECE_OUT, HEAD_AWAY }
+    public enum Robbery { TAKEN, NOT_A_THIEF, PIECE_OUT, HEAD_AWAY, ASLEEP }
 
     /** How high over the heap the head rests. */
     private static final double REST_HEIGHT = 2.2;
@@ -76,14 +100,39 @@ public class Cuelebre extends Monster implements BossMob {
     private static final int BLOW_TICKS = 8;
     private static final float TURN = 25.0f;
     private static final int NOBODY = -1;
+    /** How often its breath hurts, and how often it is drawn. */
+    private static final int BREATH_TICKS = 20;
+    private static final int BREATH_CUE_TICKS = 5;
+    /** What its breath leaves at least: half a heart. */
+    private static final float LEAST_HEALTH = 1.0f;
+    /** A new phase starts with a moment to see it before its first blow. */
+    private static final int NEW_BLOW_TICKS = 60;
+    /** How far to each side of a closed gap its rubble pushes, and how hard. */
+    private static final double RUBBLE_DEPTH = 0.9;
+    private static final double RUBBLE_PUSH = 0.35;
+    private static final int STARS_TICKS = 10;
+
+    public static final ResourceLocation BREATH_CUE = Mitofus.id("cuelebre/breath");
+    public static final ResourceLocation WING_BEAT_CUE = Mitofus.id("cuelebre/wing_beat");
+    /** Stars over the head: only while it is stuck, never in a yawn, so the long opening is told apart. */
+    public static final ResourceLocation STUCK_CUE = Mitofus.id("cuelebre/stuck");
+    /** Rubble falls into a gap, or is gone from it. */
+    public static final ResourceLocation RUBBLE_CUE = Mitofus.id("cuelebre/rubble");
+    public static final ResourceLocation PETRIFIED_CUE = Mitofus.id("cuelebre/petrified");
 
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Cuelebre.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<BlockPos> HEAP = SynchedEntityData.defineId(Cuelebre.class, EntityDataSerializers.BLOCK_POS);
     private static final EntityDataAccessor<Integer> THIEF = SynchedEntityData.defineId(Cuelebre.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> AIM = SynchedEntityData.defineId(Cuelebre.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(Cuelebre.class, EntityDataSerializers.INT);
+    /** One bit for each of the {@link #gaps} that is closed with rubble. */
+    private static final EntityDataAccessor<Integer> CLOSED = SynchedEntityData.defineId(Cuelebre.class, EntityDataSerializers.INT);
+    /** Where the mouth of its cave is from the heap: the rest of the cave is laid out from there. */
+    private static final EntityDataAccessor<Direction> LAIR = SynchedEntityData.defineId(Cuelebre.class, EntityDataSerializers.DIRECTION);
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(BossSupport.barName(this), BossEvent.BossBarColor.WHITE,
             BossEvent.BossBarOverlay.NOTCHED_10);
+    private final BossPhases phases = new BossPhases(bossEvent, BossEvent.BossBarColor.YELLOW);
     private boolean heapSet;
     /** Ticks left in the current state. */
     private int stateTicks;
@@ -93,6 +142,17 @@ public class Cuelebre extends Monster implements BossMob {
     private int ticksSinceTheft;
     private int biteCooldown;
     private int sweepCooldown;
+    private int hissCooldown;
+    private int beatCooldown;
+    /** Ticks each of the {@link #gaps} stays closed; 0 is open. */
+    private final int[] closedFor = new int[Direction.Plane.HORIZONTAL.length()];
+    /** Whether the damage it deals now may not kill. */
+    private boolean sparing;
+    /** The xana it keeps, only while both are loaded. */
+    @Nullable
+    private Xana captive;
+    /** What it leaves on the heap at the end of its ending. */
+    private final List<ItemStack> reward = new ArrayList<>();
     /** Who holds the piece now, only while it is out. */
     @Nullable
     private Player thief;
@@ -104,6 +164,7 @@ public class Cuelebre extends Monster implements BossMob {
 
     public Cuelebre(EntityType<? extends Cuelebre> type, Level level) {
         super(type, level);
+        xpReward = 40;
         noPhysics = true;
         setNoGravity(true);
         setPersistenceRequired();
@@ -113,6 +174,28 @@ public class Cuelebre extends Monster implements BossMob {
         setHealth(getMaxHealth());
         biteCooldown = balance.bite().everySeconds() * 20;
         sweepCooldown = balance.sweep().everySeconds() * 20;
+    }
+
+    public static void register(IEventBus gameBus) {
+        gameBus.addListener(EventPriority.LOWEST, Cuelebre::onDrops);
+        gameBus.addListener(EventPriority.LOWEST, Cuelebre::onDamage);
+    }
+
+    /** Its reward is rolled at its death, with everything that adds to it, but waits for the end of the ending. */
+    private static void onDrops(LivingDropsEvent event) {
+        if (event.getEntity() instanceof Cuelebre boss) {
+            event.getDrops().forEach(drop -> boss.reward.add(drop.getItem().copy()));
+            event.setCanceled(true);
+        }
+    }
+
+    /** After armor and every bonus: its breath leaves at least half a heart. */
+    private static void onDamage(LivingDamageEvent.Pre event) {
+        if (event.getSource().getEntity() instanceof Cuelebre boss && boss.sparing) {
+            LivingEntity hurt = event.getEntity();
+            float most = Math.max(0.0f, hurt.getHealth() + hurt.getAbsorptionAmount() - LEAST_HEALTH);
+            event.setNewDamage(Math.min(event.getNewDamage(), most));
+        }
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -130,6 +213,9 @@ public class Cuelebre extends Monster implements BossMob {
         builder.define(HEAP, BlockPos.ZERO);
         builder.define(THIEF, NOBODY);
         builder.define(AIM, 0.0f);
+        builder.define(PHASE, 1);
+        builder.define(CLOSED, 0);
+        builder.define(LAIR, Direction.SOUTH);
     }
 
     @Override
@@ -153,6 +239,16 @@ public class Cuelebre extends Monster implements BossMob {
         heapSet = true;
         Vec3 home = home();
         moveTo(home.x, home.y, home.z, getYRot(), 0.0f);
+    }
+
+    /** Its cave opens to {@code mouth} from the heap. */
+    public void setLair(Direction mouth) {
+        entityData.set(LAIR, mouth);
+    }
+
+    /** A spot of its cave: {@code x} to the side and {@code z} towards the mouth of the cave, from the middle of the heap. */
+    public Vec3 inLair(double x, double y, double z) {
+        return heap().add(CuelebreCave.turned(entityData.get(LAIR), new Vec3(x, y, z)));
     }
 
     public Vec3 home() {
@@ -187,6 +283,71 @@ public class Cuelebre extends Monster implements BossMob {
         }).toList();
     }
 
+    /** Whether the gap at {@code index} of {@link #gaps} is closed with rubble. Works on both sides. */
+    public boolean isClosed(int index) {
+        return (entityData.get(CLOSED) & 1 << index) != 0;
+    }
+
+    /** Rubble falls into a gap for a while. If that left none open, the one that was going to open first does it now. */
+    private void close(int index) {
+        closedFor[index] = CuelebreBalance.current().phases().rubbleSeconds() * 20;
+        if (closedFor[index] > 0) {
+            rubbleCue(index);
+        }
+        if (Arrays.stream(closedFor).allMatch(ticks -> ticks > 0)) {
+            IntStream.range(0, closedFor.length).filter(other -> other != index).boxed()
+                    .min(Comparator.comparingInt(other -> closedFor[other])).ifPresent(this::open);
+        }
+        syncClosed();
+    }
+
+    private void open(int index) {
+        closedFor[index] = 0;
+        rubbleCue(index);
+    }
+
+    private void openAll() {
+        Arrays.fill(closedFor, 0);
+        syncClosed();
+    }
+
+    private void syncClosed() {
+        entityData.set(CLOSED, IntStream.range(0, closedFor.length).filter(index -> closedFor[index] > 0).map(index -> 1 << index).sum());
+    }
+
+    private void rubbleCue(int index) {
+        Gap gap = gaps().get(index);
+        cue(RUBBLE_CUE, gap.center().add(0, 1.0, 0), gap.out(), 1.0, 0.0);
+    }
+
+    /** The rubble of the closed gaps clears with time, and pushes whoever walks into it back to their side. */
+    private void tickRubble(List<? extends Player> players) {
+        if (entityData.get(CLOSED) == 0) {
+            return;
+        }
+        List<Gap> gaps = gaps();
+        for (int i = 0; i < closedFor.length; i++) {
+            if (closedFor[i] == 0) {
+                continue;
+            }
+            if (--closedFor[i] == 0) {
+                open(i);
+                continue;
+            }
+            Gap gap = gaps.get(i);
+            for (Player player : players) {
+                double side = gap.side(player.position());
+                if (isPrey(player) && Math.abs(side) < RUBBLE_DEPTH && gap.crossed(player.position().add(gap.out().scale(-side - 1)),
+                        player.position().add(gap.out().scale(-side + 1)))) {
+                    Vec3 back = gap.out().scale(side < 0 ? -RUBBLE_PUSH : RUBBLE_PUSH);
+                    player.setDeltaMovement(back.x, player.getDeltaMovement().y, back.z);
+                    player.hurtMarked = true;
+                }
+            }
+        }
+        syncClosed();
+    }
+
     // --- What the client and the tests read ------------------------------------------------------------------------------
 
     public State state() {
@@ -219,6 +380,11 @@ public class Cuelebre extends Monster implements BossMob {
     }
 
     @Override
+    public int phase() {
+        return entityData.get(PHASE);
+    }
+
+    @Override
     public Optional<ResourceLocation> element() {
         return Optional.of(CuelebreBalance.current().element());
     }
@@ -239,6 +405,9 @@ public class Cuelebre extends Monster implements BossMob {
         }
         if (isPieceOut()) {
             return Robbery.PIECE_OUT;
+        }
+        if (isAsleep()) {
+            return Robbery.ASLEEP;
         }
         if (!isAlive() || !state().robbable) {
             return Robbery.HEAD_AWAY;
@@ -264,6 +433,7 @@ public class Cuelebre extends Monster implements BossMob {
             case NOT_A_THIEF -> "message.mitofus.cuelebre_ignores";
             case PIECE_OUT -> "message.mitofus.cuelebre_piece_out";
             case HEAD_AWAY -> "message.mitofus.cuelebre_head_away";
+            case ASLEEP -> "message.mitofus.cuelebre_asleep";
         };
         if (refusal != null) {
             player.displayClientMessage(Component.translatable(refusal, getDisplayName()), true);
@@ -313,8 +483,17 @@ public class Cuelebre extends Monster implements BossMob {
         super.customServerAiStep();
         fight(((ServerLevel) level()).players());
         CuelebreBalance balance = CuelebreBalance.current();
-        if (tickCount % 20 == 0) {
-            BossSupport.healIfLeftAlone(this, ticksSinceHurt, balance.outOfCombatTicks(), balance.regenPercent());
+        if (tickCount % 20 == 0 && getTags().contains(BossRising.RISEN_TAG)) {
+            captive((ServerLevel) level());
+        }
+        if (tickCount % 20 == 0 && !isAsleep()) {
+            if (BossSupport.healIfLeftAlone(this, ticksSinceHurt, balance.outOfCombatTicks(), balance.leftAlone().regenPercent())) {
+                calmDown();
+            }
+            if (BossRising.isLeft(CuelebreRising.SITE, this, ticksSinceHurt)) {
+                fallAsleep();
+                return;
+            }
             BossSupport.showBarNear(this, bossEvent);
         }
         bossEvent.setProgress(getHealth() / getMaxHealth());
@@ -325,24 +504,42 @@ public class Cuelebre extends Monster implements BossMob {
         if (!heapSet) {
             settle(BlockPos.containing(getX() + 0.5, getY(), getZ() + 0.5));
         }
+        if (isAsleep()) {
+            return;
+        }
         CuelebreBalance balance = CuelebreBalance.current();
         ticksSinceHurt++;
         ticksSinceTheft++;
         followThief();
+        tickRubble(players);
         switch (state()) {
             case REST -> rest(balance, players);
-            case BITE, SWEEP -> {
+            case BITE -> warned(players, balance.bite(), State.SNAP, SoundEvents.EVOKER_FANGS_ATTACK);
+            case SWEEP -> warned(players, balance.sweep(), State.SWING, SoundEvents.PLAYER_ATTACK_SWEEP);
+            case WINGS -> {
+                CuelebreBalance.Blow beat = balance.phases().wingBeat();
+                if (warned(players, beat, State.BEAT, SoundEvents.ENDER_DRAGON_FLAP)) {
+                    cue(WING_BEAT_CUE, heap().add(0, 0.6, 0), Vec3.directionFromRotation(0, aim()), beat.range(), beat.arc());
+                }
+            }
+            case SNAP, SWING, BEAT -> {
+                if (--stateTicks <= 0) {
+                    setState(State.REST, 0);
+                }
+            }
+            case HISS -> {
                 goTo(home(), balance.lunge().returnSpeed(), false);
                 face(aim());
                 if (--stateTicks <= 0) {
-                    boolean bite = state() == State.BITE;
-                    blowAmong(bite ? balance.bite() : balance.sweep(), players);
-                    setState(bite ? State.SNAP : State.SWING, BLOW_TICKS);
-                    playSound(bite ? SoundEvents.EVOKER_FANGS_ATTACK : SoundEvents.PLAYER_ATTACK_SWEEP, 1.5f, 0.6f);
+                    setState(State.BREATH, balance.phases().hiss().seconds() * 20);
+                    playSound(SoundEvents.FIRE_EXTINGUISH, 1.5f, 0.5f);
                 }
             }
-            case SNAP, SWING -> {
-                if (--stateTicks <= 0) {
+            case BREATH -> {
+                face(aim());
+                stateTicks--;
+                breathe(balance.phases().hiss(), players);
+                if (stateTicks <= 0) {
                     setState(State.REST, 0);
                 }
             }
@@ -363,13 +560,18 @@ public class Cuelebre extends Monster implements BossMob {
             case LUNGE -> lunge(balance);
             case STUCK -> {
                 setPos(trap.center().add(0, GAP_HEIGHT, 0));
-                if (tickCount % 10 == 0 && level() instanceof ServerLevel server) {
-                    server.sendParticles(ParticleTypes.CRIT, getX(), getY() + getBbHeight() + 0.3, getZ(), 3, 0.3, 0.1, 0.3, 0.0);
+                if (stateTicks % STARS_TICKS == 0) {
+                    cue(STUCK_CUE, position().add(0, getBbHeight() + 0.7, 0), getLookAngle(), 1.0, 360.0);
                 }
                 if (--stateTicks <= 0) {
+                    if (phases.now() >= 2) {
+                        close(gaps().indexOf(trap));
+                    }
                     trap = null;
                     setState(State.RETURN, 0);
                 }
+            }
+            case SLEEP, STIR, ENDING -> {
             }
             case RETURN -> {
                 faceTo(getEyePosition().add(position().subtract(heap()).multiply(1, 0, 1)));
@@ -392,8 +594,10 @@ public class Cuelebre extends Monster implements BossMob {
             return;
         }
         Vec3 now = thief.position();
-        for (Gap gap : gaps()) {
-            if (gap.crossed(thiefWas, now)) {
+        List<Gap> gaps = gaps();
+        for (int i = 0; i < gaps.size(); i++) {
+            Gap gap = gaps.get(i);
+            if (closedFor[i] == 0 && gap.crossed(thiefWas, now)) {
                 // The head is behind when it is still on the side the thief came from.
                 trap = gap.side(position()) < 0 == gap.side(thiefWas) < 0 ? gap : null;
             }
@@ -405,6 +609,8 @@ public class Cuelebre extends Monster implements BossMob {
         goTo(home(), balance.lunge().returnSpeed(), false);
         biteCooldown--;
         sweepCooldown--;
+        hissCooldown--;
+        beatCooldown--;
         if (ticksSinceTheft >= balance.yawn().afterSeconds() * 20) {
             setState(State.YAWN, balance.yawn().seconds() * 20);
             playSound(SoundEvents.RAVAGER_AMBIENT, 1.5f, 0.5f);
@@ -415,11 +621,18 @@ public class Cuelebre extends Monster implements BossMob {
             return;
         }
         faceTo(near.getEyePosition());
-        if (sweepCooldown <= 0 && fromHeap(near) <= balance.sweep().range()) {
-            startBlow(State.SWEEP, balance.sweep(), near);
+        CuelebreBalance.Phases added = balance.phases();
+        if (phases.now() >= 3 && beatCooldown <= 0 && fromHeap(near) <= added.wingBeat().range()) {
+            startBlow(State.WINGS, added.wingBeat().warningTicks(), near, SoundEvents.PHANTOM_FLAP);
+            beatCooldown = added.wingBeat().everySeconds() * 20;
+        } else if (phases.now() >= 2 && hissCooldown <= 0 && fromHeap(near) <= added.hiss().range()) {
+            startBlow(State.HISS, added.hiss().warningTicks(), near, SoundEvents.CAT_HISS);
+            hissCooldown = added.hiss().everySeconds() * 20;
+        } else if (sweepCooldown <= 0 && fromHeap(near) <= balance.sweep().range()) {
+            startBlow(State.SWEEP, balance.sweep().warningTicks(), near, SoundEvents.SKELETON_AMBIENT);
             sweepCooldown = balance.sweep().everySeconds() * 20;
         } else if (biteCooldown <= 0 && fromHeap(near) <= balance.bite().range()) {
-            startBlow(State.BITE, balance.bite(), near);
+            startBlow(State.BITE, balance.bite().warningTicks(), near, SoundEvents.RAVAGER_STUNNED);
             biteCooldown = balance.bite().everySeconds() * 20;
         }
     }
@@ -428,18 +641,59 @@ public class Cuelebre extends Monster implements BossMob {
         return player.position().subtract(heap()).horizontalDistance();
     }
 
-    /** Its mouth opens, or the tip of its tail rises: the player's warning. Where it aims no longer changes. */
-    private void startBlow(State state, CuelebreBalance.Blow blow, Player target) {
+    /** Its mouth opens, the tip of its tail rises, its throat swells or its wings spread: the warning. Where it aims no longer changes. */
+    private void startBlow(State state, int warningTicks, Player target, SoundEvent sound) {
         entityData.set(AIM, yawTo(heap(), target.position()));
-        setState(state, blow.warningTicks());
-        playSound(state == State.BITE ? SoundEvents.RAVAGER_STUNNED : SoundEvents.SKELETON_AMBIENT, 1.5f, 0.6f);
+        setState(state, warningTicks);
+        playSound(sound, 1.5f, 0.6f);
+    }
+
+    /** One tick of the warning of {@code blow}. At its end the blow lands and shows as {@code dealt}; returns whether it did. */
+    private boolean warned(List<? extends Player> players, CuelebreBalance.Blow blow, State dealt, SoundEvent sound) {
+        goTo(home(), CuelebreBalance.current().lunge().returnSpeed(), false);
+        face(aim());
+        if (--stateTicks > 0) {
+            return false;
+        }
+        blowAmong(blow, players);
+        setState(dealt, BLOW_TICKS);
+        playSound(sound, 1.5f, 0.6f);
+        return true;
+    }
+
+    /** One tick of its breath: drawn over the whole cone, it hurts once a second and never kills. */
+    private void breathe(CuelebreBalance.Hiss hiss, List<? extends Player> players) {
+        if (stateTicks % BREATH_CUE_TICKS == 0) {
+            Vec3 aimed = Vec3.directionFromRotation(0, aim());
+            for (double part = 1; part <= 3; part++) {
+                cue(BREATH_CUE, heap().add(0, 0.5, 0), aimed, hiss.range() * part / 3, hiss.arc());
+            }
+        }
+        if (stateTicks % BREATH_TICKS != 0) {
+            return;
+        }
+        sparing = true;
+        try {
+            BossSupport.hitWhere(this, players, player -> isInFront(player, hiss.range(), hiss.arc()) && player.getHealth() > LEAST_HEALTH,
+                    hiss.damagePerSecond(), blowElement());
+        } finally {
+            sparing = false;
+        }
+    }
+
+    private boolean isInFront(Player player, double range, double arc) {
+        return fromHeap(player) <= range && Math.abs(player.getY() - heap().y) <= REST_HEIGHT + 1.0
+                && Mth.degreesDifferenceAbs(yawTo(heap(), player.position()), aim()) <= arc / 2;
+    }
+
+    private void cue(ResourceLocation cue, Vec3 at, Vec3 direction, double reach, double arc) {
+        VfxEvents.cast(this, Optional.empty(), cue, at, direction, reach, arc, Optional.empty(), phases.now());
     }
 
     /** A bite or a sweep lands on the {@code players} in its range and arc, around the heap. */
     private void blowAmong(CuelebreBalance.Blow blow, List<? extends Player> players) {
-        Map<Player, Float> caught = BossSupport.hitWhere(this, players, player -> fromHeap(player) <= blow.range()
-                && Math.abs(player.getY() - heap().y) <= REST_HEIGHT + 1.0
-                && Mth.degreesDifferenceAbs(yawTo(heap(), player.position()), aim()) <= blow.arc() / 2, blow.damage(), blowElement());
+        Map<Player, Float> caught = BossSupport.hitWhere(this, players, player -> isInFront(player, blow.range(), blow.arc()),
+                blow.damage(), blowElement());
         if (blow.push() > 0) {
             caught.keySet().forEach(player -> {
                 Vec3 in = heap().subtract(player.position());
@@ -454,6 +708,7 @@ public class Cuelebre extends Monster implements BossMob {
     }
 
     private void lunge(CuelebreBalance balance) {
+        double speed = phases.now() >= 3 ? balance.phases().lungeSpeed() : balance.lunge().speed();
         if (trap != null) {
             Vec3 gap = trap.center().add(0, GAP_HEIGHT, 0);
             Vec3 off = position().subtract(gap);
@@ -462,7 +717,7 @@ public class Cuelebre extends Monster implements BossMob {
             // Back from the middle on the side it is on, so it goes in straight.
             Vec3 goal = lined ? gap : gap.add(trap.out().scale(Math.copySign(LINE_UP, trap.side(position()))));
             faceTo(goal.add(0, getEyeHeight(), 0));
-            if (goTo(goal, balance.lunge().speed(), true) && lined) {
+            if (goTo(goal, speed, true) && lined) {
                 turnTo(yawTo(Vec3.ZERO, trap.out().scale(getLookAngle().dot(trap.out()) < 0 ? -1 : 1)));
                 pieceBack();
                 setState(State.STUCK, balance.lunge().stuckSeconds() * 20);
@@ -472,7 +727,7 @@ public class Cuelebre extends Monster implements BossMob {
             return;
         }
         faceTo(thief.getEyePosition());
-        goTo(new Vec3(thief.getX(), Math.max(heap().y, thief.getY() + 0.2), thief.getZ()), balance.lunge().speed(), false);
+        goTo(new Vec3(thief.getX(), Math.max(heap().y, thief.getY() + 0.2), thief.getZ()), speed, false);
         if (getBoundingBox().inflate(TOUCH).intersects(thief.getBoundingBox())) {
             BossSupport.hitWhere(this, List.of(thief), player -> true, balance.lunge().damage(), blowElement());
             playSound(SoundEvents.EVOKER_FANGS_ATTACK, 1.5f, 0.6f);
@@ -539,6 +794,9 @@ public class Cuelebre extends Monster implements BossMob {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!level().isClientSide && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            if (isAsleep()) {
+                return false; // nothing gets through its scales until it wakes
+            }
             CuelebreBalance balance = CuelebreBalance.current();
             amount *= (float) (isOpen() ? balance.openDamageTaken() : balance.damageTaken());
         }
@@ -546,15 +804,134 @@ public class Cuelebre extends Monster implements BossMob {
         if (hurt) {
             ticksSinceHurt = 0;
         }
+        if (hurt && !level().isClientSide && isAlive()) {
+            phases.reach(CuelebreBalance.current().phases().at(getHealth() / getMaxHealth()), this::enterPhase);
+        }
         return hurt;
     }
 
+    private void enterPhase(int phase) {
+        entityData.set(PHASE, phase);
+        if (phase == 2) {
+            hissCooldown = NEW_BLOW_TICKS;
+        } else {
+            beatCooldown = NEW_BLOW_TICKS;
+        }
+        playSound(SoundEvents.RAVAGER_ROAR, 2.0f, phase == 2 ? 0.7f : 0.5f);
+        BossSupport.announce(this, bossEvent, phase == 2 ? "message.mitofus.cuelebre_phase_two" : "message.mitofus.cuelebre_phase_three");
+    }
+
+    /** Whole again after being left alone: the next fight starts from the first phase, with every gap open. */
+    private void calmDown() {
+        phases.calm();
+        entityData.set(PHASE, phases.now());
+        openAll();
+    }
+
+    // --- Asleep in its cave ----------------------------------------------------------------------------------------------
+
+    @Override
+    public void layDown(Marker stone) {
+        Direction mouth = Direction.fromYRot(stone.getYRot());
+        setLair(mouth);
+        settle(BlockPos.containing(CuelebreCave.heapOf(stone.position(), mouth).add(0.5, 0.5, 0.5)));
+        fallAsleep();
+    }
+
+    private void fallAsleep() {
+        calmDown();
+        setPos(home());
+        setState(State.SLEEP, 0);
+        bossEvent.removeAllPlayers();
+    }
+
+    @Override
+    public boolean isAsleep() {
+        return state() == State.SLEEP || state() == State.STIR;
+    }
+
+    @Override
+    public void stir() {
+        setState(State.STIR, 0);
+    }
+
+    @Override
+    public void wakeUp() {
+        ticksSinceHurt = 0;
+        ticksSinceTheft = 0;
+        setState(State.REST, 0);
+    }
+
+    // --- The ending ------------------------------------------------------------------------------------------------------
+
+    /** What it owes is settled here (experience, the rest of its cave, the milestone); the reward itself waits for the ending. */
     @Override
     public void die(DamageSource source) {
         if (thief != null) {
             pieceBack();
         }
+        trap = null;
+        openAll();
+        setState(State.ENDING, 0);
         super.die(source);
+        bossEvent.setProgress(0.0f);
+    }
+
+    /**
+     * The ending, a tick at a time: a red-hot stone rolls down its throat, it curls up on its heap and turns to rock, and the
+     * xana, free, comes to the heap and leaves the reward. It goes on where it was after a restart, and the reward is paid by the
+     * tick that removes it, so never twice.
+     */
+    @Override
+    protected void tickDeath() {
+        deathTime++;
+        if (!(level() instanceof ServerLevel server)) {
+            return;
+        }
+        CuelebreBalance balance = CuelebreBalance.current();
+        int whole = balance.defeat().endingTicks();
+        if (deathTime == whole / 4) {
+            playSound(SoundEvents.GENERIC_EXTINGUISH_FIRE, 1.5f, 0.6f);
+            Xana xana = captive(server);
+            if (xana != null) {
+                xana.free(whole - deathTime);
+            }
+        }
+        if (deathTime > whole / 4) {
+            goTo(home(), balance.lunge().returnSpeed(), true);
+        }
+        if (deathTime == whole * 3 / 4) {
+            cue(PETRIFIED_CUE, heap().add(0, 1.0, 0), new Vec3(0, 0, 1), 3.0, 360.0);
+        }
+        if (deathTime >= whole) {
+            payReward(server);
+            cue(RUBBLE_CUE, heap().add(0, 1.0, 0), new Vec3(0, 0, 1), 3.0, 360.0);
+            remove(RemovalReason.KILLED);
+        }
+    }
+
+    /** The xana in the pool of its cave; she is there from the first time somebody asks. */
+    private @Nullable Xana captive(ServerLevel server) {
+        if (captive == null || captive.isRemoved()) {
+            captive = Xana.captive(server, this);
+        }
+        return captive;
+    }
+
+    private void payReward(ServerLevel server) {
+        Vec3 top = home();
+        for (ItemStack stack : reward) {
+            ItemEntity left = new ItemEntity(server, top.x, top.y, top.z, stack, 0.0, 0.1, 0.0);
+            left.setExtendedLifetime();
+            server.addFreshEntity(left);
+        }
+        reward.clear();
+    }
+
+    /** On Peaceful it goes like any monster, but not in the middle of its ending. */
+    @Override
+    protected boolean shouldDespawnInPeaceful() {
+        return isAlive();
     }
 
     // --- A head on a neck: nothing else moves it -------------------------------------------------------------------------
@@ -615,13 +992,31 @@ public class Cuelebre extends Monster implements BossMob {
         if (heapSet) {
             tag.put("Heap", NbtUtils.writeBlockPos(entityData.get(HEAP)));
         }
+        tag.putInt("Lair", entityData.get(LAIR).get2DDataValue());
+        tag.putBoolean("Asleep", isAsleep());
+        phases.save(tag);
+        ListTag owed = new ListTag();
+        reward.forEach(stack -> owed.add(stack.save(registryAccess())));
+        tag.put("Reward", owed);
     }
 
-    /** Whatever it was doing, it wakes at rest on its heap. */
+    /** Whatever it was doing, it is at rest or asleep on its heap; only its ending goes on. */
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         NbtUtils.readBlockPos(tag, "Heap").ifPresent(this::settle);
+        setLair(Direction.from2DDataValue(tag.getInt("Lair")));
+        phases.load(tag, 1);
+        entityData.set(PHASE, phases.now());
+        reward.clear();
+        for (Tag owed : tag.getList("Reward", Tag.TAG_COMPOUND)) {
+            ItemStack.parse(registryAccess(), owed).ifPresent(reward::add);
+        }
+        if (isDeadOrDying()) {
+            setState(State.ENDING, 0);
+        } else if (tag.getBoolean("Asleep")) {
+            setState(State.SLEEP, 0);
+        }
         if (hasCustomName()) {
             bossEvent.setName(BossSupport.barName(this));
         }

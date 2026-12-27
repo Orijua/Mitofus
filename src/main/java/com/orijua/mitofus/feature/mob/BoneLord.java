@@ -98,8 +98,7 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
     public static final String RAISED_TAG = "mitofus.bone_lord_raised";
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(barName(), BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.NOTCHED_10);
-    /** 1, 2 or 3; only goes up during a fight and back to 1 once fully healed. Saved. */
-    private int phase = 1;
+    private final BossPhases phases = new BossPhases(bossEvent, BossEvent.BossBarColor.PURPLE);
     private int ticksSinceHurt;
     /** Ticks until the next wave (phases two and three). */
     private int waveCooldown;
@@ -158,7 +157,7 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
     /** The phase it is in: 1, 2 or 3. */
     @Override
     public int phase() {
-        return phase;
+        return phases.now();
     }
 
     @Override
@@ -172,32 +171,28 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
             ticksSinceHurt = 0;
         }
         if (hurt && !level().isClientSide && isAlive()) {
-            int reached = BossBalance.boneLord().phaseAt(getHealth() / getMaxHealth());
-            if (phase < 2 && reached >= 2) {
-                enterPhaseTwo();
-            }
-            if (phase < 3 && reached >= 3) {
-                enterPhaseThree();
-            }
+            phases.reach(BossBalance.boneLord().phaseAt(getHealth() / getMaxHealth()), phase -> {
+                if (phase == 2) {
+                    enterPhaseTwo();
+                } else {
+                    enterPhaseThree();
+                }
+            });
         }
         return hurt;
     }
 
     private void enterPhaseTwo() {
-        phase = 2;
         waveCooldown = BossBalance.boneLord().waveSeconds(2) * 20;
-        bossEvent.setColor(BossEvent.BossBarColor.PURPLE);
         playSound(SoundEvents.WITHER_SKELETON_AMBIENT, 2.0f, 0.6f);
         announce("message.mitofus.bone_lord_phase_two");
         minions.addAll(raise((ServerLevel) level(), BossBalance.boneLord().phaseTwoSummons(), false));
     }
 
     private void enterPhaseThree() {
-        phase = 3;
         waveCooldown = Math.min(waveCooldown, BossBalance.boneLord().waveSeconds(3) * 20);
         applyEnragedSpeed();
         setGlowingTag(true);
-        bossEvent.setColor(BossEvent.BossBarColor.RED);
         playSound(SoundEvents.RAVAGER_ROAR, 2.0f, 0.7f);
         announce("message.mitofus.bone_lord_enraged");
         raiseGuards();
@@ -209,10 +204,9 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
 
     /** Fully healed after the players left: the next fight starts from phase one again, and no more guards rise. */
     private void calmDown() {
-        phase = 1;
+        phases.calm();
         getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(ENRAGED_SPEED);
         setGlowingTag(false);
-        bossEvent.setColor(BossEvent.BossBarColor.WHITE);
         guardCooldown = 0;
         endShadowZone();
     }
@@ -286,7 +280,7 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
     @Override
     public boolean doHurtTarget(Entity target) {
         boolean hit = super.doHurtTarget(target);
-        if (hit && phase >= 2 && target instanceof LivingEntity living) {
+        if (hit && phase() >= 2 && target instanceof LivingEntity living) {
             living.addEffect(new MobEffectInstance(ModEffects.BLEEDING, 100, 1), this);
         }
         return hit;
@@ -297,10 +291,10 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
         super.customServerAiStep();
         ticksSinceHurt++;
         tickShadowZone(((ServerLevel) level()).players());
-        if (phase >= 2 && getTarget() != null && getTarget().isAlive() && --waveCooldown <= 0) {
+        if (phase() >= 2 && getTarget() != null && getTarget().isAlive() && --waveCooldown <= 0) {
             wave();
         }
-        if (phase >= 3 && raisedGuards().isEmpty() && --guardCooldown <= 0) {
+        if (phase() >= 3 && raisedGuards().isEmpty() && --guardCooldown <= 0) {
             raiseGuards();
         }
         if (tickCount % 20 == 0) {
@@ -324,11 +318,11 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
      */
     public Map<Player, Float> waveAmong(List<? extends Player> players) {
         BossBalance balance = BossBalance.boneLord();
-        waveCooldown = balance.waveSeconds(phase) * 20;
+        waveCooldown = balance.waveSeconds(phase()) * 20;
         double radius = balance.waveRadius();
-        Map<Player, Float> caught = BossSupport.hitAround(this, position(), players, radius, balance.waveDamage(phase), balance.element());
-        VfxEvents.cast(this, Optional.empty(), WAVE_CUE, getEyePosition(), getLookAngle(), radius, 360, Optional.of(balance.element()), phase);
-        if (phase >= 3 && zoneCentre == null && balance.shadowZone().isPresent()) {
+        Map<Player, Float> caught = BossSupport.hitAround(this, position(), players, radius, balance.waveDamage(phase()), balance.element());
+        VfxEvents.cast(this, Optional.empty(), WAVE_CUE, getEyePosition(), getLookAngle(), radius, 360, Optional.of(balance.element()), phase());
+        if (phase() >= 3 && zoneCentre == null && balance.shadowZone().isPresent()) {
             // Left where it stands; while one lives, the next wave leaves none (no stacking, no extending).
             zoneCentre = position();
             zoneAge = 0;
@@ -389,7 +383,7 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
 
     /** A zone cue on its floor, sized by its radius; the client draws it and lets it fade on its own. */
     private void zoneCue(ResourceLocation cue, BossBalance.ShadowZone zone, BossBalance balance) {
-        VfxEvents.cast(this, Optional.empty(), cue, zoneCentre, getLookAngle(), zone.radius(), 360, Optional.of(balance.element()), phase);
+        VfxEvents.cast(this, Optional.empty(), cue, zoneCentre, getLookAngle(), zone.radius(), 360, Optional.of(balance.element()), phase());
     }
 
     /** No more pulses and no more outline: what was drawn fades within a moment. */
@@ -412,7 +406,7 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
 
     private void regenerateOutOfCombat() {
         BossBalance balance = BossBalance.boneLord();
-        if (BossSupport.healIfLeftAlone(this, ticksSinceHurt, balance.outOfCombatTicks(), balance.regenPercent()) && phase > 1) {
+        if (BossSupport.healIfLeftAlone(this, ticksSinceHurt, balance.outOfCombatTicks(), balance.regenPercent()) && phase() > 1) {
             calmDown();
         }
     }
@@ -442,7 +436,7 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putInt("Phase", phase);
+        phases.save(tag);
         ListTag saved = new ListTag();
         guards.forEach(id -> saved.add(NbtUtils.createUUID(id)));
         tag.put("Guards", saved);
@@ -453,16 +447,15 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         // A save from before the three phases only knows "PhaseTwo": that enraged boss continues in phase two.
-        phase = tag.contains("Phase") ? Math.clamp(tag.getInt("Phase"), 1, 3) : tag.getBoolean("PhaseTwo") ? 2 : 1;
+        phases.load(tag, tag.getBoolean("PhaseTwo") ? 2 : 1);
         guards.clear();
         for (Tag id : tag.getList("Guards", Tag.TAG_INT_ARRAY)) {
             guards.add(NbtUtils.loadUUID(id));
         }
         guardCooldown = tag.getInt("GuardCooldown");
-        if (phase >= 3) {
+        if (phase() >= 3) {
             applyEnragedSpeed();
         }
-        bossEvent.setColor(phase >= 3 ? BossEvent.BossBarColor.RED : phase == 2 ? BossEvent.BossBarColor.PURPLE : BossEvent.BossBarColor.WHITE);
         if (hasCustomName()) {
             bossEvent.setName(barName());
         }

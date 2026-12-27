@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-26T18:29:40.412645778	Structure pieces
+// 1.21.1	2026-12-27T12:44:27.079026146	Structure pieces
 ea2ebcbc853622ba453423c1381401427ccbd894 data/mitofus/structure/adventurer_camp/center.nbt
 0ab14e69c43c576fc5cdd8838bd4425053d58513 data/mitofus/structure/adventurer_camp/forge.nbt
 7b2bda429ef8294bc9c9d8df6d84c6c09d5f58dc data/mitofus/structure/adventurer_camp/tent.nbt
@@ -20,6 +20,7 @@ a1f4eb63c5a9ff991468dcac85216970da4a92a1 data/mitofus/structure/covadonga/smithy
 711b58b1377b80bbb6c9f7cd2203f87f4142b34b data/mitofus/structure/covadonga/street.nbt
 cd19066a1ee3ab252d3fd9bc51a60f72ba3b7463 data/mitofus/structure/covadonga/tavern.nbt
 ff1ff345d92c254ae56d7824168cdcf6758df410 data/mitofus/structure/covadonga/vegetable_garden.nbt
+6315fe61f28d00f49a8ed7c3fbbe7bb49f3ab69e data/mitofus/structure/cuelebre_cave/cave.nbt
 24ad8ed627ef83e53b830984cad15ba9a1ea3c3c data/mitofus/structure/eibar/house.nbt
 91d202855c67be3f78e4571c8e545fd034b64d41 data/mitofus/structure/eibar/levante_office.nbt
 3f577e0e570cdb9b9274210be40c77c114954316 data/mitofus/structure/eibar/square.nbt

@@ -17,15 +17,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MitofusSitesTest {
     private static final MitofusSites SITES = MitofusSites.west();
     private static final MitofusMap MAP = new MitofusMap(MitofusMapData.west());
+    /** The region of the snowy coast in the map's legend ({@code meta.json}). */
+    private static final int SNOWY_PLAINS = 5;
 
     private static ChunkPos site(String id) {
         return SITES.get(id).orElseThrow(() -> new AssertionError("no " + id + " in sites.json"));
     }
 
     @Test
-    void theSevenPlacesAreThereAndNothingElse() {
+    void theEightPlacesAreThereAndNothingElse() {
         assertEquals(List.of(WorldSites.COVADONGA, WorldSites.ALTAMIRA, WorldSites.TORRE_DEL_ORO, WorldSites.EIBAR, WorldSites.FIELD_OF_THE_FALLEN,
-                        WorldSites.TARASCA_HOLLOW, WorldSites.WASHING_PLACE),
+                        WorldSites.TARASCA_HOLLOW, WorldSites.WASHING_PLACE, WorldSites.CUELEBRE_CAVE),
                 List.copyOf(SITES.all().keySet()));
     }
 
@@ -56,6 +58,12 @@ class MitofusSitesTest {
         assertTrue(washing.x < covadonga.x && toWashing >= 25 && toWashing <= 35, "about two minutes west of Covadonga: " + washing);
         for (Map.Entry<String, ChunkPos> other : SITES.all().entrySet()) {
             assertTrue(other.getValue().equals(washing) || washing.getChessboardDistance(other.getValue()) >= 12, "away from " + other);
+        }
+        ChunkPos hoard = site(WorldSites.CUELEBRE_CAVE);
+        assertTrue(hoard.z >= -33 && hoard.z <= -30, "the Cuélebre's Cave 30 to 33 chunks north of Covadonga: " + hoard);
+        assertEquals(SNOWY_PLAINS, MAP.regionAt(hoard.getMiddleBlockX(), hoard.getMiddleBlockZ()), "on the snowy coast");
+        for (Map.Entry<String, ChunkPos> other : SITES.all().entrySet()) {
+            assertTrue(other.getValue().equals(hoard) || hoard.getChessboardDistance(other.getValue()) >= 12, "the hoard away from " + other);
         }
         assertTrue(covadonga.z - cave.z >= Altamira.MIN_DISTANCE, "the cave far north of Covadonga: " + cave);
         assertTrue(MAP.reliefAt(cave.getMiddleBlockX(), cave.getMiddleBlockZ()) < Altamira.MAX_MAP_RELIEF, "the cave not on a mountain");

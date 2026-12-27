@@ -1,0 +1,13 @@
+{
+  "givers": [
+    "mitofus:village_chief"
+  ],
+  "text": {
+    "translate": "rumor.mitofus.cuelebre_cave"
+  },
+  "solved_by": {
+    "milestones": [
+      "mitofus:cuelebre_defeated"
+    ]
+  }
+}

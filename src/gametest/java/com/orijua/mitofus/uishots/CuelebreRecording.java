@@ -44,8 +44,16 @@ final class CuelebreRecording {
             new Take("neck_from_the_side", CameraType.FIRST_PERSON, 0, 150, 3.4, 0, CuelebreRecording::besideTheNeck),
             new Take("bite", CameraType.FIRST_PERSON, 0, 150, 3.9, 0, (minecraft, boss, tick) -> look(minecraft, boss.heap().add(0, 2.0, 0))),
             new Take("sweep", CameraType.FIRST_PERSON, 80, 190, 5.2, 0, (minecraft, boss, tick) -> look(minecraft, boss.heap().add(0, 1.6, 0))),
-            new Take("yawn", CameraType.FIRST_PERSON, 480, 600, 6, 6, (minecraft, boss, tick) -> look(minecraft, boss.getEyePosition())));
+            new Take("yawn", CameraType.FIRST_PERSON, 480, 600, 6, 6, (minecraft, boss, tick) -> look(minecraft, boss.getEyePosition())),
+            new Take("hiss", CameraType.FIRST_PERSON, 0, 170, 6.8, 0, (minecraft, boss, tick) -> inPhase(minecraft, boss, tick, 0.6)),
+            new Take("rubble", CameraType.FIRST_PERSON, 0, 290, 3.4, 0, CuelebreRecording::rubble),
+            new Take("wings", CameraType.FIRST_PERSON, 0, 170, 6.3, 0, (minecraft, boss, tick) -> inPhase(minecraft, boss, tick, 0.3)),
+            new Take("cave_wakes", CameraType.FIRST_PERSON, 0, 230, 0, 22, CuelebreRecording::intoTheCave),
+            new Take("cave_ending", CameraType.FIRST_PERSON, 0, 260, 4.5, 4.5, CuelebreRecording::ending),
+            new Take("cave_xana", CameraType.FIRST_PERSON, 0, 40, 2, -9.5, (minecraft, boss, tick) -> look(minecraft, boss.inLair(0, 1.0, -15.5))),
+            new Take("cave_outside", CameraType.FIRST_PERSON, 0, 5, 14, 40, (minecraft, boss, tick) -> look(minecraft, boss.heap().add(0, 5, 0))));
 
+    private static Cuelebre last;
     private static int setup;
     private static int take = -1;
     private static int tick;
@@ -62,6 +70,10 @@ final class CuelebreRecording {
         for (var entity : minecraft.level.entitiesForRendering()) {
             boss = entity instanceof Cuelebre found ? found : boss;
         }
+        if (boss == null && tick > 0) {
+            boss = last; // gone at the end of its ending
+        }
+        last = boss;
         if (take < 0 || tick >= TAKES.get(take).ticks()) {
             do {
                 take++;
@@ -75,7 +87,25 @@ final class CuelebreRecording {
             }
         }
         Take now = TAKES.get(take);
-        if (tick == -60) {
+        boolean cave = now.name().startsWith("cave");
+        if (cave && tick == -60) {
+            command(minecraft, "effect give @s minecraft:instant_health 1 10");
+        } else if (cave && tick == -58) {
+            command(minecraft, "execute in mitofus:mitofus run tp @s ~ ~ ~");
+        } else if (cave && tick == -55) {
+            command(minecraft, "mitofus goto cuelebre_cave");
+            command(minecraft, "gamemode creative");
+            minecraft.options.setCameraType(now.camera());
+        } else if (cave && tick == -30 && boss != null) {
+            Vec3 from = boss.inLair(now.x(), 0, now.z());
+            command(minecraft, "tp @s " + from.x + " " + (now.name().equals("cave_outside") ? "~" : from.y) + " " + from.z);
+            command(minecraft, "gamemode survival");
+        } else if (cave && tick == -31 && boss == null) {
+            Mitofus.LOGGER.warn("Cuelebre recording: no boss in the cave yet");
+            tick = -50;
+        } else if (cave && tick < -20) {
+            minecraft.options.setCameraType(now.camera());
+        } else if (tick == -60) {
             command(minecraft, "tp @s 0.5 -60 0.5");
             command(minecraft, "effect give @s minecraft:instant_health 1 10");
             command(minecraft, "effect give @s minecraft:saturation 1 10");
@@ -148,6 +178,51 @@ final class CuelebreRecording {
         } else {
             look(minecraft, boss.heap().add(4, 1.2, 0));
         }
+    }
+
+    /** Leaves it at {@code health} of its health at once, and faces it. */
+    private static void inPhase(Minecraft minecraft, Cuelebre boss, int tick, double health) {
+        if (tick == 5) {
+            wound(minecraft, boss, health);
+        }
+        look(minecraft, boss.heap().add(0, 1.6, 0));
+    }
+
+    private static void wound(Minecraft minecraft, Cuelebre boss, double health) {
+        var server = minecraft.getSingleplayerServer();
+        server.execute(() -> {
+            if (server.getLevel(minecraft.level.dimension()).getEntity(boss.getId()) instanceof Cuelebre real) {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                real.wakeUp();
+                real.setHealth((float) Math.max(1.0, real.getMaxHealth() * health));
+                real.invulnerableTime = 0;
+                real.hurt(real.damageSources().playerAttack(player), health == 0 ? 1000.0f : 0.1f);
+            }
+        });
+    }
+
+    /** Through the east gap in the second phase, and then in front of the rubble that closes it. */
+    private static void rubble(Minecraft minecraft, Cuelebre boss, int tick) {
+        if (tick == 5) {
+            wound(minecraft, boss, 0.6);
+        }
+        throughTheGap(minecraft, boss, tick);
+        if (tick > 200) {
+            look(minecraft, boss.heap().add(8, 1.2, 0));
+            minecraft.options.keyUp.setDown(tick > 215 && tick < 260);
+        }
+    }
+
+    private static void intoTheCave(Minecraft minecraft, Cuelebre boss, int tick) {
+        look(minecraft, boss.heap().add(0, 1.8, 0));
+        minecraft.options.keyUp.setDown(minecraft.player.position().subtract(boss.heap()).horizontalDistance() > 8.5);
+    }
+
+    private static void ending(Minecraft minecraft, Cuelebre boss, int tick) {
+        if (tick == 10) {
+            wound(minecraft, boss, 0);
+        }
+        look(minecraft, tick < 110 ? boss.heap().add(0, 1.6, 0) : boss.inLair(0, 1.2, -5));
     }
 
     /** Robs the heap and backs away with no gap behind. */

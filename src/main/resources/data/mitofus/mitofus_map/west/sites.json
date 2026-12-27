@@ -58,6 +58,14 @@
         3
       ],
       "note": "About 31 chunks west of Covadonga, on the plains: where the lavandeira washes at night."
+    },
+    {
+      "id": "cuelebre_cave",
+      "chunk": [
+        -6,
+        -30
+      ],
+      "note": "About 30 chunks north of Covadonga, on the snowy coast: where the Cuelebre sleeps on its gold."
     }
   ]
 }

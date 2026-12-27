@@ -74,8 +74,7 @@ public class Tarasca extends Monster implements BossMob {
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(BossSupport.barName(this), BossEvent.BossBarColor.WHITE,
             BossEvent.BossBarOverlay.NOTCHED_10);
-    /** 1, 2 or 3; only goes up during a fight and back to 1 once healed. Saved. */
-    private int phase = 1;
+    private final BossPhases phases = new BossPhases(bossEvent, BossEvent.BossBarColor.YELLOW);
     private int ticksSinceHurt;
     private int chargeCooldown;
     private int rollCooldown;
@@ -153,7 +152,7 @@ public class Tarasca extends Monster implements BossMob {
 
     @Override
     public int phase() {
-        return phase;
+        return phases.now();
     }
 
     @Override
@@ -175,23 +174,21 @@ public class Tarasca extends Monster implements BossMob {
             ticksSinceHurt = 0;
         }
         if (hurt && !level().isClientSide && isAlive()) {
-            int reached = TarascaBalance.current().phaseAt(getHealth() / getMaxHealth());
-            if (phase < 2 && reached >= 2) {
-                phase = 2;
-                rollCooldown = Math.min(rollCooldown, 60);
-                bossEvent.setColor(BossEvent.BossBarColor.YELLOW);
-                playSound(SoundEvents.RAVAGER_ROAR, 2.0f, 0.8f);
-                BossSupport.announce(this, bossEvent, "message.mitofus.tarasca_phase_two");
-            }
-            if (phase < 3 && reached >= 3) {
-                phase = 3;
-                applyEnragedSpeed();
-                bossEvent.setColor(BossEvent.BossBarColor.RED);
-                playSound(SoundEvents.RAVAGER_ROAR, 2.0f, 0.6f);
-                BossSupport.announce(this, bossEvent, "message.mitofus.tarasca_enraged");
-            }
+            phases.reach(TarascaBalance.current().phaseAt(getHealth() / getMaxHealth()), this::enterPhase);
         }
         return hurt;
+    }
+
+    private void enterPhase(int phase) {
+        if (phase == 2) {
+            rollCooldown = Math.min(rollCooldown, 60);
+            playSound(SoundEvents.RAVAGER_ROAR, 2.0f, 0.8f);
+            BossSupport.announce(this, bossEvent, "message.mitofus.tarasca_phase_two");
+        } else {
+            applyEnragedSpeed();
+            playSound(SoundEvents.RAVAGER_ROAR, 2.0f, 0.6f);
+            BossSupport.announce(this, bossEvent, "message.mitofus.tarasca_enraged");
+        }
     }
 
     private void applyEnragedSpeed() {
@@ -200,9 +197,8 @@ public class Tarasca extends Monster implements BossMob {
     }
 
     private void calmDown() {
-        phase = 1;
+        phases.calm();
         getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(ENRAGED_SPEED);
-        bossEvent.setColor(BossEvent.BossBarColor.WHITE);
     }
 
     @Override
@@ -214,7 +210,7 @@ public class Tarasca extends Monster implements BossMob {
         switch (state()) {
             case WALK -> {
                 boolean engaged = target != null && target.isAlive();
-                if (engaged && phase >= 2 && --rollCooldown <= 0) {
+                if (engaged && phase() >= 2 && --rollCooldown <= 0) {
                     startRoll(balance);
                 } else if (engaged && --chargeCooldown <= 0 && distanceToSqr(target) <= balance.charge().range() * balance.charge().range()) {
                     startWindup(balance);
@@ -248,12 +244,12 @@ public class Tarasca extends Monster implements BossMob {
                 if (--stateTicks <= 0) {
                     setState(State.WALK, 0);
                     VfxEvents.cast(this, Optional.empty(), RECOVER_CUE, position(), getLookAngle(), RECOVER_RING * getBbWidth(), 360,
-                            Optional.of(balance.element()), phase);
+                            Optional.of(balance.element()), phase());
                 }
             }
         }
         if (tickCount % 20 == 0) {
-            if (BossSupport.healIfLeftAlone(this, ticksSinceHurt, balance.outOfCombatTicks(), balance.regenPercent()) && phase > 1) {
+            if (BossSupport.healIfLeftAlone(this, ticksSinceHurt, balance.outOfCombatTicks(), balance.regenPercent()) && phase() > 1) {
                 calmDown();
             }
             if (TarascaRising.sinkIfLeft(this, ticksSinceHurt)) {
@@ -322,11 +318,11 @@ public class Tarasca extends Monster implements BossMob {
     /** A charge or a roll ended: rubble in phase three, then it is dazed. */
     public void endMove(TarascaBalance balance) {
         setDeltaMovement(Vec3.ZERO.add(0, getDeltaMovement().y, 0));
-        if (phase >= 3) {
+        if (phase() >= 3) {
             rubbleAmong(((ServerLevel) level()).players());
         }
         TarascaBalance.Charge charge = balance.charge();
-        chargeCooldown = charge.intervalTicks(phase);
+        chargeCooldown = charge.intervalTicks(phase());
         rollCooldown = balance.roll().everySeconds() * 20;
         setState(State.DAZED, charge.dazeSeconds() * 20);
         playSound(SoundEvents.ANVIL_LAND, 0.8f, 0.5f);
@@ -340,7 +336,7 @@ public class Tarasca extends Monster implements BossMob {
         if (rubble.slowSeconds() > 0) {
             caught.keySet().forEach(player -> player.addEffect(new MobEffectInstance(ModEffects.SLOWED, rubble.slowSeconds() * 20, 1), this));
         }
-        VfxEvents.cast(this, Optional.empty(), RUBBLE_CUE, position(), getLookAngle(), rubble.radius(), 360, Optional.of(balance.element()), phase);
+        VfxEvents.cast(this, Optional.empty(), RUBBLE_CUE, position(), getLookAngle(), rubble.radius(), 360, Optional.of(balance.element()), phase());
         dust(30);
         return caught;
     }
@@ -369,17 +365,16 @@ public class Tarasca extends Monster implements BossMob {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putInt("Phase", phase);
+        phases.save(tag);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        phase = tag.contains("Phase") ? Math.clamp(tag.getInt("Phase"), 1, 3) : 1;
-        if (phase >= 3) {
+        phases.load(tag, 1);
+        if (phase() >= 3) {
             applyEnragedSpeed();
         }
-        bossEvent.setColor(phase >= 3 ? BossEvent.BossBarColor.RED : phase == 2 ? BossEvent.BossBarColor.YELLOW : BossEvent.BossBarColor.WHITE);
         if (hasCustomName()) {
             bossEvent.setName(BossSupport.barName(this));
         }

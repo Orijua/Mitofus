@@ -2,10 +2,14 @@ package com.orijua.mitofus.gametest;
 
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.CuelebreBalance;
+import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModEntities;
+import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.effect.AreaDamageEffect;
 import com.orijua.mitofus.feature.effect.EffectContext;
 import com.orijua.mitofus.feature.effect.EffectSource;
+import com.orijua.mitofus.feature.equipment.EquipmentService;
+import com.orijua.mitofus.feature.equipment.ItemRating;
 import com.orijua.mitofus.feature.mob.Cuelebre;
 import com.orijua.mitofus.feature.mob.CuelebreHeap;
 import com.orijua.mitofus.feature.mob.MobLevelService;
@@ -653,6 +657,331 @@ public final class CuelebreTests {
         helper.succeed();
     }
 
+    // --- The second and third phases -------------------------------------------------------------------------------------
+
+    private static final CuelebreBalance.Phases P = C.phases();
+
+    /** One blow that leaves it at {@code fraction} of its health. */
+    private static void hitTo(Cuelebre boss, double fraction) {
+        boss.invulnerableTime = 0;
+        boss.setHealth((float) (boss.getMaxHealth() * fraction));
+        boss.hurt(boss.damageSources().generic(), 0.0f);
+    }
+
+    /** Runs the fight with {@code player} beside the heap until it starts {@code warning}. */
+    private static void until(GameTestHelper helper, Cuelebre boss, Cuelebre.State warning, Player player) {
+        for (int i = 0; i < 800 && boss.state() != warning; i++) {
+            player.setHealth(player.getMaxHealth());
+            fight(boss, 1, player);
+        }
+        assertState(helper, boss, warning, "with a player in front");
+        player.setHealth(player.getMaxHealth());
+        player.invulnerableTime = 0;
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void itsPhasesGoUpAreSavedAndCalmDownOnceItIsWhole(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        hitTo(boss, P.twoHealth() + 0.01);
+        helper.assertValueEqual(boss.phase(), 1, "the phase above 66 %");
+        hitTo(boss, P.twoHealth());
+        helper.assertValueEqual(boss.phase(), 2, "the phase at 66 %");
+        hitTo(boss, P.threeHealth());
+        helper.assertValueEqual(boss.phase(), 3, "the phase at 33 %");
+        hitTo(boss, 0.9);
+        helper.assertValueEqual(boss.phase(), 3, "the phase after healing a little");
+        CompoundTag saved = new CompoundTag();
+        boss.save(saved);
+        Cuelebre loaded = (Cuelebre) net.minecraft.world.entity.EntityType.loadEntityRecursive(saved, helper.getLevel(), entity -> entity);
+        helper.assertValueEqual(loaded.phase(), 3, "the saved phase");
+
+        CuelebreBalance quick = with(new CuelebreBalance.LeftAlone(100.0, 0.0), C.rising());
+        boss.setNoAi(false);
+        CuelebreBalance.withOverride(quick, () -> {
+            for (int i = 0; i < 25; i++) {
+                boss.tick();
+            }
+        });
+        TestSupport.assertClose(helper, boss.getMaxHealth(), boss.getHealth(), "left alone it heals");
+        helper.assertValueEqual(boss.phase(), 1, "whole, it is calm again");
+        boss.discard();
+        helper.succeed();
+    }
+
+    static CuelebreBalance with(CuelebreBalance.LeftAlone leftAlone, com.orijua.mitofus.core.config.BossBalance.Rising rising) {
+        return new CuelebreBalance(C.element(), C.health(), C.armor(), C.neckReach(), C.damageTaken(), C.openDamageTaken(), C.theft(), C.lunge(),
+                C.gaps(), C.yawn(), C.bite(), C.sweep(), C.phases(), leftAlone, rising, C.defeat());
+    }
+
+    /** Nothing during the warning, 2 a second for 3 s inside the cone, nothing beside it, and none of it in the first phase. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theHissHurtsOnlyInItsConeAfterTheWarning(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        Player player = player(helper, boss, 7, 0); // out of the bite and the sweep
+        Player beside = player(helper, boss, 0, 7);
+        fight(boss, 400, player);
+        assertState(helper, boss, Cuelebre.State.REST, "no hiss in the first phase");
+        hitTo(boss, P.twoHealth());
+        until(helper, boss, Cuelebre.State.HISS, player);
+        fight(boss, P.hiss().warningTicks(), player, beside);
+        assertState(helper, boss, Cuelebre.State.BREATH, "after the warning");
+        TestSupport.assertClose(helper, player.getMaxHealth(), player.getHealth(), "nothing during the warning");
+        for (int second = 1; second <= P.hiss().seconds(); second++) {
+            player.invulnerableTime = 0;
+            fight(boss, 20, player, beside);
+            TestSupport.assertClose(helper, player.getMaxHealth() - 2.0 * second, player.getHealth(), "after second " + second);
+        }
+        assertState(helper, boss, Cuelebre.State.REST, "then it stops");
+        TestSupport.assertClose(helper, beside.getMaxHealth(), beside.getHealth(), "beside the cone");
+        boss.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theHissNeverKills(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        Player player = player(helper, boss, 7, 0);
+        hitTo(boss, P.twoHealth());
+        until(helper, boss, Cuelebre.State.HISS, player);
+        player.setHealth(1.5f);
+        fight(boss, P.hiss().warningTicks(), player);
+        for (int i = 0; i < P.hiss().seconds(); i++) {
+            player.invulnerableTime = 0;
+            fight(boss, 20, player);
+            helper.assertTrue(player.isAlive() && player.getHealth() >= 1.0f, "at least half a heart is left: " + player.getHealth());
+        }
+        TestSupport.assertClose(helper, 1.0, player.getHealth(), "but it hurts down to there");
+        boss.discard();
+        helper.succeed();
+    }
+
+    /** From the second phase a gap that held it is closed for 20 s: it traps nothing and pushes back. The first phase closes none. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theGapThatHeldItClosesForAWhile(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        int east = Direction.Plane.HORIZONTAL.stream().toList().indexOf(Direction.EAST);
+        stickIn(helper, boss, Direction.EAST);
+        fight(boss, STUCK + LONG_ENOUGH);
+        helper.assertFalse(boss.isClosed(east), "open in the first phase");
+
+        hitTo(boss, P.twoHealth());
+        stickIn(helper, boss, Direction.EAST);
+        helper.assertFalse(boss.isClosed(east), "not while the neck is in it");
+        fight(boss, STUCK);
+        helper.assertTrue(boss.isClosed(east), "closed when it gets free");
+        BlockPos inTheGap = BlockPos.containing(boss.gaps().get(east).center().add(0.5, 0.5, 0.5));
+        helper.assertTrue(helper.getLevel().getBlockState(inTheGap).isAir(), "the rubble is no block");
+
+        Player walker = player(helper, boss, C.gaps().distance() + 0.5, 0);
+        walker.setDeltaMovement(Vec3.ZERO);
+        fight(boss, 1, walker);
+        helper.assertTrue(walker.getDeltaMovement().x > 0.2, "pushed back out: " + walker.getDeltaMovement());
+        stand(walker, boss, C.gaps().distance() - 0.5, 0);
+        walker.setDeltaMovement(Vec3.ZERO);
+        fight(boss, 1, walker);
+        helper.assertTrue(walker.getDeltaMovement().x < -0.2, "pushed back in: " + walker.getDeltaMovement());
+
+        fight(boss, LONG_ENOUGH);
+        Player thief = player(helper, boss, 3, 0);
+        rob(helper, boss, thief);
+        fight(boss, 5, thief);
+        stand(thief, boss, 11, 0);
+        for (int i = 0; i < WARNING + LONG_ENOUGH && boss.isPieceOut(); i++) {
+            fight(boss, 1, thief);
+            helper.assertFalse(boss.state() == Cuelebre.State.STUCK, "a closed gap does not hold it");
+        }
+        fight(boss, P.rubbleSeconds() * 20);
+        helper.assertFalse(boss.isClosed(east), "open again after 20 s");
+        boss.discard();
+        helper.succeed();
+    }
+
+    /** Led into the four gaps one after another, as fast as it can be, there is always one open. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void oneGapIsAlwaysOpen(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        CuelebreBalance.Phases slow = new CuelebreBalance.Phases(P.twoHealth(), P.threeHealth(), P.hiss(), 600, P.lungeSpeed(), P.wingBeat());
+        CuelebreBalance balance = new CuelebreBalance(C.element(), C.health(), C.armor(), C.neckReach(), C.damageTaken(), C.openDamageTaken(), C.theft(),
+                C.lunge(), C.gaps(), C.yawn(), C.bite(), C.sweep(), slow, C.leftAlone(), C.rising(), C.defeat());
+        CuelebreBalance.withOverride(balance, () -> {
+            hitTo(boss, P.twoHealth());
+            List<Direction> ways = Direction.Plane.HORIZONTAL.stream().toList();
+            for (int i = 0; i < ways.size(); i++) {
+                stickIn(helper, boss, ways.get(i));
+                fight(boss, STUCK + LONG_ENOUGH);
+                helper.assertTrue(boss.isClosed(i), "the last one is closed: " + ways.get(i));
+            }
+            helper.assertFalse(boss.isClosed(0), "the first to close opens when the last does");
+            helper.assertTrue(boss.isClosed(1) && boss.isClosed(2), "the others stay closed");
+        });
+        boss.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theWingBeatPushesWhoeverIsInFrontAndTheLungeIsFaster(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        hitTo(boss, P.threeHealth());
+        Player player = player(helper, boss, 6, 0); // out of the bite and the sweep
+        Player behind = player(helper, boss, -6, 0);
+        until(helper, boss, Cuelebre.State.WINGS, player);
+        fight(boss, P.wingBeat().warningTicks() - 1, player, behind);
+        assertState(helper, boss, Cuelebre.State.WINGS, "until the warning ends");
+        TestSupport.assertClose(helper, player.getMaxHealth(), player.getHealth(), "nothing during the warning");
+        player.setDeltaMovement(Vec3.ZERO);
+        fight(boss, 1, player, behind);
+        TestSupport.assertClose(helper, 6.0, player.getMaxHealth() - player.getHealth(), "the beat");
+        helper.assertTrue(player.getDeltaMovement().x > 0.5, "pushed away: " + player.getDeltaMovement());
+        TestSupport.assertClose(helper, behind.getMaxHealth(), behind.getHealth(), "nothing behind it");
+
+        fight(boss, 10);
+        Player thief = player(helper, boss, 9, 9);
+        rob(helper, boss, thief);
+        fight(boss, WARNING - 1, thief);
+        assertState(helper, boss, Cuelebre.State.ALERT, "still one second of warning");
+        fight(boss, 1, thief);
+        Vec3 before = boss.position();
+        fight(boss, 1, thief);
+        TestSupport.assertClose(helper, P.lungeSpeed(), boss.position().distanceTo(before), "a faster lunge");
+        boss.discard();
+        helper.succeed();
+    }
+
+    // --- Its ending ------------------------------------------------------------------------------------------------------
+
+    private static List<ItemStack> onTheHeap(Cuelebre boss) {
+        return boss.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(boss.home(), boss.home()).inflate(2.0)).stream()
+                .map(net.minecraft.world.entity.item.ItemEntity::getItem).toList();
+    }
+
+    private static void assertReward(GameTestHelper helper, List<ItemStack> left) {
+        int stones = left.stream().filter(stack -> stack.is(ModItems.CUELEBRE_STONE.get())).mapToInt(ItemStack::getCount).sum();
+        int gold = left.stream().filter(stack -> stack.is(ModItems.GOLD_COIN.get())).mapToInt(ItemStack::getCount).sum();
+        List<ItemStack> pieces = left.stream().filter(EquipmentService::isEquipment).toList();
+        helper.assertTrue(stones == 1 && gold == 3 && pieces.size() == 1 && left.stream().noneMatch(stack -> stack.is(ModItems.DIAMOND_COIN.get())),
+                "one stone, 3 gold coins and one piece: " + left);
+        ItemRating rating = pieces.getFirst().get(ModDataComponents.ITEM_RATING);
+        helper.assertTrue(rating != null && rating.ordinal() >= ItemRating.RARE.ordinal(), "rare or better: " + rating);
+    }
+
+    private static void clearHeap(Cuelebre boss) {
+        boss.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(boss.home(), boss.home()).inflate(4.0)).forEach(Entity::discard);
+        boss.level().getEntitiesOfClass(com.orijua.mitofus.feature.mob.Xana.class, new AABB(boss.home(), boss.home()).inflate(20.0)).forEach(Entity::discard);
+    }
+
+    /** Beaten in a gap or outside, by a blow of a player: four seconds that hurt nobody, and the reward only at the end, once. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theRewardIsLeftOnTheHeapAtTheEndOfTheEnding(GameTestHelper helper) {
+        for (boolean stuck : new boolean[]{true, false}) {
+            Cuelebre boss = boss(helper);
+            Player killer = stuck ? stickIn(helper, boss, Direction.EAST) : player(helper, boss, 3, 0);
+            boss.setHealth(1.0f);
+            boss.invulnerableTime = 0;
+            boss.hurt(boss.damageSources().playerAttack(killer), 100.0f);
+            assertState(helper, boss, Cuelebre.State.ENDING, "beaten");
+            helper.assertFalse(boss.hurt(boss.damageSources().playerAttack(killer), 100.0f), "it cannot be beaten twice");
+            stand(killer, boss, 3, 0);
+            float health = killer.getHealth();
+            for (int i = 0; i < C.defeat().endingTicks() - 1; i++) {
+                boss.tick();
+                helper.assertTrue(!boss.isRemoved() && onTheHeap(boss).isEmpty(), "no reward before the end, tick " + i);
+            }
+            helper.assertTrue(boss.position().distanceTo(boss.home()) < 0.01, "curled up on its heap");
+            helper.assertValueEqual(helper.getLevel().getEntitiesOfClass(com.orijua.mitofus.feature.mob.Xana.class,
+                    new AABB(boss.home(), boss.home()).inflate(20.0)).size(), 1, "the xana, free");
+            boss.tick();
+            helper.assertTrue(boss.isRemoved(), "gone at the end");
+            assertReward(helper, onTheHeap(boss));
+            TestSupport.assertClose(helper, health, killer.getHealth(), "nobody is hurt");
+            clearHeap(boss);
+        }
+        helper.succeed();
+    }
+
+    /** Saved and loaded in the middle of its ending: it goes on, and the reward is the one it owed, once. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aRestartInTheEndingPaysTheRewardOnce(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        boss.kill();
+        for (int i = 0; i < C.defeat().endingTicks() / 2; i++) {
+            boss.tick();
+        }
+        CompoundTag saved = new CompoundTag();
+        helper.assertTrue(boss.save(saved), "it is saved in its ending");
+        boss.discard();
+        helper.assertTrue(onTheHeap(boss).isEmpty(), "nothing paid yet");
+        Cuelebre loaded = (Cuelebre) net.minecraft.world.entity.EntityType.loadEntityRecursive(saved, helper.getLevel(), entity -> entity);
+        helper.getLevel().addFreshEntity(loaded);
+        assertState(helper, loaded, Cuelebre.State.ENDING, "loaded again");
+        for (int i = 0; i < C.defeat().endingTicks() && !loaded.isRemoved(); i++) {
+            loaded.tick();
+        }
+        helper.assertTrue(loaded.isRemoved(), "the ending goes on to its end");
+        assertReward(helper, onTheHeap(loaded));
+        clearHeap(loaded);
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theXanaWalksToTheHeapAndBackIntoTheWater(GameTestHelper helper) {
+        Cuelebre boss = boss(helper);
+        boss.setLair(Direction.EAST);
+        boss.kill();
+        com.orijua.mitofus.feature.mob.Xana xana = null;
+        for (int i = 0; i < C.defeat().endingTicks(); i++) {
+            boss.tick();
+            if (xana == null) {
+                xana = helper.getLevel().getEntitiesOfClass(com.orijua.mitofus.feature.mob.Xana.class, new AABB(boss.home(), boss.home()).inflate(20.0))
+                        .stream().findFirst().orElse(null);
+            } else {
+                xana.tick();
+            }
+        }
+        helper.assertTrue(xana != null, "she comes out");
+        helper.assertTrue(xana.position().distanceTo(boss.heap().add(-3.2, 0, 0)) < 0.5, "at the heap for the reward, from the side of the pool: " + xana.position().subtract(boss.heap()));
+        helper.assertFalse(xana.hurt(xana.damageSources().generic(), 10.0f), "nothing touches her");
+        for (int i = 0; i < 200 && !xana.isRemoved(); i++) {
+            xana.tick();
+        }
+        helper.assertTrue(xana.isRemoved(), "gone into the water");
+        helper.assertTrue(xana.position().distanceTo(boss.heap().add(-15.5, 0, 0)) < 1.0, "where the pool is");
+        clearHeap(boss);
+        helper.succeed();
+    }
+
+    // --- Its stone -------------------------------------------------------------------------------------------------------
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theStoneHealsCleansRestsAndIsNotUsedUp(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack stone = new ItemStack(ModItems.CUELEBRE_STONE.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, stone);
+        helper.assertFalse(stone.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).getResult().consumesAction(), "nothing to heal");
+        helper.assertFalse(player.getCooldowns().isOnCooldown(stone.getItem()), "so it does not rest");
+
+        player.setHealth(10.0f);
+        player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 200));
+        player.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.orijua.mitofus.core.registry.ModEffects.BLEEDING, 200));
+        player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 200));
+        helper.assertTrue(stone.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).getResult().consumesAction(), "used");
+        TestSupport.assertClose(helper, 16.0, player.getHealth(), "3 hearts");
+        helper.assertTrue(player.getActiveEffects().size() == 1 && player.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED), "only the good effect stays");
+        helper.assertValueEqual(player.getMainHandItem().getCount(), 1, "stones left");
+        helper.assertTrue(player.getCooldowns().isOnCooldown(ModItems.CUELEBRE_STONE.get()), "any other stone rests too");
+        for (int i = 0; i < C.defeat().stoneRestSeconds() * 20 - 1; i++) {
+            player.getCooldowns().tick();
+        }
+        helper.assertTrue(player.getCooldowns().isOnCooldown(stone.getItem()), "for two minutes");
+        player.getCooldowns().tick();
+        helper.assertFalse(player.getCooldowns().isOnCooldown(stone.getItem()), "then it is ready");
+
+        player.setHealth(player.getMaxHealth());
+        player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 200));
+        helper.assertTrue(stone.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).getResult().consumesAction(), "at full health it still cleans");
+        helper.assertTrue(player.getActiveEffects().size() == 1, "clean");
+        helper.succeed();
+    }
+
     // --- The test arena --------------------------------------------------------------------------------------------------
 
     /** The operator's command builds the heap and four gaps where the boss expects them. Alone in its batch: it fills 28 by 28 blocks. */
@@ -672,7 +1001,7 @@ public final class CuelebreTests {
             }
             Cuelebre boss = level.getEntitiesOfClass(Cuelebre.class, area).getFirst();
             helper.assertTrue(boss.heap().equals(Vec3.atLowerCornerOf(heap)), "on the heap");
-            helper.assertTrue(level.getBlockState(heap).is(Blocks.GOLD_BLOCK), "gold in the middle");
+            helper.assertTrue(level.getBlockState(heap).is(com.orijua.mitofus.core.registry.ModBlocks.CUELEBRE_GOLD), "gold in the middle");
             for (Cuelebre.Gap gap : boss.gaps()) {
                 Vec3 across = new Vec3(-gap.out().z, 0, gap.out().x);
                 for (double side : new double[]{-0.5, 0.5}) {
