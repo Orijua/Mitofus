@@ -1,6 +1,7 @@
 package com.orijua.mitofus.feature.notification.client;
 
 import com.orijua.mitofus.core.client.UiStyle;
+import com.orijua.mitofus.feature.mob.Cuelebre;
 import com.orijua.mitofus.feature.notification.ClientNotifications;
 import com.orijua.mitofus.feature.notification.NotificationQueue;
 import com.orijua.mitofus.feature.notification.SystemNotification;
@@ -25,7 +26,7 @@ import java.util.List;
  * larger than the rest of the HUD, fading in and out, one at a time. A grand one (a hidden class, a Legendary piece,
  * a rare title) is larger, gold and pulsing, and when it appears its icon rises on the screen like a totem, with
  * totem particles around the player. A danger notice has its own heading colour, one or two chevrons, so the two levels can be
- * told apart without colour, and a low sound when it appears.
+ * told apart without colour, and a low sound when it appears. All of them wait while the {@link Cuelebre}'s ending goes on nearby.
  */
 public final class SystemNotificationHudLayer implements LayeredDraw.Layer {
     private static final int TOP = 30;
@@ -70,6 +71,10 @@ public final class SystemNotificationHudLayer implements LayeredDraw.Layer {
     public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.options.hideGui) {
+            return;
+        }
+        if (ClientNotifications.QUEUE.size() > 0 && Cuelebre.isEndingNear(minecraft.player)) {
+            ClientNotifications.QUEUE.hold();
             return;
         }
         NotificationQueue.Shown shown = ClientNotifications.QUEUE.current(Util.getMillis()).orElse(null);

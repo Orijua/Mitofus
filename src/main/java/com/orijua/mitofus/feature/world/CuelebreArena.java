@@ -1,6 +1,7 @@
 package com.orijua.mitofus.feature.world;
 
 import com.orijua.mitofus.core.config.CuelebreBalance;
+import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModEntities;
 import com.orijua.mitofus.feature.mob.Cuelebre;
 import net.minecraft.core.BlockPos;
@@ -45,7 +46,7 @@ public final class CuelebreArena {
                 boolean edge = x == -HALF || z == -HALF || x == HALF - 1 || z == HALF - 1;
                 put(level, heap.offset(x, -1, z), edge ? Blocks.POLISHED_ANDESITE : Blocks.SMOOTH_STONE);
                 for (int y = 0; y < CLEAR; y++) {
-                    put(level, heap.offset(x, y, z), heapBlock(x, y, z) ? Blocks.GOLD_BLOCK : Blocks.AIR);
+                    put(level, heap.offset(x, y, z), heapBlock(x, y, z) ? ModBlocks.CUELEBRE_GOLD.get() : Blocks.AIR);
                 }
             }
         }

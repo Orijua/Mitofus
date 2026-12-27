@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-26T17:03:37.474373071	Loot Tables
+// 1.21.1	2026-12-27T12:44:27.078215068	Loot Tables
 2f20f4ed62c0df3a1908cc0ebfaf3c0a6ec660a1 data/mitofus/loot_table/blocks/azurite_ore.json
 03bd9c9995ff42fb684fe74a9fcd4e97a3880172 data/mitofus/loot_table/blocks/commission_board.json
 deb8eaded5c543399e93078d6c77960744800656 data/mitofus/loot_table/blocks/cutting_block.json
@@ -12,6 +12,7 @@ d15be50edb8aca61fd5ec42eed7ed6ba056d4cba data/mitofus/loot_table/blocks/mithril_
 e6915c5a6598782d92475a1e6e13642f5dae0c0f data/mitofus/loot_table/blocks/wild_mountain_thyme.json
 4b1749418eba88bb5e3c40326bd91763f68e4002 data/mitofus/loot_table/blocks/wolfram_ore.json
 a508f5b696180037e6bedb8f2294e2b4efa2cfaf data/mitofus/loot_table/entities/bone_lord.json
+33a873035fc98c717b484a4b7ce9c9adb7dc63da data/mitofus/loot_table/entities/cuelebre.json
 87cdc54ff6ba53f850a38761c1c49cf44e3df506 data/mitofus/loot_table/entities/guestia_wanderer.json
 8971a1bbfc7ca0b1eed6d3fdf5b0fccea1721322 data/mitofus/loot_table/entities/lavandeira.json
 9047ee90d45577fee3d9e28a81b30c056c8f2f68 data/mitofus/loot_table/entities/lobishome.json

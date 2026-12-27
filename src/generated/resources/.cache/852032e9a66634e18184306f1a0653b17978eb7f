@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-26T17:03:37.477161494	Tags for minecraft:block mod id mitofus
+// 1.21.1	2026-12-27T12:44:27.079454853	Tags for minecraft:block mod id mitofus
 343883839111b3669a4dc3fcae03ef6359d8ed0e data/c/tags/block/ores.json
 d6431b088e8aa7c99dbdca37f583b3b23d247a14 data/minecraft/tags/block/crops.json
 d6431b088e8aa7c99dbdca37f583b3b23d247a14 data/minecraft/tags/block/maintains_farmland.json
@@ -7,3 +7,4 @@ f31859429e69a0b167f93e0b9710963caa9fb4a0 data/minecraft/tags/block/mineable/axe.
 befc56d2cd09a2c45f0f666ddee0659ae8009adb data/minecraft/tags/block/needs_diamond_tool.json
 9163a0760cea68303c9e38625861270e6a035ef9 data/minecraft/tags/block/needs_iron_tool.json
 2714e3a45c29ab9c054134ff7346eb46130cc09c data/minecraft/tags/block/needs_stone_tool.json
+3c0e625e63be3f3204b9070eb05e418e0f21a120 data/minecraft/tags/block/snow_layer_cannot_survive_on.json

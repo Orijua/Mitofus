@@ -7,7 +7,6 @@ import com.orijua.mitofus.feature.progression.ProgressionEvents;
 import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.quest.goal.GoalTracker;
 import com.orijua.mitofus.feature.world.MitofusWorld;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -16,11 +15,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Marker;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.EventHooks;
@@ -58,11 +59,32 @@ public final class BossRising {
     /**
      * One boss's place: the tag of its stone marker, the boss's type and rising numbers, whether it rises only at night, the
      * messages of the warning and the rising (both take the boss's name as their argument), the milestone a kill gives, and
-     * its sounds and particles.
+     * its sounds and particles. With a {@code sleepRange} above 0 the boss is a {@link Sleeper}: it lies asleep at its stone
+     * when a player is that close, and rising is waking up.
      */
     public record Site(String stoneTag, Supplier<? extends EntityType<? extends Mob>> type, Supplier<BossBalance.Rising> rising,
                        boolean nightOnly, String trembleKey, String risesKey, ResourceLocation milestone,
-                       SoundEvent warningSound, SoundEvent risingSound, ParticleOptions warningParticle, ParticleOptions risingParticle) {
+                       SoundEvent warningSound, SoundEvent risingSound, ParticleOptions warningParticle, ParticleOptions risingParticle,
+                       double sleepRange) {
+        /** A boss that comes out of its stone when it rises. */
+        public Site(String stoneTag, Supplier<? extends EntityType<? extends Mob>> type, Supplier<BossBalance.Rising> rising,
+                    boolean nightOnly, String trembleKey, String risesKey, ResourceLocation milestone, SoundEvent warningSound,
+                    SoundEvent risingSound, ParticleOptions warningParticle, ParticleOptions risingParticle) {
+            this(stoneTag, type, rising, nightOnly, trembleKey, risesKey, milestone, warningSound, risingSound, warningParticle, risingParticle, 0.0);
+        }
+    }
+
+    /** A boss that stays at its stone, asleep until somebody comes near and again once it is left alone. */
+    public interface Sleeper {
+        /** It has just been made for {@code stone}: it lies down there, asleep. */
+        void layDown(Marker stone);
+
+        boolean isAsleep();
+
+        /** The warning before it wakes. */
+        void stir();
+
+        void wakeUp();
     }
 
     private static final List<Site> SITES = new CopyOnWriteArrayList<>();
@@ -98,10 +120,15 @@ public final class BossRising {
         Set<Marker> stones = new LinkedHashSet<>();
         for (Player player : players) {
             if (player.isAlive() && !player.isSpectator() && player.level() == level) {
-                stones.addAll(stonesNear(site, level, player.position().x, player.position().y, player.position().z, rising.radius()));
+                stones.addAll(stonesNear(site, level, player.position().x, player.position().y, player.position().z,
+                        Math.max(rising.radius(), site.sleepRange())));
             }
         }
         for (Marker stone : stones) {
+            if (site.sleepRange() > 0) {
+                tickSleeper(site, level, stone, players, rising, night);
+                continue;
+            }
             tickStone(site, level, stone, players, rising, night);
         }
     }
@@ -127,6 +154,56 @@ public final class BossRising {
         if (bossOf(level, stone).isPresent() || (site.nightOnly() && !night) || now < data.getLong(REST_UNTIL)) {
             return;
         }
+        warn(site, level, stone, players, rising);
+    }
+
+    /** As {@link #tickStone}, for a boss that is there asleep: it is laid down first, and rising only wakes it. */
+    private static void tickSleeper(Site site, ServerLevel level, Marker stone, List<? extends Player> players, BossBalance.Rising rising,
+                                    boolean night) {
+        CompoundTag data = stone.getPersistentData();
+        long now = level.getGameTime();
+        Mob boss = bossOf(level, stone).orElse(null);
+        if (boss == null) {
+            data.remove(RISING_AT);
+            if (now >= data.getLong(REST_UNTIL) && level.getDifficulty() != Difficulty.PEACEFUL && entitiesLoadedAround(level, stone)) {
+                boss = place(site, level, stone);
+                if (boss instanceof Sleeper sleeper) {
+                    sleeper.layDown(stone);
+                }
+            }
+            return;
+        }
+        if (!(boss instanceof Sleeper sleeper) || !sleeper.isAsleep()) {
+            data.remove(RISING_AT);
+            return;
+        }
+        if (data.contains(RISING_AT)) {
+            if (now >= data.getLong(RISING_AT)) {
+                data.remove(RISING_AT);
+                level(boss, level, stone, players, rising);
+                sleeper.wakeUp();
+                announceRise(site, level, stone, players, boss);
+            }
+            return;
+        }
+        boolean near = players.stream().anyMatch(player -> player.isAlive() && !player.isSpectator() && player.level() == level
+                && player.distanceToSqr(stone) <= rising.radius() * rising.radius());
+        if (!near || (site.nightOnly() && !night)) {
+            return;
+        }
+        sleeper.stir();
+        warn(site, level, stone, players, rising);
+    }
+
+    /** Whether a boss saved near {@code stone} would be loaded by now, so a second one is never made while the first is on its way. */
+    private static boolean entitiesLoadedAround(ServerLevel level, Marker stone) {
+        ChunkPos middle = stone.chunkPosition();
+        return ChunkPos.rangeClosed(middle, 1).allMatch(chunk -> level.areEntitiesLoaded(chunk.toLong()));
+    }
+
+    private static void warn(Site site, ServerLevel level, Marker stone, List<? extends Player> players, BossBalance.Rising rising) {
+        CompoundTag data = stone.getPersistentData();
+        long now = level.getGameTime();
         data.putLong(RISING_AT, now + rising.warningSeconds() * 20L);
         level.playSound(null, stone.blockPosition(), site.warningSound(), SoundSource.HOSTILE, 2.0f, 0.6f);
         level.sendParticles(site.warningParticle(), stone.getX(), stone.getY() + 0.2, stone.getZ(), 30, 1.5, 0.2, 1.5, 0.02);
@@ -143,23 +220,38 @@ public final class BossRising {
     }
 
     private static void rise(Site site, ServerLevel level, Marker stone, List<? extends Player> players, BossBalance.Rising rising) {
+        Mob boss = place(site, level, stone);
+        if (boss != null) {
+            level(boss, level, stone, players, rising);
+            announceRise(site, level, stone, players, boss);
+        }
+    }
+
+    /** Makes the boss of {@code stone} at its place; null if the world does not take it. */
+    private static @Nullable Mob place(Site site, ServerLevel level, Marker stone) {
         Mob boss = site.type().get().create(level);
         if (boss == null) {
-            return;
+            return null;
         }
-        BlockPos pos = stone.blockPosition();
         boss.moveTo(stone.getX(), stone.getY(), stone.getZ(), level.random.nextFloat() * 360.0f, 0.0f);
-        EventHooks.finalizeMobSpawn(boss, level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
-        Player nearest = nearest(level, stone, players);
-        int playerLevel = nearest != null ? ProgressionService.get(nearest).level() : 0;
-        MobLevelService.assign(boss, new MobLevel(rising.level(playerLevel), false), MobBalance.current());
+        EventHooks.finalizeMobSpawn(boss, level, level.getCurrentDifficultyAt(stone.blockPosition()), MobSpawnType.EVENT, null);
         boss.addTag(RISEN_TAG);
         boss.getPersistentData().putUUID(STONE, stone.getUUID());
         if (!level.addFreshEntity(boss)) {
-            return;
+            return null;
         }
         stone.getPersistentData().putUUID(BOSS, boss.getUUID());
-        level.playSound(null, pos, site.risingSound(), SoundSource.HOSTILE, 2.0f, 0.5f);
+        return boss;
+    }
+
+    private static void level(Mob boss, ServerLevel level, Marker stone, List<? extends Player> players, BossBalance.Rising rising) {
+        Player nearest = nearest(level, stone, players);
+        int playerLevel = nearest != null ? ProgressionService.get(nearest).level() : 0;
+        MobLevelService.assign(boss, new MobLevel(rising.level(playerLevel), false), MobBalance.current());
+    }
+
+    private static void announceRise(Site site, ServerLevel level, Marker stone, List<? extends Player> players, Mob boss) {
+        level.playSound(null, stone.blockPosition(), site.risingSound(), SoundSource.HOSTILE, 2.0f, 0.5f);
         level.sendParticles(site.risingParticle(), stone.getX(), stone.getY() + 1.0, stone.getZ(), 40, 0.6, 1.0, 0.6, 0.03);
         tell(level, stone, players, Component.translatable(site.risesKey(), boss.getDisplayName()));
     }
@@ -191,9 +283,7 @@ public final class BossRising {
      * what the boss called. Returns whether it sank.
      */
     public static boolean sinkIfLeft(Site site, Mob boss, int ticksSinceHurt, ParticleOptions particle, Runnable beforeSinking) {
-        if (!boss.getTags().contains(RISEN_TAG) || boss.getHealth() < boss.getMaxHealth()
-                || ticksSinceHurt < site.rising().get().sinkSeconds() * 20
-                || boss.level().getNearestPlayer(boss, SINK_RANGE) != null) {
+        if (!isLeft(site, boss, ticksSinceHurt)) {
             return false;
         }
         ServerLevel level = (ServerLevel) boss.level();
@@ -201,6 +291,13 @@ public final class BossRising {
         beforeSinking.run();
         boss.discard();
         return true;
+    }
+
+    /** Whether a risen boss is whole, unhurt for the sink time and with no player near. */
+    static boolean isLeft(Site site, Mob boss, int ticksSinceHurt) {
+        return boss.getTags().contains(RISEN_TAG) && boss.getHealth() >= boss.getMaxHealth()
+                && ticksSinceHurt >= site.rising().get().sinkSeconds() * 20
+                && boss.level().getNearestPlayer(boss, SINK_RANGE) == null;
     }
 
     private static void onDeath(LivingDeathEvent event) {

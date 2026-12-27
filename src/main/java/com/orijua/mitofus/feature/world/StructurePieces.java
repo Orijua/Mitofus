@@ -18,6 +18,7 @@ public final class StructurePieces {
         pieces.putAll(FallenField.pieces());
         pieces.putAll(TarascaHollow.pieces());
         pieces.putAll(WashingPlace.pieces());
+        pieces.putAll(CuelebreCave.pieces());
         return pieces;
     }
 }

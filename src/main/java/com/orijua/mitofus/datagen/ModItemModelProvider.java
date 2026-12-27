@@ -73,6 +73,7 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.GUADALETE_BLUEPRINT.get());
         basicItem(ModItems.UNAPPRAISED_BOOK.get());
         basicItem(ModItems.APPRAISER_EYE.get());
+        basicItem(ModItems.CUELEBRE_STONE.get());
         basicItem(ModItems.APPRENTICE_CONTRACT.get());
         basicItem(ModItems.TRANSFER_CONTRACT.get());
         basicItem(ModItems.WORKSHOP_LEDGER.get());

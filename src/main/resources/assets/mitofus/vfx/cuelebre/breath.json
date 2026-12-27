@@ -1,0 +1,19 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "minecraft:poof"
+      },
+      "shape": "arc",
+      "points": 7,
+      "count": 1,
+      "spread": [
+        0.35,
+        0.2,
+        0.35
+      ],
+      "speed": 0.02,
+      "essential_count": 1
+    }
+  ]
+}

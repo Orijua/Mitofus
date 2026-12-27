@@ -166,7 +166,7 @@ public final class JournalScreenshots {
     private static void createWorld(Minecraft minecraft) {
         LevelSettings settings = new LevelSettings("journal-shots-" + System.currentTimeMillis(), GameType.CREATIVE, false,
                 Difficulty.EASY, true, new GameRules(), WorldDataConfiguration.DEFAULT);
-        minecraft.createWorldOpenFlows().createFreshLevel(settings.levelName(), settings, new WorldOptions(1L, false, false),
+        minecraft.createWorldOpenFlows().createFreshLevel(settings.levelName(), settings, new WorldOptions(1L, CuelebreRecording.IN_THE_CAVE, false),
                 registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()
                         .createWorldDimensions(), new TitleScreen());
     }

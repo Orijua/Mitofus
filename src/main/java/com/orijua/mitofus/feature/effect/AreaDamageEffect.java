@@ -7,12 +7,16 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import com.orijua.mitofus.feature.equipment.SignatureDefinition;
 import com.orijua.mitofus.feature.mob.MobElements;
@@ -20,6 +24,7 @@ import com.orijua.mitofus.feature.vfx.Vfx;
 import com.orijua.mitofus.feature.weapon.WeaponSpells;
 import com.orijua.mitofus.feature.vfx.VfxEvents;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.entity.PartEntity;
 
 /**
  * Hits every enemy in a cone in front of the player that it can see (a solid block in between protects), scaling the weapon's damage with STR/DEX.
@@ -116,20 +121,26 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
                 context.casterStats().strength(), context.casterStats().dexterity())
                 * (float) (1.0 + intelligenceScaling * context.casterStats().intelligence());
 
-        List<LivingEntity> hit = level.getEntitiesOfClass(LivingEntity.class, new AABB(eye, eye).inflate(range),
-                target -> (!targetOnly || context.target().filter(target::equals).isPresent())
-                        && EffectTargets.canAffect(caster, target) && inCone(eye, look, target, minDot) && EffectTargets.canSee(caster, target));
+        // Each creature once, by its own body or else by the nearest of its parts that the cone reaches.
+        Map<LivingEntity, Entity> hit = new LinkedHashMap<>();
+        level.getEntities(caster, new AABB(eye, eye).inflate(range), entity -> EffectTargets.creature(entity)
+                        .filter(target -> (!targetOnly || context.target().filter(target::equals).isPresent()) && EffectTargets.canAffect(caster, target))
+                        .isPresent() && inCone(eye, look, entity, minDot) && EffectTargets.canSee(caster, entity))
+                .stream().sorted(Comparator.comparing((Entity entity) -> entity instanceof PartEntity)
+                        .thenComparingDouble(entity -> entity instanceof PartEntity ? entity.getBoundingBox().getCenter().distanceToSqr(eye) : 0))
+                .forEach(entity -> hit.putIfAbsent(EffectTargets.creature(entity).orElseThrow(), entity));
         // A damaging spell reads the main-hand weapon's spell rule once, here, so a weapon swap later changes nothing.
         Optional<SignatureDefinition.SpellStatus> weaponSpell = baseDamage > 0 ? WeaponSpells.atCast(caster, element) : Optional.empty();
         boolean anyAccepted = false;
-        for (LivingEntity target : hit) {
+        for (Map.Entry<LivingEntity, Entity> each : hit.entrySet()) {
+            LivingEntity target = each.getKey();
             double undead = target.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD) ? undeadMultiplier : 1.0;
             double matchup = elementMultiplier(level, target);
             com.orijua.mitofus.feature.training.TrainingDummy.element(target, element);
-            boolean accepted = target.hurt(EffectTargets.attackSource(caster), (float) (damage * matchup * undead));
+            boolean accepted = each.getValue().hurt(EffectTargets.attackSource(caster), (float) (damage * matchup * undead));
             anyAccepted |= accepted;
             if (accepted) {
-                VfxEvents.hit(caster, vfx, target, look, element, context.skillLevel());
+                VfxEvents.hit(caster, vfx, each.getValue(), look, element, context.skillLevel());
                 weaponSpell.ifPresent(rule -> WeaponSpells.hit(caster, target, rule));
                 com.orijua.mitofus.feature.form.MatchupCues.hit(level, caster, target, element, matchup);
                 if (target.isDeadOrDying()) {
@@ -175,7 +186,7 @@ public record AreaDamageEffect(double range, double coneDegrees, double damageMu
         return MobElements.matchup(level, element, target);
     }
 
-    private boolean inCone(Vec3 eye, Vec3 look, LivingEntity target, double minDot) {
+    private boolean inCone(Vec3 eye, Vec3 look, Entity target, double minDot) {
         Vec3 toTarget = target.getBoundingBox().getCenter().subtract(eye);
         double distance = toTarget.length();
         return EffectRules.inCone(distance, distance < 1.0 ? 1.0 : toTarget.normalize().dot(look), range, minDot);
