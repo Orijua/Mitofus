@@ -1,4 +1,4 @@
-package com.orijua.mitofus.feature.farming;
+package com.orijua.mitofus.feature.alchemy;
 
 import com.orijua.mitofus.core.config.FarmingBalance;
 import net.minecraft.SharedConstants;
@@ -23,35 +23,35 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 
 import java.util.List;
+import java.util.function.ToIntFunction;
 
 /**
  * A drink that gives a short Night Vision, for as long as {@link FarmingBalance} says. It is no food, so hunger does not matter.
- * Whoever already sees in the dark cannot drink it: nothing is used up and the effect they have stays as it is.
+ * Like a potion, it can be drunk again and again: each one starts the time again, and never shortens a longer effect.
  */
 public final class HerbInfusionItem extends Item {
     /** As long as a vanilla potion takes. */
     private static final int DRINK_TICKS = 32;
 
-    public HerbInfusionItem(Properties properties) {
+    private final ToIntFunction<FarmingBalance.Infusion> seconds;
+
+    /** @param seconds which of the balance numbers is how long this one lasts */
+    public HerbInfusionItem(Properties properties, ToIntFunction<FarmingBalance.Infusion> seconds) {
         super(properties);
+        this.seconds = seconds;
     }
 
-    private static MobEffectInstance effect() {
-        return new MobEffectInstance(MobEffects.NIGHT_VISION, FarmingBalance.current().infusionNightVisionSeconds() * SharedConstants.TICKS_PER_SECOND);
+    private MobEffectInstance effect() {
+        return new MobEffectInstance(MobEffects.NIGHT_VISION, seconds.applyAsInt(FarmingBalance.current().infusion()) * SharedConstants.TICKS_PER_SECOND);
     }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        return player.hasEffect(MobEffects.NIGHT_VISION)
-                ? InteractionResultHolder.fail(player.getItemInHand(hand))
-                : ItemUtils.startUsingInstantly(level, player, hand);
+        return ItemUtils.startUsingInstantly(level, player, hand);
     }
 
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity drinker) {
-        if (drinker.hasEffect(MobEffects.NIGHT_VISION)) {
-            return stack; // it came from somewhere else while drinking
-        }
         if (drinker instanceof ServerPlayer player) {
             CriteriaTriggers.CONSUME_ITEM.trigger(player, stack);
             player.awardStat(Stats.ITEM_USED.get(this));

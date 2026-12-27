@@ -390,7 +390,7 @@ public final class CovadongaFixtures {
             new StopSpot("tailor", Covadonga.STALL, new BlockPos(2, 1, 5)),
             new StopSpot("farmer", Covadonga.VEGETABLE_GARDEN, new BlockPos(3, 1, 8)));
 
-    /** The five jobs' stops, in walking order. */
+    /** The stops of the five jobs with a workplace here, in walking order. */
     public static final List<String> JOB_STOPS = STOPS.stream().map(StopSpot::key).toList();
 
     /**

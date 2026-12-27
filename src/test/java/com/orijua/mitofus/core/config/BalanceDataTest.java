@@ -352,13 +352,17 @@ class BalanceDataTest {
         assertRefused("farming", f, "no extra saturation", j -> j.getAsJsonObject("potato").remove("baked_extra_saturation"));
         assertRefused("farming", f, "no potato", j -> j.remove("potato"));
         assertRefused("farming", f, "a negative rest", j -> j.addProperty("ranked_harvest_cue_rest_seconds", -1));
-        for (Number bad : new Number[]{0, -5, 2.5, 3601, Double.NaN}) {
-            assertRefused("farming", f, "an infusion of " + bad + " s", j -> j.getAsJsonObject("mountain_thyme_infusion").addProperty("night_vision_seconds", bad));
+        for (String time : new String[]{"night_vision_seconds", "bitter_night_vision_seconds", "steep_seconds", "point_seconds"}) {
+            for (Number bad : new Number[]{0, -5, 2.5, 3601, Double.NaN}) {
+                assertRefused("farming", f, time + " of " + bad, j -> j.getAsJsonObject("mountain_thyme_infusion").addProperty(time, bad));
+            }
+            assertRefused("farming", f, "no " + time, j -> j.getAsJsonObject("mountain_thyme_infusion").remove(time));
         }
-        assertRefused("farming", f, "an infusion with no duration", j -> j.getAsJsonObject("mountain_thyme_infusion").remove("night_vision_seconds"));
+        assertRefused("farming", f, "a bitter infusion better than a good one",
+                j -> j.getAsJsonObject("mountain_thyme_infusion").addProperty("bitter_night_vision_seconds", 31));
         JsonObject longer = shipped("farming");
         longer.getAsJsonObject("mountain_thyme_infusion").addProperty("night_vision_seconds", 45);
-        assertEquals(45, parse(f, longer).getOrThrow().infusionNightVisionSeconds(), "an override loads");
+        assertEquals(45, parse(f, longer).getOrThrow().infusion().nightVisionSeconds(), "an override loads");
         JsonObject older = shipped("farming");
         older.remove("ranked_harvest_cue_rest_seconds");
         older.remove("mountain_thyme_infusion");

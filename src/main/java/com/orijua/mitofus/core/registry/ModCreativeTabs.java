@@ -68,6 +68,7 @@ public final class ModCreativeTabs {
             ModItems.RANKED_POTATOES.values(), ModItems.RANKED_BAKED_POTATOES.values(), List.of(
             // Herbs
             ModItems.MOUNTAIN_THYME_CUTTING, ModItems.MOUNTAIN_THYME_LEAVES, ModItems.MOUNTAIN_THYME_INFUSION,
+            ModItems.BITTER_MOUNTAIN_THYME_INFUSION,
             // Coins
             ModItems.COPPER_COIN, ModItems.IRON_COIN, ModItems.GOLD_COIN, ModItems.DIAMOND_COIN,
             // Spawn eggs
@@ -175,6 +176,7 @@ public final class ModCreativeTabs {
             ModItems.RANKED_POTATOES.values().forEach(event::accept);
             ModItems.RANKED_BAKED_POTATOES.values().forEach(event::accept);
             event.accept(ModItems.MOUNTAIN_THYME_INFUSION);
+            event.accept(ModItems.BITTER_MOUNTAIN_THYME_INFUSION);
         }
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(ModItems.SMITHING_ANVIL);

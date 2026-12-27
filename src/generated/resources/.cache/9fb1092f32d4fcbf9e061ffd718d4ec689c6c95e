@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-26T22:55:04.121141823	Recipes
+// 1.21.1	2026-12-27T19:07:56.184799892	Recipes
 6fe98931c7cac69f28c82ed7c386078b0307a001 data/mitofus/advancement/recipes/combat/cloth_tunic.json
 08b5a49fff74d204dcbfa3818d7f42c7a6e5c906 data/mitofus/advancement/recipes/combat/training_dummy.json
 86790140ff51a9ec5aee995c46275306f9369c59 data/mitofus/advancement/recipes/decorations/cutting_block.json
@@ -13,7 +13,6 @@ af987efcbc2ee769955972157b234c21ee6b563f data/mitofus/advancement/recipes/food/f
 5225738a881b6c6ef56e77a7be1377ee3781f361 data/mitofus/advancement/recipes/food/masterwork_baked_potato.json
 c6cb5e7fc58f7293f16a1ae6eab9f92622b197af data/mitofus/advancement/recipes/food/masterwork_baked_potato_from_campfire_cooking.json
 89e8fe14aa3b927d3a20d272b77eec819fb88de0 data/mitofus/advancement/recipes/food/masterwork_baked_potato_from_smoking.json
-1a538e0be9d58fd536f211badd330bb89b98e88b data/mitofus/advancement/recipes/food/mountain_thyme_infusion.json
 d52315ae8212b2287a3d68ac9f2eb3d91dc97df0 data/mitofus/advancement/recipes/food/potato_from_fine_potato.json
 7b506165151b2ee6a67bb25e1be48238cd28b5e5 data/mitofus/advancement/recipes/food/potato_from_masterwork_potato.json
 74d1506f8dae57bb27b34f19ba6b7cbfc6e63fa8 data/mitofus/advancement/recipes/food/potato_from_select_potato.json
@@ -146,7 +145,6 @@ e6500cd7621f841d6a93c7b99d9ec85185aab8e6 data/mitofus/recipe/melting/mithril_ing
 53698e8432a3c571796876bb88cdee29c20ade3a data/mitofus/recipe/melting/wolfram_ingot_from_deepslate_wolfram_ore.json
 b916fcd57f354131f562497e7092ce7e1589783e data/mitofus/recipe/melting/wolfram_ingot_from_raw_wolfram.json
 dcf16dcd663e5356cc36fb643d65ff6b00e0d864 data/mitofus/recipe/melting/wolfram_ingot_from_wolfram_ore.json
-9563b29d64961bff42a07cbf4dfb437151a43758 data/mitofus/recipe/mountain_thyme_infusion.json
 7ec2189bcc0771f463d5bebe3201129e4eda29a3 data/mitofus/recipe/named_shield_decoration.json
 3d58d726212339efb8c71725effb3a87488fd626 data/mitofus/recipe/orange_materials_bag.json
 fba677adca96d3a7a7b40aba2b8c2efa4eb46687 data/mitofus/recipe/pink_materials_bag.json

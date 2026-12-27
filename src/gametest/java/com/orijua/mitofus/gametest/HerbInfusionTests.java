@@ -6,47 +6,55 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.BalanceData;
 import com.orijua.mitofus.core.registry.DefinitionOverlay;
 import com.orijua.mitofus.core.registry.ModAttachments;
+import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.core.registry.ReloadableDefinitions;
+import com.orijua.mitofus.feature.alchemy.InfusionCauldronBlock;
 import com.orijua.mitofus.feature.economy.Purse;
 import com.orijua.mitofus.feature.progression.PlayerProfessions;
 import com.orijua.mitofus.feature.progression.ProfessionService;
-import net.minecraft.core.Holder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.inventory.ContainerLevelAccess;
-import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
-/** The mountain thyme infusion: what makes it, what a drink gives and gives back, and when it is refused. */
+/** The mountain thyme infusion: how a cauldron makes it, what that pays, and what a drink gives and gives back. */
 @GameTestHolder(Mitofus.MODID)
 @PrefixGameTestTemplate(false)
 public final class HerbInfusionTests {
     private static final int DURATION = 600;
+    private static final int AT_ITS_POINT_XP = 20;
+    private static final int BITTER_XP = 8;
 
     private HerbInfusionTests() {
     }
@@ -55,12 +63,8 @@ public final class HerbInfusionTests {
         return ModItems.MOUNTAIN_THYME_INFUSION.get();
     }
 
-    private static ItemStack leaf() {
-        return new ItemStack(ModItems.MOUNTAIN_THYME_LEAVES.get());
-    }
-
-    private static ItemStack water() {
-        return PotionContents.createItemStack(Items.POTION, Potions.WATER);
+    private static ItemStack leaves(int count) {
+        return new ItemStack(ModItems.MOUNTAIN_THYME_LEAVES.get(), count);
     }
 
     private static ServerPlayer player(GameTestHelper helper, GameType mode) {
@@ -69,12 +73,38 @@ public final class HerbInfusionTests {
         return player;
     }
 
-    private static CraftingMenu table(ServerPlayer player, ItemStack... parts) {
-        CraftingMenu table = new CraftingMenu(1, player.getInventory(), ContainerLevelAccess.create(player.level(), player.blockPosition()));
-        for (int i = 0; i < parts.length; i++) {
-            table.getSlot(1 + i).set(parts[i]);
-        }
-        return table;
+    private static BlockPos pot(GameTestHelper helper) {
+        return helper.absolutePos(new BlockPos(1, 2, 1));
+    }
+
+    private static BlockState water(int level) {
+        return Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, level);
+    }
+
+    private static BlockState infusing(InfusionCauldronBlock.Stage stage, int level, boolean credited) {
+        return ModBlocks.MOUNTAIN_THYME_CAULDRON.get().defaultBlockState().setValue(InfusionCauldronBlock.STAGE, stage)
+                .setValue(InfusionCauldronBlock.LEVEL, level).setValue(InfusionCauldronBlock.CREDITED, credited);
+    }
+
+    private static void set(GameTestHelper helper, BlockState cauldron, BlockState below) {
+        helper.getLevel().setBlockAndUpdate(pot(helper).below(), below);
+        helper.getLevel().setBlockAndUpdate(pot(helper), Blocks.AIR.defaultBlockState());
+        helper.getLevel().setBlockAndUpdate(pot(helper), cauldron);
+    }
+
+    private static BlockState now(GameTestHelper helper) {
+        return helper.getLevel().getBlockState(pot(helper));
+    }
+
+    /** Right-clicks the cauldron with {@code held}, as a player does. */
+    private static void click(GameTestHelper helper, ServerPlayer player, ItemStack held) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        player.gameMode.useItemOn(player, helper.getLevel(), held, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(pot(helper)), Direction.NORTH, pot(helper), false));
+    }
+
+    private static int xp(ServerPlayer player) {
+        return ProfessionService.get(player).xp(Mitofus.id("alchemist"));
     }
 
     /** Right-clicks with the item in the main hand, as the game does. */
@@ -102,44 +132,145 @@ public final class HerbInfusionTests {
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void oneLeafAndOneWaterBottleMakeOne(GameTestHelper helper) {
-        for (boolean leafFirst : new boolean[]{true, false}) {
+    public static void aLeafNeedsWaterAndHeat(GameTestHelper helper) {
+        BlockState campfire = Blocks.CAMPFIRE.defaultBlockState();
+        List<BlockState> hot = List.of(campfire, Blocks.SOUL_CAMPFIRE.defaultBlockState(), Blocks.MAGMA_BLOCK.defaultBlockState(), Blocks.LAVA.defaultBlockState());
+        for (BlockState below : hot) {
+            for (int level = 1; level <= 3; level++) {
+                set(helper, water(level), below);
+                ServerPlayer player = TestSupport.realPlayer(helper.getLevel(), GameType.SURVIVAL);
+                click(helper, player, leaves(3));
+                helper.assertTrue(now(helper) == infusing(InfusionCauldronBlock.Stage.STEEPING, level, false), "steeping over " + below + ": " + now(helper));
+                helper.assertValueEqual(player.getMainHandItem().getCount(), 2, "one leaf for the whole cauldron");
+                helper.assertValueEqual(xp(player), 0, "nothing is paid yet");
+                click(helper, player, player.getMainHandItem());
+                helper.assertValueEqual(player.getMainHandItem().getCount(), 2, "a second leaf is not used up");
+            }
+        }
+        for (BlockState below : List.of(Blocks.STONE.defaultBlockState(), campfire.setValue(CampfireBlock.LIT, false))) {
+            set(helper, water(3), below);
             ServerPlayer player = TestSupport.realPlayer(helper.getLevel(), GameType.SURVIVAL);
-            CraftingMenu table = leafFirst ? table(player, leaf(), water()) : table(player, water(), leaf());
-            table.clicked(0, 0, ClickType.PICKUP, player);
-            helper.assertTrue(table.getCarried().is(infusion()) && table.getCarried().getCount() == 1, "one infusion");
-            helper.assertTrue(table.slots.subList(1, 10).stream().noneMatch(slot -> slot.hasItem()), "both are used up and no bottle is left");
-            helper.assertValueEqual(count(player, Items.GLASS_BOTTLE), 0, "nor given");
-            helper.assertTrue(ProfessionService.get(player).equals(PlayerProfessions.EMPTY), "making it gives no XP");
+            click(helper, player, leaves(3));
+            helper.assertTrue(now(helper) == water(3) && player.getMainHandItem().getCount() == 3, "refused over " + below);
+        }
+        set(helper, Blocks.CAULDRON.defaultBlockState(), campfire);
+        ServerPlayer player = TestSupport.realPlayer(helper.getLevel(), GameType.SURVIVAL);
+        click(helper, player, leaves(3));
+        helper.assertTrue(now(helper).is(Blocks.CAULDRON) && player.getMainHandItem().getCount() == 3, "refused without water");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aBottleTakesNothingWhileItSteeps(GameTestHelper helper) {
+        BlockState steeping = infusing(InfusionCauldronBlock.Stage.STEEPING, 2, false);
+        set(helper, steeping, Blocks.CAMPFIRE.defaultBlockState());
+        ServerPlayer player = TestSupport.realPlayer(helper.getLevel(), GameType.SURVIVAL);
+        click(helper, player, new ItemStack(Items.GLASS_BOTTLE, 2));
+        helper.assertTrue(now(helper) == steeping && count(player, Items.GLASS_BOTTLE) == 2 && xp(player) == 0, "nothing happens");
+        helper.succeed();
+    }
+
+    /** Three bottles out of one leaf, and one payment, whoever takes the rest. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theFirstBottleOfALeafIsPaidOnce(GameTestHelper helper) {
+        for (InfusionCauldronBlock.Stage stage : List.of(InfusionCauldronBlock.Stage.READY, InfusionCauldronBlock.Stage.BITTER)) {
+            boolean ready = stage == InfusionCauldronBlock.Stage.READY;
+            Item made = ready ? infusion() : ModItems.BITTER_MOUNTAIN_THYME_INFUSION.get();
+            set(helper, infusing(stage, 3, false), Blocks.CAMPFIRE.defaultBlockState());
+            ServerPlayer player = TestSupport.realPlayer(helper.getLevel(), GameType.SURVIVAL);
+            click(helper, player, new ItemStack(Items.GLASS_BOTTLE, 2));
+            helper.assertTrue(count(player, made) == 1 && count(player, Items.GLASS_BOTTLE) == 1, stage + ": one bottle, one infusion");
+            helper.assertTrue(now(helper) == infusing(stage, 2, true), "a third less: " + now(helper));
+            helper.assertValueEqual(xp(player), ready ? AT_ITS_POINT_XP : BITTER_XP, stage + ": XP");
+            helper.assertValueEqual(ProfessionService.get(player).xp(Mitofus.id("farmer")), 0, "only for the alchemist");
+            click(helper, player, new ItemStack(Items.GLASS_BOTTLE));
+            helper.assertValueEqual(xp(player), ready ? AT_ITS_POINT_XP : BITTER_XP, "not again");
+
+            ServerPlayer other = TestSupport.realPlayer(helper.getLevel(), GameType.SURVIVAL);
+            click(helper, other, new ItemStack(Items.GLASS_BOTTLE));
+            helper.assertTrue(count(other, made) == 1 && xp(other) == 0, "nor to somebody else");
+            helper.assertTrue(now(helper) == Blocks.CAULDRON.defaultBlockState(), "an empty cauldron is left");
         }
         helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)
-    public static void noOtherBottleWillDo(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.realPlayer(helper.getLevel(), GameType.SURVIVAL);
-        for (Holder<Potion> potion : BuiltInRegistries.POTION.holders().toList()) {
-            if (!potion.is(Potions.WATER)) {
-                assertRefused(helper, player, PotionContents.createItemStack(Items.POTION, potion));
-            }
+    public static void creativeAndMachinesEarnNothing(GameTestHelper helper) {
+        for (ServerPlayer player : List.of(TestSupport.realPlayer(helper.getLevel(), GameType.CREATIVE), TestSupport.fakePlayer(helper))) {
+            set(helper, infusing(InfusionCauldronBlock.Stage.READY, 1, false), Blocks.CAMPFIRE.defaultBlockState());
+            click(helper, player, new ItemStack(Items.GLASS_BOTTLE));
+            helper.assertTrue(count(player, infusion()) == 1 && xp(player) == 0, "an infusion and no XP");
         }
-        ItemStack doctored = new ItemStack(Items.POTION);
-        doctored.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.of(Potions.WATER), Optional.empty(),
-                List.of(new MobEffectInstance(MobEffects.REGENERATION, 100))));
-        for (ItemStack bottle : List.of(doctored, new ItemStack(Items.POTION), new ItemStack(Items.GLASS_BOTTLE), new ItemStack(Items.HONEY_BOTTLE),
-                PotionContents.createItemStack(Items.SPLASH_POTION, Potions.WATER), PotionContents.createItemStack(Items.LINGERING_POTION, Potions.WATER),
-                new ItemStack(Items.WATER_BUCKET))) {
-            assertRefused(helper, player, bottle);
-        }
-        helper.assertTrue(table(player, leaf(), leaf(), water()).getSlot(0).getItem().isEmpty(), "two leaves make nothing");
-        helper.assertTrue(table(player, water()).getSlot(0).getItem().isEmpty(), "nor does water alone");
         helper.succeed();
     }
 
-    private static void assertRefused(GameTestHelper helper, ServerPlayer player, ItemStack bottle) {
-        CraftingMenu table = table(player, leaf(), bottle);
-        table.clicked(0, 0, ClickType.PICKUP, player);
-        helper.assertTrue(table.getCarried().isEmpty() && table.getSlot(1).hasItem() && table.getSlot(2).hasItem(), "makes nothing and uses up nothing: " + bottle);
+    /** The real times: ten seconds to its point and ten more until it is bitter. Taking a bottle does not start them again. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 500)
+    public static void itReachesItsPointAndThenTurnsBitter(GameTestHelper helper) {
+        set(helper, water(3), Blocks.CAMPFIRE.defaultBlockState());
+        ServerPlayer player = TestSupport.realPlayer(helper.getLevel(), GameType.SURVIVAL);
+        click(helper, player, leaves(1));
+        helper.runAfterDelay(190, () -> assertStage(helper, InfusionCauldronBlock.Stage.STEEPING));
+        helper.runAfterDelay(210, () -> assertStage(helper, InfusionCauldronBlock.Stage.READY));
+        helper.runAfterDelay(300, () -> click(helper, player, new ItemStack(Items.GLASS_BOTTLE)));
+        helper.runAfterDelay(390, () -> assertStage(helper, InfusionCauldronBlock.Stage.READY));
+        helper.runAfterDelay(410, () -> {
+            assertStage(helper, InfusionCauldronBlock.Stage.BITTER);
+            helper.assertTrue(now(helper).getValue(InfusionCauldronBlock.CREDITED), "and stays paid");
+            helper.succeed();
+        });
+    }
+
+    private static void assertStage(GameTestHelper helper, InfusionCauldronBlock.Stage stage) {
+        helper.assertTrue(now(helper).getOptionalValue(InfusionCauldronBlock.STAGE).filter(stage::equals).isPresent(), stage + " expected: " + now(helper));
+    }
+
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 500)
+    public static void withoutHeatItWaits(GameTestHelper helper) {
+        set(helper, infusing(InfusionCauldronBlock.Stage.STEEPING, 3, false), Blocks.STONE.defaultBlockState());
+        helper.runAfterDelay(260, () -> {
+            assertStage(helper, InfusionCauldronBlock.Stage.STEEPING);
+            helper.getLevel().setBlockAndUpdate(pot(helper).below(), Blocks.CAMPFIRE.defaultBlockState());
+        });
+        helper.runAfterDelay(290, () -> {
+            assertStage(helper, InfusionCauldronBlock.Stage.READY);
+            helper.succeed();
+        });
+    }
+
+    /** A cauldron emptied, or broken and placed again, gives the next leaf its whole time. */
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 500)
+    public static void theNextLeafHasItsOwnTime(GameTestHelper helper) {
+        set(helper, infusing(InfusionCauldronBlock.Stage.STEEPING, 3, false), Blocks.CAMPFIRE.defaultBlockState());
+        helper.runAfterDelay(100, () -> set(helper, infusing(InfusionCauldronBlock.Stage.STEEPING, 3, false), Blocks.CAMPFIRE.defaultBlockState()));
+        helper.runAfterDelay(280, () -> assertStage(helper, InfusionCauldronBlock.Stage.STEEPING));
+        helper.runAfterDelay(310, () -> {
+            assertStage(helper, InfusionCauldronBlock.Stage.READY);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void itIsStillACauldron(GameTestHelper helper) {
+        BlockState ready = infusing(InfusionCauldronBlock.Stage.READY, 2, false);
+        set(helper, ready, Blocks.CAMPFIRE.defaultBlockState());
+        helper.assertTrue(ready.is(BlockTags.CAULDRONS) && ready.getAnalogOutputSignal(helper.getLevel(), pot(helper)) == 2, "as a comparator sees it");
+        List<ItemStack> drops = Block.getDrops(ready, helper.getLevel(), pot(helper), null, null, new ItemStack(Items.IRON_PICKAXE));
+        helper.assertTrue(drops.size() == 1 && drops.getFirst().is(Items.CAULDRON), "it breaks as a cauldron: " + drops);
+        ServerPlayer player = TestSupport.realPlayer(helper.getLevel(), GameType.SURVIVAL);
+        click(helper, player, new ItemStack(Items.WATER_BUCKET));
+        helper.assertTrue(now(helper) == water(3) && player.getMainHandItem().is(Items.BUCKET), "a bucket fills it with water");
+        click(helper, player, new ItemStack(Items.GLASS_BOTTLE));
+        helper.assertTrue(now(helper) == water(2) && player.getMainHandItem().is(Items.POTION), "and a bottle takes plain water, as always");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void noRecipeMakesIt(GameTestHelper helper) {
+        HolderLookup.Provider registries = helper.getLevel().registryAccess();
+        helper.assertTrue(helper.getLevel().getRecipeManager().getRecipes().stream().map(recipe -> recipe.value().getResultItem(registries))
+                .noneMatch(made -> made.is(infusion()) || made.is(ModItems.BITTER_MOUNTAIN_THYME_INFUSION.get())), "only the cauldron does");
+        helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)
@@ -199,36 +330,32 @@ public final class HerbInfusionTests {
         helper.succeed();
     }
 
+    /** Like a potion: each one starts the time again and none is refused, but a longer effect is never cut short. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void whoeverSeesInTheDarkCannotDrinkIt(GameTestHelper helper) {
+    public static void theyCanBeDrunkOneAfterAnother(GameTestHelper helper) {
         ServerPlayer player = player(helper, GameType.SURVIVAL);
-        for (int duration : new int[]{40, DURATION, 9600, MobEffectInstance.INFINITE_DURATION}) {
+        for (int before : new int[]{40, DURATION, 9600, MobEffectInstance.INFINITE_DURATION}) {
             player.removeAllEffects();
-            MobEffectInstance other = new MobEffectInstance(MobEffects.NIGHT_VISION, duration);
-            player.addEffect(other);
-            helper.assertFalse(startDrinking(player), "refused before drinking");
-            assertUntouched(helper, player, duration);
-
-            player.removeAllEffects();
-            helper.assertTrue(startDrinking(player), "allowed without it");
-            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, duration));
+            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, before));
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(infusion()));
+            helper.assertTrue(startDrinking(player), "not refused with " + before + " ticks left");
             drink(player);
             player.stopUsingItem();
-            assertUntouched(helper, player, duration);
+            helper.assertValueEqual(nightVision(player).getDuration(), before == 40 ? DURATION : before, "the longer of the two");
+            helper.assertTrue(player.getMainHandItem().is(Items.GLASS_BOTTLE), "and it is used up");
         }
-
-        player.removeAllEffects();
-        drink(player);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(infusion()));
-        helper.assertFalse(startDrinking(player), "a second one does not add up");
-        player.removeEffect(MobEffects.NIGHT_VISION);
-        helper.assertTrue(startDrinking(player), "but it can be drunk once the first is over");
         helper.succeed();
     }
 
-    private static void assertUntouched(GameTestHelper helper, ServerPlayer player, int duration) {
-        helper.assertValueEqual(nightVision(player).getDuration(), duration, "the effect they had");
-        helper.assertTrue(count(player, infusion()) == 1 && count(player, Items.GLASS_BOTTLE) == 0, "nothing is used up or given back");
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aBitterOneLastsHalf(GameTestHelper helper) {
+        ServerPlayer player = player(helper, GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.BITTER_MOUNTAIN_THYME_INFUSION.get()));
+        helper.assertTrue(startDrinking(player), "it can be drunk");
+        drink(player);
+        helper.assertValueEqual(nightVision(player).getDuration(), DURATION / 2, "15 seconds");
+        helper.assertTrue(player.getActiveEffects().size() == 1 && player.getMainHandItem().is(Items.GLASS_BOTTLE), "nothing bad, and the bottle back");
+        helper.succeed();
     }
 
     @GameTest(template = TestSupport.EMPTY)

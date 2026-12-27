@@ -31,7 +31,7 @@ public record JobXpBalance(int xpPerLevelSquared, List<Integer> milestones, Map<
 
     /**
      * The kinds of finished work the mod can recognise (see {@code quest.goal.JobActivity}, {@code fishing.FishingService},
-     * {@code woodcutting.CuttingBlockEntity} and {@code tailoring.TailoringService}).
+     * {@code woodcutting.CuttingBlockEntity}, {@code tailoring.TailoringService} and {@code alchemy.InfusionCauldronBlock}).
      */
     public enum Activity implements StringRepresentable {
         /** A ripe crop harvested by a player: one per plant, whatever it drops. */
@@ -45,7 +45,11 @@ public record JobXpBalance(int xpPerLevelSquared, List<Integer> milestones, Map<
         /** A garment made by a player at a crafting table or in their own grid: one per garment, whatever it turns out like. */
         GARMENT_CRAFTED("garment_crafted", true),
         /** Wear a player took off a garment with cloth at a vanilla anvil, measured in durability points. */
-        GARMENT_MENDED("garment_mended", true, true);
+        GARMENT_MENDED("garment_mended", true, true),
+        /** A leaf infused in a cauldron and taken out at its point: one per leaf, with its first bottle. */
+        INFUSION_AT_ITS_POINT("infusion_at_its_point", true),
+        /** The same, left too long. */
+        BITTER_INFUSION("bitter_infusion", true);
 
         public static final Codec<Activity> CODEC = StringRepresentable.fromEnum(Activity::values);
 
