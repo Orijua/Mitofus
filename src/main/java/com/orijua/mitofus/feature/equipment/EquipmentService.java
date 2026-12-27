@@ -150,7 +150,7 @@ public final class EquipmentService {
     }
 
     /**
-     * Stamps {@code rating}, rolls the options it allows (plus {@code extraOptions}) from the item_option pool,
+     * Stamps {@code rating}, rolls the options it allows (with {@code extraOptions}) from the item_option pool,
      * and renames the item.
      */
     private static void applyRating(List<Definitions.Entry<ItemOptionDefinition>> all, ItemStack stack, ItemRating rating,
@@ -159,7 +159,7 @@ public final class EquipmentService {
         List<Definitions.Entry<ItemOptionDefinition.Roll>> pool = all.stream()
                 .flatMap(e -> e.value().rollOn(stack).map(roll -> new Definitions.Entry<>(e.id(), roll)).stream())
                 .toList();
-        int count = EquipmentRules.optionCount(stack, rating) + extraOptions;
+        int count = EquipmentRules.optionCount(stack, rating, extraOptions);
         List<RolledOption> options = EquipmentRules.pickWeighted(pool, e -> e.value().weight(), count, random::nextDouble)
                 .stream()
                 .map(e -> new RolledOption(e.id(), EquipmentRules.rollValue(e.value().min(), e.value().max(), rating, random.nextDouble())))

@@ -22,6 +22,7 @@ import com.orijua.mitofus.core.config.CoachBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
 import com.orijua.mitofus.core.config.BowRarityBalance;
+import com.orijua.mitofus.core.config.SwordRarityBalance;
 import com.orijua.mitofus.core.config.RarityBalance;
 import com.orijua.mitofus.core.config.OfferBalance;
 import com.orijua.mitofus.core.config.SmithShopBalance;
@@ -99,6 +100,7 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.ENHANCEMENT, EnhanceBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.RARITY, RarityBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.BOW_RARITY, BowRarityBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.SWORD_RARITY, SwordRarityBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.EQUIP_LEVEL, EquipLevelBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.APPRAISAL, AppraisalBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.FORGING, ForgingBalance.CODEC, true),

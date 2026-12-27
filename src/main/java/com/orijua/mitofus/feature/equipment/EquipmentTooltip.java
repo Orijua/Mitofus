@@ -82,7 +82,7 @@ public final class EquipmentTooltip {
                 ? damageLine("tooltip.mitofus.rating_arrow_damage", BowRarity.arrowDamage(stack))
                 : Optional.ofNullable(AppraisalService.activeRating(stack))
                         .filter(active -> EquipmentBonuses.isWeapon(stack))
-                        .flatMap(active -> damageLine("tooltip.mitofus.rating_damage", active.attackDamageBonus()));
+                        .flatMap(active -> damageLine("tooltip.mitofus.rating_damage", EquipmentRules.attackBonus(stack, active)));
         if (registries == null) {
             ratingDamage.ifPresent(lines::add);
         }

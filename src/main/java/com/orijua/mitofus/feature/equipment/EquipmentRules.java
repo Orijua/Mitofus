@@ -2,6 +2,7 @@ package com.orijua.mitofus.feature.equipment;
 
 import com.orijua.mitofus.core.config.BowRarityBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
+import com.orijua.mitofus.core.config.SwordRarityBalance;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -41,9 +42,26 @@ public final class EquipmentRules {
         return com.orijua.mitofus.core.config.RarityBalance.current().optionCount(rating);
     }
 
-    /** As above for a given piece: the ordinary bow has its own counts (data: {@code bow_rarity} option_count). */
+    /** As above for a given piece: the ordinary bow and the iron sword have their own counts (data: {@code bow_rarity} and {@code sword_rarity}). */
     public static int optionCount(ItemStack stack, ItemRating rating) {
+        if (SwordRarity.appliesTo(stack)) {
+            return SwordRarityBalance.current().optionCount().get(rating);
+        }
         return BowRarity.appliesTo(stack) ? BowRarityBalance.current().optionCount().get(rating) : optionCount(rating);
+    }
+
+    /**
+     * As above, with the {@code extra} options of a good manual forge. An iron sword whose rating gives only fixed damage gets
+     * none of them either.
+     */
+    public static int optionCount(ItemStack stack, ItemRating rating, int extra) {
+        int count = optionCount(stack, rating);
+        return count == 0 && SwordRarity.appliesTo(stack) ? 0 : count + extra;
+    }
+
+    /** Flat attack damage a melee weapon of this rating adds: the iron sword has its own numbers (data: {@code sword_rarity} attack_bonus). */
+    public static double attackBonus(ItemStack stack, ItemRating rating) {
+        return SwordRarity.appliesTo(stack) ? SwordRarityBalance.current().attackBonus().get(rating) : rating.attackDamageBonus();
     }
 
     /** Better ratings roll closer to the top of the option's range. */
