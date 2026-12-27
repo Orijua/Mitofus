@@ -107,6 +107,8 @@ public class Mitofus {
         // Mod bus events (JSON registries, networking, creative tabs, entity attributes, datagen).
         modEventBus.addListener(ModDatapackRegistries::register);
         modEventBus.addListener(ModNetwork::register);
+        modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) ->
+                event.enqueueWork(com.orijua.mitofus.feature.alchemy.InfusionCauldronBlock::registerInteractions));
         modEventBus.addListener(ModCreativeTabs::addToVanillaTabs);
         modEventBus.addListener(ModEntities::registerAttributes);
         modEventBus.addListener(ModEntities::registerSpawnPlacements);

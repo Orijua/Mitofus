@@ -1,12 +1,14 @@
 package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.feature.alchemy.InfusionCauldronBlock;
 import com.orijua.mitofus.feature.farming.HerbCropBlock;
 import com.orijua.mitofus.feature.farming.WildHerbBlock;
 import com.orijua.mitofus.feature.sancho.GoldenTableBlock;
 import com.orijua.mitofus.feature.smelting.SmelterBlock;
 import com.orijua.mitofus.feature.smithing.SmithingAnvilBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -123,6 +125,10 @@ public final class ModBlocks {
                     .instabreak()
                     .sound(SoundType.GRASS)
                     .pushReaction(PushReaction.DESTROY));
+
+    /** The game's cauldron while a thyme leaf infuses in its water. It has no item: it is made by using the leaf and breaks as a cauldron. */
+    public static final DeferredBlock<InfusionCauldronBlock> MOUNTAIN_THYME_CAULDRON = BLOCKS.register("mountain_thyme_cauldron",
+            () -> new InfusionCauldronBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.CAULDRON)));
 
     private ModBlocks() {
     }

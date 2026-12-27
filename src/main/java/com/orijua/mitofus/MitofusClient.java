@@ -139,6 +139,9 @@ public class MitofusClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.feature.vfx.client.VfxTimelines.clear());
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) ->
                 com.orijua.mitofus.core.client.RankColors.register(event));
+        modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) ->
+                event.register((state, level, pos, layer) -> state.getValue(com.orijua.mitofus.feature.alchemy.InfusionCauldronBlock.STAGE).color(),
+                        com.orijua.mitofus.core.registry.ModBlocks.MOUNTAIN_THYME_CAULDRON.get()));
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) ->
                 com.orijua.mitofus.feature.bag.client.BagPreview.registerColor(event));
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent event) ->

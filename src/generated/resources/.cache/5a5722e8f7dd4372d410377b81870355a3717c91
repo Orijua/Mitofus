@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-27T12:44:27.079801895	Block States: mitofus
+// 1.21.1	2026-12-27T19:07:56.18709464	Block States: mitofus
 7cffadfff1460d364cf0cfca609ff09bc9e5346e assets/mitofus/blockstates/azurite_ore.json
 689fe419b7a9ce9469506878ea06e91ac0a4ea73 assets/mitofus/blockstates/commission_board.json
 b2da5465536f460e7adac21483e8b897d39f4be1 assets/mitofus/blockstates/cuelebre_gold.json
@@ -9,6 +9,7 @@ b2da5465536f460e7adac21483e8b897d39f4be1 assets/mitofus/blockstates/cuelebre_gol
 a340a9b5b1aed71571d2b270e6881f0e12329dbe assets/mitofus/blockstates/golden_table.json
 23b4e1690369edcd1ffa412fc3c47dba29c2829d assets/mitofus/blockstates/mithril_ore.json
 95b1ef35c2669a8ceb4a3d6fa3e8553a6e619196 assets/mitofus/blockstates/mountain_thyme.json
+ee6d4ece54105e125e9204794ccfd8fb2d3637ef assets/mitofus/blockstates/mountain_thyme_cauldron.json
 30284cdaa06426fdf3d47478cee1245a89783aa1 assets/mitofus/blockstates/smelter.json
 568045299885fd42a6deb2dac6b52f9ac6599ec8 assets/mitofus/blockstates/smithing_anvil.json
 7c5a5554b39ab4dbf71b7f178d897c624f24c0a6 assets/mitofus/blockstates/wild_mountain_thyme.json

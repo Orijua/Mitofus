@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-27T12:44:27.075404701	Item Models: mitofus
+// 1.21.1	2026-12-27T19:07:56.180090087	Item Models: mitofus
 d211e5bf563d882ab320a134e7fd58be7b8bd7a8 assets/mitofus/models/item/alchemists_staff.json
 8b154cc4a14da49f00ef58af438aed26d8742838 assets/mitofus/models/item/alchemists_staff_fire.json
 e533b73fff069f21748e986a30a45cba6b12727a assets/mitofus/models/item/alchemists_staff_fire_3d.json
@@ -14,6 +14,7 @@ a5de0f9ea3cebdc9526edf77c195e9c40c032078 assets/mitofus/models/item/appraiser_ey
 63ca3d2101fc305b4602109bf137f46bee3c72e8 assets/mitofus/models/item/attuned_helmet.json
 d129726b45f805c71aec66645a1194dabf1f6e01 assets/mitofus/models/item/azurite_ingot.json
 0f651b5d6f738305c9f6f8c6075cd9ab44c883e1 assets/mitofus/models/item/bell_mace.json
+006539daf62b7283c9ba02806004c9729982c4a8 assets/mitofus/models/item/bitter_mountain_thyme_infusion.json
 6778286cacb28a1710c24323888cbfe6ad8356aa assets/mitofus/models/item/black_heather_steel.json
 c47aac15458b8ac5f90c06103960c1bbf3cf70ca assets/mitofus/models/item/blacksmith_spawn_egg.json
 5fdc8ae027a259d58eddac09370984ce50ef7e14 assets/mitofus/models/item/blessed_armor_enhancement_stone.json
@@ -74,6 +75,7 @@ cea8701619c00d41a0ea0c9ac80122f8ea05da3f assets/mitofus/models/item/mesnadero_gr
 a7252638303f5a830668f47793e3fbba0a43cbd5 assets/mitofus/models/item/mithril_ingot.json
 4bed058a321c0276fb25a663849a505c1e97a30e assets/mitofus/models/item/mithril_smithing_hammer.json
 0d27443c5a487a842ef2e8d247476af8023909c1 assets/mitofus/models/item/mountain_thyme_cutting.json
+fff5a0f3cd2799e5a56cb0a330d53b69b65a4c5e assets/mitofus/models/item/mountain_thyme_infusion.json
 2f340a0a711cd0d1f76ba6b37811652cdbe65616 assets/mitofus/models/item/mountain_thyme_leaves.json
 010c9db4460718da9ab79aeda2016a4b8237bdf7 assets/mitofus/models/item/orbe_aurifero.json
 31043cd92f36e9971bd6290ef35b82fe13b210bc assets/mitofus/models/item/pilgrims_blade.json

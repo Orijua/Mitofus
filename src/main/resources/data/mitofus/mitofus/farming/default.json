@@ -9,5 +9,11 @@
     ],
     "baked_extra_saturation": {"fine": 0.1, "select": 0.2, "superior": 0.3, "masterwork": 0.4}
   },
-  "ranked_harvest_cue_rest_seconds": 10
+  "ranked_harvest_cue_rest_seconds": 10,
+  "mountain_thyme_infusion": {
+    "night_vision_seconds": 30,
+    "bitter_night_vision_seconds": 15,
+    "steep_seconds": 10,
+    "point_seconds": 10
+  }
 }

@@ -4,6 +4,7 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.feature.board.BoardGeometry;
 import com.orijua.mitofus.feature.board.CommissionBoardBlock;
+import com.orijua.mitofus.feature.alchemy.InfusionCauldronBlock;
 import com.orijua.mitofus.feature.farming.HerbCropBlock;
 import com.orijua.mitofus.feature.sancho.GoldenTableBlock;
 import com.orijua.mitofus.feature.smelting.SmelterBlock;
@@ -73,6 +74,11 @@ final class ModBlockStateProvider extends BlockStateProvider {
         });
         simpleBlock(ModBlocks.WILD_MOUNTAIN_THYME.get(),
                 models().cross("wild_mountain_thyme", modLoc("block/wild_mountain_thyme")).renderType("cutout"));
+
+        // The infusion: the game's cauldron with its water, which the client tints by stage (see MitofusClient).
+        getVariantBuilder(ModBlocks.MOUNTAIN_THYME_CAULDRON.get()).forAllStatesExcept(state -> ConfiguredModel.builder().modelFile(
+                models().getExistingFile(mcLoc("block/water_cauldron_" + (state.getValue(InfusionCauldronBlock.LEVEL) == 3
+                        ? "full" : "level" + state.getValue(InfusionCauldronBlock.LEVEL))))).build(), InfusionCauldronBlock.CREDITED, InfusionCauldronBlock.STAGE);
 
         // The golden table: a gold table, with Sancho's book (vanilla's enchanted book) lying on it until taken.
         ModelFile table = goldenTable("golden_table", false);

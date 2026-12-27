@@ -9,6 +9,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.storage.loot.LootPool;
@@ -48,6 +49,7 @@ final class ModBlockLoot extends BlockLootSubProvider {
                                 StatePropertiesPredicate.Builder.properties().hasProperty(HerbCropBlock.AGE, HerbCropBlock.MAX_AGE))))));
         add(ModBlocks.WILD_MOUNTAIN_THYME.get(), block -> applyExplosionDecay(block, LootTable.lootTable().withPool(cutting)
                 .withPool(LootPool.lootPool().add(LootItem.lootTableItem(ModItems.MOUNTAIN_THYME_LEAVES)))));
+        dropOther(ModBlocks.MOUNTAIN_THYME_CAULDRON.get(), Items.CAULDRON);
         // Like iron ore: the raw material (more with Fortune), the ore itself with Silk Touch.
         add(ModBlocks.WOLFRAM_ORE.get(), block -> createOreDrop(block, ModItems.RAW_WOLFRAM.get()));
         add(ModBlocks.DEEPSLATE_WOLFRAM_ORE.get(), block -> createOreDrop(block, ModItems.RAW_WOLFRAM.get()));

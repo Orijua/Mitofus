@@ -2,8 +2,11 @@ package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.FishingBalance;
+import com.orijua.mitofus.core.config.FarmingBalance;
 import com.orijua.mitofus.core.config.MaterialRank;
 import com.orijua.mitofus.core.config.TailoringBalance;
+import com.orijua.mitofus.feature.alchemy.HerbInfusionItem;
+import com.orijua.mitofus.feature.alchemy.ThymeLeavesItem;
 import com.orijua.mitofus.feature.bag.MaterialsBagItem;
 import com.orijua.mitofus.feature.farming.HerbCuttingItem;
 import com.orijua.mitofus.feature.farming.RankedPotatoItem;
@@ -299,9 +302,14 @@ public final class ModItems {
     public static final Map<MaterialRank, DeferredItem<RankedPotatoItem>> RANKED_BAKED_POTATOES = ranked("baked_potato", rank -> new RankedPotatoItem(rank, true));
 
     /** The first herb (see farming.HerbCropBlock): its leaves, and the cutting that plants it. */
-    public static final DeferredItem<Item> MOUNTAIN_THYME_LEAVES = ITEMS.registerSimpleItem("mountain_thyme_leaves");
+    public static final DeferredItem<ThymeLeavesItem> MOUNTAIN_THYME_LEAVES = ITEMS.registerItem("mountain_thyme_leaves", ThymeLeavesItem::new);
     public static final DeferredItem<HerbCuttingItem> MOUNTAIN_THYME_CUTTING = ITEMS.registerItem("mountain_thyme_cutting",
             p -> new HerbCuttingItem(ModBlocks.MOUNTAIN_THYME.get(), p));
+    /** What a bottle takes out of a cauldron with a leaf in it, at its point or too late; one per slot, like a potion. */
+    public static final DeferredItem<HerbInfusionItem> MOUNTAIN_THYME_INFUSION = ITEMS.registerItem("mountain_thyme_infusion",
+            p -> new HerbInfusionItem(p, FarmingBalance.Infusion::nightVisionSeconds), new Item.Properties().stacksTo(1));
+    public static final DeferredItem<HerbInfusionItem> BITTER_MOUNTAIN_THYME_INFUSION = ITEMS.registerItem("bitter_mountain_thyme_infusion",
+            p -> new HerbInfusionItem(p, FarmingBalance.Infusion::bitterNightVisionSeconds), new Item.Properties().stacksTo(1));
 
     /** The tailor's first ordinary garment (see tailoring.ClothGarmentItem): no requirements, for everyone. */
     public static final DeferredItem<ClothGarmentItem> CLOTH_TUNIC = ITEMS.register("cloth_tunic",

@@ -1,0 +1,9 @@
+{
+  "name": {
+    "translate": "job.mitofus.alchemist"
+  },
+  "description": {
+    "translate": "job.mitofus.alchemist.desc"
+  },
+  "max_level": 100
+}
