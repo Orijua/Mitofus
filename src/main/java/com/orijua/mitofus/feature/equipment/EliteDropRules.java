@@ -1,18 +1,31 @@
 package com.orijua.mitofus.feature.equipment;
 
+import com.mojang.serialization.Codec;
+import com.orijua.mitofus.core.config.EliteGearBalance;
+import com.orijua.mitofus.core.config.MobBalance;
+import net.minecraft.util.StringRepresentable;
+
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 /**
  * Pure game rule (no Minecraft state): what material and quality an elite's drop has, from the elite's level.
- * The weights are the mod's own design, approved by the user on 2026-11-17 to be tested in play. Each material has a weight at five
- * anchor levels; between two anchors the weights are interpolated, so there are no jumps when levelling.
+ * The numbers are data ({@link EliteGearBalance}). Each material has a weight at some anchor levels; between two anchors the
+ * weights are interpolated, so there are no jumps when levelling.
  */
 public final class EliteDropRules {
     /** Materials of the gear an elite can drop, from worst to best. Wood and leather share a weight, and so do stone and chainmail. */
-    public enum Material {
+    public enum Material implements StringRepresentable {
         WOOD_LEATHER, STONE_CHAIN, IRON, GOLD, DIAMOND, NETHERITE;
+
+        public static final Codec<Material> CODEC = StringRepresentable.fromEnum(Material::values);
+
+        @Override
+        public String getSerializedName() {
+            return name().toLowerCase(java.util.Locale.ROOT);
+        }
 
         /** The material of a vanilla gear piece from the path of its id ({@code iron_sword}), empty if it is none of them. */
         public static Optional<Material> ofItemPath(String path) {
@@ -38,40 +51,29 @@ public final class EliteDropRules {
         }
     }
 
-    /** The elite levels the weight rows below are written for (the middle of the brackets 1-9, 10-19, 20-34, 35-49 and 50+). */
-    private static final int[] ANCHOR_LEVELS = {5, 15, 27, 42, 55};
-    /** Weights out of 100 per anchor level, in {@link Material} order. Each column adds up to 100. */
-    private static final double[][] WEIGHTS = {
-            // 5     15    27    42    55
-            {59.5, 30.0, 10.0, 3.0, 1.0},   // WOOD_LEATHER
-            {30.0, 35.0, 20.0, 7.0, 2.0},   // STONE_CHAIN
-            {9.0, 28.0, 40.0, 25.0, 10.0},  // IRON
-            {1.0, 5.0, 12.0, 10.0, 5.0},    // GOLD
-            {0.5, 2.0, 15.0, 40.0, 40.0},   // DIAMOND
-            {0.0, 0.0, 3.0, 15.0, 42.0}};   // NETHERITE
-
-    /** From this elite level the drop is Rare at least; from {@link #EPIC_FROM} it is Epic at least. */
-    public static final int RARE_FROM = 35;
-    public static final int EPIC_FROM = 50;
-    /** The loot luck is the elite's level, up to this much (the rating odds double every 40 points, see {@link RatingRoller}). */
-    public static final int MAX_LUCK = 100;
-
     private EliteDropRules() {
     }
 
     /** The weight of {@code material} for an elite of {@code level}, interpolated between the anchor levels (flat outside them). */
     public static double weight(Material material, int level) {
-        double[] row = WEIGHTS[material.ordinal()];
-        if (level <= ANCHOR_LEVELS[0]) {
-            return row[0];
+        List<EliteGearBalance.Anchor> anchors = gear().materials();
+        if (level <= anchors.getFirst().level()) {
+            return anchors.getFirst().weights().get(material);
         }
-        for (int i = 1; i < ANCHOR_LEVELS.length; i++) {
-            if (level <= ANCHOR_LEVELS[i]) {
-                double t = (double) (level - ANCHOR_LEVELS[i - 1]) / (ANCHOR_LEVELS[i] - ANCHOR_LEVELS[i - 1]);
-                return row[i - 1] + (row[i] - row[i - 1]) * t;
+        for (int i = 1; i < anchors.size(); i++) {
+            EliteGearBalance.Anchor below = anchors.get(i - 1);
+            EliteGearBalance.Anchor above = anchors.get(i);
+            if (level <= above.level()) {
+                double t = (double) (level - below.level()) / (above.level() - below.level());
+                double from = below.weights().get(material);
+                return from + (above.weights().get(material) - from) * t;
             }
         }
-        return row[row.length - 1];
+        return anchors.getLast().weights().get(material);
+    }
+
+    private static EliteGearBalance gear() {
+        return MobBalance.current().eliteGear();
     }
 
     /** All the weights for an elite of {@code level}. */
@@ -118,10 +120,11 @@ public final class EliteDropRules {
 
     /** The lowest rating an elite of {@code level} can drop: the higher the level, the harder it is to get something bad. */
     public static ItemRating minimumRating(int level) {
-        if (level >= EPIC_FROM) {
+        EliteGearBalance gear = gear();
+        if (level >= gear.epicFromLevel()) {
             return ItemRating.EPIC;
         }
-        return level >= RARE_FROM ? ItemRating.RARE : ItemRating.COMMON;
+        return level >= gear.rareFromLevel() ? ItemRating.RARE : ItemRating.COMMON;
     }
 
     /**
@@ -136,8 +139,8 @@ public final class EliteDropRules {
         return floor + (baseChance - floor) * Math.pow(decay, Math.max(0, level - 1));
     }
 
-    /** The loot luck for the rating roll of an elite of {@code level}. */
+    /** The loot luck for the rating roll of an elite of {@code level} (the rating odds double every 40 points, see {@link RatingRoller}). */
     public static int luck(int level) {
-        return Math.max(0, Math.min(MAX_LUCK, level));
+        return Math.max(0, Math.min(gear().maxLuck(), level));
     }
 }

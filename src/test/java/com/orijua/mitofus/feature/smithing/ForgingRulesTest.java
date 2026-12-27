@@ -88,7 +88,7 @@ class ForgingRulesTest {
     void greatSuccessGrowsWithSkillAndAPreciseHand() {
         assertEquals(0.01, ForgingRules.greatSuccessChance(0, 0, -1), 1e-9, "1 % for a novice");
         assertEquals(0.01 + 50 * 0.0004 + 20 * 0.0001, ForgingRules.greatSuccessChance(20, 50, -1), 1e-9);
-        assertEquals(ForgingRules.MAX_GREAT_SUCCESS, ForgingRules.greatSuccessChance(5000, 300, -1), 1e-9, "capped");
+        assertEquals(0.08, ForgingRules.greatSuccessChance(5000, 300, -1), 1e-9, "capped");
         assertEquals(0.02, ForgingRules.greatSuccessChance(0, 0, 0.8), 1e-9, "doubled from 80 % precision");
         assertEquals(0.01, ForgingRules.greatSuccessChance(0, 0, 0.79), 1e-9, "not below");
     }
@@ -96,7 +96,7 @@ class ForgingRulesTest {
     /** Intended: the panel uses the same function, so what it shows matches what the forge rolls. */
     @Test
     void aPreciseHandDoublesEvenTheCappedChance() {
-        assertEquals(2 * ForgingRules.MAX_GREAT_SUCCESS, ForgingRules.greatSuccessChance(5000, 300, 1.0), 1e-9);
+        assertEquals(2 * 0.08, ForgingRules.greatSuccessChance(5000, 300, 1.0), 1e-9);
         assertEquals(0.16, ForgingRules.greatSuccessChance(5000, 300, 1.0), 1e-9);
     }
 

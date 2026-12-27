@@ -22,6 +22,7 @@ import com.orijua.mitofus.core.registry.ModDatapackRegistries;
  * @param chiefLevel                 the same for the village chief
  * @param velascoLevel               the same for Velasco
  * @param menciaLevel                the same for Mencia
+ * @param eliteGear                  what the piece an elite drops is like
  */
 public record MobBalance(
         int levelSpread,
@@ -36,13 +37,22 @@ public record MobBalance(
         int smithLevel,
         int chiefLevel,
         int velascoLevel,
-        int menciaLevel) {
+        int menciaLevel,
+        EliteGearBalance eliteGear) {
 
     public static final int MAX_LEVEL_SPREAD = 100;
     public static final int MAX_NPC_LEVEL = 10_000;
 
     public static final MobBalance DEFAULT = new MobBalance(2, 0.08, 0.05, 0.05, 0.5, 3.0, 0.25, 0.00005, 0.92,
             15, 30, 25, 50);
+
+    /** The numbers with the default elite gear. */
+    public MobBalance(int levelSpread, double healthPerLevel, double damagePerLevel, double eliteChance, double eliteStatBonus,
+                      double eliteXpMultiplier, double eliteEquipmentChance, double eliteDropMinChance, double eliteDropDecay,
+                      int smithLevel, int chiefLevel, int velascoLevel, int menciaLevel) {
+        this(levelSpread, healthPerLevel, damagePerLevel, eliteChance, eliteStatBonus, eliteXpMultiplier, eliteEquipmentChance,
+                eliteDropMinChance, eliteDropDecay, smithLevel, chiefLevel, velascoLevel, menciaLevel, EliteGearBalance.DEFAULT);
+    }
 
     public MobBalance {
         check("levelSpread", levelSpread, 0, MAX_LEVEL_SPREAD);
@@ -70,7 +80,7 @@ public record MobBalance(
     /** A copy with a different elite drop chance, floor and decay, e.g. 1.0, 1.0 and 1.0 so a test always gets the drop. */
     public MobBalance withEliteDrop(double chance, double minChance, double decay) {
         return new MobBalance(levelSpread, healthPerLevel, damagePerLevel, eliteChance, eliteStatBonus, eliteXpMultiplier,
-                chance, minChance, decay, smithLevel, chiefLevel, velascoLevel, menciaLevel);
+                chance, minChance, decay, smithLevel, chiefLevel, velascoLevel, menciaLevel, eliteGear);
     }
 
     /** The shape of {@code data/mitofus/mitofus/mob/default.json}. */
@@ -87,7 +97,8 @@ public record MobBalance(
             BalanceData.WHOLE.fieldOf("smith_level").forGetter(MobBalance::smithLevel),
             BalanceData.WHOLE.fieldOf("chief_level").forGetter(MobBalance::chiefLevel),
             BalanceData.WHOLE.fieldOf("velasco_level").forGetter(MobBalance::velascoLevel),
-            BalanceData.WHOLE.fieldOf("mencia_level").forGetter(MobBalance::menciaLevel)
+            BalanceData.WHOLE.fieldOf("mencia_level").forGetter(MobBalance::menciaLevel),
+            EliteGearBalance.CODEC.optionalFieldOf("elite_gear", EliteGearBalance.DEFAULT).forGetter(MobBalance::eliteGear)
     ).apply(instance, MobBalance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */

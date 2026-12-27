@@ -61,6 +61,13 @@ public final class BalanceData {
                 Long::doubleValue);
     }
 
+    /** Refuses a precision from which something starts to grow up to 1, unless it is from 0 to below 1: at 1 there is no room to grow. */
+    static void checkStart(String name, double value) {
+        if (!(value >= 0 && value < 1)) {
+            throw new IllegalArgumentException(name + " must be from 0 to below 1: " + value);
+        }
+    }
+
     /**
      * A codec whose records check their own numbers in the constructor: the {@link IllegalArgumentException} that rejects an
      * out-of-range value becomes an ordinary decoding error naming the value, so a bad file is reported and refused like any other.

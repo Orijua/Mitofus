@@ -3,6 +3,8 @@ package com.orijua.mitofus.gametest;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModEntities;
+import com.orijua.mitofus.core.registry.DefinitionOverlay;
+import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.sancho.NunoBetrayal;
 import com.orijua.mitofus.feature.sancho.Mesnadero;
@@ -27,6 +29,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
@@ -196,6 +200,33 @@ public final class SanchoStoryTests {
         LivingDeathEvent third = NeoForge.EVENT_BUS.post(new LivingDeathEvent(player, player.damageSources().generic()));
         helper.assertTrue(third.isCanceled() && player.getHealth() == 1.0f, "saved again once the cooldown is over");
         helper.succeed();
+    }
+
+    /** Both numbers of the title are data: a sure resistance, and the wait between two saves. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theLegendTitleFollowsItsData(GameTestHelper helper) {
+        try {
+            var files = BalanceReloadTests.shipped(helper);
+            BalanceReloadTests.edit(files, ModDatapackRegistries.LEGEND_TITLE, json -> {
+                json.addProperty("resist_chance", 1.0);
+                json.addProperty("save_cooldown_seconds", 60);
+            });
+            BalanceReloadTests.reload(helper, files);
+            ServerPlayer player = TestSupport.fakePlayer(helper);
+            player.getInventory().add(new ItemStack(ModItems.ORBE_AURIFERO.get()));
+            OrbeAurifero.read(player);
+            for (int i = 0; i < 20; i++) {
+                helper.assertFalse(player.addEffect(new MobEffectInstance(MobEffects.POISON, 100)), "a harmful effect never takes hold");
+            }
+            helper.assertTrue(player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100)), "a good one still does");
+            long now = player.level().getGameTime();
+            NeoForge.EVENT_BUS.post(new LivingDeathEvent(player, player.damageSources().generic()));
+            helper.assertTrue(player.getPersistentData().getLong("mitofus.legend_ready_at") == now + 60 * 20, "the next save waits a minute");
+            helper.succeed();
+        } finally {
+            DefinitionOverlay.clearServer();
+            DefinitionOverlay.clearClient();
+        }
     }
 
     /** Only Nuno takes the book, and only from someone he hunts: dying with an unappraised-by-the-eye book keeps it. */

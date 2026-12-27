@@ -409,7 +409,7 @@ public class SmelterBlockEntity extends BlockEntity implements MenuProvider {
             smith.displayClientMessage(Component.translatable("message.mitofus.smelter_extra"), true);
             GoalTracker.milestone(smith, BELLOWS_EXTRA);
         }
-        meltOne(level, currentRecipe.value(), ingots, SmelterRules.MANUAL_XP_MULTIPLIER, smith);
+        meltOne(level, currentRecipe.value(), ingots, SmelterRules.manualXpMultiplier(), smith);
         return true;
     }
 

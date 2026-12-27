@@ -1,0 +1,16 @@
+{
+  "manual": {
+    "skill_swing": 40.0,
+    "xp_multiplier": 2,
+    "extra_option_from": 0.8,
+    "max_extra_option_chance": 0.5
+  },
+  "great_success": {
+    "base": 0.01,
+    "per_smithing_level": 0.0004,
+    "per_dexterity": 0.0001,
+    "max": 0.08,
+    "manual_from": 0.8,
+    "manual_multiplier": 2.0
+  }
+}

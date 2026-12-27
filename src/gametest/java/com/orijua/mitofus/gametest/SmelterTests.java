@@ -287,7 +287,7 @@ public final class SmelterTests {
         smelter.items().setItem(SmelterBlockEntity.FUEL, new ItemStack(Items.COAL));
         setTemperature(helper, smelter, 1200);
         ResourceLocation recipeId = null;
-        int expectedXp = melting(helper, Items.RAW_IRON).orElseThrow().smithingXp() * SmelterRules.MANUAL_XP_MULTIPLIER;
+        int expectedXp = melting(helper, Items.RAW_IRON).orElseThrow().smithingXp() * 2;
         int slag = 0;
         int melted = 0;
         for (int i = 0; i < 40; i++) {
@@ -369,7 +369,7 @@ public final class SmelterTests {
             helper.assertTrue(extras == (ingots.getCount() == 2 ? 1 : 0), "an extra ingot is a bellows milestone: " + extras);
             helper.assertTrue(smelter.items().getItem(SmelterBlockEntity.INPUT).getCount() == 2, "one piece melted");
             int gained = ProgressionService.get(smith).smithingXp() - xpBefore;
-            int expected = melting(helper, Items.RAW_IRON).orElseThrow().smithingXp() * SmelterRules.MANUAL_XP_MULTIPLIER;
+            int expected = melting(helper, Items.RAW_IRON).orElseThrow().smithingXp() * 2;
             helper.assertTrue(gained == expected, "double smithing XP: expected " + expected + ", got " + gained);
             helper.succeed();
         });

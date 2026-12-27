@@ -14,6 +14,10 @@ import com.orijua.mitofus.core.config.AltamiraBalance;
 import com.orijua.mitofus.core.config.BossBalance;
 import com.orijua.mitofus.core.config.OutsideBalance;
 import com.orijua.mitofus.core.config.StunBalance;
+import com.orijua.mitofus.core.config.LegendTitleBalance;
+import com.orijua.mitofus.core.config.SkillMasteryBalance;
+import com.orijua.mitofus.core.config.SmeltingBalance;
+import com.orijua.mitofus.core.config.ForgingBalance;
 import com.orijua.mitofus.core.config.CoachBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
@@ -97,6 +101,8 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.BOW_RARITY, BowRarityBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.EQUIP_LEVEL, EquipLevelBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.APPRAISAL, AppraisalBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.FORGING, ForgingBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.SMELTING, SmeltingBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.MOB, MobBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.STUN, StunBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.SHIELD, ShieldBalance.CODEC, true),
@@ -126,6 +132,8 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.PASSIVE_XP, PassiveXpBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.FORM_XP, com.orijua.mitofus.core.config.FormXpBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.SKILL_CAST, SkillBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.SKILL_MASTERY, SkillMasteryBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.LEGEND_TITLE, LegendTitleBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.JOB_PERK, com.orijua.mitofus.core.config.JobPerkBalance.CODEC));
 
     private ReloadableDefinitions() {
