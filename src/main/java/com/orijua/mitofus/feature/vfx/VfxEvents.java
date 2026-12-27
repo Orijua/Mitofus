@@ -123,7 +123,7 @@ public final class VfxEvents {
     private static int lastCritTarget = -1;
     private static long lastCritTime = Long.MIN_VALUE;
 
-    /** The critical-hit cue, on the target of a melee critical hit; once per hit, however many criticals it rolls. */
+    /** The critical-hit cue, on the target a melee critical hit damaged; once per hit, however many criticals it rolls. */
     public static void crit(Entity attacker, Entity target) {
         crit(MELEE_CRIT, attacker, target);
     }

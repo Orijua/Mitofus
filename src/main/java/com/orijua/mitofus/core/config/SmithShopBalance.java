@@ -22,17 +22,20 @@ import com.orijua.mitofus.feature.equipment.ItemRating;
  * @param eyeDailyStock      Appraiser Eyes on sale each Minecraft day
  * @param bowPrice           the signed bow, always on sale
  * @param bowRating          rating of the signed bow
+ * @param swordPrice         the signed iron sword, always on sale
+ * @param swordRating        rating of the signed iron sword
  */
 public record SmithShopBalance(int stonePrice, int blessedStonePrice, int blessedScrollPrice, int stoneStock, int blessedStock,
                                int respecScrollPrice, int mithrilSaleGold, int skillBookPrice, int eyePrice, int eyeDailyStock,
-                               int bowPrice, ItemRating bowRating) {
+                               int bowPrice, ItemRating bowRating, int swordPrice, ItemRating swordRating) {
     /** Smith's shop takes the price from the whole inventory (SmithShop), so it may be more than a stack. */
     public static final int MAX_PRICE = 100_000;
     public static final int MAX_STOCK = 999;
     /** The gold he pays comes out as one stack in the result slot. */
     public static final int MAX_MITHRIL_SALE = 64;
 
-    public static final SmithShopBalance DEFAULT = new SmithShopBalance(90, 1_250, 1_250, 16, 3, 4, 1, 5, 10, 4, 15, ItemRating.RARE);
+    public static final SmithShopBalance DEFAULT = new SmithShopBalance(90, 1_250, 1_250, 16, 3, 4, 1, 5, 10, 4, 15, ItemRating.RARE,
+            15, ItemRating.RARE);
 
     public SmithShopBalance {
         check("stonePrice", stonePrice, 1, MAX_PRICE);
@@ -46,6 +49,7 @@ public record SmithShopBalance(int stonePrice, int blessedStonePrice, int blesse
         check("eyePrice", eyePrice, 1, MAX_PRICE);
         check("eyeDailyStock", eyeDailyStock, 1, MAX_STOCK);
         check("bowPrice", bowPrice, 1, MAX_PRICE);
+        check("swordPrice", swordPrice, 1, MAX_PRICE);
     }
 
     private static void check(String name, int value, int min, int max) {
@@ -67,7 +71,9 @@ public record SmithShopBalance(int stonePrice, int blessedStonePrice, int blesse
             BalanceData.WHOLE.fieldOf("eye_price").forGetter(SmithShopBalance::eyePrice),
             BalanceData.WHOLE.fieldOf("eye_daily_stock").forGetter(SmithShopBalance::eyeDailyStock),
             BalanceData.WHOLE.fieldOf("bow_price").forGetter(SmithShopBalance::bowPrice),
-            ItemRating.CODEC.fieldOf("bow_rating").forGetter(SmithShopBalance::bowRating)
+            ItemRating.CODEC.fieldOf("bow_rating").forGetter(SmithShopBalance::bowRating),
+            BalanceData.WHOLE.fieldOf("sword_price").forGetter(SmithShopBalance::swordPrice),
+            ItemRating.CODEC.fieldOf("sword_rating").forGetter(SmithShopBalance::swordRating)
     ).apply(instance, SmithShopBalance::new)));
 
     /** Set only inside {@link #withOverride}; read by {@link #current()} before the data. */

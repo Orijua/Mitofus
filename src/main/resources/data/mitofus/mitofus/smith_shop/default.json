@@ -10,5 +10,7 @@
   "eye_price": 10,
   "eye_daily_stock": 4,
   "bow_price": 15,
-  "bow_rating": "rare"
+  "bow_rating": "rare",
+  "sword_price": 15,
+  "sword_rating": "rare"
 }

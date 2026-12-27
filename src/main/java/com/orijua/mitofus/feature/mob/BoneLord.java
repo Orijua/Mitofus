@@ -94,7 +94,7 @@ public class BoneLord extends AbstractSkeleton implements BossMob {
     private static final ResourceLocation ENRAGED_SPEED = Mitofus.id("bone_lord_enraged");
     /** Tag of a raised guard, so the guards can be told apart from the phase two skeletons. */
     public static final String GUARD_TAG = "mitofus.bone_lord_guard";
-    /** Tag of every skeleton it raises, guards included: they drop their bow as it is (equipment.FoundBows). */
+    /** Tag of every skeleton it raises, guards included: they drop their bow as it is (equipment.FoundWeapons). */
     public static final String RAISED_TAG = "mitofus.bone_lord_raised";
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(barName(), BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.NOTCHED_10);

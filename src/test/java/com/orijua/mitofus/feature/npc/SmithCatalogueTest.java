@@ -30,6 +30,8 @@ class SmithCatalogueTest {
         assertEquals(10L, SmithShopBalance.DEFAULT.eyePrice());
         assertEquals(15, SmithShopBalance.DEFAULT.bowPrice());
         assertEquals(ItemRating.RARE, SmithShopBalance.DEFAULT.bowRating());
+        assertEquals(15, SmithShopBalance.DEFAULT.swordPrice());
+        assertEquals(ItemRating.RARE, SmithShopBalance.DEFAULT.swordRating());
         assertEquals(21L, ApprenticeBalance.DEFAULT.contractPrice());
         assertEquals(1L, ApprenticeBalance.DEFAULT.dailyWage());
     }

@@ -68,7 +68,7 @@ public enum ItemRating implements StringRepresentable {
         return color;
     }
 
-    /** Flat attack damage added on top of the weapon's base damage (data: {@code rarity} attack_bonus). */
+    /** Flat attack damage added on top of the weapon's base damage (data: {@code rarity} attack_bonus). For a given piece, {@link EquipmentRules#attackBonus}. */
     public double attackDamageBonus() {
         return RarityBalance.current().attackBonus(this);
     }

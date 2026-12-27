@@ -23,7 +23,7 @@ public final class AdventurerCamp {
     private static final String CENTER_JOINT = Mitofus.MODID + ":camp_center";
     private static final String SIDES_POOL = Mitofus.MODID + ":adventurer_camp/sides";
     private static final String NO_POOL = "minecraft:empty";
-    /** Its own table (equipment.FoundBows.TENT_CHEST): the loot of a village weaponsmith, rated like any chest, and sometimes a bow. */
+    /** Its own table (equipment.FoundWeapons.TENT_CHEST): the loot of a village weaponsmith, rated like any chest, and sometimes a bow or an iron sword. */
     static final String TENT_LOOT = Mitofus.MODID + ":chests/adventurer_camp_tent";
 
     private AdventurerCamp() {
