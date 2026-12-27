@@ -151,6 +151,15 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("tarasca"));
 
+    // The Cuélebre: this is its head, the rest is drawn from its heap. It moves fast on a set path, so it is sent every tick.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.orijua.mitofus.feature.mob.Cuelebre>> CUELEBRE =
+            ENTITIES.register("cuelebre", () -> EntityType.Builder.of(com.orijua.mitofus.feature.mob.Cuelebre::new, MobCategory.MONSTER)
+                    .sized(1.6f, 1.4f)
+                    .eyeHeight(0.9f)
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .build("cuelebre"));
+
     // A straw figure to measure blows on: placed by a player with its item, never spawned by the world.
     public static final DeferredHolder<EntityType<?>, EntityType<com.orijua.mitofus.feature.training.TrainingDummy>> TRAINING_DUMMY =
             ENTITIES.register("training_dummy", () -> EntityType.Builder.of(com.orijua.mitofus.feature.training.TrainingDummy::new, MobCategory.MISC)
@@ -208,6 +217,7 @@ public final class ModEntities {
         event.put(LOBISHOME.get(), com.orijua.mitofus.feature.region.Lobishome.createAttributes().build());
         event.put(LAVANDEIRA.get(), com.orijua.mitofus.feature.region.Lavandeira.createAttributes().build());
         event.put(TARASCA.get(), com.orijua.mitofus.feature.mob.Tarasca.createAttributes().build());
+        event.put(CUELEBRE.get(), com.orijua.mitofus.feature.mob.Cuelebre.createAttributes().build());
         event.put(EXPLORER.get(), com.orijua.mitofus.feature.npc.ExplorerNpc.createAttributes().build());
         event.put(GENERAL_MERCHANT.get(), com.orijua.mitofus.feature.npc.GeneralMerchantNpc.createAttributes().build());
         event.put(COVADONGA_BANDIT.get(), net.minecraft.world.entity.monster.Vindicator.createAttributes().build());

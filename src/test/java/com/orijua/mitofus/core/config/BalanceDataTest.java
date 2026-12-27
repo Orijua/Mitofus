@@ -77,6 +77,7 @@ class BalanceDataTest {
         assertShippedIsDefault("danger_notice", DangerNoticeBalance.CODEC, DangerNoticeBalance.DEFAULT);
         assertShippedIsDefault("region_mob", RegionMobBalance.CODEC, RegionMobBalance.DEFAULT);
         assertShippedIsDefault("tarasca", TarascaBalance.CODEC, TarascaBalance.DEFAULT);
+        assertShippedIsDefault("cuelebre", CuelebreBalance.CODEC, CuelebreBalance.DEFAULT);
         assertShippedIsDefault("altamira", AltamiraBalance.CODEC, AltamiraBalance.DEFAULT);
         assertShippedIsDefault("covadonga", CovadongaBalance.CODEC, CovadongaBalance.DEFAULT);
         assertShippedIsDefault("bestiary", BestiaryBalance.CODEC, BestiaryBalance.DEFAULT);
