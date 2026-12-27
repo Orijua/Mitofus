@@ -59,6 +59,7 @@ class BalanceDataTest {
         assertShippedIsDefault("enhancement", EnhanceBalance.CODEC, EnhanceBalance.DEFAULT);
         assertShippedIsDefault("rarity", RarityBalance.CODEC, RarityBalance.DEFAULT);
         assertShippedIsDefault("bow_rarity", BowRarityBalance.CODEC, BowRarityBalance.DEFAULT);
+        assertShippedIsDefault("sword_rarity", SwordRarityBalance.CODEC, SwordRarityBalance.DEFAULT);
         assertShippedIsDefault("equip_level", EquipLevelBalance.CODEC, EquipLevelBalance.DEFAULT);
         assertShippedIsDefault("appraisal", AppraisalBalance.CODEC, AppraisalBalance.DEFAULT);
         assertShippedIsDefault("forging", ForgingBalance.CODEC, ForgingBalance.DEFAULT);
@@ -632,6 +633,15 @@ class BalanceDataTest {
     }
 
     @Test
+    void swordRarityRefusesBadNumbers() throws IOException {
+        Codec<SwordRarityBalance> c = SwordRarityBalance.CODEC;
+        assertRefused("sword_rarity", c, "a negative attack bonus", j -> j.getAsJsonObject("attack_bonus").addProperty("rare", -1));
+        assertRefused("sword_rarity", c, "a rating without an attack bonus", j -> j.getAsJsonObject("attack_bonus").remove("mythic"));
+        assertRefused("sword_rarity", c, "a fractional option count", j -> j.getAsJsonObject("option_count").addProperty("unique", 1.5));
+        assertRefused("sword_rarity", c, "too many options", j -> j.getAsJsonObject("option_count").addProperty("mythic", 6));
+    }
+
+    @Test
     void equipLevelRefusesBadLevelsAndIds() throws IOException {
         Codec<EquipLevelBalance> c = EquipLevelBalance.CODEC;
         assertRefused("equip_level", c, "a material level of 0", j -> j.getAsJsonObject("material_level").addProperty("iron", 0));
@@ -701,6 +711,8 @@ class BalanceDataTest {
         assertRefused("smith_shop", SmithShopBalance.CODEC, "a price of 0", j -> j.addProperty("stone_price", 0));
         assertRefused("smith_shop", SmithShopBalance.CODEC, "a free bow", j -> j.addProperty("bow_price", 0));
         assertRefused("smith_shop", SmithShopBalance.CODEC, "an unknown bow rating", j -> j.addProperty("bow_rating", "shiny"));
+        assertRefused("smith_shop", SmithShopBalance.CODEC, "a free sword", j -> j.addProperty("sword_price", 0));
+        assertRefused("smith_shop", SmithShopBalance.CODEC, "a missing sword rating", j -> j.remove("sword_rating"));
         assertRefused("smith_shop", SmithShopBalance.CODEC, "a stock above the limit", j -> j.addProperty("stone_stock", SmithShopBalance.MAX_STOCK + 1));
         assertRefused("smith_shop", SmithShopBalance.CODEC, "a mithril sale above a stack", j -> j.addProperty("mithril_sale_gold", 65));
         assertRefused("coach", CoachBalance.CODEC, "a trip longer than a minute", j -> j.addProperty("travel_seconds", 61));

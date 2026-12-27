@@ -4,5 +4,6 @@
   "min": 0.5,
   "max": 3.0,
   "applies_to": "mitofus:weapons",
+  "families": { "melee": {} },
   "effect": { "type": "attribute", "attribute": "minecraft:generic.attack_damage" }
 }

@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.15
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_sword",
+          "functions": [
+            {
+              "function": "mitofus:found_weapon",
+              "rare_chance": 0.05,
+              "maker": "mitofus:ferran",
+              "maker_chance": 0.15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

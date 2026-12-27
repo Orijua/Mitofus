@@ -21,26 +21,32 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 
+import java.util.Optional;
+
 /**
- * Visual cues of combat outside the skill effects themselves: a vanilla jump critical shows the melee critical cue, and the
- * damage and kills of Mitofus projectiles show their hit and kill cues. A player's full-charge weapon hit shows its weight.
+ * Visual cues of combat outside the skill effects themselves: a vanilla jump critical that hurts shows the melee critical cue,
+ * and the damage and kills of Mitofus projectiles show their hit and kill cues. A player's full-charge weapon hit shows its
+ * weight.
  */
 public final class VfxCombatEvents {
     /**
-     * A player's own full-charge attack, from vanilla's critical check until its damage lands. Skills deal the same damage
-     * type, so the hit is told apart by its {@link DamageSource} instance: the first one that reaches the target.
+     * A player's own attack that has something to show, from vanilla's critical check until its damage lands: the weight of a
+     * full-charge weapon hit, a critical, or both. Skills deal the same damage type, so the hit is told apart by its
+     * {@link DamageSource} instance: the first one that reaches the target.
      */
     private static final class Strike {
         private final ServerPlayer attacker;
         private final Entity target;
-        private final HitWeight weight;
+        private final Optional<HitWeight> weight;
+        private final boolean critical;
         private final long time;
         private DamageSource source;
 
-        private Strike(ServerPlayer attacker, Entity target, HitWeight weight) {
+        private Strike(ServerPlayer attacker, Entity target, Optional<HitWeight> weight, boolean critical) {
             this.attacker = attacker;
             this.target = target;
             this.weight = weight;
+            this.critical = critical;
             this.time = attacker.level().getGameTime();
         }
 
@@ -75,7 +81,11 @@ public final class VfxCombatEvents {
             Strike landed = strike;
             strike = null;
             if (event.getNewDamage() > 0) {
-                VfxEvents.hitWeight(landed.attacker, landed.weight, event.getEntity(), event.getEntity().isDeadOrDying());
+                landed.weight.ifPresent(weight ->
+                        VfxEvents.hitWeight(landed.attacker, weight, event.getEntity(), event.getEntity().isDeadOrDying()));
+                if (landed.critical) {
+                    VfxEvents.crit(landed.attacker, event.getEntity());
+                }
             }
         }
         Entity projectile = event.getSource().getDirectEntity();
@@ -98,11 +108,8 @@ public final class VfxCombatEvents {
         if (event.getEntity() instanceof ServerPlayer attacker) {
             // Above 0.9, as vanilla's strong hit. A multipart enemy takes the damage as a whole.
             Entity target = event.getTarget() instanceof PartEntity<?> part ? part.getParent() : event.getTarget();
-            strike = attacker.getAttackStrengthScale(0.5f) > 0.9f
-                    ? HitWeight.of(attacker.getWeaponItem()).map(weight -> new Strike(attacker, target, weight)).orElse(null) : null;
-        }
-        if (event.isCriticalHit() && event.getEntity() instanceof ServerPlayer player && event.getTarget() != null) {
-            VfxEvents.crit(player, event.getTarget());
+            Optional<HitWeight> weight = attacker.getAttackStrengthScale(0.5f) > 0.9f ? HitWeight.of(attacker.getWeaponItem()) : Optional.empty();
+            strike = weight.isPresent() || event.isCriticalHit() ? new Strike(attacker, target, weight, event.isCriticalHit()) : null;
         }
     }
 }

@@ -38,6 +38,7 @@ import com.orijua.mitofus.core.config.CoachBalance;
 import com.orijua.mitofus.core.config.EnhanceBalance;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
 import com.orijua.mitofus.core.config.BowRarityBalance;
+import com.orijua.mitofus.core.config.SwordRarityBalance;
 import com.orijua.mitofus.core.config.RarityBalance;
 import com.orijua.mitofus.core.config.OfferBalance;
 import com.orijua.mitofus.core.config.CommodityBalance;
@@ -91,6 +92,8 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<RarityBalance>> RARITY = key("rarity");
     /** What each rating gives the ordinary bow ({@code bow_rarity/default.json}). */
     public static final ResourceKey<Registry<BowRarityBalance>> BOW_RARITY = key("bow_rarity");
+    /** What each rating gives the ordinary iron sword ({@code sword_rarity/default.json}). */
+    public static final ResourceKey<Registry<SwordRarityBalance>> SWORD_RARITY = key("sword_rarity");
     public static final ResourceKey<Registry<EquipLevelBalance>> EQUIP_LEVEL = key("equip_level");
     public static final ResourceKey<Registry<AppraisalBalance>> APPRAISAL = key("appraisal");
     /** What forging by hand gives and the chance of a great success ({@code forging/default.json}). */
@@ -188,6 +191,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(ENHANCEMENT, EnhanceBalance.CODEC, EnhanceBalance.CODEC);
         event.dataPackRegistry(RARITY, RarityBalance.CODEC, RarityBalance.CODEC);
         event.dataPackRegistry(BOW_RARITY, BowRarityBalance.CODEC, BowRarityBalance.CODEC);
+        event.dataPackRegistry(SWORD_RARITY, SwordRarityBalance.CODEC, SwordRarityBalance.CODEC);
         event.dataPackRegistry(EQUIP_LEVEL, EquipLevelBalance.CODEC, EquipLevelBalance.CODEC);
         event.dataPackRegistry(APPRAISAL, AppraisalBalance.CODEC, AppraisalBalance.CODEC);
         event.dataPackRegistry(FORGING, ForgingBalance.CODEC, ForgingBalance.CODEC);

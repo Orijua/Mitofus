@@ -24,7 +24,7 @@
           "name": "minecraft:bow",
           "functions": [
             {
-              "function": "mitofus:found_bow",
+              "function": "mitofus:found_weapon",
               "rare_chance": 0.05,
               "maker": "mitofus:ferran",
               "maker_chance": 0.15

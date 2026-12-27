@@ -657,17 +657,25 @@ public final class VfxTests {
         });
     }
 
-    /** The next critical roll of the player, at the 5 % chance of Steady Aim, comes out as {@code critical}. */
-    private static void nextRoll(ServerPlayer player, boolean critical) {
-        long seed = 0;
+    /** The next critical rolls of the player, at the 5 % chance of Steady Aim, come out as {@code criticals}. */
+    private static void nextRoll(ServerPlayer player, boolean... criticals) {
+        long seed = -1;
+        boolean found;
         do {
             player.getRandom().setSeed(++seed);
-        } while (player.getRandom().nextDouble() < 0.05 != critical);
+            found = true;
+            for (boolean critical : criticals) {
+                found &= player.getRandom().nextDouble() < 0.05 == critical;
+            }
+        } while (!found);
         player.getRandom().setSeed(seed);
     }
 
     private static ServerPlayer steadyAim(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.fakePlayer(helper);
+        return steadyAim(TestSupport.fakePlayer(helper));
+    }
+
+    private static ServerPlayer steadyAim(ServerPlayer player) {
         player.setData(com.orijua.mitofus.core.registry.ModAttachments.PASSIVE_OVERRIDES,
                 player.getData(com.orijua.mitofus.core.registry.ModAttachments.PASSIVE_OVERRIDES).give(Mitofus.id("steady_aim")));
         return player;
@@ -723,6 +731,191 @@ public final class VfxTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
         player.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(1024);
         return player;
+    }
+
+    /** An attack of {@code player} on {@code target}: a jump critical, a Mitofus critical, both or none. */
+    private static List<VfxPayload> blow(ServerPlayer player, net.minecraft.world.entity.Entity target, boolean jump, boolean roll) {
+        player.setOnGround(!jump);
+        player.fallDistance = jump ? 1 : 0;
+        nextRoll(player, roll);
+        return criticals(record(() -> player.attack(target)));
+    }
+
+    private static boolean oneMeleeCritical(List<VfxPayload> sent, net.minecraft.world.entity.Entity target) {
+        return sent.size() == 1 && sent.get(0).cue().equals(VfxEvents.MELEE_CRIT) && sent.get(0).target() == target.getId();
+    }
+
+    /** {@code zombie} with a raised shield, facing the player. */
+    private static void raiseShield(GameTestHelper helper, Zombie zombie) {
+        zombie.setYRot(180);
+        zombie.setYHeadRot(180);
+        zombie.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        zombie.startUsingItem(InteractionHand.OFF_HAND);
+        net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(net.minecraft.world.entity.LivingEntity.class, zombie,
+                zombie.getUseItem().getUseDuration(zombie) - 10, "useItemRemaining");
+        helper.assertTrue(zombie.isBlocking(), "the shield is raised");
+    }
+
+    /**
+     * A jump critical, or else a Mitofus one, that {@code stop} keeps from hurting shows nothing, nor do the skill and the plain
+     * blow after it; the next one that hurts does.
+     */
+    private static void assertStoppedCriticalIsSilent(GameTestHelper helper, boolean jump, java.util.function.Consumer<Zombie> stop,
+                                                      java.util.function.Consumer<Zombie> release) {
+        ServerPlayer player = steadyAim(charged(helper, Items.STICK));
+        Zombie zombie = still(helper, 0.5, 2.5);
+        stop.accept(zombie);
+        float before = zombie.getHealth();
+        List<VfxPayload> stopped = blow(player, zombie, jump, !jump);
+        helper.assertTrue(zombie.getHealth() == before, "the blow did no damage");
+        helper.assertTrue(stopped.isEmpty(), "a stopped critical shows nothing: " + stopped);
+
+        release.accept(zombie);
+        zombie.invulnerableTime = 0;
+        nextRoll(player, false);
+        helper.assertTrue(criticals(record(() -> zombie.hurt(helper.getLevel().damageSources().playerAttack(player), 1))).isEmpty(),
+                "nor on a skill after it");
+        zombie.invulnerableTime = 0;
+        List<VfxPayload> plain = blow(player, zombie, false, false);
+        helper.assertTrue(zombie.getHealth() < before && plain.isEmpty(), "nor on the plain blow after it: " + plain);
+        zombie.invulnerableTime = 0;
+        List<VfxPayload> landed = blow(player, zombie, jump, !jump);
+        helper.assertTrue(oneMeleeCritical(landed, zombie), "one that hurts shows once: " + landed);
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aJumpCriticalStoppedByAShieldShowsNothing(GameTestHelper helper) {
+        assertStoppedCriticalIsSilent(helper, true, zombie -> raiseShield(helper, zombie), Zombie::stopUsingItem);
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aMitofusCriticalStoppedByAShieldShowsNothing(GameTestHelper helper) {
+        assertStoppedCriticalIsSilent(helper, false, zombie -> raiseShield(helper, zombie), Zombie::stopUsingItem);
+    }
+
+    private static void assertSilentWhileImmune(GameTestHelper helper, boolean jump) {
+        assertStoppedCriticalIsSilent(helper, jump, zombie -> zombie.hurt(helper.getLevel().damageSources().generic(), 10), zombie -> {
+        });
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aJumpCriticalOnATargetStillImmuneShowsNothing(GameTestHelper helper) {
+        assertSilentWhileImmune(helper, true);
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aMitofusCriticalOnATargetStillImmuneShowsNothing(GameTestHelper helper) {
+        assertSilentWhileImmune(helper, false);
+    }
+
+    private static void assertSilentWhenAbsorbed(GameTestHelper helper, boolean jump) {
+        assertStoppedCriticalIsSilent(helper, jump, zombie -> {
+            zombie.getAttribute(Attributes.MAX_ABSORPTION).setBaseValue(20);
+            zombie.setAbsorptionAmount(20);
+        }, zombie -> zombie.setAbsorptionAmount(0));
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aFullyAbsorbedJumpCriticalShowsNothing(GameTestHelper helper) {
+        assertSilentWhenAbsorbed(helper, true);
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aFullyAbsorbedMitofusCriticalShowsNothing(GameTestHelper helper) {
+        assertSilentWhenAbsorbed(helper, false);
+    }
+
+    /** Both criticals on one blow, a bare hand, a tool and a weapon with a weight, and a blow that kills. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aCriticalThatHurtsOrKillsShowsOnce(GameTestHelper helper) {
+        for (var item : List.of(Items.AIR, Items.IRON_PICKAXE, Items.MACE)) {
+            for (int source = 1; source <= 3; source++) {
+                for (boolean kill : new boolean[]{false, true}) {
+                    ServerPlayer player = steadyAim(charged(helper, item));
+                    Zombie zombie = still(helper, 0.5, 2.5);
+                    zombie.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+                    zombie.setHealth(kill ? 0.1f : 100);
+                    List<VfxPayload> sent = blow(player, zombie, (source & 1) != 0, (source & 2) != 0);
+                    helper.assertTrue(zombie.isDeadOrDying() == kill && oneMeleeCritical(sent, zombie),
+                            item + ", source " + source + ", kill " + kill + ": one cue: " + sent);
+                    zombie.discard();
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aSweepDoesNotTakeTheCritical(GameTestHelper helper) {
+        ServerPlayer player = steadyAim(charged(helper, Items.IRON_SWORD));
+        player.setOnGround(true);
+        Zombie main = still(helper, 0.5, 2);
+        Zombie other = still(helper, 1.4, 2);
+        nextRoll(player, true, false);
+        List<VfxPayload> sent = criticals(record(() -> player.attack(main)));
+        helper.assertTrue(other.getHealth() < other.getMaxHealth(), "the sweep reached the other zombie");
+        helper.assertTrue(oneMeleeCritical(sent, main), "only the main target shows it: " + sent);
+        helper.succeed();
+    }
+
+    /** Damage of the same player that a listener deals before the blow lands neither takes its critical nor loses it. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void damageFromInsideTheBlowLeavesItsCriticalAlone(GameTestHelper helper) {
+        for (boolean jump : new boolean[]{true, false}) {
+            ServerPlayer player = steadyAim(charged(helper, Items.STICK));
+            Zombie zombie = still(helper, 0.5, 2.5);
+            Zombie other = still(helper, 1.5, 2.5);
+            java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre> inside = event -> {
+                if (event.getEntity() == zombie) {
+                    nextRoll(player, false);
+                    other.hurt(helper.getLevel().damageSources().playerAttack(player), 1);
+                }
+            };
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(inside);
+            List<VfxPayload> sent;
+            try {
+                sent = blow(player, zombie, jump, !jump);
+            } finally {
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(inside);
+            }
+            helper.assertTrue(other.getHealth() < other.getMaxHealth(), "the damage from inside landed");
+            helper.assertTrue(oneMeleeCritical(sent, zombie), (jump ? "jump" : "Mitofus") + " critical, only on its own target: " + sent);
+            zombie.discard();
+            other.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void anAreaSkillShowsACriticalOnEachTargetItHurts(GameTestHelper helper) {
+        ServerPlayer player = steadyAim(helper);
+        List<Zombie> zombies = List.of(still(helper, 0.5, 2.5), still(helper, 1.5, 2.5), still(helper, 2.5, 2.5));
+        Zombie immune = zombies.get(1);
+        immune.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
+        immune.setHealth(200);
+        immune.hurt(helper.getLevel().damageSources().generic(), 100);
+        nextRoll(player, true, true, true);
+        AreaDamageEffect skill = new AreaDamageEffect(5, 360, 1.0, 0, 0, List.of(), 0.0);
+        List<VfxPayload> sent = criticals(record(() -> skill.apply(EffectContext.of(player, SOURCE, PlayerStats.DEFAULT))));
+        helper.assertTrue(sent.size() == 2 && sent.stream().allMatch(p -> p.cue().equals(VfxEvents.MELEE_CRIT))
+                && sent.stream().map(VfxPayload::target).collect(java.util.stream.Collectors.toSet())
+                .equals(java.util.Set.of(zombies.get(0).getId(), zombies.get(2).getId())), "one cue on each zombie hurt, none on the immune one: " + sent);
+        helper.succeed();
+    }
+
+    /** The dragon takes the damage of its parts as a whole. It is not added to the world, so it cannot fly into other tests. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aCriticalOnAnEnemyOfSeveralPartsShowsOnce(GameTestHelper helper) {
+        ServerPlayer player = steadyAim(charged(helper, Items.IRON_SWORD));
+        var dragon = new net.minecraft.world.entity.boss.enderdragon.EnderDragon(EntityType.ENDER_DRAGON, helper.getLevel());
+        dragon.setPos(helper.absoluteVec(new Vec3(0.5, 1, 2.5)));
+        List<VfxPayload> sent = blow(player, dragon.head, false, true);
+        helper.assertTrue(dragon.getHealth() < dragon.getMaxHealth() && oneMeleeCritical(sent, dragon), "one cue, on the dragon: " + sent);
+        dragon.invulnerableTime = 20;
+        sent = blow(player, dragon.head, false, true);
+        helper.assertTrue(sent.isEmpty(), "none while it is still immune: " + sent);
+        helper.succeed();
     }
 
     private static List<VfxPayload> weights(List<VfxPayload> sent) {

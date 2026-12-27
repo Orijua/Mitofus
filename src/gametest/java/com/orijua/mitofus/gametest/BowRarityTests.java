@@ -280,11 +280,11 @@ public final class BowRarityTests {
         helper.succeed();
     }
 
-    /** Same seed, same result as the rule before gear families, written out here, for everything that is not the ordinary bow. */
+    /** Same seed, same result as the rule before gear families, written out here, for everything that is not the ordinary bow or the iron sword. */
     @GameTest(template = TestSupport.EMPTY)
     public static void otherGearRollsAsBefore(GameTestHelper helper) {
         List<Definitions.Entry<ItemOptionDefinition>> all = EquipmentService.itemOptions(helper.getLevel());
-        for (Item item : List.of(Items.IRON_SWORD, Items.IRON_AXE, Items.IRON_CHESTPLATE, Items.CROSSBOW, Items.SHIELD,
+        for (Item item : List.of(Items.STONE_SWORD, Items.DIAMOND_SWORD, Items.IRON_AXE, Items.IRON_CHESTPLATE, Items.CROSSBOW, Items.SHIELD,
                 ModItems.IRON_SMITHING_HAMMER.get(), ModItems.GREEN_WICKER_BOW.get(), ModItems.FALCONERS_BOW.get(),
                 ModItems.WATCHTOWER_CROSSBOW.get())) {
             ItemStack plain = new ItemStack(item);

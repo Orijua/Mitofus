@@ -15,6 +15,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -27,9 +28,15 @@ public final class TraitEvents {
     public static final double BASE_CRIT_MULTIPLIER = 1.5;
     private static final int REGEN_INTERVAL_TICKS = 20;
 
-    /** The last critical rolled for a hit the attacker did not deal in person: its text waits until the damage lands. */
-    private static DamageSource rangedCritSource;
-    private static int rangedCritTarget;
+    /** A critical rolled for a hit whose damage has not landed yet: its cue waits for it. */
+    private record PendingCritical(DamageSource source, LivingEntity target, long time) {
+        private boolean of(DamageSource hit, LivingEntity entity) {
+            return source == hit && target == entity;
+        }
+    }
+
+    /** More than one only when a hit causes another before it lands. Those that never land go with the next roll. */
+    private static final List<PendingCritical> PENDING_CRITICALS = new ArrayList<>();
 
     private TraitEvents() {
     }
@@ -64,17 +71,13 @@ public final class TraitEvents {
             bonus += ActiveTraits.total(bonuses, level, BonusType.DAMAGE_VS_UNAWARE);
         }
         double multiplier = 1 + bonus;
-        rangedCritSource = null;
+        long time = target.level().getGameTime();
+        PENDING_CRITICALS.removeIf(critical -> critical.time != time || critical.of(event.getSource(), target));
         double critChance = ActiveTraits.total(bonuses, level, BonusType.CRIT_CHANCE);
         if (critChance > 0 && attacker.getRandom().nextDouble() < critChance) {
             multiplier *= BASE_CRIT_MULTIPLIER + ActiveTraits.total(bonuses, level, BonusType.CRIT_DAMAGE);
             com.orijua.mitofus.feature.training.TrainingDummy.critical(target);
-            if (event.getSource().getDirectEntity() == attacker) {
-                com.orijua.mitofus.feature.vfx.VfxEvents.crit(attacker, target);
-            } else if (target != attacker) {
-                rangedCritSource = event.getSource();
-                rangedCritTarget = target.getId();
-            }
+            PENDING_CRITICALS.add(new PendingCritical(event.getSource(), target, time));
         }
         if (multiplier != 1) {
             event.setAmount((float) (event.getAmount() * multiplier));
@@ -86,9 +89,12 @@ public final class TraitEvents {
         if (!(event.getSource().getEntity() instanceof ServerPlayer attacker) || event.getNewDamage() <= 0) {
             return;
         }
-        if (event.getSource() == rangedCritSource && event.getEntity().getId() == rangedCritTarget) {
-            rangedCritSource = null;
-            com.orijua.mitofus.feature.vfx.VfxEvents.rangedCrit(attacker, event.getEntity());
+        if (PENDING_CRITICALS.removeIf(critical -> critical.of(event.getSource(), event.getEntity()))) {
+            if (event.getSource().getDirectEntity() == attacker) {
+                VfxEvents.crit(attacker, event.getEntity());
+            } else if (event.getEntity() != attacker) {
+                VfxEvents.rangedCrit(attacker, event.getEntity());
+            }
         }
         // Damage the player actually dealt (damage over time has no attacker, so it never counts): one form credit per action.
         boolean training = com.orijua.mitofus.feature.training.TrainingTargets.is(event.getEntity());
