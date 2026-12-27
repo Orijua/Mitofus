@@ -50,13 +50,16 @@ public final class ClericTests {
     }
 
     private static ServerPlayer cleric(GameTestHelper helper) {
-        ServerPlayer player = TestSupport.armedPlayer(helper);
+        return cleric(helper, TestSupport.armedPlayer(helper));
+    }
+
+    static ServerPlayer cleric(GameTestHelper helper, ServerPlayer player) {
         helper.assertTrue(ClassService.chooseClass(player, 0, CLERIC), "the cleric can be chosen");
         player.setData(ModAttachments.MANA, 1000f);
         return player;
     }
 
-    private static SkillService.Result cast(ServerPlayer player, int slot) {
+    static SkillService.Result cast(ServerPlayer player, int slot) {
         SkillService.Result[] result = new SkillService.Result[1];
         SkillBalance.withOverride(new SkillBalance(0), () -> result[0] = SkillService.use(player, slot));
         return result[0];

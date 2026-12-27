@@ -13,6 +13,7 @@ All notable changes to this mod are listed here. The format follows [Keep a Chan
 - **Mountain thyme:** the first herb. Any player can plant a cutting on farmland; a ripe plant gives one or two leaves and a new cutting, and counts as a crop for the farmer. Its wild plant is in the game but does not grow in the world yet.
 - **Mountain thyme infusion:** use a leaf on a cauldron of water over a fire and fill a bottle when the water turns golden. The drink gives 30 seconds of Night Vision, also at full hunger, and leaves the empty bottle. Left too long it turns bitter and gives half. One leaf serves the whole cauldron.
 - **Alchemist:** a new profession, open to everybody like the others. For now it earns its XP by making infusions, more for one taken out at its point.
+- **The Cuélebre:** a new boss in a cave on the snowy coast north of Covadonga, in new worlds. The old serpent sleeps on its gold and lunges at whoever robs it or shoots it from afar: lead its neck into a narrow gap to reach its throat. Its strongest blows knock a shield down, and the xana it keeps captive tells you the trick. It leaves the Cuélebre's Stone, which heals, removes harmful effects and is never used up.
 
 ### Changed
 - **Account in the character menu:** the coins, selling, the daily offer and unbinding the VR helmet moved into the character menu (K), which now opens in every world. The daily offer is delivered straight to the inventory and its config section is now called `offer`.

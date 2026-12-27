@@ -46,6 +46,11 @@ public final class NotificationQueue {
         return Optional.empty();
     }
 
+    /** Nothing shows for now. The window that was showing starts again, whole, at the next {@link #current}. */
+    public void hold() {
+        shownSince = -1;
+    }
+
     public int size() {
         return waiting.size();
     }

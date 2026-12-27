@@ -27,7 +27,7 @@ public final class ModCreativeTabs {
     /** Every Mitofus item except the skill book, grouped in display order. */
     public static final List<DeferredItem<? extends Item>> TAB_ITEMS = Stream.<Collection<? extends DeferredItem<? extends Item>>>of(List.of(
             // Workstations and placeable blocks
-            ModItems.SMITHING_ANVIL, ModItems.SMELTER, ModItems.CUTTING_BLOCK, ModItems.GOLDEN_TABLE, ModItems.COMMISSION_BOARD, ModItems.TRAINING_DUMMY, ModItems.HELMET, ModItems.ATTUNED_HELMET, ModItems.ENDER_LENS,
+            ModItems.SMITHING_ANVIL, ModItems.SMELTER, ModItems.CUTTING_BLOCK, ModItems.GOLDEN_TABLE, ModItems.CUELEBRE_GOLD, ModItems.COMMISSION_BOARD, ModItems.TRAINING_DUMMY, ModItems.HELMET, ModItems.ATTUNED_HELMET, ModItems.ENDER_LENS,
             // Ores and materials
             ModItems.WOLFRAM_ORE, ModItems.DEEPSLATE_WOLFRAM_ORE, ModItems.RAW_WOLFRAM, ModItems.WOLFRAM_INGOT,
             ModItems.AZURITE_ORE, ModItems.DEEPSLATE_AZURITE_ORE, ModItems.RAW_AZURITE, ModItems.AZURITE_INGOT,
@@ -52,7 +52,7 @@ public final class ModCreativeTabs {
             ModItems.PILGRIMS_GAMBESON_BOOTS, ModItems.RIVERBANK_HARNESS_HELMET, ModItems.RIVERBANK_HARNESS_CHESTPLATE,
             ModItems.RIVERBANK_HARNESS_LEGGINGS, ModItems.RIVERBANK_HARNESS_BOOTS,
             // Accessories
-            ModItems.EXPLORER_WRISTBAND,
+            ModItems.EXPLORER_WRISTBAND, ModItems.CUELEBRE_STONE,
             // Ordinary garments
             ModItems.CLOTH_TUNIC,
             // Enhancement
@@ -185,6 +185,7 @@ public final class ModCreativeTabs {
             event.accept(ModItems.HELMET);
             event.accept(ModItems.ATTUNED_HELMET);
             event.accept(ModItems.GOLDEN_TABLE);
+            event.accept(ModItems.CUELEBRE_GOLD);
             event.accept(ModItems.COMMISSION_BOARD);
         }
     }

@@ -8,3 +8,4 @@ a67a6cd4944609c6cb41be3b11ee5758ebe6b90d data/minecraft/tags/block/mineable/pick
 befc56d2cd09a2c45f0f666ddee0659ae8009adb data/minecraft/tags/block/needs_diamond_tool.json
 9163a0760cea68303c9e38625861270e6a035ef9 data/minecraft/tags/block/needs_iron_tool.json
 2714e3a45c29ab9c054134ff7346eb46130cc09c data/minecraft/tags/block/needs_stone_tool.json
+3c0e625e63be3f3204b9070eb05e418e0f21a120 data/minecraft/tags/block/snow_layer_cannot_survive_on.json

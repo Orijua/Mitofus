@@ -77,6 +77,15 @@ public final class ModBlocks {
                     .noOcclusion()
                     .lightLevel(state -> state.getValue(GoldenTableBlock.BOOK) ? 10 : 4));
 
+    // The Cuélebre's heap: gold that nobody can take away, so robbing it stays the fight and never the reward.
+    public static final DeferredBlock<Block> CUELEBRE_GOLD = BLOCKS.registerSimpleBlock("cuelebre_gold",
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.GOLD)
+                    .strength(-1.0f, 3_600_000.0f)
+                    .noLootTable()
+                    .pushReaction(PushReaction.BLOCK)
+                    .sound(SoundType.CHAIN));
+
     // Covadonga's public commission board, on the square; breakable like the village's other wood (a broken board sends its
     // commissions back to the chief, and placing one again restores them: feature.board.CommissionBoards).
     public static final DeferredBlock<com.orijua.mitofus.feature.board.CommissionBoardBlock> COMMISSION_BOARD = BLOCKS.registerBlock(

@@ -1,0 +1,26 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:earth_grit"
+      },
+      "shape": "ring",
+      "points": 16,
+      "count": 2,
+      "spread": [
+        0.3,
+        0.4,
+        0.3
+      ],
+      "speed": 0.08,
+      "essential_count": 1
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:block.stone.place",
+      "volume": 1.5,
+      "pitch": 0.5
+    }
+  ]
+}

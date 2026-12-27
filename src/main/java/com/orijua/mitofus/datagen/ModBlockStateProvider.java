@@ -38,6 +38,9 @@ final class ModBlockStateProvider extends BlockStateProvider {
         cubeAllWithItem(ModBlocks.AZURITE_ORE.get());
         cubeAllWithItem(ModBlocks.DEEPSLATE_AZURITE_ORE.get());
 
+        // The Cuélebre's heap looks like vanilla's gold.
+        simpleBlockWithItem(ModBlocks.CUELEBRE_GOLD.get(), models().cubeAll("cuelebre_gold", mcLoc("block/raw_gold_block")));
+
         // The smithing anvil uses vanilla's anvil shape with its own body and top textures.
         ModelFile anvil = models().withExistingParent("smithing_anvil", mcLoc("block/template_anvil"))
                 .texture("particle", modLoc("block/smithing_anvil")).texture("body", modLoc("block/smithing_anvil"))

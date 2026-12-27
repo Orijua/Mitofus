@@ -31,8 +31,8 @@ final class ModEntityLoot extends EntityLootSubProvider {
     private static final List<Item> BONE_LORD_REWARDS = List.of(Items.DIAMOND_SWORD, Items.DIAMOND_AXE,
             Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS);
 
-    /** La Tarasca's rated piece: iron, an early boss (#403); always Rare or better. */
-    private static final List<Item> TARASCA_REWARDS = List.of(Items.IRON_SWORD, Items.IRON_AXE,
+    /** The rated piece of an early boss, La Tarasca (#403) or the Cuélebre: iron, always Rare or better. */
+    private static final List<Item> EARLY_BOSS_REWARDS = List.of(Items.IRON_SWORD, Items.IRON_AXE,
             Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS);
 
     /** Chance of the extra named piece of a boss (trial value). The Altamira Keeper has the same pool in its own hand-written table. */
@@ -53,14 +53,18 @@ final class ModEntityLoot extends EntityLootSubProvider {
                 .withPool(namedPiece(List.of(ModItems.BLACK_HEATHER_STEEL.get(), ModItems.TAIFA_SWORD.get(),
                         ModItems.TAIFA_RODELA.get(), ModItems.MESNADERO_GREATSWORD.get()))));
         // La Tarasca (#403): her shell every kill, one rated piece and 3 gold coins.
-        LootPool.Builder piece = LootPool.lootPool().setRolls(ConstantValue.exactly(1));
-        TARASCA_REWARDS.forEach(item -> piece.add(LootItem.lootTableItem(item).apply(RateEquipmentFunction.rate(20, ItemRating.RARE))));
         add(ModEntities.TARASCA.get(), LootTable.lootTable()
                 .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1)).add(LootItem.lootTableItem(ModItems.TARASCA_SHELL.get())))
-                .withPool(piece)
+                .withPool(earlyBossPiece())
                 .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
                         .add(LootItem.lootTableItem(ModItems.GOLD_COIN.get()).apply(SetItemCountFunction.setCount(ConstantValue.exactly(3)))))
                 .withPool(namedPiece(List.of(ModItems.BELL_MACE.get()))));
+        // The Cuélebre: its stone every kill, one rated piece and 3 gold coins.
+        add(ModEntities.CUELEBRE.get(), LootTable.lootTable()
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1)).add(LootItem.lootTableItem(ModItems.CUELEBRE_STONE.get())))
+                .withPool(earlyBossPiece())
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
+                        .add(LootItem.lootTableItem(ModItems.GOLD_COIN.get()).apply(SetItemCountFunction.setCount(ConstantValue.exactly(3))))));
         // The region mobs of the northern plateau (#403): plain drops; rated pieces come from the elite rules.
         add(ModEntities.GUESTIA_WANDERER.get(), LootTable.lootTable()
                 .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
@@ -80,6 +84,12 @@ final class ModEntityLoot extends EntityLootSubProvider {
                         .add(LootItem.lootTableItem(Items.WHITE_WOOL).when(LootItemRandomChanceCondition.randomChance(0.1f)))));
     }
 
+    private static LootPool.Builder earlyBossPiece() {
+        LootPool.Builder piece = LootPool.lootPool().setRolls(ConstantValue.exactly(1));
+        EARLY_BOSS_REWARDS.forEach(item -> piece.add(LootItem.lootTableItem(item).apply(RateEquipmentFunction.rate(20, ItemRating.RARE))));
+        return piece;
+    }
+
     /**
      * A boss's bonus pool: with a chance, one of its named pieces (equal weights) on top of its other rewards, as it is, with no
      * rating. Only for a kill credited to a player in Mitofus. It goes last in the table, so the other pools roll as before.
@@ -97,6 +107,6 @@ final class ModEntityLoot extends EntityLootSubProvider {
     @Override
     protected Stream<EntityType<?>> getKnownEntityTypes() {
         return Stream.of(ModEntities.BONE_LORD.get(), ModEntities.GUESTIA_WANDERER.get(), ModEntities.LOBISHOME.get(), ModEntities.LAVANDEIRA.get(),
-                ModEntities.TARASCA.get());
+                ModEntities.TARASCA.get(), ModEntities.CUELEBRE.get());
     }
 }

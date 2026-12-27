@@ -34,6 +34,8 @@ public final class WorldSites {
     public static final String TARASCA_HOLLOW = "tarasca_hollow";
     /** The washing place on the western plains, where the lavandeira washes at night. */
     public static final String WASHING_PLACE = "washing_place";
+    /** The Cuélebre's Cave on the snowy north coast, where the Cuélebre sleeps on its gold. */
+    public static final String CUELEBRE_CAVE = "cuelebre_cave";
 
     private static final Map<Long, Map<String, ChunkPos>> SITES = new ConcurrentHashMap<>();
     /** Where a player lands in Covadonga (on its plaza), by seed. */

@@ -1,0 +1,36 @@
+{
+  "layers": [
+    {
+      "particle": {
+        "type": "mitofus:earth_grit"
+      },
+      "count": 20,
+      "spread": [
+        0.7,
+        0.6,
+        0.7
+      ],
+      "speed": 0.12,
+      "essential_count": 8
+    },
+    {
+      "particle": {
+        "type": "minecraft:poof"
+      },
+      "count": 6,
+      "spread": [
+        0.6,
+        0.4,
+        0.6
+      ],
+      "speed": 0.03
+    }
+  ],
+  "sound": [
+    {
+      "event": "minecraft:block.deepslate.break",
+      "volume": 1.5,
+      "pitch": 0.6
+    }
+  ]
+}

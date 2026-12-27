@@ -121,6 +121,15 @@ public class MitofusClient {
         modEventBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> NunoRenderer.registerLayers(event));
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.form.client.FormAuras::tick);
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.mob.client.BossAuras::tick);
+        modEventBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> event.registerLayerDefinition(
+                com.orijua.mitofus.feature.mob.client.CuelebreRenderer.LAYER, com.orijua.mitofus.feature.mob.client.CuelebreRenderer::createLayer));
+        modEventBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> event.registerLayerDefinition(
+                com.orijua.mitofus.feature.mob.client.CuelebreRenderer.MARK_LAYER, com.orijua.mitofus.feature.mob.client.CuelebreRenderer::createMarkLayer));
+        modEventBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> event.registerLayerDefinition(
+                com.orijua.mitofus.feature.mob.client.XanaModel.LAYER, com.orijua.mitofus.feature.mob.client.XanaModel::createLayer));
+        modEventBus.addListener(com.orijua.mitofus.feature.mob.client.CuelebrePiece::addLayers);
+        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.mob.client.CuelebrePiece::tick);
+        NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.mob.client.CuelebrePiece::onRenderHand);
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.region.client.LobishomeEffects::tick);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
             com.orijua.mitofus.feature.vfx.client.VfxTimelines.tick();
@@ -220,6 +229,8 @@ public class MitofusClient {
         event.registerEntityRenderer(ModEntities.LOBISHOME.get(), com.orijua.mitofus.feature.region.client.LobishomeRenderer::new);
         event.registerEntityRenderer(ModEntities.LAVANDEIRA.get(), com.orijua.mitofus.feature.region.client.LavandeiraRenderer::new);
         event.registerEntityRenderer(ModEntities.TARASCA.get(), com.orijua.mitofus.feature.mob.client.TarascaRenderer::new);
+        event.registerEntityRenderer(ModEntities.CUELEBRE.get(), com.orijua.mitofus.feature.mob.client.CuelebreRenderer::new);
+        event.registerEntityRenderer(ModEntities.XANA.get(), com.orijua.mitofus.feature.mob.client.XanaRenderer::new);
         event.registerEntityRenderer(ModEntities.COVADONGA_BANDIT.get(), com.orijua.mitofus.feature.mob.client.CovadongaBanditRenderer::new);
         event.registerEntityRenderer(ModEntities.TRAINING_DUMMY.get(), com.orijua.mitofus.feature.training.client.TrainingDummyRenderer::new);
     }

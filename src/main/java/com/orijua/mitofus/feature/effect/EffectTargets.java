@@ -10,8 +10,10 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.entity.PartEntity;
 
 /** Who an effect may hurt. */
 public final class EffectTargets {
@@ -33,7 +35,7 @@ public final class EffectTargets {
      * Whether a solid block stops the caster seeing {@code target}: the ray goes from the caster's eyes to the target's eyes
      * or to its centre, and either one clear is enough (so a low wall in front of a tall creature doesn't hide it).
      */
-    public static boolean canSee(LivingEntity caster, LivingEntity target) {
+    public static boolean canSee(LivingEntity caster, Entity target) {
         Vec3 eye = caster.getEyePosition();
         return clear(caster, eye, target.getEyePosition()) || clear(caster, eye, target.getBoundingBox().getCenter());
     }
@@ -41,6 +43,11 @@ public final class EffectTargets {
     private static boolean clear(LivingEntity caster, Vec3 from, Vec3 to) {
         return caster.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster))
                 .getType() == HitResult.Type.MISS;
+    }
+
+    /** The creature that {@code entity} is, or that it is a part of. */
+    public static Optional<LivingEntity> creature(Entity entity) {
+        return (entity instanceof PartEntity<?> part ? part.getParent() : entity) instanceof LivingEntity living ? Optional.of(living) : Optional.empty();
     }
 
     public static DamageSource attackSource(LivingEntity caster) {
@@ -60,7 +67,7 @@ public final class EffectTargets {
         }
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(caster.level(), caster, eye, end,
                 new AABB(eye, end).inflate(1.0),
-                entity -> entity instanceof LivingEntity living && canAffect(caster, living), 0.3f);
-        return hit != null && hit.getEntity() instanceof LivingEntity living ? Optional.of(living) : Optional.empty();
+                entity -> creature(entity).filter(living -> canAffect(caster, living)).isPresent(), 0.3f);
+        return hit == null ? Optional.empty() : creature(hit.getEntity());
     }
 }

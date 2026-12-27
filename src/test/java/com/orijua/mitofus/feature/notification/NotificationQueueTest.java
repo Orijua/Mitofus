@@ -52,6 +52,22 @@ class NotificationQueueTest {
         assertTrue(queue.current(2 * D).isEmpty());
     }
 
+    /** Kept back during a scene, however long, a window is neither lost nor cut short. */
+    @Test
+    void aHeldWindowStartsAgainWhole() {
+        NotificationQueue queue = new NotificationQueue();
+        SystemNotification first = notification("first");
+        queue.push(first);
+        queue.push(notification("second"));
+        queue.current(0);
+        queue.hold();
+        assertEquals(2, queue.size(), "nothing is lost");
+        long after = 3 * D;
+        assertSame(first, queue.current(after).orElseThrow().notification());
+        assertEquals(0.0f, queue.current(after).orElseThrow().alpha(), 1e-6, "it fades in again");
+        assertSame(first, queue.current(after + D - 1).orElseThrow().notification(), "for its whole time");
+    }
+
     @Test
     void aLongPauseSkipsEverythingThatExpired() {
         NotificationQueue queue = new NotificationQueue();

@@ -104,6 +104,7 @@ public final class ModItems {
             AppraiserEyeItem::new, new Item.Properties().stacksTo(16).rarity(Rarity.RARE));
     public static final DeferredItem<SanchoRareBookItem> ORBE_AURIFERO = ITEMS.registerItem("orbe_aurifero",
             SanchoRareBookItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
+    public static final DeferredItem<BlockItem> CUELEBRE_GOLD = ITEMS.registerSimpleBlockItem(ModBlocks.CUELEBRE_GOLD);
     public static final DeferredItem<BlockItem> GOLDEN_TABLE = ITEMS.registerSimpleBlockItem(ModBlocks.GOLDEN_TABLE);
     public static final DeferredItem<BlockItem> COMMISSION_BOARD = ITEMS.registerSimpleBlockItem(ModBlocks.COMMISSION_BOARD);
     // The Golden Orb: the reward of a final class's legendary quest; its component says which final class.
@@ -175,6 +176,10 @@ public final class ModItems {
     // A light leather shield. It has no signature: it blocks like a plain shield.
     public static final DeferredItem<ShieldItem> LEATHER_ADARGA = ITEMS.register("leather_adarga",
             () -> new ShieldItem(new Item.Properties().durability(336).rarity(Rarity.UNCOMMON)));
+    // The Cuélebre's reward: a healing stone that is used, never used up.
+    public static final DeferredItem<com.orijua.mitofus.feature.mob.CuelebreStoneItem> CUELEBRE_STONE = ITEMS.registerItem("cuelebre_stone",
+            com.orijua.mitofus.feature.mob.CuelebreStoneItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant());
+
     // La Tarasca's reward (#403): a piece of her shell; held up, its holder is not knocked back (signature steady_guard).
     public static final DeferredItem<ShieldItem> TARASCA_SHELL = ITEMS.register("tarasca_shell",
             () -> new ShieldItem(new Item.Properties().durability(500).rarity(Rarity.RARE)));
