@@ -48,16 +48,21 @@ public class CookingMenu extends AbstractContainerMenu {
     public static final int MORE_FIRE_BUTTON = 2;
     public static final int LESS_FIRE_BUTTON = 3;
     public static final int TAKE_OFF_BUTTON = 4;
-    public static final int POTATO_BUTTON = 5;
+    /** Uses the kind of potato on the cursor, and puts it back in the inventory, where it stays until the stew is made. */
+    public static final int POTATO_IN_HAND_BUTTON = 5;
+    /** This one and up: uses that kind of potato, 0 for an ordinary one and 1 up for each rank. */
+    public static final int POTATO_BUTTONS = 10;
+    public static final int POTATO_KINDS = MaterialRank.values().length + 1;
 
     /** Where the player's slots are in the window. */
-    public static final int INVENTORY_Y = 144;
+    public static final int INVENTORY_X = 20;
+    public static final int INVENTORY_Y = 148;
     private static final int MAIN_SLOTS = 27;
     private static final int SLOTS = 36;
 
     /**
      * What the screen is told. A potato or a stew is 0 for an ordinary one and 1 up for each rank. Of the last dish of this window: the stew
-     * plus 1 and the precision as a percentage plus 1, 0 for none, and the XP it paid.
+     * and the precision as a percentage plus 1, 0 for none, and the XP it paid; after them, how many this window has given.
      */
     private static final int DATA_MODE = 0;
     private static final int DATA_TICKS = 1;
@@ -67,15 +72,15 @@ public class CookingMenu extends AbstractContainerMenu {
     private static final int DATA_LAST_STEW = 5;
     private static final int DATA_LAST_PRECISION = 6;
     private static final int DATA_LAST_XP = 7;
+    private static final int DATA_GIVEN = 8;
     private static final int IDLE = 0;
     private static final int AUTOMATIC = 1;
     private static final int BY_HAND = 2;
     private static final int WAITING = 3;
-    private static final int POTATO_KINDS = MaterialRank.values().length + 1;
 
     private final ContainerLevelAccess access;
     private final Player player;
-    private final ContainerData data = new SimpleContainerData(8);
+    private final ContainerData data = new SimpleContainerData(9);
     /** Server only: what is being cooked by hand, or null, and the game time up to which it has been run. */
     private @Nullable Cooking cooking;
     private long ranUntil;
@@ -91,11 +96,11 @@ public class CookingMenu extends AbstractContainerMenu {
         this.player = inventory.player;
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, INVENTORY_Y + row * 18));
+                addSlot(new Slot(inventory, col + row * 9 + 9, INVENTORY_X + col * 18, INVENTORY_Y + row * 18));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inventory, col, 8 + col * 18, INVENTORY_Y + 58));
+            addSlot(new Slot(inventory, col, INVENTORY_X + col * 18, INVENTORY_Y + 58));
         }
         addDataSlots(data);
         // The first kind the player carries, from the ordinary one up, so a good potato is used only when it is chosen or there is no other.
@@ -135,10 +140,14 @@ public class CookingMenu extends AbstractContainerMenu {
         return data.get(DATA_FIRE);
     }
 
-    /** The last stew this window gave, or empty. */
-    public Optional<Item> lastStew() {
-        int last = data.get(DATA_LAST_STEW);
-        return last == 0 ? Optional.empty() : Optional.of(stew(Optional.ofNullable(rank(last - 1))).getItem());
+    /** How many stews this window has given; the last one is what follows. */
+    public int given() {
+        return data.get(DATA_GIVEN);
+    }
+
+    /** Its rank, null for an ordinary one. */
+    public @Nullable MaterialRank lastRank() {
+        return rank(data.get(DATA_LAST_STEW));
     }
 
     public int lastXp() {
@@ -156,34 +165,33 @@ public class CookingMenu extends AbstractContainerMenu {
         return rank(data.get(DATA_POTATO));
     }
 
-    private static @Nullable MaterialRank rank(int kind) {
+    public static @Nullable MaterialRank rank(int kind) {
         return kind == 0 ? null : MaterialRank.values()[kind - 1];
     }
 
-    static ItemStack stew(Optional<MaterialRank> rank) {
+    public static ItemStack stew(Optional<MaterialRank> rank) {
         return new ItemStack(rank.map(ModItems.RANKED_FISH_AND_VEGETABLE_STEWS::get).orElse(ModItems.FISH_AND_VEGETABLE_STEW).get());
     }
 
-    /** Whether the player carries another kind of potato to choose. */
-    public boolean hasAnotherPotato() {
-        return nextKind() >= 0;
-    }
-
-    private int nextKind() {
-        for (int step = 1; step < POTATO_KINDS; step++) {
-            int kind = (data.get(DATA_POTATO) + step) % POTATO_KINDS;
-            if (carried(potato(kind)) > 0) {
+    /** Which kind of potato that is, or -1. */
+    public static int potatoKind(ItemStack stack) {
+        for (int kind = 0; kind < POTATO_KINDS; kind++) {
+            if (stack.is(potato(kind))) {
                 return kind;
             }
         }
         return -1;
     }
 
-    public Item potato() {
-        return potato(data.get(DATA_POTATO));
+    public int potatoKind() {
+        return data.get(DATA_POTATO);
     }
 
-    private static Item potato(int kind) {
+    public Item potato() {
+        return potato(potatoKind());
+    }
+
+    public static Item potato(int kind) {
         return kind == 0 ? Items.POTATO : ModItems.RANKED_POTATOES.get(MaterialRank.values()[kind - 1]).get();
     }
 
@@ -252,8 +260,8 @@ public class CookingMenu extends AbstractContainerMenu {
             case MORE_FIRE_BUTTON -> turnFire(1);
             case LESS_FIRE_BUTTON -> turnFire(-1);
             case TAKE_OFF_BUTTON -> takeOff(cook);
-            case POTATO_BUTTON -> nextPotato();
-            default -> false;
+            case POTATO_IN_HAND_BUTTON -> putPotato(cook);
+            default -> choosePotato(id - POTATO_BUTTONS);
         };
     }
 
@@ -298,7 +306,6 @@ public class CookingMenu extends AbstractContainerMenu {
     }
 
     private void started() {
-        data.set(DATA_LAST_STEW, 0);
         show();
         sound(SoundEvents.FLINTANDSTEEL_USE, 0.6f, 1.0f);
     }
@@ -333,14 +340,24 @@ public class CookingMenu extends AbstractContainerMenu {
         return true;
     }
 
-    /** The next kind of potato the player carries. What is on the fire was decided when it started. */
-    private boolean nextPotato() {
-        int kind = nextKind();
-        if (cooking() || kind < 0) {
+    /** Uses that kind of potato, if the player carries it. What is on the fire was decided when it started. */
+    private boolean choosePotato(int kind) {
+        if (cooking() || kind < 0 || kind >= POTATO_KINDS || carried(potato(kind)) == 0) {
             return false;
         }
         data.set(DATA_POTATO, kind);
         return true;
+    }
+
+    private boolean putPotato(ServerPlayer cook) {
+        ItemStack hand = getCarried();
+        int kind = potatoKind(hand);
+        if (cooking() || kind < 0) {
+            return false;
+        }
+        cook.getInventory().add(hand);
+        setCarried(hand);
+        return choosePotato(kind);
     }
 
     // ---- The cooking ----
@@ -436,9 +453,10 @@ public class CookingMenu extends AbstractContainerMenu {
         int before = ProfessionService.get(cook).xp(COOK);
         ProfessionService.worked(cook, byHand == null ? JobXpBalance.Activity.MEAL_COOKED_AUTOMATICALLY : JobXpBalance.Activity.MEAL_COOKED_BY_HAND,
                 reward -> reward.counts(stew));
-        data.set(DATA_LAST_STEW, 1 + kind(stew));
+        data.set(DATA_LAST_STEW, kind(stew));
         data.set(DATA_LAST_PRECISION, byHand == null ? 0 : (int) Math.round(byHand.precision() * 100) + 1);
         data.set(DATA_LAST_XP, ProfessionService.get(cook).xp(COOK) - before);
+        data.set(DATA_GIVEN, given() + 1);
         sound(SoundEvents.BOTTLE_FILL, 1.0f, 0.8f);
     }
 
@@ -477,7 +495,7 @@ public class CookingMenu extends AbstractContainerMenu {
 
     // ---- Shared container plumbing ----
 
-    /** Between the main slots and the hotbar: the pot itself has none. */
+    /** A potato of another kind is chosen, and stays where it is. The rest goes between the main slots and the hotbar: the pot has no slots. */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
@@ -486,6 +504,10 @@ public class CookingMenu extends AbstractContainerMenu {
         }
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
+        int kind = potatoKind(stack);
+        if (kind >= 0 && kind != potatoKind() && choosePotato(kind)) {
+            return ItemStack.EMPTY;
+        }
         if (!(index < MAIN_SLOTS ? moveItemStackTo(stack, MAIN_SLOTS, SLOTS, false) : moveItemStackTo(stack, 0, MAIN_SLOTS, false))) {
             return ItemStack.EMPTY;
         }

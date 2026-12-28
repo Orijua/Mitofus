@@ -386,7 +386,7 @@ public final class CookingTests {
         Pot again = open(helper, player);
         again.pass(1);
         assertState(helper, player, 1, 1, AUTOMATIC_XP, "back at the pot");
-        helper.assertTrue(again.lastXp() == AUTOMATIC_XP && again.lastStew().isPresent() && again.lastPrecision().isEmpty(), "and the window says what came out");
+        helper.assertTrue(again.lastXp() == AUTOMATIC_XP && again.given() == 1 && again.lastRank() == null && again.lastPrecision().isEmpty(), "and the window says what came out");
         again.pass(5);
         player.doCloseContainer();
         open(helper, player).pass(5);
@@ -553,14 +553,22 @@ public final class CookingTests {
         player.getInventory().add(new ItemStack(fine));
         Pot pot = stocked(helper, player, 2);
         helper.assertTrue(pot.potatoRank() == null, "the ordinary one first");
-        helper.assertTrue(press(player, CookingMenu.POTATO_BUTTON) && pot.potatoRank() == MaterialRank.FINE, "then the next kind carried");
-        helper.assertTrue(press(player, CookingMenu.POTATO_BUTTON) && pot.potatoRank() == MaterialRank.MASTERWORK, "skipping those not carried");
+        helper.assertTrue(press(player, CookingMenu.POTATO_BUTTONS + 1) && pot.potatoRank() == MaterialRank.FINE, "then the one chosen in the list");
+        helper.assertTrue(!press(player, CookingMenu.POTATO_BUTTONS + 2) && !press(player, CookingMenu.POTATO_BUTTONS + 9) && !press(player, CookingMenu.POTATO_BUTTONS - 1) && pot.potatoRank() == MaterialRank.FINE, "never one not carried");
+        int bestSlot = pot.slots.stream().filter(one -> one.getItem().is(best)).findFirst().orElseThrow().index;
+        pot.clicked(bestSlot, 0, ClickType.PICKUP, player);
+        helper.assertTrue(count(player, best) == 0 && press(player, CookingMenu.POTATO_IN_HAND_BUTTON) && pot.potatoRank() == MaterialRank.MASTERWORK, "or by putting it there");
+        helper.assertTrue(pot.getCarried().isEmpty() && count(player, best) == 1, "and it goes back to the inventory");
+        helper.assertFalse(press(player, CookingMenu.POTATO_IN_HAND_BUTTON), "an empty hand chooses nothing");
+        press(player, CookingMenu.POTATO_BUTTONS);
+        pot.clicked(pot.slots.stream().filter(one -> one.getItem().is(best)).findFirst().orElseThrow().index, 0, ClickType.QUICK_MOVE, player);
+        helper.assertTrue(pot.potatoRank() == MaterialRank.MASTERWORK, "or with shift");
         press(player, CookingMenu.AUTOMATIC_BUTTON);
-        helper.assertFalse(press(player, CookingMenu.POTATO_BUTTON), "it is fixed once it starts");
+        helper.assertFalse(press(player, CookingMenu.POTATO_BUTTONS), "it is fixed once it starts");
         pot.pass(240);
         helper.assertTrue(stews(player) == 1 && count(player, best) == 0 && count(player, fine) == 1 && count(player, Items.POTATO) == 2, "only the chosen one");
         helper.assertFalse(press(player, CookingMenu.AUTOMATIC_BUTTON), "with none left of it, no other is used in its place");
-        helper.assertTrue(press(player, CookingMenu.POTATO_BUTTON) && pot.potatoRank() == null, "until another is chosen");
+        helper.assertTrue(press(player, CookingMenu.POTATO_BUTTONS) && pot.potatoRank() == null, "until another is chosen");
         helper.succeed();
     }
 
