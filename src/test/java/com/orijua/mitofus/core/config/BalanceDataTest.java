@@ -419,7 +419,7 @@ class BalanceDataTest {
         assertRefused("cooking", c, "no food", j -> j.getAsJsonObject(stew).remove("food"));
         assertRefused("cooking", c, "no healing time", j -> j.getAsJsonObject(stew).remove("recovery"));
         assertRefused("cooking", c, "an ordinary stew that heals for longer than a ranked one", j -> j.getAsJsonObject(stew).getAsJsonObject("recovery").addProperty("ordinary_ticks", 151));
-        assertRefused("cooking", c, "a better stew that heals for less", j -> j.getAsJsonObject(stew).getAsJsonObject("recovery").getAsJsonObject("ranked_ticks").addProperty("masterwork", 249));
+        assertRefused("cooking", c, "a better stew that heals for less", j -> j.getAsJsonObject(stew).getAsJsonObject("recovery").getAsJsonObject("ranked_ticks").addProperty("masterwork", 349));
         assertRefused("cooking", c, "a pot that takes no time", j -> j.addProperty("automatic_ticks", 0));
         for (double bad : new double[]{0, -1, 11, Double.NaN}) {
             assertRefused("cooking", c, "a heat step of " + bad, j -> j.getAsJsonObject("by_hand").addProperty("heat_step", bad));

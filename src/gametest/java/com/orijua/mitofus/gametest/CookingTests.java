@@ -612,25 +612,26 @@ public final class CookingTests {
         return player;
     }
 
-    /** The five times, and half a heart more for each rank with the game's own effect. */
+    /** The five times, and the health each one gives back with the game's own effect. */
     @GameTest(template = TestSupport.EMPTY)
     public static void aBetterStewHealsForLonger(GameTestHelper helper) {
         List<Item> stews = new java.util.ArrayList<>(List.of(ModItems.FISH_AND_VEGETABLE_STEW.get()));
         for (MaterialRank rank : MaterialRank.values()) {
             stews.add(ModItems.RANKED_FISH_AND_VEGETABLE_STEWS.get(rank).get());
         }
+        int[] times = {100, 150, 200, 350, 500};
         for (int i = 0; i < stews.size(); i++) {
             ServerPlayer player = hurtAndHungry(helper, stews.get(i));
             eat(player);
             MobEffectInstance effect = player.getEffect(MobEffects.REGENERATION);
             helper.assertTrue(effect != null && effect.getAmplifier() == 0 && player.getActiveEffects().size() == 1, "Regeneration I alone: " + stews.get(i));
-            helper.assertValueEqual(effect.getDuration(), 100 + 50 * i, "its time: " + stews.get(i));
+            helper.assertValueEqual(effect.getDuration(), times[i], "its time: " + stews.get(i));
             helper.assertValueEqual(player.getHealth(), 10f, "nothing at once");
-            for (int tick = 0; tick < 100 + 50 * i; tick++) {
+            for (int tick = 0; tick < times[i]; tick++) {
                 player.baseTick();
             }
             helper.assertFalse(player.hasEffect(MobEffects.REGENERATION), "it ends");
-            helper.assertValueEqual(player.getHealth(), 12f + i, "half hearts: " + stews.get(i));
+            helper.assertValueEqual(player.getHealth(), 10f + times[i] / 50, "half a heart every 2.5 seconds: " + stews.get(i));
         }
         helper.succeed();
     }

@@ -185,7 +185,7 @@ public record CookingBalance(Dish fishAndVegetableStew, int automaticTicks, ByHa
     public static final CookingBalance DEFAULT = new CookingBalance(
             new Dish(Map.of(ResourceLocation.withDefaultNamespace("salmon"), 1, ResourceLocation.withDefaultNamespace("carrot"), 1,
                     ResourceLocation.withDefaultNamespace("bowl"), 1, ResourceLocation.withDefaultNamespace("stick"), 1), new Food(6, 0.6f),
-                    new Recovery(100, Map.of(MaterialRank.FINE, 150, MaterialRank.SELECT, 200, MaterialRank.SUPERIOR, 250, MaterialRank.MASTERWORK, 300))),
+                    new Recovery(100, Map.of(MaterialRank.FINE, 150, MaterialRank.SELECT, 200, MaterialRank.SUPERIOR, 350, MaterialRank.MASTERWORK, 500))),
             240,
             new ByHand(20, 0.5, 60, 55, 80, 80, 200, 230, 260, 300, 6),
             new Quality(10, Map.of(MaterialRank.FINE, 2.5, MaterialRank.SELECT, 5.0, MaterialRank.SUPERIOR, 7.5, MaterialRank.MASTERWORK, 10.0), 65,
