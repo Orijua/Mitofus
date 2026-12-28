@@ -27,7 +27,7 @@ public final class ModCreativeTabs {
     /** Every Mitofus item except the skill book, grouped in display order. */
     public static final List<DeferredItem<? extends Item>> TAB_ITEMS = Stream.<Collection<? extends DeferredItem<? extends Item>>>of(List.of(
             // Workstations and placeable blocks
-            ModItems.SMITHING_ANVIL, ModItems.SMELTER, ModItems.CUTTING_BLOCK, ModItems.GOLDEN_TABLE, ModItems.CUELEBRE_GOLD, ModItems.COMMISSION_BOARD, ModItems.TRAINING_DUMMY, ModItems.HELMET, ModItems.ATTUNED_HELMET, ModItems.ENDER_LENS,
+            ModItems.SMITHING_ANVIL, ModItems.SMELTER, ModItems.CUTTING_BLOCK, ModItems.COOKING_POT, ModItems.GOLDEN_TABLE, ModItems.CUELEBRE_GOLD, ModItems.COMMISSION_BOARD, ModItems.TRAINING_DUMMY, ModItems.HELMET, ModItems.ATTUNED_HELMET, ModItems.ENDER_LENS,
             // Ores and materials
             ModItems.WOLFRAM_ORE, ModItems.DEEPSLATE_WOLFRAM_ORE, ModItems.RAW_WOLFRAM, ModItems.WOLFRAM_INGOT,
             ModItems.AZURITE_ORE, ModItems.DEEPSLATE_AZURITE_ORE, ModItems.RAW_AZURITE, ModItems.AZURITE_INGOT,
@@ -65,7 +65,8 @@ public final class ModCreativeTabs {
             ModItems.MATERIALS_BAG,
             // Food
             ModItems.SPOTTED_TROUT, ModItems.COOKED_SPOTTED_TROUT),
-            ModItems.RANKED_POTATOES.values(), ModItems.RANKED_BAKED_POTATOES.values(), List.of(
+            ModItems.RANKED_POTATOES.values(), ModItems.RANKED_BAKED_POTATOES.values(), List.of(ModItems.FISH_AND_VEGETABLE_STEW),
+            ModItems.RANKED_FISH_AND_VEGETABLE_STEWS.values(), List.of(
             // Herbs
             ModItems.MOUNTAIN_THYME_CUTTING, ModItems.MOUNTAIN_THYME_LEAVES, ModItems.MOUNTAIN_THYME_INFUSION,
             ModItems.BITTER_MOUNTAIN_THYME_INFUSION,
@@ -175,6 +176,8 @@ public final class ModCreativeTabs {
             event.accept(ModItems.COOKED_SPOTTED_TROUT);
             ModItems.RANKED_POTATOES.values().forEach(event::accept);
             ModItems.RANKED_BAKED_POTATOES.values().forEach(event::accept);
+            event.accept(ModItems.FISH_AND_VEGETABLE_STEW);
+            ModItems.RANKED_FISH_AND_VEGETABLE_STEWS.values().forEach(event::accept);
             event.accept(ModItems.MOUNTAIN_THYME_INFUSION);
             event.accept(ModItems.BITTER_MOUNTAIN_THYME_INFUSION);
         }
@@ -182,6 +185,7 @@ public final class ModCreativeTabs {
             event.accept(ModItems.SMITHING_ANVIL);
             event.accept(ModItems.SMELTER);
             event.accept(ModItems.CUTTING_BLOCK);
+            event.accept(ModItems.COOKING_POT);
             event.accept(ModItems.HELMET);
             event.accept(ModItems.ATTUNED_HELMET);
             event.accept(ModItems.GOLDEN_TABLE);

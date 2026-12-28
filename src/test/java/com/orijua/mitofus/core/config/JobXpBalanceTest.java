@@ -106,6 +106,19 @@ class JobXpBalanceTest {
     }
 
     @Test
+    void theShippedCookIsPaidDoubleByHand() {
+        JobXpBalance cook = JobXpBalance.CODEC.parse(JsonOps.INSTANCE, shipped("cook")).getOrThrow();
+        assertEquals(10, cook.xpPerLevelSquared(), "the farmer's curve");
+        assertEquals(List.of(25, 50, 100), cook.milestones());
+        assertEquals(List.of(JobXpBalance.Activity.MEAL_COOKED_BY_HAND, JobXpBalance.Activity.MEAL_COOKED_AUTOMATICALLY), List.copyOf(cook.activities().keySet()));
+        JobXpBalance.Reward byHand = cook.activities().get(JobXpBalance.Activity.MEAL_COOKED_BY_HAND);
+        JobXpBalance.Reward automatic = cook.activities().get(JobXpBalance.Activity.MEAL_COOKED_AUTOMATICALLY);
+        assertEquals(List.of(40, 20), List.of(byHand.xp(), automatic.xp()));
+        assertEquals("mitofus:cook_meals", byHand.items().orElseThrow().location().toString());
+        assertEquals(byHand.items(), automatic.items());
+    }
+
+    @Test
     void measuredWorkDoneInPartsNeverPaysMore() {
         for (int[] rate : new int[][]{{1, 10}, {3, 7}, {5, 1}}) {
             JobXpBalance.Reward reward = new JobXpBalance.Reward(Optional.empty(), Optional.empty(), rate[0], rate[1]);
@@ -122,7 +135,7 @@ class JobXpBalanceTest {
     @Test
     void onlyTheseJobsHaveALevelOfTheirOwnSoFar() throws IOException {
         try (var files = Files.list(DATA.resolve("mitofus/job_xp"))) {
-            assertEquals(List.of("alchemist.json", "farmer.json", "fisher.json", "tailor.json", "woodcutter.json"), files.map(file -> file.getFileName().toString()).sorted().toList());
+            assertEquals(List.of("alchemist.json", "cook.json", "farmer.json", "fisher.json", "tailor.json", "woodcutter.json"), files.map(file -> file.getFileName().toString()).sorted().toList());
         }
     }
 

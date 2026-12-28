@@ -1,0 +1,77 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#stone"
+        },
+        "east": {
+          "texture": "#hearth"
+        },
+        "north": {
+          "texture": "#hearth"
+        },
+        "south": {
+          "texture": "#hearth"
+        },
+        "up": {
+          "texture": "#stone"
+        },
+        "west": {
+          "texture": "#hearth"
+        }
+      },
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        6,
+        15
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#top"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "west": {
+          "texture": "#side"
+        }
+      },
+      "from": [
+        3,
+        6,
+        3
+      ],
+      "to": [
+        13,
+        14,
+        13
+      ]
+    }
+  ],
+  "textures": {
+    "hearth": "mitofus:block/cooking_pot_hearth",
+    "particle": "mitofus:block/cooking_pot_hearth_top",
+    "side": "mitofus:block/cooking_pot_side",
+    "stone": "mitofus:block/cooking_pot_hearth_top",
+    "top": "mitofus:block/cooking_pot_top"
+  }
+}

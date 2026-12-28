@@ -44,6 +44,8 @@ final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.MOUNTAIN_THYME_LEAVES.get());
         basicItem(ModItems.MOUNTAIN_THYME_INFUSION.get());
         basicItem(ModItems.BITTER_MOUNTAIN_THYME_INFUSION.get());
+        basicItem(ModItems.FISH_AND_VEGETABLE_STEW.get());
+        ranked(ModItems.RANKED_FISH_AND_VEGETABLE_STEWS, modLoc("item/fish_and_vegetable_stew"));
         ranked(ModItems.RANKED_PLANKS, modLoc("item/ranked_plank"));
         ranked(ModItems.RANKED_POTATOES, mcLoc("item/potato"));
         ranked(ModItems.RANKED_BAKED_POTATOES, mcLoc("item/baked_potato"));

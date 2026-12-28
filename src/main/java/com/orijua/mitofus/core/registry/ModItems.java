@@ -8,6 +8,7 @@ import com.orijua.mitofus.core.config.TailoringBalance;
 import com.orijua.mitofus.feature.alchemy.HerbInfusionItem;
 import com.orijua.mitofus.feature.alchemy.ThymeLeavesItem;
 import com.orijua.mitofus.feature.bag.MaterialsBagItem;
+import com.orijua.mitofus.feature.cooking.StewItem;
 import com.orijua.mitofus.feature.farming.HerbCuttingItem;
 import com.orijua.mitofus.feature.farming.RankedPotatoItem;
 import com.orijua.mitofus.feature.fishing.TroutItem;
@@ -205,6 +206,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> SMITHING_ANVIL = ITEMS.registerSimpleBlockItem(ModBlocks.SMITHING_ANVIL);
     public static final DeferredItem<BlockItem> SMELTER = ITEMS.registerSimpleBlockItem(ModBlocks.SMELTER);
     public static final DeferredItem<BlockItem> CUTTING_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.CUTTING_BLOCK);
+    public static final DeferredItem<BlockItem> COOKING_POT = ITEMS.registerSimpleBlockItem(ModBlocks.COOKING_POT);
     // The better planks, the same from every wood (feature/woodcutting): a material, not a block.
     public static final Map<MaterialRank, DeferredItem<RankedPlankItem>> RANKED_PLANKS = ranked("plank", rank -> new RankedPlankItem(rank, new Item.Properties()));
     // The helmet, the door to Mitofus (feature/vrhelmet): right-click to go in or out. The attuned helmet (smithing table,
@@ -300,6 +302,10 @@ public final class ModItems {
     /** The better potatoes (see farming.CropQuality): items of their own, so vanilla cooking keeps the rank. */
     public static final Map<MaterialRank, DeferredItem<RankedPotatoItem>> RANKED_POTATOES = ranked("potato", rank -> new RankedPotatoItem(rank, false));
     public static final Map<MaterialRank, DeferredItem<RankedPotatoItem>> RANKED_BAKED_POTATOES = ranked("baked_potato", rank -> new RankedPotatoItem(rank, true));
+
+    /** What the cooking pot makes (see cooking.CookingMenu): ordinary, or of one rank. */
+    public static final DeferredItem<StewItem> FISH_AND_VEGETABLE_STEW = ITEMS.register("fish_and_vegetable_stew", () -> new StewItem(null));
+    public static final Map<MaterialRank, DeferredItem<StewItem>> RANKED_FISH_AND_VEGETABLE_STEWS = ranked("fish_and_vegetable_stew", StewItem::new);
 
     /** The first herb (see farming.HerbCropBlock): its leaves, and the cutting that plants it. */
     public static final DeferredItem<ThymeLeavesItem> MOUNTAIN_THYME_LEAVES = ITEMS.registerItem("mountain_thyme_leaves", ThymeLeavesItem::new);

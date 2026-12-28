@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-27T19:07:56.180090087	Item Models: mitofus
+// 1.21.1	2026-12-27T23:32:06.312201791	Item Models: mitofus
 d211e5bf563d882ab320a134e7fd58be7b8bd7a8 assets/mitofus/models/item/alchemists_staff.json
 8b154cc4a14da49f00ef58af438aed26d8742838 assets/mitofus/models/item/alchemists_staff_fire.json
 e533b73fff069f21748e986a30a45cba6b12727a assets/mitofus/models/item/alchemists_staff_fire_3d.json
@@ -39,8 +39,10 @@ aed3e0b357f6657ad717fbe66973ef8da4f4d78b assets/mitofus/models/item/enhancement_
 ab90e6c7a19c62adac5f965d2d049936829574f3 assets/mitofus/models/item/falconers_bow_pulling_2.json
 7081552b56d56a06e4088ed175d6987071a28cf9 assets/mitofus/models/item/field_book.json
 19b14491fe01607d3bf1ccb09e56f41f799ac3ab assets/mitofus/models/item/fine_baked_potato.json
+e94b91ac3b16dcc0b46e5bf6a6c0068ba15e7eb6 assets/mitofus/models/item/fine_fish_and_vegetable_stew.json
 42af5ecdc2ccb9035a739dddc35a157b1177d975 assets/mitofus/models/item/fine_plank.json
 db811eb12dd9d76875419011988bb65ac08fc353 assets/mitofus/models/item/fine_potato.json
+2973a5eb92b9e9626c1771a94ba30cac1c638ad8 assets/mitofus/models/item/fish_and_vegetable_stew.json
 e1e6b71f878b81ae76332a736e7bb8bb46fe5123 assets/mitofus/models/item/frontier_castle_banner_pattern.json
 c31d3187393a2cc82f8127f903a79a9356cf11ef assets/mitofus/models/item/frontier_mail_boots.json
 646b38e8c60561287b4ef34626b5d0090430bf4b assets/mitofus/models/item/frontier_mail_chestplate.json
@@ -68,6 +70,7 @@ e01d569c7dc4dcb828d590881f4b3d5442936e04 assets/mitofus/models/item/leather_adar
 9e6927b1c53e2fd6eab5eb035ca2753cf7ca9fe0 assets/mitofus/models/item/leather_adarga_blocking.json
 b3375b061894f35f2d927575972ea824514560ac assets/mitofus/models/item/lobishome_spawn_egg.json
 17465c858bf30b3aa90e0128f222cbcd4e019c75 assets/mitofus/models/item/masterwork_baked_potato.json
+c76a443a2628cc076fe5b2b55fbe0ad8b34eab31 assets/mitofus/models/item/masterwork_fish_and_vegetable_stew.json
 eb97754fedd8a74c842d23830e50e49828bbba64 assets/mitofus/models/item/masterwork_plank.json
 a5984c3553d12b736bcb33d23c3103ff86341049 assets/mitofus/models/item/masterwork_potato.json
 483274868b85b63f0ab11c63796719309a0ac499 assets/mitofus/models/item/materials_bag.json
@@ -105,6 +108,7 @@ b54fbfe2578a5cd93ea6f95578a7c3fdbc5048a9 assets/mitofus/models/item/riverbank_ha
 06eaf417d66a7e56f928971a4f54654a9bf63eb8 assets/mitofus/models/item/riverbank_harness_weathered_leggings.json
 a7c27681aac65e95ac07daeedee04db2dc831cc8 assets/mitofus/models/item/rulers_sword.json
 11dbf4501115d5a34915e72be621dfed7258e542 assets/mitofus/models/item/select_baked_potato.json
+99535b2625f69a3fb2090968c761dfd2e7f006e4 assets/mitofus/models/item/select_fish_and_vegetable_stew.json
 c7edaa03f9bc4111fabfc4bfe8aff90fdecb436d assets/mitofus/models/item/select_plank.json
 124477f91e092ac6232e0b012b65e0aca7637423 assets/mitofus/models/item/select_potato.json
 099228c8f53005ee9d1702ded5982384eefb80cc assets/mitofus/models/item/shepherds_cudgel.json
@@ -113,6 +117,7 @@ eea585ce80e51ede9119b90d6e8fdf3b963c15fe assets/mitofus/models/item/shepherds_cu
 edab593f97de63a840d973ca19b7ee35fa5e6cd2 assets/mitofus/models/item/spotted_trout.json
 d3be61041713d527b1a8b57b5ec62d49c9761f9f assets/mitofus/models/item/storekeeper_spawn_egg.json
 65489c82e3feebd41fa1073506923838061b88ce assets/mitofus/models/item/superior_baked_potato.json
+8b252cd16e54b3e129a14c62aa1eb8dc20b5fd38 assets/mitofus/models/item/superior_fish_and_vegetable_stew.json
 62bfd24c7b3ad8df9464cc4085134b76b38e3372 assets/mitofus/models/item/superior_plank.json
 eb15af6c15052cee22bce32f018c569e450c0cf3 assets/mitofus/models/item/superior_potato.json
 3bb28c9ba967169c3e915520c392f5c9c90486ea assets/mitofus/models/item/taifa_rodela.json

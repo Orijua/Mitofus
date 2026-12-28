@@ -111,6 +111,8 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.WoodcuttingBalance>> WOODCUTTING = key("woodcutting");
     /** What a farmer's crops are like: the odds of each grade and what it adds as food ({@code farming/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.FarmingBalance>> FARMING = key("farming");
+    /** The cooking pot: its stew, how it is cooked and the odds of each rank ({@code cooking/default.json}). */
+    public static final ResourceKey<Registry<com.orijua.mitofus.core.config.CookingBalance>> COOKING = key("cooking");
     /** What the ordinary cloth garments give when worn ({@code tailoring/default.json}). */
     public static final ResourceKey<Registry<com.orijua.mitofus.core.config.TailoringBalance>> TAILORING = key("tailoring");
     /** How big the materials bag is ({@code materials_bag/default.json}). */
@@ -207,6 +209,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(FISHING, com.orijua.mitofus.core.config.FishingBalance.CODEC, com.orijua.mitofus.core.config.FishingBalance.CODEC);
         event.dataPackRegistry(WOODCUTTING, com.orijua.mitofus.core.config.WoodcuttingBalance.CODEC, com.orijua.mitofus.core.config.WoodcuttingBalance.CODEC);
         event.dataPackRegistry(FARMING, com.orijua.mitofus.core.config.FarmingBalance.CODEC, com.orijua.mitofus.core.config.FarmingBalance.CODEC);
+        event.dataPackRegistry(COOKING, com.orijua.mitofus.core.config.CookingBalance.CODEC, com.orijua.mitofus.core.config.CookingBalance.CODEC);
         event.dataPackRegistry(TAILORING, com.orijua.mitofus.core.config.TailoringBalance.CODEC, com.orijua.mitofus.core.config.TailoringBalance.CODEC);
         event.dataPackRegistry(MATERIALS_BAG, com.orijua.mitofus.core.config.MaterialsBagBalance.CODEC, com.orijua.mitofus.core.config.MaterialsBagBalance.CODEC);
         event.dataPackRegistry(MOB_TYPE, com.orijua.mitofus.core.config.MobElementBalance.CODEC, com.orijua.mitofus.core.config.MobElementBalance.CODEC);
