@@ -9,6 +9,8 @@ import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.cooking.Cooking;
 import com.orijua.mitofus.feature.cooking.CookingMenu;
 import com.orijua.mitofus.feature.equipment.EquipmentRules;
+import com.orijua.mitofus.feature.equipment.ItemRating;
+import com.orijua.mitofus.feature.progression.ProfessionLevel;
 import com.orijua.mitofus.feature.progression.ProfessionService;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -16,36 +18,41 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
- * The cooking pot as a Mitofus window. On top, what the stew takes, with the potato to choose, and the stew. Below, the two ways to cook it
- * and the chance of a better one; while it cooks by hand, the heat and the moment instead, each with a bar, a band to be in and its state
- * in words, so the color is never needed. The server decides everything; this only shows it.
+ * The cooking pot as a Mitofus window. On top, always, the dish with its name. Below, before cooking: what it takes, the potato with its
+ * button, how the last one went and the two ways to cook it. While the pot works alone, how long is left. By hand, the heat and the moment,
+ * each with a bar, a band to be in and its state in words, so the color is never needed. The server decides everything; this only shows it.
  */
 public class CookingScreen extends AbstractContainerScreen<CookingMenu> implements MitofusStyledScreen {
     private static final int SLOT_BACKGROUND = 0xC01B2A40;
     private static final int LEFT = 8;
-    private static final int ICONS_Y = 18;
+    private static final int WIDTH = 160;
+    private static final int DISH_Y = 29;
+    private static final int DISH_TEXT_X = 30;
+    /** From here down to the buttons: the ingredients and the last dish, or how the cooking goes. */
+    private static final int MIDDLE_Y = 63;
+    private static final int ICONS_Y = 74;
     private static final int ICON_STEP = 20;
-    private static final int RESULT_X = 150;
-    private static final int TEXT_Y = 42;
-    private static final int BUTTONS_Y = 80;
+    private static final int POTATO_X = 98;
+    private static final int LAST_Y = 92;
+    private static final int BUTTONS_Y = 112;
     private static final int BUTTON_HEIGHT = 16;
-    private static final int BAR_WIDTH = 160;
     private static final int BAR_HEIGHT = 6;
-    private static final int HEAT_BAR_Y = 52;
-    private static final int TIME_TEXT_Y = 61;
-    private static final int TIME_BAR_Y = 71;
+    private static final int HEAT_BAR_Y = 74;
+    private static final int TIME_TEXT_Y = 88;
+    private static final int TIME_BAR_Y = 99;
     private static final int BAND = 0x90FFD700;
     private static final int HEAT_COLOR = 0xFFE07A2B;
 
@@ -67,7 +74,7 @@ public class CookingScreen extends AbstractContainerScreen<CookingMenu> implemen
     @Override
     protected void init() {
         super.init();
-        potatoButton = button("potato", CookingMenu.POTATO_BUTTON, 108, ICONS_Y, 38);
+        potatoButton = button("potato", CookingMenu.POTATO_BUTTON, POTATO_X + 21, ICONS_Y, 49);
         automaticButton = button("automatic", CookingMenu.AUTOMATIC_BUTTON, LEFT, BUTTONS_Y, 78);
         byHandButton = button("by_hand", CookingMenu.BY_HAND_BUTTON, LEFT + 82, BUTTONS_Y, 78);
         lessFireButton = button("less_fire", CookingMenu.LESS_FIRE_BUTTON, LEFT, BUTTONS_Y, 18);
@@ -96,7 +103,7 @@ public class CookingScreen extends AbstractContainerScreen<CookingMenu> implemen
                 .toList();
         boolean idle = !menu.cooking();
         boolean byHand = menu.cookingByHand();
-        potatoButton.visible = idle;
+        potatoButton.visible = idle && menu.hasAnotherPotato();
         automaticButton.visible = idle;
         byHandButton.visible = idle;
         automaticButton.active = menu.hasIngredients();
@@ -119,11 +126,18 @@ public class CookingScreen extends AbstractContainerScreen<CookingMenu> implemen
         for (Slot slot : menu.slots) {
             box(graphics, slot.x, slot.y);
         }
+        box(graphics, LEFT, DISH_Y);
+        icon(graphics, stew(), LEFT, DISH_Y);
+        line(graphics, MIDDLE_Y - 5);
+        line(graphics, BUTTONS_Y + 19);
+        if (menu.cooking()) {
+            return;
+        }
         for (int i = 0; i < ingredients.size(); i++) {
             Map.Entry<Item, Integer> ingredient = ingredients.get(i);
-            int x = LEFT + i * ICON_STEP;
+            int x = ingredientX(i);
             box(graphics, x, ICONS_Y);
-            icon(graphics, new ItemStack(ingredient.getKey(), ingredient.getValue()), x);
+            icon(graphics, new ItemStack(ingredient.getKey(), ingredient.getValue()), x, ICONS_Y);
             // What is missing has a cross over it, not only another color.
             if (menu.carried(ingredient.getKey()) < ingredient.getValue()) {
                 graphics.pose().pushPose();
@@ -132,9 +146,15 @@ public class CookingScreen extends AbstractContainerScreen<CookingMenu> implemen
                 graphics.pose().popPose();
             }
         }
-        box(graphics, RESULT_X, ICONS_Y);
-        icon(graphics, stew(), RESULT_X);
-        graphics.fill(leftPos + 7, topPos + BUTTONS_Y + 20, leftPos + imageWidth - 7, topPos + BUTTONS_Y + 21, UiStyle.LINE_SOFT);
+    }
+
+    /** The potato is the last one and stands apart, by its button. */
+    private int ingredientX(int index) {
+        return index == ingredients.size() - 1 ? POTATO_X : LEFT + index * ICON_STEP;
+    }
+
+    private void line(GuiGraphics graphics, int y) {
+        graphics.fill(leftPos + 7, topPos + y, leftPos + imageWidth - 7, topPos + y + 1, UiStyle.LINE_SOFT);
     }
 
     private void box(GuiGraphics graphics, int slotX, int slotY) {
@@ -144,9 +164,9 @@ public class CookingScreen extends AbstractContainerScreen<CookingMenu> implemen
         graphics.renderOutline(x, y, 18, 18, UiStyle.LINE_SOFT);
     }
 
-    private void icon(GuiGraphics graphics, ItemStack stack, int x) {
-        graphics.renderItem(stack, leftPos + x, topPos + ICONS_Y);
-        graphics.renderItemDecorations(font, stack, leftPos + x, topPos + ICONS_Y);
+    private void icon(GuiGraphics graphics, ItemStack stack, int x, int y) {
+        graphics.renderItem(stack, leftPos + x, topPos + y);
+        graphics.renderItemDecorations(font, stack, leftPos + x, topPos + y);
     }
 
     private static ItemStack stew() {
@@ -157,40 +177,79 @@ public class CookingScreen extends AbstractContainerScreen<CookingMenu> implemen
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.drawString(font, title, titleLabelX, titleLabelY, UiStyle.HEADING);
         graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, UiStyle.MUTED);
+        text(graphics, words(menu.stewWaiting() ? "dish.waiting" : menu.cooking() ? "dish.cooking" : "dish.idle"), LEFT, 18, UiStyle.MUTED);
+        graphics.drawWordWrap(font, stew().getHoverName(), DISH_TEXT_X, DISH_Y, LEFT + WIDTH - DISH_TEXT_X, 0xFF000000 | UiStyle.TEXT);
         if (menu.cookingByHand()) {
             byHand(graphics);
+        } else if (menu.stewWaiting()) {
+            wrapped(graphics, words("waiting"), MIDDLE_Y);
         } else if (menu.cooking()) {
             int total = CookingBalance.current().automaticTicks();
-            graphics.drawString(font, Component.translatable("screen.mitofus.cooking.working"), LEFT, TEXT_Y, UiStyle.TEXT);
-            UiStyle.bar(graphics, LEFT, HEAT_BAR_Y, BAR_WIDTH, BAR_HEIGHT, menu.ticks() / (float) total, UiStyle.XP);
+            text(graphics, words("working", Math.max(1, Mth.positiveCeilDiv(total - menu.ticks(), 20))), LEFT, MIDDLE_Y, UiStyle.TEXT);
+            UiStyle.bar(graphics, LEFT, HEAT_BAR_Y, WIDTH, BAR_HEIGHT, menu.ticks() / (float) total, UiStyle.XP);
+            wrapped(graphics, words("working.hint"), TIME_TEXT_Y);
         } else {
             idle(graphics);
         }
     }
 
-    /** The chance of a better stew, or how the last one went, or what is missing. */
+    private static MutableComponent words(String key, Object... args) {
+        return Component.translatable("screen.mitofus.cooking." + key, args);
+    }
+
+    private void text(GuiGraphics graphics, Component text, int x, int y, int color) {
+        graphics.drawString(font, text, x, y, color);
+    }
+
+    private void wrapped(GuiGraphics graphics, Component text, int y) {
+        graphics.drawWordWrap(font, text, LEFT, y, WIDTH, 0xFF000000 | UiStyle.TEXT);
+    }
+
+    /** The chance of a better stew under its name, what it takes, and how the last one went or what is missing. */
     private void idle(GuiGraphics graphics) {
-        MutableComponent text = Component.empty();
-        menu.lastPrecision().ifPresent(precision -> text.append(Component.translatable("screen.mitofus.cooking.last", precision)).append(" "));
         int level = minecraft.player.isCreative() ? 0 : ProfessionService.workingLevel(minecraft.player, CookingMenu.COOK);
         CookingBalance.Quality quality = CookingBalance.current().quality();
-        Optional<MaterialRank> rank = quality.eligible(level);
-        if (!menu.hasIngredients()) {
-            text.append(Component.translatable("screen.mitofus.cooking.missing"));
-        } else if (rank.isEmpty()) {
-            text.append(Component.translatable("screen.mitofus.cooking.ordinary"));
-        } else {
-            text.append(Component.translatable("screen.mitofus.cooking.chance", ModItems.RANKED_FISH_AND_VEGETABLE_STEWS.get(rank.get()).get().getDescription(),
-                    EquipmentRules.formatPercent(quality.chance(level, menu.potatoRank(), 0) / 100),
-                    EquipmentRules.formatPercent(quality.chance(level, menu.potatoRank(), 1) / 100)));
+        quality.eligible(level).ifPresent(rank -> text(graphics, words("chance", rankName(rank), percent(quality.chance(level, menu.potatoRank(), 0)),
+                percent(quality.chance(level, menu.potatoRank(), 1))), LEFT, DISH_Y + 19, UiStyle.MUTED));
+        text(graphics, words("ingredients"), LEFT, MIDDLE_Y, UiStyle.MUTED);
+        // The longest rank takes the whole room, over the potato itself.
+        Component potato = words("chosen_potato", rankName(menu.potatoRank()));
+        text(graphics, font.width(potato) <= LEFT + WIDTH - POTATO_X + 2 ? potato : rankName(menu.potatoRank()), POTATO_X, MIDDLE_Y, UiStyle.MUTED);
+        if (menu.lastStew().isPresent()) {
+            last(graphics, menu.lastStew().get());
+        } else if (!menu.hasIngredients()) {
+            text(graphics, words("missing"), LEFT, LAST_Y, UiStyle.TEXT);
         }
-        graphics.drawWordWrap(font, text, LEFT, TEXT_Y, BAR_WIDTH, 0xFF000000 | UiStyle.TEXT);
+    }
+
+    /** What came out and, under it, what it paid and how well it was cooked. */
+    private void last(GuiGraphics graphics, Item stew) {
+        MaterialRank rank = null;
+        for (MaterialRank one : MaterialRank.values()) {
+            if (ModItems.RANKED_FISH_AND_VEGETABLE_STEWS.get(one).get() == stew) {
+                rank = one;
+            }
+        }
+        text(graphics, Component.literal("✔ ").append(words("last", rankName(rank))), LEFT, LAST_Y, UiStyle.GOOD);
+        boolean limit = menu.lastXp() == 0 && ProfessionService.level(minecraft.player, CookingMenu.COOK).filter(ProfessionLevel::maxed).isPresent();
+        MutableComponent rest = limit ? words("last.limit") : words("last.xp", menu.lastXp());
+        menu.lastPrecision().filter(precision -> !limit).ifPresent(precision -> rest.append(words("last.precision", precision)));
+        text(graphics, rest, LEFT, LAST_Y + 9, UiStyle.TEXT);
+    }
+
+    /** As everywhere else, the rank of a material has the name and the color of a rating. */
+    private static Component rankName(@Nullable MaterialRank rank) {
+        return ItemRating.values()[rank == null ? 0 : rank.ordinal() + 1].displayName();
+    }
+
+    private static String percent(double chance) {
+        return EquipmentRules.formatPercent(chance / 100);
     }
 
     private void byHand(GuiGraphics graphics) {
         CookingBalance.ByHand rules = rules();
         String heat = menu.heat() < rules.heatFrom() ? "cold" : menu.heat() > rules.heatTo() ? "hot" : "right";
-        state(graphics, "heat." + heat, heat.equals("right"), TEXT_Y);
+        state(graphics, "heat." + heat, heat.equals("right"), MIDDLE_Y);
         bandBar(graphics, HEAT_BAR_Y, menu.heat() / 100f, rules.heatFrom() / 100f, rules.heatTo() / 100f, HEAT_COLOR);
         String moment = menu.ticks() < rules.opensAt() ? "raw" : menu.ticks() < rules.readyFrom() ? "early" : menu.ticks() <= rules.readyTo() ? "ready" : "late";
         state(graphics, "time." + moment, moment.equals("ready"), TIME_TEXT_Y);
@@ -212,9 +271,9 @@ public class CookingScreen extends AbstractContainerScreen<CookingMenu> implemen
 
     /** A bar with a golden band to be in and a white mark where it is now. */
     private static void bandBar(GuiGraphics graphics, int y, float now, float from, float to, int color) {
-        UiStyle.bar(graphics, LEFT, y, BAR_WIDTH, BAR_HEIGHT, now, color);
-        graphics.fill(LEFT + Math.round(from * BAR_WIDTH), y, LEFT + Math.round(to * BAR_WIDTH), y + BAR_HEIGHT, BAND);
-        int mark = LEFT + Math.round(Math.clamp(now, 0, 1) * BAR_WIDTH);
+        UiStyle.bar(graphics, LEFT, y, WIDTH, BAR_HEIGHT, now, color);
+        graphics.fill(LEFT + Math.round(from * WIDTH), y, LEFT + Math.round(to * WIDTH), y + BAR_HEIGHT, BAND);
+        int mark = LEFT + Math.round(Math.clamp(now, 0, 1) * WIDTH);
         graphics.fill(mark - 1, y - 2, mark + 1, y + BAR_HEIGHT + 2, 0xFFFFFFFF);
     }
 
@@ -222,12 +281,12 @@ public class CookingScreen extends AbstractContainerScreen<CookingMenu> implemen
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
-        for (int i = 0; i < ingredients.size(); i++) {
-            if (isHovering(LEFT + i * ICON_STEP, ICONS_Y, 16, 16, mouseX, mouseY)) {
+        for (int i = 0; i < ingredients.size() && !menu.cooking(); i++) {
+            if (isHovering(ingredientX(i), ICONS_Y, 16, 16, mouseX, mouseY)) {
                 graphics.renderTooltip(font, new ItemStack(ingredients.get(i).getKey()), mouseX, mouseY);
             }
         }
-        if (isHovering(RESULT_X, ICONS_Y, 16, 16, mouseX, mouseY)) {
+        if (isHovering(LEFT, DISH_Y, 16, 16, mouseX, mouseY)) {
             graphics.renderTooltip(font, stew(), mouseX, mouseY);
         }
     }

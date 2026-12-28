@@ -4,18 +4,14 @@ import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.CookingBalance;
 import com.orijua.mitofus.core.config.JobXpBalance;
 import com.orijua.mitofus.core.config.MaterialRank;
+import com.orijua.mitofus.core.registry.ModBlockEntities;
 import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.core.registry.ModMenus;
-import com.orijua.mitofus.feature.equipment.EquipmentRules;
-import com.orijua.mitofus.feature.progression.ProfessionLevel;
 import com.orijua.mitofus.feature.progression.ProfessionService;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -38,10 +34,11 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Cooking at the pot. The ingredients never leave the cook's own inventory until the dish is done: then, in one step, the server checks them
- * again, takes them, gives the stew and pays the XP. Until that step nothing was taken, so closing the window, walking away, dying, leaving
- * the game or losing the pot simply ends the cooking. <b>Automatic:</b> only waits. <b>By hand:</b> the cook keeps the heat and takes the
- * pot off in time; the server owns the clock, the heat and the score ({@link Cooking}) and only takes button presses.
+ * Cooking at the pot. <b>Automatic:</b> the pot takes the ingredients and goes on alone ({@link CookingPotBlockEntity}), with the window open
+ * or not; the stew is given, and the XP paid, once its cook has the window open. <b>By hand:</b> the cook keeps the heat and takes the pot
+ * off in time; the server owns the clock, the heat and the score ({@link Cooking}) and only takes button presses. The ingredients stay in
+ * the cook's own inventory until the dish is done: then, in one step, the server checks them again, takes them, gives the stew and pays the
+ * XP. Until that step nothing was taken, so closing the window, walking away, dying, leaving the game or losing the pot simply ends it.
  */
 public class CookingMenu extends AbstractContainerMenu {
     public static final ResourceLocation COOK = Mitofus.id("cook");
@@ -54,29 +51,32 @@ public class CookingMenu extends AbstractContainerMenu {
     public static final int POTATO_BUTTON = 5;
 
     /** Where the player's slots are in the window. */
-    public static final int INVENTORY_Y = 114;
+    public static final int INVENTORY_Y = 144;
     private static final int MAIN_SLOTS = 27;
     private static final int SLOTS = 36;
 
-    /** What the screen is told. The potato is 0 for an ordinary one and 1 up for each rank; the last precision is a percentage plus 1, 0 for none. */
+    /**
+     * What the screen is told. A potato or a stew is 0 for an ordinary one and 1 up for each rank. Of the last dish of this window: the stew
+     * plus 1 and the precision as a percentage plus 1, 0 for none, and the XP it paid.
+     */
     private static final int DATA_MODE = 0;
     private static final int DATA_TICKS = 1;
     private static final int DATA_HEAT = 2;
     private static final int DATA_FIRE = 3;
     private static final int DATA_POTATO = 4;
-    private static final int DATA_LAST_PRECISION = 5;
+    private static final int DATA_LAST_STEW = 5;
+    private static final int DATA_LAST_PRECISION = 6;
+    private static final int DATA_LAST_XP = 7;
     private static final int IDLE = 0;
     private static final int AUTOMATIC = 1;
     private static final int BY_HAND = 2;
+    private static final int WAITING = 3;
     private static final int POTATO_KINDS = MaterialRank.values().length + 1;
-
-    private static final int CRACKLE_TICKS = 40;
-    private static final int STEAM_TICKS = 8;
 
     private final ContainerLevelAccess access;
     private final Player player;
-    private final ContainerData data = new SimpleContainerData(6);
-    /** Server only: what is being cooked, or null, and the game time up to which it has been run. */
+    private final ContainerData data = new SimpleContainerData(8);
+    /** Server only: what is being cooked by hand, or null, and the game time up to which it has been run. */
     private @Nullable Cooking cooking;
     private long ranUntil;
 
@@ -108,12 +108,18 @@ public class CookingMenu extends AbstractContainerMenu {
 
     // ---- What both sides read ----
 
+    /** Whether the pot has a dish of this player, so another cannot be started. */
     public boolean cooking() {
         return data.get(DATA_MODE) != IDLE;
     }
 
     public boolean cookingByHand() {
         return data.get(DATA_MODE) == BY_HAND;
+    }
+
+    /** The stew is done and there is no room for it: it stays in the pot. */
+    public boolean stewWaiting() {
+        return data.get(DATA_MODE) == WAITING;
     }
 
     public int ticks() {
@@ -129,7 +135,17 @@ public class CookingMenu extends AbstractContainerMenu {
         return data.get(DATA_FIRE);
     }
 
-    /** How well the last dish of this window was cooked by hand, in percent, or empty. */
+    /** The last stew this window gave, or empty. */
+    public Optional<Item> lastStew() {
+        int last = data.get(DATA_LAST_STEW);
+        return last == 0 ? Optional.empty() : Optional.of(stew(Optional.ofNullable(rank(last - 1))).getItem());
+    }
+
+    public int lastXp() {
+        return data.get(DATA_LAST_XP);
+    }
+
+    /** How well it was cooked, in percent, or empty if the pot did it alone. */
     public Optional<Integer> lastPrecision() {
         int last = data.get(DATA_LAST_PRECISION);
         return last == 0 ? Optional.empty() : Optional.of(last - 1);
@@ -137,8 +153,30 @@ public class CookingMenu extends AbstractContainerMenu {
 
     /** The rank of the chosen potato, null for an ordinary one. */
     public @Nullable MaterialRank potatoRank() {
-        int kind = data.get(DATA_POTATO);
+        return rank(data.get(DATA_POTATO));
+    }
+
+    private static @Nullable MaterialRank rank(int kind) {
         return kind == 0 ? null : MaterialRank.values()[kind - 1];
+    }
+
+    static ItemStack stew(Optional<MaterialRank> rank) {
+        return new ItemStack(rank.map(ModItems.RANKED_FISH_AND_VEGETABLE_STEWS::get).orElse(ModItems.FISH_AND_VEGETABLE_STEW).get());
+    }
+
+    /** Whether the player carries another kind of potato to choose. */
+    public boolean hasAnotherPotato() {
+        return nextKind() >= 0;
+    }
+
+    private int nextKind() {
+        for (int step = 1; step < POTATO_KINDS; step++) {
+            int kind = (data.get(DATA_POTATO) + step) % POTATO_KINDS;
+            if (carried(potato(kind)) > 0) {
+                return kind;
+            }
+        }
+        return -1;
     }
 
     public Item potato() {
@@ -209,8 +247,8 @@ public class CookingMenu extends AbstractContainerMenu {
         }
         run(cook); // up to now, so a press counts in its own tick
         return switch (id) {
-            case AUTOMATIC_BUTTON -> start(cook, false);
-            case BY_HAND_BUTTON -> start(cook, true);
+            case AUTOMATIC_BUTTON -> startAutomatic(cook);
+            case BY_HAND_BUTTON -> startByHand(cook);
             case MORE_FIRE_BUTTON -> turnFire(1);
             case LESS_FIRE_BUTTON -> turnFire(-1);
             case TAKE_OFF_BUTTON -> takeOff(cook);
@@ -219,25 +257,63 @@ public class CookingMenu extends AbstractContainerMenu {
         };
     }
 
-    private boolean start(ServerPlayer cook, boolean byHand) {
-        if (cooking != null || !canGoOn(cook)) {
-            return false;
+    /** What a new dish would take, or empty, telling the cook why if it is for want of something. */
+    private Map<Integer, Integer> takingToStart(ServerPlayer cook) {
+        if (cooking() || !canGoOn(cook)) {
+            return Map.of();
         }
         Map<Integer, Integer> taking = taking();
         if (taking.isEmpty()) {
             tell(cook, "cooking_missing");
+        }
+        return taking;
+    }
+
+    /** The pot takes the ingredients and does the rest. */
+    private boolean startAutomatic(ServerPlayer cook) {
+        Map<Integer, Integer> taking = takingToStart(cook);
+        Optional<CookingPotBlockEntity> pot = pot();
+        if (taking.isEmpty() || pot.isEmpty()) {
+            return false;
+        }
+        pot.get().cook(cook, take(cook, taking), potatoRank(), level(cook));
+        cook.getInventory().setChanged();
+        started();
+        return true;
+    }
+
+    private boolean startByHand(ServerPlayer cook) {
+        Map<Integer, Integer> taking = takingToStart(cook);
+        if (taking.isEmpty()) {
             return false;
         }
         if (!hasRoom(taking)) {
             tell(cook, "cooking_no_room");
             return false;
         }
-        cooking = new Cooking(CookingBalance.current(), byHand, Math.round(cook.connection.latency() / 50f));
+        cooking = new Cooking(CookingBalance.current(), Math.round(cook.connection.latency() / 50f));
         ranUntil = now();
-        data.set(DATA_LAST_PRECISION, 0);
+        started();
+        return true;
+    }
+
+    private void started() {
+        data.set(DATA_LAST_STEW, 0);
         show();
         sound(SoundEvents.FLINTANDSTEEL_USE, 0.6f, 1.0f);
-        return true;
+    }
+
+    private static List<ItemStack> take(ServerPlayer cook, Map<Integer, Integer> taking) {
+        return taking.entrySet().stream().map(taken -> cook.getInventory().items.get(taken.getKey()).split(taken.getValue())).toList();
+    }
+
+    /** Creative and machines get an ordinary stew and no XP, like a beginner. */
+    private static int level(ServerPlayer cook) {
+        return ProfessionService.earnsXp(cook) ? ProfessionService.workingLevel(cook, COOK) : 0;
+    }
+
+    private Optional<CookingPotBlockEntity> pot() {
+        return access.evaluate((level, pos) -> level.getBlockEntity(pos, ModBlockEntities.COOKING_POT.get())).flatMap(pot -> pot);
     }
 
     private boolean turnFire(int change) {
@@ -259,17 +335,12 @@ public class CookingMenu extends AbstractContainerMenu {
 
     /** The next kind of potato the player carries. What is on the fire was decided when it started. */
     private boolean nextPotato() {
-        if (cooking != null) {
+        int kind = nextKind();
+        if (cooking() || kind < 0) {
             return false;
         }
-        for (int step = 1; step < POTATO_KINDS; step++) {
-            int kind = (data.get(DATA_POTATO) + step) % POTATO_KINDS;
-            if (carried(potato(kind)) > 0) {
-                data.set(DATA_POTATO, kind);
-                return true;
-            }
-        }
-        return false;
+        data.set(DATA_POTATO, kind);
+        return true;
     }
 
     // ---- The cooking ----
@@ -283,9 +354,16 @@ public class CookingMenu extends AbstractContainerMenu {
         super.broadcastChanges();
     }
 
-    /** Runs the cooking up to now by the game's clock, however many times it is called in a tick. */
+    /** Gives what the pot finished alone, and runs the cooking by hand up to now by the game's clock, however many times it is called in a tick. */
     private void run(ServerPlayer cook) {
         if (cooking == null) {
+            if (canGoOn(cook) && cook.getInventory().getFreeSlot() >= 0) {
+                ItemStack stew = pot().map(pot -> pot.collect(cook)).orElse(ItemStack.EMPTY);
+                if (!stew.isEmpty()) {
+                    give(cook, stew, null);
+                }
+            }
+            show();
             return;
         }
         // A changed file ends it too: the screen already shows the new numbers.
@@ -303,6 +381,7 @@ public class CookingMenu extends AbstractContainerMenu {
             cooking.tick();
             signs();
         }
+        pot().ifPresent(CookingPotBlockEntity::keepLit);
         if (cooking.done()) {
             finish(cook);
         } else {
@@ -328,7 +407,7 @@ public class CookingMenu extends AbstractContainerMenu {
         }
     }
 
-    /** The only step that takes anything. It is over before the ingredients go, because a changed slot can call back into this menu. */
+    /** The only step by hand that takes anything. It is over before the ingredients go, because a changed slot can call back into this menu. */
     private void finish(ServerPlayer cook) {
         Cooking done = cooking;
         cooking = null;
@@ -342,60 +421,49 @@ public class CookingMenu extends AbstractContainerMenu {
             tell(cook, "cooking_no_room");
             return;
         }
-        // Creative and machines get an ordinary stew and no XP, like a beginner.
-        int level = ProfessionService.earnsXp(cook) ? ProfessionService.workingLevel(cook, COOK) : 0;
-        ItemStack stew = new ItemStack(done.balance().quality().rank(level, potatoRank(), done.precision(), cook.getRandom().nextDouble())
-                .map(ModItems.RANKED_FISH_AND_VEGETABLE_STEWS::get).orElse(ModItems.FISH_AND_VEGETABLE_STEW).get());
-        ItemStack given = stew.copy();
-        Inventory inventory = cook.getInventory();
-        taking.forEach((slot, count) -> inventory.items.get(slot).shrink(count));
-        if (!inventory.add(given)) {
-            cook.drop(given, false);
-        }
-        inventory.setChanged();
-        int before = ProfessionService.get(cook).xp(COOK);
-        ProfessionService.worked(cook, done.byHand() ? JobXpBalance.Activity.MEAL_COOKED_BY_HAND : JobXpBalance.Activity.MEAL_COOKED_AUTOMATICALLY,
-                reward -> reward.counts(stew));
-        if (done.byHand()) {
-            data.set(DATA_LAST_PRECISION, (int) Math.round(done.precision() * 100) + 1);
-        }
-        sound(SoundEvents.BOTTLE_FILL, 1.0f, 0.8f);
-        cook.displayClientMessage(result(cook, stew, done, ProfessionService.get(cook).xp(COOK) - before), true);
+        ItemStack stew = stew(done.balance().quality().rank(level(cook), potatoRank(), done.precision(), cook.getRandom().nextDouble()));
+        take(cook, taking);
+        give(cook, stew, done);
     }
 
-    private static Component result(ServerPlayer cook, ItemStack stew, Cooking done, int gained) {
-        MutableComponent message = done.byHand()
-                ? Component.translatable("message.mitofus.cooking_done_by_hand", stew.getHoverName(), EquipmentRules.formatPercent(done.precision()))
-                : Component.translatable("message.mitofus.cooking_done", stew.getHoverName());
-        if (gained > 0) {
-            return Component.translatable("message.mitofus.cooking_done_xp", message, gained);
+    /** One stew and its XP, and what the window says of it. @param byHand how it was cooked, null if the pot did it alone */
+    private void give(ServerPlayer cook, ItemStack stew, @Nullable Cooking byHand) {
+        ItemStack given = stew.copy();
+        if (!cook.getInventory().add(given)) {
+            cook.drop(given, false);
         }
-        return ProfessionService.earnsXp(cook) && ProfessionService.level(cook, COOK).filter(ProfessionLevel::maxed).isPresent()
-                ? Component.translatable("message.mitofus.cooking_done_limit", message) : message;
+        cook.getInventory().setChanged();
+        int before = ProfessionService.get(cook).xp(COOK);
+        ProfessionService.worked(cook, byHand == null ? JobXpBalance.Activity.MEAL_COOKED_AUTOMATICALLY : JobXpBalance.Activity.MEAL_COOKED_BY_HAND,
+                reward -> reward.counts(stew));
+        data.set(DATA_LAST_STEW, 1 + kind(stew));
+        data.set(DATA_LAST_PRECISION, byHand == null ? 0 : (int) Math.round(byHand.precision() * 100) + 1);
+        data.set(DATA_LAST_XP, ProfessionService.get(cook).xp(COOK) - before);
+        sound(SoundEvents.BOTTLE_FILL, 1.0f, 0.8f);
+    }
+
+    private static int kind(ItemStack stew) {
+        for (MaterialRank rank : MaterialRank.values()) {
+            if (stew.is(ModItems.RANKED_FISH_AND_VEGETABLE_STEWS.get(rank).get())) {
+                return rank.ordinal() + 1;
+            }
+        }
+        return 0;
     }
 
     /** Tells the screen how it goes. */
     private void show() {
-        data.set(DATA_MODE, cooking == null ? IDLE : cooking.byHand() ? BY_HAND : AUTOMATIC);
-        data.set(DATA_TICKS, cooking == null ? 0 : cooking.ticks());
+        CookingPotBlockEntity.Dish dish = cooking != null ? null : pot().map(pot -> pot.dish(player)).orElse(null);
+        data.set(DATA_MODE, cooking != null ? BY_HAND : dish == null ? IDLE : dish.done() ? WAITING : AUTOMATIC);
+        data.set(DATA_TICKS, cooking != null ? cooking.ticks() : dish == null ? 0 : dish.ticks());
         data.set(DATA_HEAT, cooking == null ? 0 : (int) Math.round(cooking.heat()));
         data.set(DATA_FIRE, cooking == null ? 0 : cooking.fire());
     }
 
-    /** Steam and crackling for everybody near, and a chime for the moment to take it off. */
+    /** A chime for the moment to take it off. The fire itself is the pot's. */
     private void signs() {
-        if (cooking.ticks() % CRACKLE_TICKS == 1) {
-            sound(SoundEvents.CAMPFIRE_CRACKLE, 1.0f, 1.0f);
-        }
-        if (cooking.byHand() && cooking.ticks() == cooking.balance().byHand().readyFrom()) {
+        if (cooking.ticks() == cooking.balance().byHand().readyFrom()) {
             sound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.8f, 1.2f);
-        }
-        if (cooking.ticks() % STEAM_TICKS == 0) {
-            access.execute((level, pos) -> {
-                if (level instanceof ServerLevel server) {
-                    server.sendParticles(ParticleTypes.WHITE_SMOKE, pos.getX() + 0.5, pos.getY() + 0.95, pos.getZ() + 0.5, 2, 0.15, 0.05, 0.15, 0.01);
-                }
-            });
         }
     }
 

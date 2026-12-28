@@ -13,7 +13,7 @@ class CookingTest {
     private static final CookingBalance.ByHand RULES = BALANCE.byHand();
 
     private static Cooking byHand(int delay) {
-        return new Cooking(BALANCE, true, delay);
+        return new Cooking(BALANCE, delay);
     }
 
     private static void until(Cooking cooking, int tick) {
@@ -31,16 +31,6 @@ class CookingTest {
             }
             cooking.tick();
         }
-    }
-
-    @Test
-    void thePotOnItsOwnTakesItsTimeAndHasNoPrecision() {
-        Cooking cooking = new Cooking(BALANCE, false, 0);
-        until(cooking, BALANCE.automaticTicks() - 1);
-        assertFalse(cooking.done() || cooking.turnFire(1) || cooking.takeOff(), "nothing to press");
-        cooking.tick();
-        assertTrue(cooking.done());
-        assertEquals(0, cooking.precision());
     }
 
     @Test

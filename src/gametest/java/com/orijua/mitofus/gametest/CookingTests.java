@@ -15,6 +15,8 @@ import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.core.registry.ReloadableDefinitions;
 import com.orijua.mitofus.feature.cooking.Cooking;
 import com.orijua.mitofus.feature.cooking.CookingMenu;
+import com.orijua.mitofus.feature.cooking.CookingPotBlock;
+import com.orijua.mitofus.feature.cooking.CookingPotBlockEntity;
 import com.orijua.mitofus.feature.progression.PlayerProfessions;
 import com.orijua.mitofus.feature.progression.ProfessionService;
 import net.minecraft.core.BlockPos;
@@ -51,7 +53,8 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
- * The cooking pot: one meal takes its ingredients once and gives one stew and one payment, and whatever stops it leaves the ingredients.
+ * The cooking pot: one meal takes its ingredients once and gives one stew and one payment. What stops it by hand leaves the ingredients;
+ * the pot on its own goes on without its cook and keeps the stew.
  * The clock of these windows is the test's own ({@link Pot}); one test cooks with the real one.
  */
 @GameTestHolder(Mitofus.MODID)
@@ -66,10 +69,14 @@ public final class CookingTests {
 
     /** The window of the pot with a clock that moves only when the test says so. */
     private static final class Pot extends CookingMenu {
+        private final ServerPlayer cook;
+        private final BlockPos pos;
         private long time;
 
         private Pot(ServerPlayer cook, BlockPos pos) {
             super(77, cook.getInventory(), ContainerLevelAccess.create(cook.level(), pos));
+            this.cook = cook;
+            this.pos = pos;
         }
 
         @Override
@@ -77,10 +84,13 @@ public final class CookingTests {
             return time;
         }
 
-        /** Server ticks, with the window told twice in each, as happens when a slot changes. */
+        /** Server ticks of the pot and this window, told twice in each, as happens when a slot changes. */
         private void pass(int ticks) {
             for (int i = 0; i < ticks; i++) {
                 time++;
+                if (cook.level().getBlockEntity(pos) instanceof CookingPotBlockEntity pot) {
+                    pot.tick();
+                }
                 broadcastChanges();
                 broadcastChanges();
             }
@@ -132,6 +142,24 @@ public final class CookingTests {
             pot.pass(1);
         }
         helper.assertTrue(press(player, CookingMenu.TAKE_OFF_BUTTON), "it is taken off");
+    }
+
+    private static CookingPotBlockEntity pot(GameTestHelper helper) {
+        return (CookingPotBlockEntity) helper.getLevel().getBlockEntity(spot(helper));
+    }
+
+    /** Ticks of the pot with nobody at its window. */
+    private static void alone(CookingPotBlockEntity pot, int ticks) {
+        for (int i = 0; i < ticks; i++) {
+            pot.tick();
+        }
+    }
+
+    private static List<ItemStack> onTheFloor(GameTestHelper helper) {
+        List<ItemEntity> drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(spot(helper)).inflate(3));
+        List<ItemStack> stacks = drops.stream().map(ItemEntity::getItem).toList();
+        drops.forEach(ItemEntity::discard);
+        return stacks;
     }
 
     private static int count(ServerPlayer player, Item item) {
@@ -193,7 +221,7 @@ public final class CookingTests {
             helper.assertFalse(press(player, button), "nothing to press while it works: " + button);
         }
         pot.pass(239);
-        assertState(helper, player, 3, 0, 0, "a tick before");
+        assertState(helper, player, 2, 0, 0, "a tick before, with the ingredients in the pot");
         pot.pass(1);
         assertState(helper, player, 2, 1, AUTOMATIC_XP, "done");
         pot.pass(400);
@@ -246,19 +274,17 @@ public final class CookingTests {
 
     // ---- What stops it ----
 
-    /** Cooks each way almost to the end, stops it with {@code how} and lets more than its time go by. */
+    /** Cooks by hand almost to the end, stops it with {@code how} and lets more than its time go by. */
     private static void interrupted(GameTestHelper helper, String what, BiConsumer<ServerPlayer, Pot> how) {
-        for (int button : new int[]{CookingMenu.AUTOMATIC_BUTTON, CookingMenu.BY_HAND_BUTTON}) {
-            ServerPlayer player = cook(helper, GameType.SURVIVAL);
-            Pot pot = stocked(helper, player, 1);
-            helper.assertTrue(press(player, button), what + ": it starts");
-            pot.pass(230);
-            how.accept(player, pot);
-            pot.clickMenuButton(player, CookingMenu.TAKE_OFF_BUTTON);
-            pot.pass(200);
-            helper.assertFalse(pot.cooking(), what + ": it stopped");
-            assertState(helper, player, 1, 0, 0, what);
-        }
+        ServerPlayer player = cook(helper, GameType.SURVIVAL);
+        Pot pot = stocked(helper, player, 1);
+        helper.assertTrue(press(player, CookingMenu.BY_HAND_BUTTON), what + ": it starts");
+        pot.pass(230);
+        how.accept(player, pot);
+        pot.clickMenuButton(player, CookingMenu.TAKE_OFF_BUTTON);
+        pot.pass(200);
+        helper.assertFalse(pot.cooking(), what + ": it stopped");
+        assertState(helper, player, 1, 0, 0, what);
     }
 
     @GameTest(template = TestSupport.EMPTY)
@@ -286,7 +312,7 @@ public final class CookingTests {
                 rule.set(keep, helper.getLevel().getServer());
                 ServerPlayer player = cook(helper, GameType.SURVIVAL);
                 Pot pot = stocked(helper, player, 1);
-                helper.assertTrue(press(player, CookingMenu.AUTOMATIC_BUTTON), "it starts");
+                helper.assertTrue(press(player, CookingMenu.BY_HAND_BUTTON), "it starts");
                 pot.pass(235);
                 player.setHealth(0);
                 player.die(player.damageSources().generic());
@@ -322,7 +348,7 @@ public final class CookingTests {
         ServerPlayer player = cook(helper, GameType.SURVIVAL);
         Pot pot = stocked(helper, player, 1);
         try {
-            press(player, CookingMenu.AUTOMATIC_BUTTON);
+            press(player, CookingMenu.BY_HAND_BUTTON);
             pot.pass(100);
             reload(helper, json -> json.addProperty("automatic_ticks", 100));
             pot.pass(300);
@@ -337,18 +363,85 @@ public final class CookingTests {
         helper.succeed();
     }
 
-    /** What a crash or a stop leaves: the player as saved in the middle, with every ingredient; and a character from before the cook. */
-    @GameTest(template = TestSupport.EMPTY)
-    public static void aSaveInTheMiddleHasTheIngredients(GameTestHelper helper) {
-        ServerPlayer player = cook(helper, GameType.SURVIVAL);
-        Pot pot = stocked(helper, player, 1);
-        press(player, CookingMenu.AUTOMATIC_BUTTON);
-        pot.pass(239);
-        CompoundTag saved = player.saveWithoutId(new CompoundTag());
-        ServerPlayer rejoined = TestSupport.realPlayer(helper.getLevel(), GameType.SURVIVAL);
-        rejoined.load(saved);
-        assertState(helper, rejoined, 1, 0, 0, "after the restart");
+    // ---- The pot on its own ----
 
+    @GameTest(template = TestSupport.EMPTY)
+    public static void thePotGoesOnWithoutItsCook(GameTestHelper helper) {
+        ServerPlayer player = cook(helper, GameType.SURVIVAL);
+        Pot window = stocked(helper, player, 2);
+        press(player, CookingMenu.AUTOMATIC_BUTTON);
+        window.pass(50);
+        player.doCloseContainer();
+        player.moveTo(player.getX() + 30, player.getY(), player.getZ());
+        CookingPotBlockEntity pot = pot(helper);
+        helper.assertTrue(pot.getBlockState().getValue(CookingPotBlock.LIT), "it burns with the window closed");
+        alone(pot, 189);
+        helper.assertFalse(pot.dish(player).done(), "a tick before");
+        alone(pot, 300);
+        helper.assertTrue(pot.dish(player).done(), "done");
+        helper.assertFalse(pot.getBlockState().getValue(CookingPotBlock.LIT), "and the fire is out");
+        assertState(helper, player, 1, 0, 0, "nothing until the cook comes back");
+
+        stand(helper, player);
+        Pot again = open(helper, player);
+        again.pass(1);
+        assertState(helper, player, 1, 1, AUTOMATIC_XP, "back at the pot");
+        helper.assertTrue(again.lastXp() == AUTOMATIC_XP && again.lastStew().isPresent() && again.lastPrecision().isEmpty(), "and the window says what came out");
+        again.pass(5);
+        player.doCloseContainer();
+        open(helper, player).pass(5);
+        assertState(helper, player, 1, 1, AUTOMATIC_XP, "only once");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aBrokenPotGivesOutWhatIsInside(GameTestHelper helper) {
+        for (boolean done : new boolean[]{false, true}) {
+            ServerPlayer player = cook(helper, GameType.SURVIVAL);
+            stocked(helper, player, 1).pass(1);
+            press(player, CookingMenu.AUTOMATIC_BUTTON);
+            player.doCloseContainer();
+            alone(pot(helper), done ? 300 : 239);
+            onTheFloor(helper);
+            helper.getLevel().setBlockAndUpdate(spot(helper), Blocks.AIR.defaultBlockState());
+            List<ItemStack> drops = onTheFloor(helper);
+            helper.assertValueEqual(drops.stream().mapToInt(ItemStack::getCount).sum(), done ? 1 : INGREDIENTS.size(), "one of each, done " + done);
+            for (Item item : done ? List.of(ModItems.FISH_AND_VEGETABLE_STEW.get()) : INGREDIENTS) {
+                helper.assertTrue(drops.stream().anyMatch(drop -> drop.is(item)), "done " + done + ": " + item);
+            }
+            assertState(helper, player, 0, 0, 0, "and pays nothing");
+        }
+        helper.succeed();
+    }
+
+    /** A stop in the middle: the ingredients are saved with the pot, only there, and it goes on. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theDishIsSavedWithThePot(GameTestHelper helper) {
+        ServerPlayer player = cook(helper, GameType.SURVIVAL);
+        Item fine = ModItems.RANKED_POTATOES.get(MaterialRank.FINE).get();
+        INGREDIENTS.stream().filter(item -> item != Items.POTATO).forEach(item -> player.getInventory().add(new ItemStack(item)));
+        player.getInventory().add(new ItemStack(fine));
+        Pot window = open(helper, player);
+        press(player, CookingMenu.AUTOMATIC_BUTTON);
+        window.pass(200);
+        player.doCloseContainer();
+        CookingPotBlockEntity before = pot(helper);
+        for (int stop : new int[]{0, 100}) {
+            alone(before, stop);
+            CookingPotBlockEntity after = new CookingPotBlockEntity(spot(helper), ModBlocks.COOKING_POT.get().defaultBlockState());
+            after.loadWithComponents(before.saveWithoutMetadata(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
+            CookingPotBlockEntity.Dish was = before.dish(player);
+            CookingPotBlockEntity.Dish is = after.dish(player);
+            helper.assertTrue(is != null && is.ticks() == was.ticks() && is.level() == was.level() && is.potato().equals(was.potato())
+                    && ItemStack.listMatches(is.ingredients(), was.ingredients()) && ItemStack.matches(is.stew(), was.stew()), "the same after " + stop);
+        }
+        helper.assertTrue(before.dish(player).done() && before.dish(player).ingredients().isEmpty(), "done, and the ingredients are gone");
+        helper.succeed();
+    }
+
+    /** A character from before the cook. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void anOldCharacterCooks(GameTestHelper helper) {
         ServerPlayer old = cook(helper, GameType.SURVIVAL);
         old.setData(ModAttachments.PLAYER_PROFESSIONS, new PlayerProfessions(Map.of(Mitofus.id("farmer"), 640), List.of(), List.of(), 0));
         ServerPlayer loaded = TestSupport.realPlayer(helper.getLevel(), GameType.SURVIVAL);
@@ -370,17 +463,20 @@ public final class CookingTests {
             ServerPlayer player = cook(helper, GameType.SURVIVAL);
             Pot pot = stocked(helper, player, meals);
             player.getInventory().items.replaceAll(stack -> stack.isEmpty() ? new ItemStack(Items.DIRT, 64) : stack);
-            helper.assertValueEqual(press(player, CookingMenu.AUTOMATIC_BUTTON), meals == 1, "the last ingredients make room for it themselves");
+            helper.assertValueEqual(press(player, CookingMenu.BY_HAND_BUTTON), meals == 1, "the last ingredients make room for it themselves");
             pot.pass(300);
-            assertState(helper, player, 1 - (meals == 1 ? 1 : -1), meals == 1 ? 1 : 0, meals == 1 ? AUTOMATIC_XP : 0, meals + " meals in a full inventory");
+            assertState(helper, player, meals == 1 ? 0 : 2, meals == 1 ? 1 : 0, meals == 1 ? BY_HAND_XP : 0, meals + " meals in a full inventory");
         }
         ServerPlayer player = cook(helper, GameType.SURVIVAL);
         Pot pot = stocked(helper, player, 2);
-        helper.assertTrue(press(player, CookingMenu.AUTOMATIC_BUTTON), "it starts with room");
-        pot.pass(200);
         player.getInventory().items.replaceAll(stack -> stack.isEmpty() ? new ItemStack(Items.DIRT, 64) : stack);
-        pot.pass(100);
-        assertState(helper, player, 2, 0, 0, "filled up in the meantime");
+        helper.assertTrue(press(player, CookingMenu.AUTOMATIC_BUTTON), "the pot needs none to start alone");
+        pot.pass(400);
+        assertState(helper, player, 1, 0, 0, "full");
+        helper.assertTrue(pot.stewWaiting() && !press(player, CookingMenu.AUTOMATIC_BUTTON), "it waits in the pot");
+        player.getInventory().items.replaceAll(stack -> stack.is(Items.DIRT) ? ItemStack.EMPTY : stack);
+        pot.pass(1);
+        assertState(helper, player, 1, 1, AUTOMATIC_XP, "and comes out with room");
         helper.succeed();
     }
 
@@ -393,9 +489,11 @@ public final class CookingTests {
         helper.assertTrue(press(first, CookingMenu.AUTOMATIC_BUTTON) && press(second, CookingMenu.AUTOMATIC_BUTTON), "both start");
         firstPot.pass(100);
         first.doCloseContainer();
-        secondPot.pass(240);
-        assertState(helper, first, 1, 0, 0, "the one who left");
-        assertState(helper, second, 0, 1, AUTOMATIC_XP, "the one who stayed");
+        secondPot.pass(140);
+        assertState(helper, first, 0, 0, 0, "the one who left has it in the pot");
+        assertState(helper, second, 0, 1, AUTOMATIC_XP, "the one who stayed gets only their own");
+        open(helper, first).pass(1);
+        assertState(helper, first, 0, 1, AUTOMATIC_XP, "and the other is still there");
         helper.succeed();
     }
 

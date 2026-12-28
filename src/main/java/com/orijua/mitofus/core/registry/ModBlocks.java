@@ -108,11 +108,12 @@ public final class ModBlocks {
                     .sound(SoundType.WOOD)
                     .noOcclusion());
 
-    // The cook's pot on its hearth: the cooking happens in its window (feature.cooking.CookingMenu) and it holds nothing.
+    // The cook's pot on its hearth: worked in its window (feature.cooking.CookingMenu), and it goes on alone with what is on the fire.
     public static final DeferredBlock<CookingPotBlock> COOKING_POT = BLOCKS.registerBlock("cooking_pot",
             CookingPotBlock::new,
             BlockBehaviour.Properties.of()
                     .mapColor(MapColor.STONE)
+                    .lightLevel(state -> state.getValue(CookingPotBlock.LIT) ? 12 : 0)
                     .strength(2.0f, 3.0f)
                     .sound(SoundType.STONE)
                     .noOcclusion());
