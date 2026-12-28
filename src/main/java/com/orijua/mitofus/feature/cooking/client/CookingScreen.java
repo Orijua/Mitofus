@@ -137,6 +137,10 @@ public class CookingScreen extends AbstractContainerScreen<CookingMenu> implemen
                 .toList();
         boolean idle = !menu.cooking();
         boolean byHand = menu.cookingByHand();
+        if (byHand) {
+            // The button that started it would show its tooltip over the inventory as soon as the keys are used.
+            clearFocus();
+        }
         choosing &= idle;
         potatoes = IntStream.range(0, CookingMenu.POTATO_KINDS).filter(kind -> menu.carried(CookingMenu.potato(kind)) > 0).boxed().toList();
         if (menu.given() != seen) {
