@@ -169,6 +169,8 @@ public class MitofusClient {
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.mob.client.RestraintClient::onClientTick);
         modEventBus.addListener(com.orijua.mitofus.feature.mob.client.WolfMouthLayer::registerDefinitions);
         modEventBus.addListener(com.orijua.mitofus.feature.mob.client.WolfMouthLayer::addLayers);
+        modEventBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers event) ->
+                com.orijua.mitofus.feature.mob.client.EliteGlowLayer.addLayers(event));
         NeoForge.EVENT_BUS.addListener(MobLevelNameTags::onRenderNameTag);
         NeoForge.EVENT_BUS.addListener(NpcNameColors::onRenderNameTag);
         // After the listeners that change the name: it draws the name as they left it.

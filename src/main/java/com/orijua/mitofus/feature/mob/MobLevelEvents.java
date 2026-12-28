@@ -93,13 +93,17 @@ public final class MobLevelEvents {
 
     /**
      * A leveled hostile mob that joins the world with no element (saved before #403, or spawned by a path that skipped the
-     * biome lookup) takes the element of where it stands now, so every hostile mob shows its type.
+     * biome lookup) takes the element of where it stands now, so every hostile mob shows its type. An elite saved when elites
+     * used the vanilla glow, which shows through walls, loses it: the client draws the rim of an elite now.
      */
     private static void onJoinLevel(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Mob mob) || !(mob instanceof Enemy) || BossMob.is(mob)) {
             return;
         }
         MobLevel level = MobLevelService.get(mob);
+        if (level.elite()) {
+            mob.setGlowingTag(false);
+        }
         if (level.isLeveled() && level.element().isEmpty()) {
             MobElements.forSpawn(mob).ifPresent(element -> mob.setData(ModAttachments.MOB_LEVEL, level.withElement(Optional.of(element))));
         }
