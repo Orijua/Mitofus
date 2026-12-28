@@ -35,9 +35,6 @@ public final class MobLevelService {
         setBonus(mob, Attributes.MAX_HEALTH, MobLevelRules.healthBonus(balance, level));
         setBonus(mob, Attributes.ATTACK_DAMAGE, MobLevelRules.damageBonus(balance, level));
         mob.setHealth(mob.getMaxHealth());
-        if (level.elite()) {
-            mob.setGlowingTag(true);
-        }
     }
 
     private static void setBonus(Mob mob, Holder<Attribute> attribute, double fraction) {

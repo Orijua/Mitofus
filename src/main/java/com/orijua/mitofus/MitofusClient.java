@@ -171,6 +171,8 @@ public class MitofusClient {
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.mob.client.RestraintClient::onClientTick);
         modEventBus.addListener(com.orijua.mitofus.feature.mob.client.WolfMouthLayer::registerDefinitions);
         modEventBus.addListener(com.orijua.mitofus.feature.mob.client.WolfMouthLayer::addLayers);
+        modEventBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers event) ->
+                com.orijua.mitofus.feature.mob.client.EliteGlowLayer.addLayers(event));
         NeoForge.EVENT_BUS.addListener(MobLevelNameTags::onRenderNameTag);
         NeoForge.EVENT_BUS.addListener(NpcNameColors::onRenderNameTag);
         // After the listeners that change the name: it draws the name as they left it.
@@ -200,6 +202,7 @@ public class MitofusClient {
     private static void onRegisterScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenus.SMITHING_ANVIL.get(), SmithingAnvilScreen::new);
         event.register(ModMenus.SMELTER.get(), SmelterScreen::new);
+        event.register(ModMenus.COOKING_POT.get(), com.orijua.mitofus.feature.cooking.client.CookingScreen::new);
         event.register(ModMenus.SMITH_SHOP.get(), com.orijua.mitofus.feature.npc.client.SmithShopScreen::new);
         event.register(ModMenus.MATERIALS_BAG.get(), net.minecraft.client.gui.screens.inventory.ContainerScreen::new);
         event.register(ModMenus.GENERAL_MERCHANT.get(), com.orijua.mitofus.feature.npc.client.GeneralMerchantScreen::new);

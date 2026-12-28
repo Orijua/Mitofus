@@ -1,0 +1,9 @@
+{
+  "name": {
+    "translate": "job.mitofus.cook"
+  },
+  "description": {
+    "translate": "job.mitofus.cook.desc"
+  },
+  "max_level": 100
+}

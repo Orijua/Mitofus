@@ -19,7 +19,7 @@ final class ModBlockTagsProvider extends BlockTagsProvider {
 
     @Override
     protected void addTags(HolderLookup.Provider provider) {
-        tag(BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.SMITHING_ANVIL.get(), ModBlocks.SMELTER.get(), ModBlocks.MOUNTAIN_THYME_CAULDRON.get(),
+        tag(BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.SMITHING_ANVIL.get(), ModBlocks.SMELTER.get(), ModBlocks.MOUNTAIN_THYME_CAULDRON.get(), ModBlocks.COOKING_POT.get(),
                 ModBlocks.MITHRIL_ORE.get(), ModBlocks.DEEPSLATE_MITHRIL_ORE.get(),
                 ModBlocks.WOLFRAM_ORE.get(), ModBlocks.DEEPSLATE_WOLFRAM_ORE.get(), ModBlocks.AZURITE_ORE.get(),
                 ModBlocks.DEEPSLATE_AZURITE_ORE.get());

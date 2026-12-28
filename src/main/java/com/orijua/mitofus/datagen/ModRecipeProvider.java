@@ -67,6 +67,12 @@ final class ModRecipeProvider extends RecipeProvider {
                 .define('L', ItemTags.LOGS).define('P', ItemTags.PLANKS)
                 .unlockedBy("has_log", has(ItemTags.LOGS))
                 .save(output, Mitofus.id("cutting_block"));
+        // A furnace and wood: the first pot is within a new player's reach too.
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModItems.COOKING_POT.get())
+                .pattern("P P").pattern("PFP")
+                .define('P', ItemTags.PLANKS).define('F', Items.FURNACE)
+                .unlockedBy("has_furnace", has(Items.FURNACE))
+                .save(output, Mitofus.id("cooking_pot"));
         // Wool of any color: the first garment is within a new player's reach.
         ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.CLOTH_TUNIC.get())
                 .pattern("W W").pattern("SWS").pattern("W W")

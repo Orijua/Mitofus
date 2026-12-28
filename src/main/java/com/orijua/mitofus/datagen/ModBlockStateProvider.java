@@ -70,6 +70,20 @@ final class ModBlockStateProvider extends BlockStateProvider {
                 }).end();
         simpleBlockWithItem(ModBlocks.CUTTING_BLOCK.get(), cuttingBlock);
 
+        // The cooking pot: a stone hearth with embers on its four sides, and the clay pot on it with the broth on top.
+        ModelFile cookingPot = models().withExistingParent("cooking_pot", mcLoc("block/block"))
+                .texture("hearth", modLoc("block/cooking_pot_hearth")).texture("stone", modLoc("block/cooking_pot_hearth_top"))
+                .texture("side", modLoc("block/cooking_pot_side")).texture("top", modLoc("block/cooking_pot_top"))
+                .texture("particle", modLoc("block/cooking_pot_hearth_top"))
+                .element().from(1, 0, 1).to(15, 6, 15).allFaces((side, face) -> {
+                    face.texture(side.getAxis().isVertical() ? "#stone" : "#hearth");
+                    if (side == Direction.DOWN) {
+                        face.cullface(Direction.DOWN);
+                    }
+                }).end()
+                .element().from(3, 6, 3).to(13, 14, 13).allFaces((side, face) -> face.texture(side.getAxis().isVertical() ? "#top" : "#side")).end();
+        simpleBlockWithItem(ModBlocks.COOKING_POT.get(), cookingPot);
+
         // The herb: the four stages of the crop, and the wild plant. Both are planted by hand or placed by command, with no block item.
         getVariantBuilder(ModBlocks.MOUNTAIN_THYME.get()).forAllStates(state -> {
             String stage = "mountain_thyme_stage" + state.getValue(HerbCropBlock.AGE);

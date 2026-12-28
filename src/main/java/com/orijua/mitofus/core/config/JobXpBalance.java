@@ -31,7 +31,8 @@ public record JobXpBalance(int xpPerLevelSquared, List<Integer> milestones, Map<
 
     /**
      * The kinds of finished work the mod can recognise (see {@code quest.goal.JobActivity}, {@code fishing.FishingService},
-     * {@code woodcutting.CuttingBlockEntity}, {@code tailoring.TailoringService} and {@code alchemy.InfusionCauldronBlock}).
+     * {@code woodcutting.CuttingBlockEntity}, {@code tailoring.TailoringService}, {@code alchemy.InfusionCauldronBlock}
+     * and {@code cooking.CookingMenu}).
      */
     public enum Activity implements StringRepresentable {
         /** A ripe crop harvested by a player: one per plant, whatever it drops. */
@@ -49,7 +50,11 @@ public record JobXpBalance(int xpPerLevelSquared, List<Integer> milestones, Map<
         /** A leaf infused in a cauldron and taken out at its point: one per leaf, with its first bottle. */
         INFUSION_AT_ITS_POINT("infusion_at_its_point", true),
         /** The same, left too long. */
-        BITTER_INFUSION("bitter_infusion", true);
+        BITTER_INFUSION("bitter_infusion", true),
+        /** A dish finished at the cooking pot by hand: one per dish, however well it was cooked. */
+        MEAL_COOKED_BY_HAND("meal_cooked_by_hand", true),
+        /** The same when the pot worked on its own. */
+        MEAL_COOKED_AUTOMATICALLY("meal_cooked_automatically", true);
 
         public static final Codec<Activity> CODEC = StringRepresentable.fromEnum(Activity::values);
 

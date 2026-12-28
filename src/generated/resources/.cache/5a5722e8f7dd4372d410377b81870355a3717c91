@@ -1,6 +1,7 @@
-// 1.21.1	2026-12-28T18:51:24.356150041	Block States: mitofus
+// 1.21.1	2026-12-27T23:32:06.326519491	Block States: mitofus
 7cffadfff1460d364cf0cfca609ff09bc9e5346e assets/mitofus/blockstates/azurite_ore.json
 689fe419b7a9ce9469506878ea06e91ac0a4ea73 assets/mitofus/blockstates/commission_board.json
+ad1d901837696dc61a8a9905011e034506bebd3a assets/mitofus/blockstates/cooking_pot.json
 b2da5465536f460e7adac21483e8b897d39f4be1 assets/mitofus/blockstates/cuelebre_gold.json
 374c175f942335166434f02757fc76e5d514b88e assets/mitofus/blockstates/cutting_block.json
 47117db031ce727ada2b900b9824189f45ee72ff assets/mitofus/blockstates/deepslate_azurite_ore.json
@@ -40,6 +41,7 @@ b3659afe4b31ca85fff9df53f43735df215d1bf9 assets/mitofus/models/block/commission_
 26eac66af1787818cd321f83234add82d9cb03a7 assets/mitofus/models/block/commission_board_right_upper_1.json
 2102f173beeb538af817709e0b99271160adfa17 assets/mitofus/models/block/commission_board_right_upper_2.json
 44d5ae094307ad372046a6b4ece653c497be5df4 assets/mitofus/models/block/commission_board_right_upper_3.json
+c469ef96e66f3bca0ceabb53efce0f7e45835cb4 assets/mitofus/models/block/cooking_pot.json
 90b355526aae886e4033897257afa8f24564076d assets/mitofus/models/block/cuelebre_gold.json
 7a5253a3c55622fb8de05944d7d6379a5c46a512 assets/mitofus/models/block/cutting_block.json
 1ae01a6868a5fd25fd6507e9be8db31cbbf4622f assets/mitofus/models/block/deepslate_azurite_ore.json
@@ -60,6 +62,7 @@ c42a003024b2037f9e0915d18953d4d1e69f7c53 assets/mitofus/models/block/wild_mounta
 ff2851f2ca4a31fe942dcb790fb63bbae8c471cf assets/mitofus/models/block/wolfram_ore.json
 a0a155cf100793aaf7ac2acfb74f31541096b3a9 assets/mitofus/models/item/azurite_ore.json
 4e887c7f74f1d9dd1f251c6cf209017acd05c7e7 assets/mitofus/models/item/commission_board.json
+4a7824a0b23204041c76e1ac7b251c55180eaefd assets/mitofus/models/item/cooking_pot.json
 2ff631a860a06951cb095d14379172ea54aebb8d assets/mitofus/models/item/cuelebre_gold.json
 37f0c8b8564e0d373dd55eb293af130ff6f16e09 assets/mitofus/models/item/cutting_block.json
 7f921be6e8d6b244353007cefd320f5cc419f44f assets/mitofus/models/item/deepslate_azurite_ore.json

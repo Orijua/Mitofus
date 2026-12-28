@@ -1,0 +1,40 @@
+{
+  "fish_and_vegetable_stew": {
+    "ingredients": {
+      "minecraft:salmon": 1,
+      "minecraft:carrot": 1,
+      "minecraft:bowl": 1,
+      "minecraft:stick": 1
+    },
+    "food": {
+      "nutrition": 6,
+      "saturation_modifier": 0.6
+    }
+  },
+  "automatic_ticks": 240,
+  "by_hand": {
+    "start_heat": 20,
+    "heat_step": 0.5,
+    "fire_lasts_for": 60,
+    "heat_from": 55,
+    "heat_to": 80,
+    "heat_counts_at": 80,
+    "opens_at": 200,
+    "ready_from": 230,
+    "ready_to": 260,
+    "ends_at": 300,
+    "max_delay_ticks": 6
+  },
+  "quality": {
+    "precision_bonus": 10,
+    "potato_bonus": {"fine": 2.5, "select": 5, "superior": 7.5, "masterwork": 10},
+    "max_chance": 65,
+    "bands": [
+      {"level": 1, "rank": "fine", "chance": 8},
+      {"level": 25, "rank": "select", "chance": 18},
+      {"level": 50, "rank": "superior", "chance": 28},
+      {"level": 75, "rank": "superior", "chance": 38},
+      {"level": 100, "rank": "masterwork", "chance": 45}
+    ]
+  }
+}

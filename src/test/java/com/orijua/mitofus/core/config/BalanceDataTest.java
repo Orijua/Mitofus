@@ -73,6 +73,7 @@ class BalanceDataTest {
         assertShippedIsDefault("fishing", FishingBalance.CODEC, FishingBalance.DEFAULT);
         assertShippedIsDefault("woodcutting", WoodcuttingBalance.CODEC, WoodcuttingBalance.DEFAULT);
         assertShippedIsDefault("farming", FarmingBalance.CODEC, FarmingBalance.DEFAULT);
+        assertShippedIsDefault("cooking", CookingBalance.CODEC, CookingBalance.DEFAULT);
         assertShippedIsDefault("tailoring", TailoringBalance.CODEC, TailoringBalance.DEFAULT);
         assertShippedIsDefault("materials_bag", MaterialsBagBalance.CODEC, MaterialsBagBalance.DEFAULT);
         assertShippedIsDefault("outside", OutsideBalance.CODEC, OutsideBalance.DEFAULT);
@@ -384,6 +385,51 @@ class BalanceDataTest {
 
     private static JsonObject potatoBand(JsonObject json, int index) {
         return json.getAsJsonObject("potato").getAsJsonArray("bands").get(index).getAsJsonObject();
+    }
+
+    @Test
+    void stewRanksFollowTheLevelThePotatoAndThePrecision() {
+        CookingBalance.Quality quality = CookingBalance.DEFAULT.quality();
+        double[] potatoes = {0, 2.5, 5, 7.5, 10};
+        for (double[] row : RANKS) {
+            int level = (int) row[0];
+            for (int potato = 0; potato < potatoes.length; potato++) {
+                MaterialRank rank = potato == 0 ? null : MaterialRank.values()[potato - 1];
+                for (double precision : new double[]{0, 0.2, 0.6, 1, 50}) {
+                    double expected = row[2] == 0 ? 0 : row[2] + potatoes[potato] + 10 * Math.min(1, precision);
+                    assertEquals(expected, quality.chance(level, rank, precision), 1e-9, "level " + level + ", potato " + potato + ", precision " + precision);
+                    assertEquals(expected, share(row, roll -> quality.rank(level, rank, precision, roll)), 0.1, "the rolls agree");
+                    assertTrue(expected <= 65, "never above 65");
+                }
+            }
+        }
+        assertEquals(65, quality.chance(100, MaterialRank.MASTERWORK, 1), 1e-9, "the most there is");
+        var limited = new CookingBalance.Quality(50, quality.potatoBonus(), 65, quality.bands());
+        assertEquals(65, limited.chance(75, MaterialRank.MASTERWORK, 1), 1e-9, "the limit holds with bigger bonuses");
+        assertTrue(limited.rank(75, MaterialRank.MASTERWORK, 1, 0.6499).isPresent() && limited.rank(75, MaterialRank.MASTERWORK, 1, 0.65).isEmpty());
+        assertEquals(0, limited.chance(0, MaterialRank.MASTERWORK, 1), "and level 0 has none");
+    }
+
+    @Test
+    void cookingRefusesBadNumbers() throws IOException {
+        Codec<CookingBalance> c = CookingBalance.CODEC;
+        String stew = "fish_and_vegetable_stew";
+        assertRefused("cooking", c, "a potato in the list", j -> j.getAsJsonObject(stew).getAsJsonObject("ingredients").addProperty("minecraft:potato", 1));
+        assertRefused("cooking", c, "none of an ingredient", j -> j.getAsJsonObject(stew).getAsJsonObject("ingredients").addProperty("minecraft:salmon", 0));
+        assertRefused("cooking", c, "no food", j -> j.getAsJsonObject(stew).remove("food"));
+        assertRefused("cooking", c, "a pot that takes no time", j -> j.addProperty("automatic_ticks", 0));
+        for (double bad : new double[]{0, -1, 11, Double.NaN}) {
+            assertRefused("cooking", c, "a heat step of " + bad, j -> j.getAsJsonObject("by_hand").addProperty("heat_step", bad));
+        }
+        assertRefused("cooking", c, "a band upside down", j -> j.getAsJsonObject("by_hand").addProperty("heat_from", 80));
+        assertRefused("cooking", c, "ready before it opens", j -> j.getAsJsonObject("by_hand").addProperty("ready_from", 200));
+        assertRefused("cooking", c, "an end before it is late", j -> j.getAsJsonObject("by_hand").addProperty("ends_at", 260));
+        assertRefused("cooking", c, "a heat that never counts", j -> j.getAsJsonObject("by_hand").addProperty("heat_counts_at", 200));
+        assertRefused("cooking", c, "a negative precision bonus", j -> j.getAsJsonObject("quality").addProperty("precision_bonus", -1));
+        assertRefused("cooking", c, "a limit under the odds of the last level", j -> j.getAsJsonObject("quality").addProperty("max_chance", 44));
+        assertRefused("cooking", c, "a limit over 100", j -> j.getAsJsonObject("quality").addProperty("max_chance", 101));
+        assertRefused("cooking", c, "a better potato worth less", j -> j.getAsJsonObject("quality").getAsJsonObject("potato_bonus").addProperty("masterwork", 1));
+        assertRefused("cooking", c, "a rank with no bonus", j -> j.getAsJsonObject("quality").getAsJsonObject("potato_bonus").remove("fine"));
     }
 
     @Test

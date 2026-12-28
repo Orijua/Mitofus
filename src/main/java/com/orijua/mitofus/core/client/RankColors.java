@@ -18,7 +18,8 @@ public final class RankColors {
     public static void register(RegisterColorHandlersEvent.Item event) {
         for (MaterialRank rank : MaterialRank.values()) {
             event.register((stack, layer) -> layer == LAYER ? OPAQUE | rank.color() : -1,
-                    ModItems.RANKED_PLANKS.get(rank), ModItems.RANKED_POTATOES.get(rank), ModItems.RANKED_BAKED_POTATOES.get(rank));
+                    ModItems.RANKED_PLANKS.get(rank), ModItems.RANKED_POTATOES.get(rank), ModItems.RANKED_BAKED_POTATOES.get(rank),
+                    ModItems.RANKED_FISH_AND_VEGETABLE_STEWS.get(rank));
         }
     }
 }

@@ -13,6 +13,7 @@ All notable changes to this mod are listed here. The format follows [Keep a Chan
 - **Mountain thyme:** the first herb. Any player can plant a cutting on farmland; a ripe plant gives one or two leaves and a new cutting, and counts as a crop for the farmer. Its wild plant is in the game but does not grow in the world yet.
 - **Mountain thyme infusion:** use a leaf on a cauldron of water over a fire and fill a bottle when the water turns golden. The drink gives 30 seconds of Night Vision, also at full hunger, and leaves the empty bottle. Left too long it turns bitter and gives half. One leaf serves the whole cauldron.
 - **Alchemist:** a new profession, open to everybody like the others. For now it earns its XP by making infusions, more for one taken out at its point.
+- **Cook:** a new profession, open to everybody like the others, with its station, the Cooking Pot (a furnace and four planks). It makes a fish and vegetable stew from a salmon, a carrot, a potato, a bowl and a stick, on its own, also with its window closed, or by hand: keep the heat and take it off in time for double XP and a better chance. The stew comes out ordinary or in four ranks, a ranked potato helps, and the bowl comes back when you eat it.
 - **The Cuélebre:** a new boss in a cave on the snowy coast north of Covadonga, in new worlds. The old serpent sleeps on its gold and lunges at whoever robs it or shoots it from afar: lead its neck into a narrow gap to reach its throat. Its strongest blows knock a shield down, and the xana it keeps captive tells you the trick. It leaves the Cuélebre's Stone, which heals, removes harmful effects and is never used up.
 
 - **Portal to Iberia:** build a closed arch of stone bricks in the overworld, with an opening at least 2 wide and 3 tall, and use a blaze rod on it. Stand in its light to cross to Covadonga, where another arch takes you back to where you came in. In old worlds that arch appears the next time somebody arrives.
@@ -23,6 +24,7 @@ All notable changes to this mod are listed here. The format follows [Keep a Chan
 - **The helm is for the endgame:** new players no longer get one and the Crossing Helm has no recipe. The Attuned Helm is made on a smithing table with the Ender Lens, a diamond helmet (or an old Crossing Helm) and an ender pearl, and crosses from anywhere without a portal. Helms are now held for a second instead of clicked. The ones you have still work.
 - **A shorter start:** one line of text on the first join, and fewer reminders of the K key.
 - **Account in the character menu:** the coins, selling, the daily offer and unbinding the VR helmet moved into the character menu (K), which now opens in every world. The daily offer is delivered straight to the inventory and its config section is now called `offer`.
+- **Elites:** their glow takes the color of their element and no longer shows through walls.
 
 ### Removed
 - **Phone and account terminal:** the phone item, the terminal block, their windows, recipes and the "No signal" state are gone. Old saves ignore the phone flag (save version 4).
