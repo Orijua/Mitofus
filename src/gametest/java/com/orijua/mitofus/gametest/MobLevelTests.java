@@ -31,7 +31,7 @@ public final class MobLevelTests {
         // Assigning again replaces the bonus instead of stacking it.
         MobLevelService.assign(zombie, new MobLevel(1, true), com.orijua.mitofus.core.config.MobBalance.DEFAULT);
         TestSupport.assertClose(helper, 30.0, zombie.getMaxHealth(), "a level 1 elite has +50% health");
-        helper.assertTrue(zombie.hasGlowingTag(), "elites glow");
+        helper.assertFalse(zombie.hasGlowingTag(), "the glow of an elite never shows through walls");
         TestSupport.assertClose(helper, baseDamage * 1.5, zombie.getAttributeValue(Attributes.ATTACK_DAMAGE),
                 "a level 1 elite has +50% damage, not stacked on the level 11 bonus");
         TestSupport.assertClose(helper, 30.0, zombie.getHealth(), "refilled to the new max");
@@ -41,6 +41,20 @@ public final class MobLevelTests {
         TestSupport.assertClose(helper, 20.0, zombie.getMaxHealth(), "back to the base health");
         TestSupport.assertClose(helper, 20.0, zombie.getHealth(), "and full");
         TestSupport.assertClose(helper, baseDamage, zombie.getAttributeValue(Attributes.ATTACK_DAMAGE), "back to the base damage");
+        helper.succeed();
+    }
+
+    /** An elite saved with the vanilla glow, which shows through walls, loses it when it is loaded. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void savedElitesLoseTheGlowThroughWalls(GameTestHelper helper) {
+        Zombie saved = EntityType.ZOMBIE.create(helper.getLevel());
+        saved.setData(com.orijua.mitofus.core.registry.ModAttachments.MOB_LEVEL, new MobLevel(5, true));
+        saved.setGlowingTag(true);
+        saved.setNoAi(true);
+        saved.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
+        helper.getLevel().addFreshEntity(saved);
+        helper.assertFalse(saved.hasGlowingTag(), "no glow through walls after loading");
+        saved.discard();
         helper.succeed();
     }
 

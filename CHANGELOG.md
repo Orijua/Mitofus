@@ -18,6 +18,7 @@ All notable changes to this mod are listed here. The format follows [Keep a Chan
 
 ### Changed
 - **Account in the character menu:** the coins, selling, the daily offer and unbinding the VR helmet moved into the character menu (K), which now opens in every world. The daily offer is delivered straight to the inventory and its config section is now called `offer`.
+- **Elites:** their glow takes the color of their element and no longer shows through walls.
 
 ### Removed
 - **Phone and account terminal:** the phone item, the terminal block, their windows, recipes and the "No signal" state are gone. Old saves ignore the phone flag (save version 4).
