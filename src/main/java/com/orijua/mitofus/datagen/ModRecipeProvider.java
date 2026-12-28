@@ -90,20 +90,14 @@ final class ModRecipeProvider extends RecipeProvider {
                     .unlockedBy("has_wool", has(wool))
                     .save(output, Mitofus.id(color.getName() + "_materials_bag"));
         }
-        // The basic helmet (own design): glass for the visor, a bed to lie on, iron and redstone for the circuits.
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.HELMET.get())
-                .pattern("GGG").pattern("IBI").pattern("IRI")
-                .define('G', Items.GLASS).define('B', ItemTags.BEDS).define('I', Items.IRON_INGOT).define('R', Items.REDSTONE)
-                .unlockedBy("has_redstone", has(Items.REDSTONE))
-                .save(output, Mitofus.id("helmet"));
         // The training dummy: a wooden frame stuffed with a hay bale and bound in leather.
         ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.TRAINING_DUMMY.get())
                 .pattern(" L ").pattern("SHS").pattern(" S ")
                 .define('L', Items.LEATHER).define('H', Items.HAY_BLOCK).define('S', Items.STICK)
                 .unlockedBy("has_hay_block", has(Items.HAY_BLOCK))
                 .save(output, Mitofus.id("training_dummy"));
-        // The attuned helmet: the Ender Lens from an End City as the template, the helmet and an ender pearl.
-        SmithingTransformRecipeBuilder.smithing(Ingredient.of(ModItems.ENDER_LENS.get()), Ingredient.of(ModItems.HELMET.get()),
+        // The endgame helm: the Ender Lens from an End City as the template, a diamond helmet (or an old Crossing Helm) and an ender pearl.
+        SmithingTransformRecipeBuilder.smithing(Ingredient.of(ModItems.ENDER_LENS.get()), Ingredient.of(Items.DIAMOND_HELMET, ModItems.HELMET.get()),
                         Ingredient.of(Items.ENDER_PEARL), RecipeCategory.MISC, ModItems.ATTUNED_HELMET.get())
                 .unlocks("has_ender_lens", has(ModItems.ENDER_LENS.get()))
                 .save(output, Mitofus.id("attuned_helmet"));

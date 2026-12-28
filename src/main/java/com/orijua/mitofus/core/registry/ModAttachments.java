@@ -214,8 +214,8 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<XpRate>> XP_RATE =
             playerData("xp_rate", () -> XpRate.EMPTY, XpRate.CODEC, XpRate.STREAM_CODEC, true);
 
-    /** Whether the player already got their starter VR helmet (see VR helmet.StarterVrHelmet). Server-only, kept on death. */
-    public static final Supplier<AttachmentType<Boolean>> STARTER_VR_HELMET_GIVEN =
+    /** Whether the player was already welcomed (see guide.FirstStepsGuide); the id is from when a helmet came with it. Server-only, kept on death. */
+    public static final Supplier<AttachmentType<Boolean>> WELCOMED =
             serverData("starter_vrhelmet_given", () -> false, Codec.BOOL);
 
     /** Where the player is in the first-steps guide (see guide.FirstStepsGuide). Server-only, kept on death. */

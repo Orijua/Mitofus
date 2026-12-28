@@ -5,13 +5,13 @@ import com.orijua.mitofus.feature.guide.FirstStepsGuide;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.Balance;
 import com.orijua.mitofus.core.registry.ModAttachments;
+import com.orijua.mitofus.core.registry.ModBlocks;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetRules;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetService;
 import com.orijua.mitofus.feature.vrhelmet.VrHelmetState;
 import com.orijua.mitofus.feature.vrhelmet.LevelProbe;
 import com.orijua.mitofus.feature.vrhelmet.SafeSpot;
-import com.orijua.mitofus.feature.vrhelmet.StarterVrHelmet;
 import com.orijua.mitofus.feature.vrhelmet.WorldSeparation;
 import com.orijua.mitofus.feature.progression.PlayerStats;
 import com.orijua.mitofus.feature.progression.ProgressionService;
@@ -21,7 +21,11 @@ import com.orijua.mitofus.feature.world.MitofusWorld;
 import com.orijua.mitofus.feature.world.WorldSites;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
@@ -141,13 +145,13 @@ public final class VrHelmetTests {
         helper.succeed();
     }
 
+    /** Mitofus-docs#1000: one line and no helmet. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void starterVrHelmetIsGivenOnlyOnce(GameTestHelper helper) {
+    public static void theFirstJoinWelcomesOnceAndGivesNothing(GameTestHelper helper) {
         ServerPlayer player = TestSupport.fakePlayer(helper);
-        helper.assertTrue(StarterVrHelmet.giveIfFirstTime(player), "the first time it is given");
-        helper.assertTrue(player.getInventory().countItem(ModItems.HELMET.get()) == 1, "one vrhelmet in the inventory");
-        helper.assertFalse(StarterVrHelmet.giveIfFirstTime(player), "never again");
-        helper.assertTrue(player.getInventory().countItem(ModItems.HELMET.get()) == 1, "still one vrhelmet");
+        helper.assertTrue(FirstStepsGuide.welcomeIfFirstTime(player), "a new player is welcomed");
+        helper.assertFalse(FirstStepsGuide.welcomeIfFirstTime(player), "never again");
+        helper.assertTrue(player.getInventory().isEmpty(), "with nothing given");
         helper.succeed();
     }
 
@@ -268,15 +272,54 @@ public final class VrHelmetTests {
         helper.succeed();
     }
 
-    /** The smithing table turns the helmet into the attuned helmet with the Ender Lens and an ender pearl. */
+    /** The Ender Lens and an ender pearl make the attuned helm from a diamond helmet, or from the old Crossing Helm. */
     @GameTest(template = TestSupport.EMPTY)
-    public static void theEnderLensAttunesTheHelmetOnTheSmithingTable(GameTestHelper helper) {
+    public static void theEnderLensMakesTheHelmOnTheSmithingTable(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        SmithingRecipeInput input = new SmithingRecipeInput(new ItemStack(ModItems.ENDER_LENS.get()),
-                new ItemStack(ModItems.HELMET.get()), new ItemStack(Items.ENDER_PEARL));
-        ItemStack result = level.getRecipeManager().getRecipeFor(RecipeType.SMITHING, input, level)
-                .map(holder -> holder.value().assemble(input, level.registryAccess())).orElse(ItemStack.EMPTY);
-        helper.assertTrue(result.is(ModItems.ATTUNED_HELMET.get()), "the result is the attuned helmet, got " + result);
+        for (ItemStack base : List.of(new ItemStack(Items.DIAMOND_HELMET), new ItemStack(ModItems.HELMET.get()))) {
+            SmithingRecipeInput input = new SmithingRecipeInput(new ItemStack(ModItems.ENDER_LENS.get()), base, new ItemStack(Items.ENDER_PEARL));
+            ItemStack result = level.getRecipeManager().getRecipeFor(RecipeType.SMITHING, input, level)
+                    .map(holder -> holder.value().assemble(input, level.registryAccess())).orElse(ItemStack.EMPTY);
+            helper.assertTrue(result.is(ModItems.ATTUNED_HELMET.get()), "from " + base + ": the attuned helmet, got " + result);
+        }
+        helper.assertTrue(level.getRecipeManager().byKey(Mitofus.id("helmet")).isEmpty(), "the basic helmet has no recipe");
+        helper.succeed();
+    }
+
+    /** What the smithing table copies from the diamond helmet does not stay on the helm, except a name given to it. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theCraftedHelmKeepsOnlyTheName(GameTestHelper helper) {
+        ItemStack helm = new ItemStack(ModItems.ATTUNED_HELMET.get());
+        helm.set(DataComponents.DAMAGE, 12);
+        helm.set(DataComponents.RARITY, Rarity.EPIC);
+        helm.set(DataComponents.CUSTOM_NAME, Component.literal("Old friend"));
+        ItemStack clean = new ItemStack(ModItems.ATTUNED_HELMET.get());
+        clean.set(DataComponents.CUSTOM_NAME, Component.literal("Old friend"));
+        helm.onCraftedBy(helper.getLevel(), TestSupport.fakePlayer(helper), 1);
+        helper.assertTrue(ItemStack.isSameItemSameComponents(helm, clean), "a clean, named helm: " + helm.getComponentsPatch());
+        helper.succeed();
+    }
+
+    /** Holding it is what crosses; where it cannot, it does not even start. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theHelmetIsHeldToCross(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        ItemStack helmet = new ItemStack(ModItems.HELMET.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, helmet);
+        inMitofus(helper, helper.absolutePos(new BlockPos(1, 1, 1)), () -> {
+            helmet.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(player.isUsingItem(), "it starts to charge");
+            helper.assertTrue(VrHelmetService.state(player).lastSave().isEmpty(), "nothing has happened yet");
+            helmet.finishUsingItem(helper.getLevel(), player);
+            helper.assertTrue(VrHelmetService.state(player).lastSave().isPresent(), "held to the end: out of Mitofus");
+        });
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        ServerPlayer inNether = TestSupport.fakePlayerIn(nether);
+        inNether.setItemInHand(InteractionHand.MAIN_HAND, helmet);
+        outsideMitofus(helper, () -> {
+            helmet.use(nether, inNether, InteractionHand.MAIN_HAND);
+            helper.assertFalse(inNether.isUsingItem(), "the basic one does not charge in the Nether");
+        });
         helper.succeed();
     }
 
@@ -468,7 +511,7 @@ public final class VrHelmetTests {
             helper.assertTrue(probe.isOpen(pos), "control: a torch has no collision and is harmless: open");
             for (net.minecraft.world.level.block.Block block : new net.minecraft.world.level.block.Block[]{
                     Blocks.FIRE, Blocks.SOUL_FIRE, Blocks.COBWEB, Blocks.SWEET_BERRY_BUSH, Blocks.POWDER_SNOW,
-                    Blocks.NETHER_PORTAL, Blocks.END_PORTAL}) {
+                    Blocks.NETHER_PORTAL, Blocks.END_PORTAL, ModBlocks.PORTAL.get()}) {
                 helper.setBlock(new BlockPos(1, 0, 1), block == Blocks.SOUL_FIRE ? Blocks.SOUL_SOIL : Blocks.NETHERRACK);
                 helper.setBlock(at, block);
                 helper.assertFalse(probe.isOpen(pos), block + " is not open");

@@ -3,9 +3,14 @@
   "addition": {
     "item": "minecraft:ender_pearl"
   },
-  "base": {
-    "item": "mitofus:helmet"
-  },
+  "base": [
+    {
+      "item": "minecraft:diamond_helmet"
+    },
+    {
+      "item": "mitofus:helmet"
+    }
+  ],
   "result": {
     "count": 1,
     "id": "mitofus:attuned_helmet"

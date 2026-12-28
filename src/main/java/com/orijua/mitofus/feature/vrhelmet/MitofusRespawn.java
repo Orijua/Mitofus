@@ -1,6 +1,7 @@
 package com.orijua.mitofus.feature.vrhelmet;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.feature.portal.CovadongaArch;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import com.orijua.mitofus.feature.world.WorldSites;
 import net.minecraft.core.BlockPos;
@@ -49,6 +50,8 @@ public final class MitofusRespawn {
             Mitofus.LOGGER.warn("{} died in Mitofus and there is nowhere to reappear: vanilla respawn", dead.getGameProfile().getName());
             return Optional.empty();
         }
+        // Whoever reappears in the village finds the way home standing.
+        CovadongaArch.ensure(mitofus.get());
         BlockPos free = VrHelmetService.freeSpot(mitofus.get(), landing.get(), "respawn", dead);
         Vec3 center = new Vec3(free.getX() + 0.5, free.getY(), free.getZ() + 0.5);
         return Optional.of(new DimensionTransition(mitofus.get(), center, Vec3.ZERO, dead.getYRot(), 0.0f, DimensionTransition.DO_NOTHING));

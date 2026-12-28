@@ -9,3 +9,4 @@ befc56d2cd09a2c45f0f666ddee0659ae8009adb data/minecraft/tags/block/needs_diamond
 9163a0760cea68303c9e38625861270e6a035ef9 data/minecraft/tags/block/needs_iron_tool.json
 2714e3a45c29ab9c054134ff7346eb46130cc09c data/minecraft/tags/block/needs_stone_tool.json
 3c0e625e63be3f3204b9070eb05e418e0f21a120 data/minecraft/tags/block/snow_layer_cannot_survive_on.json
+c3344f6e568a707914a420dacbf9b082a8ff1787 data/mitofus/tags/block/portal_frame.json

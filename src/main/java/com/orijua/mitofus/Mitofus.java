@@ -34,7 +34,6 @@ import com.orijua.mitofus.datagen.ModDataGenerators;
 import com.orijua.mitofus.feature.vrhelmet.CombatClock;
 import com.orijua.mitofus.feature.mob.Restraint;
 import com.orijua.mitofus.core.save.SaveMigrations;
-import com.orijua.mitofus.feature.vrhelmet.StarterVrHelmet;
 import com.orijua.mitofus.feature.vrhelmet.MitofusRespawn;
 import com.orijua.mitofus.feature.vrhelmet.WorldSeparation;
 import com.orijua.mitofus.feature.equipment.EquipmentEvents;
@@ -180,7 +179,8 @@ public class Mitofus {
         LegendTitle.register(NeoForge.EVENT_BUS);
         MaterialFinds.register(NeoForge.EVENT_BUS);
         CombatClock.register(NeoForge.EVENT_BUS);
-        StarterVrHelmet.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.portal.PortalService.register(NeoForge.EVENT_BUS);
+        com.orijua.mitofus.feature.guide.RouteSteps.register(NeoForge.EVENT_BUS);
         FirstStepsGuide.register(NeoForge.EVENT_BUS);
         WorldSeparation.register(NeoForge.EVENT_BUS);
         Restraint.register(NeoForge.EVENT_BUS);

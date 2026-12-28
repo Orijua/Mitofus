@@ -1,0 +1,29 @@
+{
+  "parent": "mitofus:route/portal",
+  "criteria": {
+    "crossed": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "mitofus:mitofus"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:filled_map"
+    },
+    "title": {
+      "translate": "advancement.mitofus.route.iberia"
+    },
+    "description": {
+      "translate": "advancement.mitofus.route.iberia.desc"
+    },
+    "frame": "goal",
+    "announce_to_chat": false
+  },
+  "requirements": [
+    [
+      "crossed"
+    ]
+  ]
+}

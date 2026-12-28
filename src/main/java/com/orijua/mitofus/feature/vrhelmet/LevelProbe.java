@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.vrhelmet;
 
+import com.orijua.mitofus.core.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -28,7 +29,8 @@ public record LevelProbe(ServerLevel level) implements SafeSpot.Probe {
                 && !state.is(Blocks.SWEET_BERRY_BUSH)
                 && !state.is(Blocks.POWDER_SNOW)
                 && !state.is(Blocks.NETHER_PORTAL)
-                && !state.is(Blocks.END_PORTAL);
+                && !state.is(Blocks.END_PORTAL)
+                && !state.is(ModBlocks.PORTAL.get());
     }
 
     /**

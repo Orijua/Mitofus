@@ -14,7 +14,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent;
 
 /**
  * The real world (overworld, Nether, End, any other dimension) and Mitofus are separate worlds: whatever tries to go
- * from one to the other is cancelled, except through the helmet or the debug goto.
+ * from one to the other is cancelled, except through a portal to Mitofus, the helmet or the debug goto.
  * Inside the same category nothing changes.
  */
 public final class WorldSeparation {

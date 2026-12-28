@@ -56,6 +56,7 @@ class BalanceDataTest {
         assertShippedIsDefault("smith_shop", SmithShopBalance.CODEC, SmithShopBalance.DEFAULT);
         assertShippedIsDefault("coach", CoachBalance.CODEC, CoachBalance.DEFAULT);
         assertShippedIsDefault("guide", GuideBalance.CODEC, GuideBalance.DEFAULT);
+        assertShippedIsDefault("portal", PortalBalance.CODEC, PortalBalance.DEFAULT);
         assertShippedIsDefault("enhancement", EnhanceBalance.CODEC, EnhanceBalance.DEFAULT);
         assertShippedIsDefault("rarity", RarityBalance.CODEC, RarityBalance.DEFAULT);
         assertShippedIsDefault("bow_rarity", BowRarityBalance.CODEC, BowRarityBalance.DEFAULT);
@@ -776,6 +777,8 @@ class BalanceDataTest {
         assertRefused("coach", CoachBalance.CODEC, "a fare of 0", j -> j.addProperty("base_iron", 0));
         assertRefused("guide", GuideBalance.CODEC, "a hint every second", j -> j.addProperty("k_hint_interval_seconds", 1));
         assertRefused("guide", GuideBalance.CODEC, "negative hints", j -> j.addProperty("k_hint_times", -1));
+        assertRefused("portal", PortalBalance.CODEC, "crossing at once", j -> j.addProperty("portal_ticks", 0));
+        assertRefused("portal", PortalBalance.CODEC, "no room for the smallest arch", j -> j.addProperty("max_opening_blocks", 5));
     }
 
     @Test

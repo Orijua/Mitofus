@@ -16,7 +16,7 @@ public record GuideBalance(int kHintIntervalSeconds, int kHintTimes) {
     public static final int MAX_INTERVAL = 600;
     public static final int MAX_TIMES = 100;
 
-    public static final GuideBalance DEFAULT = new GuideBalance(30, 10);
+    public static final GuideBalance DEFAULT = new GuideBalance(120, 3);
 
     public GuideBalance {
         if (kHintIntervalSeconds < MIN_INTERVAL || kHintIntervalSeconds > MAX_INTERVAL) {

@@ -1,0 +1,25 @@
+{
+  "parent": "mitofus:route/blaze_rod",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:blaze_powder"
+    },
+    "title": {
+      "translate": "advancement.mitofus.route.portal"
+    },
+    "description": {
+      "translate": "advancement.mitofus.route.portal.desc"
+    },
+    "announce_to_chat": false
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

@@ -1,6 +1,6 @@
 # Mitofus
 
-A role-playing world inside Minecraft (NeoForge 1.21.1). Build one character with classes, professions, quests, levels and an economy of coins, and use a VR helmet to travel to **Mitofus**, a dimension of its own.
+A role-playing world inside Minecraft (NeoForge 1.21.1). Build one character with classes, professions, quests, levels and an economy of coins, and light a portal to travel to **Mitofus**, a dimension of its own.
 
 **Status: beta (0.x).** Saves from earlier versions are not guaranteed to load in later ones.
 
@@ -8,7 +8,7 @@ A role-playing world inside Minecraft (NeoForge 1.21.1). Build one character wit
 
 Mitofus is one more dimension, like the Nether. You keep one character everywhere, with the same inventory, and the role-playing rules work in every world.
 
-- **VR helmet:** travel to Mitofus and back; your character and inventory go with you.
+- **Portal to Iberia:** a stone brick arch lit with a blaze rod takes you to Mitofus and back; your character and inventory go with you. An endgame helm crosses without it.
 - **Levels, stats, titles and skills** with their own profile, quest and journal screens.
 - **Classes and professions:** class slots that unlock with your level, and professions that all rise by working, two of them up to mastery.
 - **Blacksmithing:** smelting and forging minigames, hammers, new metals (wolfram, mithril, blue azurite) and equipment with eight ratings from Common to Mythic and rolled options.

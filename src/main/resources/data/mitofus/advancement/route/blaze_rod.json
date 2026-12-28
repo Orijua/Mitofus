@@ -1,0 +1,32 @@
+{
+  "parent": "mitofus:route/root",
+  "criteria": {
+    "has_rod": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:blaze_rod"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:blaze_rod"
+    },
+    "title": {
+      "translate": "advancement.mitofus.route.blaze_rod"
+    },
+    "description": {
+      "translate": "advancement.mitofus.route.blaze_rod.desc"
+    },
+    "announce_to_chat": false
+  },
+  "requirements": [
+    [
+      "has_rod"
+    ]
+  ]
+}
