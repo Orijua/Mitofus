@@ -28,6 +28,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ClickType;
@@ -596,10 +598,76 @@ public final class CookingTests {
                 helper.assertValueEqual(player.getFoodData().getFoodLevel(), 16, "it feeds 6");
                 TestSupport.assertClose(helper, 7.2, player.getFoodData().getSaturationLevel(), "saturation");
                 helper.assertTrue(count(player, Items.BOWL) == 1 && stews(player) == 0, "one bowl back: " + stew);
-                helper.assertTrue(player.getActiveEffects().isEmpty(), "and no effect yet");
                 helper.assertValueEqual(xp(player), 0, "eating is no work");
             }
         }
+        helper.succeed();
+    }
+
+    private static ServerPlayer hurtAndHungry(GameTestHelper helper, Item stew) {
+        ServerPlayer player = cook(helper, GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(stew));
+        player.getFoodData().setFoodLevel(10);
+        player.setHealth(10);
+        return player;
+    }
+
+    /** The five times, and the health each one gives back with the game's own effect. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aBetterStewHealsForLonger(GameTestHelper helper) {
+        List<Item> stews = new java.util.ArrayList<>(List.of(ModItems.FISH_AND_VEGETABLE_STEW.get()));
+        for (MaterialRank rank : MaterialRank.values()) {
+            stews.add(ModItems.RANKED_FISH_AND_VEGETABLE_STEWS.get(rank).get());
+        }
+        int[] times = {100, 150, 200, 350, 500};
+        for (int i = 0; i < stews.size(); i++) {
+            ServerPlayer player = hurtAndHungry(helper, stews.get(i));
+            eat(player);
+            MobEffectInstance effect = player.getEffect(MobEffects.REGENERATION);
+            helper.assertTrue(effect != null && effect.getAmplifier() == 0 && player.getActiveEffects().size() == 1, "Regeneration I alone: " + stews.get(i));
+            helper.assertValueEqual(effect.getDuration(), times[i], "its time: " + stews.get(i));
+            helper.assertValueEqual(player.getHealth(), 10f, "nothing at once");
+            for (int tick = 0; tick < times[i]; tick++) {
+                player.baseTick();
+            }
+            helper.assertFalse(player.hasEffect(MobEffects.REGENERATION), "it ends");
+            helper.assertValueEqual(player.getHealth(), 10f + times[i] / 50, "half a heart every 2.5 seconds: " + stews.get(i));
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aStewNeverTouchesARegenerationAlreadyThere(GameTestHelper helper) {
+        Item best = ModItems.RANKED_FISH_AND_VEGETABLE_STEWS.get(MaterialRank.MASTERWORK).get();
+        for (int[] there : new int[][]{{20, 0}, {900, 0}, {20, 1}, {900, 1}}) {
+            ServerPlayer player = hurtAndHungry(helper, best);
+            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, there[0], there[1]));
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200));
+            eat(player);
+            MobEffectInstance effect = player.getEffect(MobEffects.REGENERATION);
+            helper.assertTrue(effect.getDuration() == there[0] && effect.getAmplifier() == there[1], "as it was: " + effect);
+            helper.assertTrue(player.getEffect(MobEffects.MOVEMENT_SPEED).getDuration() == 200, "and the others");
+            helper.assertTrue(player.getFoodData().getFoodLevel() == 16 && count(player, Items.BOWL) == 1, "it still feeds");
+        }
+        // After the meal, another effect follows the rules of the game.
+        ServerPlayer player = hurtAndHungry(helper, best);
+        eat(player);
+        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 900, 1));
+        MobEffectInstance effect = player.getEffect(MobEffects.REGENERATION);
+        helper.assertTrue(effect.getDuration() == 900 && effect.getAmplifier() == 1, "a potion after it works as always");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void anUnfinishedMealGivesNothing(GameTestHelper helper) {
+        ServerPlayer player = hurtAndHungry(helper, ModItems.FISH_AND_VEGETABLE_STEW.get());
+        player.gameMode.useItem(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.isUsingItem(), "eating");
+        player.releaseUsingItem();
+        helper.assertTrue(player.getActiveEffects().isEmpty() && stews(player) == 1 && player.getFoodData().getFoodLevel() == 10, "nothing spent or gained");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.RABBIT_STEW));
+        eat(player);
+        helper.assertTrue(player.getActiveEffects().isEmpty(), "other food gives no effect");
         helper.succeed();
     }
 }
