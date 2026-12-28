@@ -22,10 +22,11 @@ public record CookingBalance(Dish fishAndVegetableStew, int automaticTicks, ByHa
     private static final ResourceLocation POTATO = ResourceLocation.withDefaultNamespace("potato");
 
     /** @param ingredients how many of each item one dish takes, by id, besides its potato, which can be of any rank */
-    public record Dish(Map<ResourceLocation, Integer> ingredients, Food food) {
+    public record Dish(Map<ResourceLocation, Integer> ingredients, Food food, Recovery recovery) {
         static final Codec<Dish> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.unboundedMap(ResourceLocation.CODEC, BalanceData.whole(1, 64)).fieldOf("ingredients").forGetter(Dish::ingredients),
-                Food.CODEC.fieldOf("food").forGetter(Dish::food)
+                Food.CODEC.fieldOf("food").forGetter(Dish::food),
+                Recovery.CODEC.fieldOf("recovery").forGetter(Dish::recovery)
         ).apply(instance, Dish::new));
 
         public Dish {
@@ -45,6 +46,28 @@ public record CookingBalance(Dish fishAndVegetableStew, int automaticTicks, ByHa
 
         public FoodProperties properties() {
             return new FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturationModifier).usingConvertsTo(Items.BOWL).build();
+        }
+    }
+
+    /** How long the Regeneration I of one eaten lasts, by its rank. The game heals half a heart every {@link #HALF_HEART_TICKS}. */
+    public record Recovery(int ordinaryTicks, Map<MaterialRank, Integer> rankedTicks) {
+        public static final int HALF_HEART_TICKS = 50;
+        private static final Codec<Integer> TICKS = BalanceData.whole(1, 12_000);
+        static final Codec<Recovery> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                TICKS.fieldOf("ordinary_ticks").forGetter(Recovery::ordinaryTicks),
+                Codec.unboundedMap(MaterialRank.CODEC, TICKS).fieldOf("ranked_ticks").forGetter(Recovery::rankedTicks)
+        ).apply(instance, Recovery::new));
+
+        public Recovery {
+            rankedTicks = RankBand.ascending("ranked_ticks", rankedTicks);
+            if (rankedTicks.get(MaterialRank.FINE) < ordinaryTicks) {
+                throw new IllegalArgumentException("a ranked dish must not heal for less than an ordinary one: " + rankedTicks.get(MaterialRank.FINE));
+            }
+        }
+
+        /** @param rank null for an ordinary dish */
+        public int ticks(@Nullable MaterialRank rank) {
+            return rank == null ? ordinaryTicks : rankedTicks.get(rank);
         }
     }
 
@@ -161,7 +184,8 @@ public record CookingBalance(Dish fishAndVegetableStew, int automaticTicks, ByHa
 
     public static final CookingBalance DEFAULT = new CookingBalance(
             new Dish(Map.of(ResourceLocation.withDefaultNamespace("salmon"), 1, ResourceLocation.withDefaultNamespace("carrot"), 1,
-                    ResourceLocation.withDefaultNamespace("bowl"), 1, ResourceLocation.withDefaultNamespace("stick"), 1), new Food(6, 0.6f)),
+                    ResourceLocation.withDefaultNamespace("bowl"), 1, ResourceLocation.withDefaultNamespace("stick"), 1), new Food(6, 0.6f),
+                    new Recovery(100, Map.of(MaterialRank.FINE, 150, MaterialRank.SELECT, 200, MaterialRank.SUPERIOR, 250, MaterialRank.MASTERWORK, 300))),
             240,
             new ByHand(20, 0.5, 60, 55, 80, 80, 200, 230, 260, 300, 6),
             new Quality(10, Map.of(MaterialRank.FINE, 2.5, MaterialRank.SELECT, 5.0, MaterialRank.SUPERIOR, 7.5, MaterialRank.MASTERWORK, 10.0), 65,

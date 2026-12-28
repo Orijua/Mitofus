@@ -9,6 +9,10 @@
     "food": {
       "nutrition": 6,
       "saturation_modifier": 0.6
+    },
+    "recovery": {
+      "ordinary_ticks": 100,
+      "ranked_ticks": {"fine": 150, "select": 200, "superior": 250, "masterwork": 300}
     }
   },
   "automatic_ticks": 240,
