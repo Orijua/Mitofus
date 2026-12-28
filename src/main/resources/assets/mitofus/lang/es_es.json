@@ -1408,7 +1408,7 @@
   "item.mitofus.superior_fish_and_vegetable_stew": "Guiso de pescado y verduras (Exceptional)",
   "item.mitofus.masterwork_fish_and_vegetable_stew": "Guiso de pescado y verduras (Unique)",
   "tooltip.mitofus.stew_recovery": "Regeneración: %s ❤ en %s s",
-  "tooltip.mitofus.stew_recovery.alone": "No si ya tienes Regeneración",
+  "tooltip.mitofus.stew_recovery.alone": "No se suma a otra Regeneración",
   "message.mitofus.stew_only_feeds": "Ya tienes Regeneración: el guiso solo te ha alimentado",
   "screen.mitofus.cooking.potato": "Patata",
   "screen.mitofus.cooking.potato.tooltip": "Haz clic para elegir entre las patatas que llevas, o pon una aquí. Una mejor sube la probabilidad de un guiso mejor.",
