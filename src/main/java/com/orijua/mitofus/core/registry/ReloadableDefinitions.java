@@ -1,6 +1,7 @@
 package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.core.config.GuideBalance;
+import com.orijua.mitofus.core.config.PortalBalance;
 import com.orijua.mitofus.core.config.BalanceData;
 import com.orijua.mitofus.core.config.AppraisalBalance;
 import com.orijua.mitofus.core.config.ApprenticeBalance;
@@ -97,6 +98,7 @@ public final class ReloadableDefinitions {
             new Kind<>(ModDatapackRegistries.SMITH_SHOP, SmithShopBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.COACH, CoachBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.GUIDE, GuideBalance.CODEC, true),
+            new Kind<>(ModDatapackRegistries.PORTAL, PortalBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.ENHANCEMENT, EnhanceBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.RARITY, RarityBalance.CODEC, true),
             new Kind<>(ModDatapackRegistries.BOW_RARITY, BowRarityBalance.CODEC, true),

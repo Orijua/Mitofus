@@ -1,0 +1,33 @@
+{
+  "parent": "mitofus:route/ender_lens",
+  "criteria": {
+    "has_helm": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "mitofus:attuned_helmet"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "mitofus:attuned_helmet"
+    },
+    "title": {
+      "translate": "advancement.mitofus.route.helm"
+    },
+    "description": {
+      "translate": "advancement.mitofus.route.helm.desc"
+    },
+    "frame": "challenge",
+    "announce_to_chat": false
+  },
+  "requirements": [
+    [
+      "has_helm"
+    ]
+  ]
+}

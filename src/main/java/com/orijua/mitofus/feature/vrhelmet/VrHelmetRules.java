@@ -5,7 +5,7 @@ import net.minecraft.core.BlockPos;
 import java.util.Optional;
 
 /**
- * The pure rules of the helmet (own design: the helmet is the door to Mitofus, Mitofus-docs#331).
+ * The pure rules of the helmet (own design: the portal is the way into Mitofus and the helmet crosses without one, Mitofus-docs#1000).
  */
 public final class VrHelmetRules {
     private VrHelmetRules() {
@@ -38,7 +38,7 @@ public final class VrHelmetRules {
 
     /**
      * Whether a trip between dimensions is cancelled: the real world and Mitofus are separate worlds, and the only ways
-     * across are the helmet and the debug goto, which are {@code allowed}.
+     * across are a portal to Mitofus, the helmet and the debug goto, which are {@code allowed}.
      */
     public static boolean crossingBlocked(boolean fromMitofus, boolean toMitofus, boolean allowed) {
         return fromMitofus != toMitofus && !allowed;

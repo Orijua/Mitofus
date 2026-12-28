@@ -1,0 +1,26 @@
+{
+  "criteria": {
+    "joined": {
+      "trigger": "minecraft:tick"
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:mossy_stone_bricks"
+    },
+    "title": {
+      "translate": "advancement.mitofus.route.root"
+    },
+    "description": {
+      "translate": "advancement.mitofus.route.root.desc"
+    },
+    "background": "minecraft:textures/block/mossy_stone_bricks.png",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "requirements": [
+    [
+      "joined"
+    ]
+  ]
+}

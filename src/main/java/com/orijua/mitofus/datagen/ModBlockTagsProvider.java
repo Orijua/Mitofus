@@ -5,6 +5,7 @@ import com.orijua.mitofus.core.registry.ModBlocks;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.data.BlockTagsProvider;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
@@ -30,6 +31,9 @@ final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(BlockTags.CROPS).add(ModBlocks.MOUNTAIN_THYME.get());
         tag(BlockTags.MAINTAINS_FARMLAND).add(ModBlocks.MOUNTAIN_THYME.get());
         tag(BlockTags.CAULDRONS).add(ModBlocks.MOUNTAIN_THYME_CAULDRON.get());
+        // What an arch to Mitofus may be built with.
+        tag(com.orijua.mitofus.feature.portal.PortalService.FRAME).add(Blocks.STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS,
+                Blocks.CHISELED_STONE_BRICKS);
         // No snow on the Cuélebre's heap, even if somebody opens the roof.
         tag(BlockTags.SNOW_LAYER_CANNOT_SURVIVE_ON).add(ModBlocks.CUELEBRE_GOLD.get());
         // c:ores, shared with other mods.

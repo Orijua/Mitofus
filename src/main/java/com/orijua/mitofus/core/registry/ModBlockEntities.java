@@ -1,6 +1,7 @@
 package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.feature.portal.PortalBlockEntity;
 import com.orijua.mitofus.feature.smelting.SmelterBlockEntity;
 import com.orijua.mitofus.feature.woodcutting.CuttingBlockEntity;
 import net.minecraft.core.registries.Registries;
@@ -18,6 +19,9 @@ public final class ModBlockEntities {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CuttingBlockEntity>> CUTTING_BLOCK =
             BLOCK_ENTITIES.register("cutting_block", () -> BlockEntityType.Builder.of(CuttingBlockEntity::new, ModBlocks.CUTTING_BLOCK.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PortalBlockEntity>> PORTAL =
+            BLOCK_ENTITIES.register("portal", () -> BlockEntityType.Builder.of(PortalBlockEntity::new, ModBlocks.PORTAL.get()).build(null));
 
     private ModBlockEntities() {
     }

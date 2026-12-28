@@ -1,0 +1,32 @@
+{
+  "parent": "mitofus:route/iberia",
+  "criteria": {
+    "has_lens": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "mitofus:ender_lens"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "mitofus:ender_lens"
+    },
+    "title": {
+      "translate": "advancement.mitofus.route.ender_lens"
+    },
+    "description": {
+      "translate": "advancement.mitofus.route.ender_lens.desc"
+    },
+    "announce_to_chat": false
+  },
+  "requirements": [
+    [
+      "has_lens"
+    ]
+  ]
+}

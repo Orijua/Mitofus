@@ -1,8 +1,8 @@
 package com.orijua.mitofus.feature.vrhelmet;
 
-import com.orijua.mitofus.feature.guide.FirstStepsGuide;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.registry.ModAttachments;
+import com.orijua.mitofus.feature.portal.CovadongaArch;
 import com.orijua.mitofus.feature.vfx.VfxEvents;
 import com.orijua.mitofus.feature.world.MitofusWorld;
 import com.orijua.mitofus.feature.world.WorldSites;
@@ -28,8 +28,8 @@ import java.util.Optional;
  * Entering and leaving Mitofus. The player keeps their inventory and everything else: a trip is a teleport to a free
  * spot near the wanted one ({@link SafeSpot}). Into Mitofus they appear where they last left it or, the first time, on
  * Covadonga's plaza; out of it they appear where they came from (the overworld, or the Nether or the End for the attuned
- * helmet). The helmet ({@link HelmetItem}) and the debug goto are the
- * only ways across ({@link WorldSeparation}). Dying in Mitofus is vanilla, see {@link MitofusRespawn}.
+ * helmet). A portal ({@code feature.portal}) always leads to Covadonga's arch. The portals, the helmet ({@link HelmetItem})
+ * and the debug goto are the only ways across ({@link WorldSeparation}). Dying in Mitofus is vanilla, see {@link MitofusRespawn}.
  */
 public final class VrHelmetService {
     /** What only the traveller hears once a crossing has really happened, into Mitofus or out of it. */
@@ -37,7 +37,7 @@ public final class VrHelmetService {
     public static final ResourceLocation LEFT_CUE = Mitofus.id("helmet/left");
 
     /** Why a player was taken out of Mitofus. */
-    public enum Reason { MANUAL, DEBUG }
+    public enum Reason { MANUAL, PORTAL, DEBUG }
 
     /** What using the helmet did. */
     public enum Result { ENTERED, LEFT, NOT_OVERWORLD, NO_MITOFUS, NOWHERE }
@@ -95,31 +95,55 @@ public final class VrHelmetService {
         if (spawn.isEmpty()) {
             return false;
         }
+        boolean first = spawn.get().source() == VrHelmetRules.Source.COVADONGA;
+        if (first) {
+            CovadongaArch.ensure(mitofus.get());
+        }
+        return enter(player, mitofus.get(), spawn.get().pos(), player.getYRot(), first);
+    }
+
+    /**
+     * Through a portal: always to Covadonga's arch, looking at the square (or to the square itself if the arch has no room).
+     * Returns false if there is nowhere to appear or the trip did not happen.
+     */
+    public static boolean connectByPortal(ServerPlayer player) {
+        ServerLevel mitofus = MitofusWorld.of(player.server).orElse(null);
+        if (mitofus == null) {
+            return false;
+        }
+        boolean first = state(player).lastSave().isEmpty();
+        Optional<CovadongaArch.Place> arch = CovadongaArch.ensure(mitofus);
+        if (arch.isPresent()) {
+            return enter(player, mitofus, arch.get().arrival(), arch.get().front().toYRot(), first);
+        }
+        return WorldSites.landingFor(mitofus.getSeed()).filter(landing -> enter(player, mitofus, landing, player.getYRot(), first)).isPresent();
+    }
+
+    /** The trip into Mitofus, to the free spot nearest {@code at}; {@code first} names the place. */
+    private static boolean enter(ServerPlayer player, ServerLevel mitofus, BlockPos at, float yaw, boolean first) {
         GlobalPos exit = GlobalPos.of(player.level().dimension(), player.blockPosition());
-        BlockPos at = spawn.get().pos();
-        Mitofus.LOGGER.info("{} connects to Mitofus at {} ({})", player.getGameProfile().getName(), at, spawn.get().source());
-        BlockPos free = freeSpot(mitofus.get(), at, "connection", player);
+        Mitofus.LOGGER.info("{} enters Mitofus at {}", player.getGameProfile().getName(), at);
+        BlockPos free = freeSpot(mitofus, at, "connection", player);
         VrHelmetState before = state(player);
         // Saved before the trip (the arrival events may need it) and put back if another mod cancels the trip.
         player.setData(ModAttachments.VR_HELMET.get(), before.entered(exit));
-        WorldSeparation.travel(player, mitofus.get(), Vec3.atBottomCenterOf(free), player.getYRot(), 0.0f);
-        if (player.level() != mitofus.get()) {
+        WorldSeparation.travel(player, mitofus, Vec3.atBottomCenterOf(free), yaw, 0.0f);
+        if (player.level() != mitofus) {
             player.setData(ModAttachments.VR_HELMET.get(), before);
             return false;
         }
         player.resetFallDistance();
         player.displayClientMessage(Component.translatable("message.mitofus.vrhelmet.connected"), true);
-        if (spawn.get().source() == VrHelmetRules.Source.COVADONGA) {
+        if (first) {
             showArrivalTitle(player);
-            FirstStepsGuide.firstArrival(player);
         }
         VfxEvents.toSelf(player, ENTERED_CUE);
         return true;
     }
 
-    /** The first arrival names the place: "Covadonga", with Iberia as the subtitle. */
+    /** The first arrival names the place: "Covadonga", with Iberia as the subtitle; long enough to outlast the loading screen. */
     private static void showArrivalTitle(ServerPlayer player) {
-        player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 60, 20));
+        player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 120, 20));
         player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("message.mitofus.vrhelmet.arrival_subtitle")));
         player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("site.mitofus.covadonga")));
     }

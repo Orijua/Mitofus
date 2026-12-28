@@ -1,4 +1,4 @@
 {
-  "k_hint_interval_seconds": 30,
-  "k_hint_times": 10
+  "k_hint_interval_seconds": 120,
+  "k_hint_times": 3
 }

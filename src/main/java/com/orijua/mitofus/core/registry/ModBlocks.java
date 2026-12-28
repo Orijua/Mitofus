@@ -130,6 +130,18 @@ public final class ModBlocks {
     public static final DeferredBlock<InfusionCauldronBlock> MOUNTAIN_THYME_CAULDRON = BLOCKS.register("mountain_thyme_cauldron",
             () -> new InfusionCauldronBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.CAULDRON)));
 
+    /** The light inside a portal to Mitofus (feature/portal). It has no item: a blaze rod on a closed arch makes it. */
+    public static final DeferredBlock<com.orijua.mitofus.feature.portal.PortalBlock> PORTAL = BLOCKS.registerBlock("portal",
+            com.orijua.mitofus.feature.portal.PortalBlock::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_RED)
+                    .noCollission()
+                    .strength(-1.0f)
+                    .noLootTable()
+                    .sound(SoundType.GLASS)
+                    .lightLevel(state -> 13)
+                    .pushReaction(PushReaction.BLOCK));
+
     private ModBlocks() {
     }
 }

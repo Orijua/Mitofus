@@ -1,6 +1,7 @@
 package com.orijua.mitofus.core.registry;
 
 import com.orijua.mitofus.core.config.GuideBalance;
+import com.orijua.mitofus.core.config.PortalBalance;
 import com.orijua.mitofus.core.config.JobPerkBalance;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.ShieldBalance;
@@ -87,6 +88,7 @@ public final class ModDatapackRegistries {
     public static final ResourceKey<Registry<SmithShopBalance>> SMITH_SHOP = key("smith_shop");
     public static final ResourceKey<Registry<CoachBalance>> COACH = key("coach");
     public static final ResourceKey<Registry<GuideBalance>> GUIDE = key("guide");
+    public static final ResourceKey<Registry<PortalBalance>> PORTAL = key("portal");
     // The tunable numbers of equipment, in the same way.
     public static final ResourceKey<Registry<EnhanceBalance>> ENHANCEMENT = key("enhancement");
     public static final ResourceKey<Registry<RarityBalance>> RARITY = key("rarity");
@@ -192,6 +194,7 @@ public final class ModDatapackRegistries {
         event.dataPackRegistry(SMITH_SHOP, SmithShopBalance.CODEC, SmithShopBalance.CODEC);
         event.dataPackRegistry(COACH, CoachBalance.CODEC, CoachBalance.CODEC);
         event.dataPackRegistry(GUIDE, GuideBalance.CODEC, GuideBalance.CODEC);
+        event.dataPackRegistry(PORTAL, PortalBalance.CODEC, PortalBalance.CODEC);
         event.dataPackRegistry(ENHANCEMENT, EnhanceBalance.CODEC, EnhanceBalance.CODEC);
         event.dataPackRegistry(RARITY, RarityBalance.CODEC, RarityBalance.CODEC);
         event.dataPackRegistry(BOW_RARITY, BowRarityBalance.CODEC, BowRarityBalance.CODEC);

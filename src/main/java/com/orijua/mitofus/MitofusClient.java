@@ -147,6 +147,8 @@ public class MitofusClient {
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent event) ->
                 com.orijua.mitofus.feature.bag.client.BagPreview.registerTooltip(event));
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.bag.client.BagPreview::onTooltip);
+        modEventBus.addListener(com.orijua.mitofus.feature.portal.client.CrossingScreen::register);
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> com.orijua.mitofus.feature.portal.client.CrossingEffect.tick());
         modEventBus.addListener(MitofusClient::onRegisterKeys);
         modEventBus.addListener(MitofusClient::onRegisterScreens);
         modEventBus.addListener(MitofusClient::onRegisterGuiLayers);
@@ -206,6 +208,8 @@ public class MitofusClient {
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(com.orijua.mitofus.core.registry.ModBlockEntities.CUTTING_BLOCK.get(),
                 com.orijua.mitofus.feature.woodcutting.client.CuttingBlockRenderer::new);
+        event.registerBlockEntityRenderer(com.orijua.mitofus.core.registry.ModBlockEntities.PORTAL.get(),
+                com.orijua.mitofus.feature.portal.client.PortalRenderer::new);
         // Arrows from named bows and crossbows show the weapon's look; every other arrow draws as vanilla.
         event.registerEntityRenderer(net.minecraft.world.entity.EntityType.ARROW, com.orijua.mitofus.feature.weapon.client.SignatureArrowRenderer::new);
         event.registerEntityRenderer(ModEntities.BLACKSMITH.get(), context -> new NpcRenderer<>(context, NpcRenderer.BLACKSMITH, NpcModel.Manner.BLACKSMITH));
@@ -246,6 +250,7 @@ public class MitofusClient {
         event.registerAbove(VanillaGuiLayers.HOTBAR, Mitofus.id("skill_slots"), new SkillSlotsHudLayer());
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, Mitofus.id("job_xp"), new JobXpHudLayer());
         event.registerAboveAll(Mitofus.id("impact_frame"), com.orijua.mitofus.feature.vfx.client.VfxImpact::render);
+        event.registerAboveAll(Mitofus.id("crossing"), com.orijua.mitofus.feature.portal.client.CrossingEffect::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, Mitofus.id("quest_tracker"), new QuestTrackerHudLayer());
         event.registerAbove(Mitofus.id("quest_tracker"), Mitofus.id("system_notification"), new SystemNotificationHudLayer());
         event.registerAbove(Mitofus.id("system_notification"), Mitofus.id("final_class_reveal"),

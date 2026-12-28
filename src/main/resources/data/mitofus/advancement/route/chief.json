@@ -1,0 +1,36 @@
+{
+  "parent": "mitofus:route/iberia",
+  "criteria": {
+    "talked": {
+      "trigger": "minecraft:player_interacted_with_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "mitofus:village_chief"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:bell"
+    },
+    "title": {
+      "translate": "advancement.mitofus.route.chief"
+    },
+    "description": {
+      "translate": "advancement.mitofus.route.chief.desc"
+    },
+    "announce_to_chat": false
+  },
+  "requirements": [
+    [
+      "talked"
+    ]
+  ]
+}

@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-27T19:07:56.184799892	Recipes
+// 1.21.1	2026-12-28T18:51:24.351856222	Recipes
 6fe98931c7cac69f28c82ed7c386078b0307a001 data/mitofus/advancement/recipes/combat/cloth_tunic.json
 08b5a49fff74d204dcbfa3818d7f42c7a6e5c906 data/mitofus/advancement/recipes/combat/training_dummy.json
 86790140ff51a9ec5aee995c46275306f9369c59 data/mitofus/advancement/recipes/decorations/cutting_block.json
@@ -30,7 +30,6 @@ e8ab2a4c4760f33f241e8c01427adb73d1440e59 data/mitofus/advancement/recipes/misc/f
 c313177cd3db7c81c2b6abdd05b4013b087e738d data/mitofus/advancement/recipes/misc/frontier_moon_banner_pattern.json
 11ea1698138b4a4e1542ccae7e5b34edeee3567f data/mitofus/advancement/recipes/misc/frontier_tower_banner_pattern.json
 8875c2cbd5b72256193b53361ba47e7dbecd6c26 data/mitofus/advancement/recipes/misc/frontier_wheat_banner_pattern.json
-d5a42bb8290387014fad330c8ffb44a03f71687e data/mitofus/advancement/recipes/misc/helmet.json
 9064691001cf63ef30932c406e4f2ded17dc4dfc data/mitofus/advancement/recipes/misc/respec_scroll.json
 289091ce4f22e3856e058f8e20a35c01e45c38aa data/mitofus/advancement/recipes/misc/smelter.json
 53a360a18b9cc2d1e9d617f38a52ffb47f8644a4 data/mitofus/advancement/recipes/misc/smithing_anvil.json
@@ -58,7 +57,7 @@ ecec2e871ad11646ce5242dea1e03e0b5502bfcc data/mitofus/advancement/recipes/tools/
 fa3c1a170b2ad13cb65e3e419d3e83369c500652 data/mitofus/advancement/recipes/tools/red_materials_bag.json
 96a39314328c1af1c733b7c7231d95b5fc5adbf8 data/mitofus/advancement/recipes/tools/white_materials_bag.json
 8bebc3a462a57523f8ed5442680286e48d79d74d data/mitofus/advancement/recipes/tools/yellow_materials_bag.json
-6d0b43c0c7820d3f95a75da0f93c6541d5c7ec65 data/mitofus/recipe/attuned_helmet.json
+f6bd82e775864c31d54bc396c04aed856cd0ae75 data/mitofus/recipe/attuned_helmet.json
 f9d829eec42e3c95cbc54cf82dc4499ae017b268 data/mitofus/recipe/baked_potato_from_fine_baked_potato.json
 bb2fabaed7d190a08a25413013faf9c057665802 data/mitofus/recipe/baked_potato_from_masterwork_baked_potato.json
 be198b42da264b3f48b0ac617ed65b6985a3ec49 data/mitofus/recipe/baked_potato_from_select_baked_potato.json
@@ -125,7 +124,6 @@ e64971c813f48aaecd6821cabeb08e8987f7aa60 data/mitofus/recipe/frontier_moon_banne
 f1d9490d1f3e082c478f82de0528c5f31bff90cc data/mitofus/recipe/frontier_wheat_banner_pattern.json
 8d277e626300be44758a7072a19f7b8926633046 data/mitofus/recipe/gray_materials_bag.json
 12286b353d3aac80bef52d5b4aa66cf971cc9457 data/mitofus/recipe/green_materials_bag.json
-9606be39e42cc80c10e8b18bc1ccd3eee5777164 data/mitofus/recipe/helmet.json
 cd9f3a17bef37c829ce708ba33098fd5172a1620 data/mitofus/recipe/light_blue_materials_bag.json
 e1fc577265e39df3a31daff9d2861f6e99b47fff data/mitofus/recipe/light_gray_materials_bag.json
 9a2618585906f06504f718f959e234c75728c586 data/mitofus/recipe/lime_materials_bag.json

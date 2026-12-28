@@ -41,6 +41,9 @@ final class ModBlockStateProvider extends BlockStateProvider {
         // The Cuélebre's heap looks like vanilla's gold.
         simpleBlockWithItem(ModBlocks.CUELEBRE_GOLD.get(), models().cubeAll("cuelebre_gold", mcLoc("block/raw_gold_block")));
 
+        // The light of a portal is drawn by its renderer; the model only gives its particles.
+        simpleBlock(ModBlocks.PORTAL.get(), models().getBuilder("portal").texture("particle", modLoc("block/portal_light")));
+
         // The smithing anvil uses vanilla's anvil shape with its own body and top textures.
         ModelFile anvil = models().withExistingParent("smithing_anvil", mcLoc("block/template_anvil"))
                 .texture("particle", modLoc("block/smithing_anvil")).texture("body", modLoc("block/smithing_anvil"))
