@@ -10,6 +10,7 @@ import com.orijua.mitofus.core.config.TradeBalance;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.feature.economy.Money;
 import com.orijua.mitofus.feature.economy.MoneyText;
+import com.orijua.mitofus.feature.economy.SaleSelection;
 import com.orijua.mitofus.feature.economy.TradeGoods;
 import com.orijua.mitofus.feature.economy.TradeRules;
 import com.orijua.mitofus.feature.economy.TradeSaturation;
@@ -17,6 +18,7 @@ import com.orijua.mitofus.feature.economy.TradeSellPayload;
 import com.orijua.mitofus.feature.economy.TradeService;
 import com.orijua.mitofus.feature.equipment.AppraisalService;
 import com.orijua.mitofus.feature.equipment.ItemRating;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -24,6 +26,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -39,7 +42,8 @@ import java.util.function.Consumer;
  * The Trade tab: the equipment in the inventory that can be sold, with check boxes, what each piece pays in Mitofus
  * gold and the total of the chosen ones (the pieces of the same kind pay a little less each, as the server will
  * count them). One button sells what is chosen. The prices are the server's own rules read here to show them; the server
- * decides again when the order arrives. If a chosen piece is epic or better, it asks to confirm.
+ * decides again when the order arrives. If a chosen piece is epic or better, it asks to confirm. In the journal the pieces
+ * can also be marked by quality ({@link QualitySelector}); such a list always asks to confirm.
  */
 public class TradeTab extends MitofusTab {
     private static final int ROW = 24;
@@ -66,14 +70,23 @@ public class TradeTab extends MitofusTab {
 
     /** Where the order goes: straight to the server from the journal, through the open window at a merchant. */
     private final Consumer<List<TradeSellPayload.Entry>> sender;
+    /** Marking by quality: only in the journal, null at a merchant. */
+    @Nullable
+    private final QualitySelector quality;
+    private boolean toggleInRow;
 
     public TradeTab() {
-        this(entries -> PacketDistributor.sendToServer(new TradeSellPayload(entries)));
+        this(entries -> PacketDistributor.sendToServer(new TradeSellPayload(entries)), true);
     }
 
     public TradeTab(Consumer<List<TradeSellPayload.Entry>> sender) {
+        this(sender, false);
+    }
+
+    private TradeTab(Consumer<List<TradeSellPayload.Entry>> sender, boolean byQuality) {
         super(Component.translatable("tab.mitofus.trade"));
         this.sender = sender;
+        this.quality = byQuality ? new QualitySelector(chosen, () -> dirty = true) : null;
     }
 
     /** The slots 0 to 35 with a piece that can be sold: the hotbar (0 to 8) first, then the rest of the inventory. */
@@ -86,7 +99,11 @@ public class TradeTab extends MitofusTab {
     }
 
     private int visibleRows() {
-        return Math.max(1, (height - LIST_TOP - BUTTON_ROW) / ROW);
+        return Math.max(1, (height - LIST_TOP - BUTTON_ROW - qualityHeight()) / ROW);
+    }
+
+    private int qualityHeight() {
+        return quality == null ? 0 : quality.height(font(), width - BAR_SPACE, toggleInRow);
     }
 
     private int rowTop(int visibleIndex) {
@@ -99,8 +116,8 @@ public class TradeTab extends MitofusTab {
 
     /** Drops the chosen slots whose piece is not the one that was seen any more or cannot be sold; true if any went. */
     private boolean prune() {
-        boolean changed = false;
         Inventory inventory = player().getInventory();
+        boolean changed = quality != null && quality.dropNewlyHeld(inventory);
         Iterator<Map.Entry<Integer, ItemStack>> it = chosen.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<Integer, ItemStack> entry = it.next();
@@ -147,18 +164,55 @@ public class TradeTab extends MitofusTab {
             for (int slot : slots()) {
                 chosen.put(slot, inventory.getItem(slot).copy());
             }
-            dirty = true;
+            markedByHand();
         }));
         addWidget.accept(button(Component.translatable("screen.mitofus.trade.select_none"), left + ALL_WIDTH + 4, y, NONE_WIDTH, true, () -> {
             chosen.clear();
-            dirty = true;
+            markedByHand();
         }));
         int sellX = left + ALL_WIDTH + NONE_WIDTH + 8;
         int sellWidth = Math.max(20, width - BAR_SPACE - ALL_WIDTH - NONE_WIDTH - 8);
+        if (quality != null) {
+            int toggle = quality.widthInButtonRow(font(), sellWidth);
+            toggleInRow = toggle > 0;
+            if (toggleInRow) {
+                quality.addToggle(font(), sellX, y, addWidget);
+                sellX += toggle;
+                sellWidth -= toggle;
+            }
+            quality.addPanel(font(), left, y, width - BAR_SPACE, toggleInRow, addWidget);
+        }
         Component label = Component.translatable("screen.mitofus.trade.sell_selected", chosen.size(), MoneyText.iron(total));
         label = UiStyle.ellipsize(font(), label, sellWidth - 6);
         boolean active = !chosen.isEmpty() && allPayable(prices, balance);
         addWidget.accept(button(label, sellX, y, sellWidth, active, this::press));
+    }
+
+    /** All and None make the list an ordinary one again, also after marking by quality. */
+    private void markedByHand() {
+        if (quality != null) {
+            quality.forget();
+        }
+        dirty = true;
+    }
+
+    private boolean preparedByQuality() {
+        return quality != null && quality.prepared();
+    }
+
+    /** The prices on screen are old: show the new ones first, and say so when the list was prepared by quality. */
+    private void showChanged() {
+        dirty = true;
+        if (preparedByQuality()) {
+            quality.warnChanged();
+        }
+    }
+
+    @Override
+    public void onLeave() {
+        if (quality != null) {
+            quality.reset();
+        }
     }
 
     private Button button(Component label, int x, int y, int buttonWidth, boolean active, Runnable action) {
@@ -177,15 +231,19 @@ public class TradeTab extends MitofusTab {
         // The prices of this moment (live saturation), not the ones the tab was built with: the server rejects any other.
         TradeBalance balance = TradeBalance.current();
         if (!balance.equals(shownBalance)) {
-            dirty = true; // the prices changed under the player's eyes: show the new ones first
+            showChanged(); // the prices changed under the player's eyes: show the new ones first
             return;
         }
         long[] prices = TradeGoods.salePrices(stacksOf(chosen), TradeService.saturation(player()), today(), balance);
         if (!TradeRules.sameAsShown(batchPrices, new ArrayList<>(chosen.keySet()), prices)) {
-            dirty = true; // something the price depends on changed (equipment levels, saturation...): show the new prices first
+            showChanged(); // something the price depends on changed (equipment levels, saturation...): show the new prices first
             return;
         }
         if (!allPayable(prices, balance)) {
+            return;
+        }
+        if (preparedByQuality()) {
+            confirmPrepared();
             return;
         }
         List<TradeSellPayload.Entry> entries = new ArrayList<>();
@@ -227,6 +285,42 @@ public class TradeTab extends MitofusTab {
                 hidesPower
                         ? Component.translatable("screen.mitofus.trade.confirm_hidden_power", count, MoneyText.iron(total))
                         : Component.translatable("screen.mitofus.trade.confirm_sell", count, MoneyText.iron(total)), send));
+    }
+
+    /**
+     * A list prepared by quality always asks, and says how many pieces of each protected kind it has. The answer is checked
+     * again against the inventory and the prices of that moment: if anything changed, nothing is sent.
+     */
+    private void confirmPrepared() {
+        Inventory inventory = player().getInventory();
+        SaleSelection.Order order = SaleSelection.Order.of(chosen, inventory, TradeService.saturation(player()), today(), TradeBalance.current());
+        boolean hidesPower = chosen.values().stream().anyMatch(AppraisalService::hidesPower);
+        MutableComponent message = Component.translatable(hidesPower ? "screen.mitofus.trade.confirm_hidden_power"
+                : "screen.mitofus.trade.confirm_sell", order.entries().size(), MoneyText.iron(order.total()));
+        if (!order.protectedPieces().isEmpty()) {
+            MutableComponent counts = Component.empty();
+            for (SaleSelection.Protection protection : SaleSelection.Protection.values()) {
+                Integer pieces = order.protectedPieces().get(protection);
+                if (pieces != null) {
+                    counts.append(counts.getSiblings().isEmpty() ? "" : " · ").append(Component.translatable(protection.countLangKey(), pieces));
+                }
+            }
+            message.append("\n").append(Component.translatable("screen.mitofus.trade.quality.caution", counts).withColor(UiStyle.BAD));
+            if (order.countsOverlap(inventory.selected)) {
+                message.append("\n").append(Component.translatable("screen.mitofus.trade.quality.overlap"));
+            }
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        minecraft.setScreen(new MitofusConfirmScreen(minecraft.screen, Component.translatable("screen.mitofus.trade.confirm_title"), message, () -> {
+            if (!order.stillTrue(player().getInventory(), TradeService.saturation(player()), today(), TradeBalance.current())) {
+                prune();
+                showChanged();
+                return;
+            }
+            sender.accept(order.entries());
+            quality.reset();
+            dirty = true;
+        }).startOnNo());
     }
 
     @Override
@@ -273,6 +367,9 @@ public class TradeTab extends MitofusTab {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (quality != null) {
+            quality.render(graphics, font(), left, top + height - BUTTON_HEIGHT, width - BAR_SPACE, toggleInRow);
+        }
         List<Integer> slots = slots();
         if (slots.isEmpty()) {
             MitofusEmptyState.draw(graphics, font(), left, top + LIST_TOP, width, height - LIST_TOP,

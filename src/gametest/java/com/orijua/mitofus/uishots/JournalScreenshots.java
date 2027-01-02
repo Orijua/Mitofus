@@ -60,13 +60,15 @@ import java.util.Optional;
  * {@code MITOFUS_JOURNAL_SHOTS=true xvfb-run -s "-screen 0 1280x720x24" ./gradlew runClient}. With {@code MITOFUS_TARGET_SHOTS=true}
  * instead, it saves the display over targeted creatures (one per danger band, elite or not, identified or not) and quits. With
  * {@code MITOFUS_MERCHANT_SHOTS=true}, it places the general merchant, saves his window and really sells him three fish. With
- * {@code MITOFUS_CUELEBRE_SHOTS=true}, {@link CuelebreRecording} plays and records the Cuélebre's fight.
+ * {@code MITOFUS_QUALITY_SHOTS=true}, it marks and sells by quality in the Trade tab through the real window, logs each check as
+ * PASS or FAIL and saves the panel at every size. With {@code MITOFUS_CUELEBRE_SHOTS=true}, {@link CuelebreRecording} plays and records the Cuélebre's fight.
  */
 @EventBusSubscriber(modid = Mitofus.MODID, value = Dist.CLIENT)
 public final class JournalScreenshots {
     private static final boolean TARGETS = "true".equals(System.getenv("MITOFUS_TARGET_SHOTS"));
     private static final boolean MERCHANT = "true".equals(System.getenv("MITOFUS_MERCHANT_SHOTS"));
-    private static final boolean ENABLED = TARGETS || MERCHANT || CuelebreRecording.ENABLED || "true".equals(System.getenv("MITOFUS_JOURNAL_SHOTS"));
+    private static final boolean QUALITY = "true".equals(System.getenv("MITOFUS_QUALITY_SHOTS"));
+    private static final boolean ENABLED = TARGETS || MERCHANT || QUALITY || CuelebreRecording.ENABLED || "true".equals(System.getenv("MITOFUS_JOURNAL_SHOTS"));
     private static final List<Class<? extends MitofusTab>> VIEWS = List.of(StatusTab.class, ProfileTab.class, BestiaryTab.class, CatchLogTab.class,
             SkillsTab.class, TalentsTab.class, FormsTab.class, QuestsTab.class, TradeTab.class, ShopTab.class, WorkshopTab.class);
     /**
@@ -195,6 +197,10 @@ public final class JournalScreenshots {
         }
         if (MERCHANT) {
             planMerchant(minecraft);
+            return;
+        }
+        if (QUALITY) {
+            planQuality(minecraft);
             return;
         }
         // A few catches, one of them of a mod that is gone, so the Catch log has something to show.
@@ -363,16 +369,238 @@ public final class JournalScreenshots {
         });
     }
 
+    /**
+     * Slots 0 to 4: a plain sword, one enhanced, one renamed, a rare one and one not appraised; slot 9, a plain helmet. Every step
+     * goes through the real screens, the keyboard included, and the server's answer.
+     */
+    private static void planQuality(Minecraft minecraft) {
+        steps.add(() -> minecraft.player.connection.sendCommand("mitofus reset trade"));
+        stock(minecraft);
+        steps.add(() -> {
+            applySize(minecraft, SIZES[0]);
+            parkPointer(minecraft);
+            minecraft.player.getInventory().selected = 8;
+            minecraft.setScreen(MitofusTabs.createScreen().showing(TradeTab.class));
+        });
+        press(minecraft, text("screen.mitofus.trade.quality"));
+        press(minecraft, text("screen.mitofus.trade.quality.select"));
+        check(minecraft, "common marks the two plain pieces", () -> sellButton(minecraft).startsWith("Sell (2)"));
+        pressSell(minecraft);
+        check(minecraft, "a Common list asks first", () -> confirming(minecraft));
+        steps.add(() -> grab(minecraft, "quality_confirm_plain.png"));
+        key(minecraft, GLFW.GLFW_KEY_ENTER);
+        check(minecraft, "Enter on the question answers No", () -> !confirming(minecraft) && pieces(minecraft) == 6 && sellButton(minecraft).startsWith("Sell (2)"));
+        pressSell(minecraft);
+        key(minecraft, GLFW.GLFW_KEY_ESCAPE);
+        check(minecraft, "Escape cancels", () -> !confirming(minecraft) && pieces(minecraft) == 6);
+        // Enter on each control of the panel, as the keyboard focus would.
+        for (String label : List.of("<", ">", text("screen.mitofus.trade.quality.select"))) {
+            steps.add(() -> focusAndEnter(minecraft, label));
+            check(minecraft, "Enter on " + label + " sells nothing", () -> !confirming(minecraft) && pieces(minecraft) == 6);
+        }
+        steps.add(() -> focusAndEnter(minecraft, text("screen.mitofus.trade.quality.include.enhanced")));
+        check(minecraft, "a box clears the list and sells nothing", () -> sellButton(minecraft).startsWith("Sell (0)") && pieces(minecraft) == 6);
+        press(minecraft, text("screen.mitofus.trade.quality.include.named"));
+        press(minecraft, ">");
+        press(minecraft, text("screen.mitofus.trade.quality.select"));
+        check(minecraft, "named, enhanced and up to Rare", () -> sellButton(minecraft).startsWith("Sell (5)"));
+        pressSell(minecraft);
+        steps.add(() -> grab(minecraft, "quality_confirm_protected.png"));
+        // A piece moves while the question is open.
+        steps.add(() -> onServer(minecraft, player -> {
+            player.getInventory().setItem(20, player.getInventory().removeItemNoUpdate(0));
+        }));
+        steps.add(() -> { });
+        press(minecraft, net.minecraft.network.chat.CommonComponents.GUI_YES.getString());
+        steps.add(() -> { });
+        check(minecraft, "a moved piece stops the sale", () -> !confirming(minecraft) && pieces(minecraft) == 6 && sellButton(minecraft).startsWith("Sell (4)"));
+        steps.add(() -> grab(minecraft, "quality_changed.png"));
+        // The price falls while the question is open.
+        pressSell(minecraft);
+        check(minecraft, "it asks again", () -> confirming(minecraft));
+        steps.add(() -> onServer(minecraft, player -> {
+            var saturation = com.orijua.mitofus.feature.economy.TradeService.saturation(player);
+            for (int i = 0; i < 6; i++) {
+                saturation = saturation.recordSale(new com.orijua.mitofus.feature.economy.TradeKey(com.orijua.mitofus.feature.economy.TradeCategory.SWORD,
+                        com.orijua.mitofus.feature.equipment.ItemRating.RARE), com.orijua.mitofus.feature.economy.TradeRules.day(player.level().getGameTime()),
+                        com.orijua.mitofus.core.config.TradeBalance.current());
+            }
+            player.setData(ModAttachments.TRADE_SATURATION, saturation);
+        }));
+        steps.add(() -> { });
+        press(minecraft, net.minecraft.network.chat.CommonComponents.GUI_YES.getString());
+        steps.add(() -> { });
+        check(minecraft, "a changed price stops the sale", () -> !confirming(minecraft) && pieces(minecraft) == 6);
+        // Another view and back: a prepared list does not survive without its question.
+        steps.add(() -> {
+            for (int modifier : new int[]{GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_LEFT}) {
+                ((com.orijua.mitofus.core.client.MitofusScreen) minecraft.screen).children().stream()
+                        .filter(net.minecraft.client.gui.components.Button.class::isInstance).map(net.minecraft.client.gui.components.Button.class::cast)
+                        .filter(button -> button.getMessage().getString().equals(text(modifier == GLFW.GLFW_KEY_RIGHT ? "tab.mitofus.shop" : "tab.mitofus.trade")))
+                        .findFirst().orElseThrow().onPress();
+            }
+        });
+        check(minecraft, "leaving the view clears a prepared list", () -> sellButton(minecraft).startsWith("Sell (0)"));
+        press(minecraft, text("screen.mitofus.trade.quality"));
+        press(minecraft, text("screen.mitofus.trade.quality.select"));
+        check(minecraft, "the maximum and the boxes are back at the start", () -> sellButton(minecraft).startsWith("Sell (2)"));
+        steps.add(() -> onServer(minecraft, player -> player.getInventory().setItem(0, player.getInventory().removeItemNoUpdate(20))));
+        steps.add(() -> { });
+        press(minecraft, text("screen.mitofus.trade.quality.select"));
+        steps.add(() -> minecraft.player.getInventory().selected = 0);
+        check(minecraft, "a marked piece that comes to the hand leaves the list", () -> sellButton(minecraft).startsWith("Sell (1)"));
+        steps.add(() -> minecraft.player.getInventory().selected = 8);
+        press(minecraft, text("screen.mitofus.trade.quality.select"));
+        check(minecraft, "and can be marked again once it is not held", () -> sellButton(minecraft).startsWith("Sell (2)"));
+        pressSell(minecraft);
+        press(minecraft, net.minecraft.network.chat.CommonComponents.GUI_YES.getString());
+        steps.add(() -> { });
+        steps.add(() -> { });
+        check(minecraft, "Yes sells the two plain pieces and nothing else", () -> pieces(minecraft) == 4 && sellButton(minecraft).startsWith("Sell (0)"));
+        // By hand, as always: All on ordinary Common pieces sells at once.
+        stock(minecraft);
+        steps.add(() -> onServer(minecraft, player -> {
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, rated(Items.IRON_SWORD, com.orijua.mitofus.feature.equipment.ItemRating.COMMON));
+        }));
+        press(minecraft, text("screen.mitofus.trade.select_all"));
+        pressSell(minecraft);
+        steps.add(() -> { });
+        steps.add(() -> { });
+        check(minecraft, "a Common list marked by hand still sells without asking", () -> !confirming(minecraft) && pieces(minecraft) == 0);
+        stock(minecraft);
+        for (String language : LANGUAGES) {
+            steps.add(() -> {
+                minecraft.getLanguageManager().setSelected(language);
+                minecraft.options.languageCode = language;
+                minecraft.reloadResourcePacks();
+            });
+            steps.add(() -> { });
+            for (int[] size : SIZES) {
+                steps.add(() -> {
+                    minecraft.setScreen(null);
+                    applySize(minecraft, size);
+                    parkPointer(minecraft);
+                    minecraft.setScreen(MitofusTabs.createScreen().showing(TradeTab.class));
+                });
+                shot(minecraft, language, "closed");
+                steps.add(() -> pressNow(minecraft, text("screen.mitofus.trade.quality")));
+                steps.add(() -> {
+                    for (String key : List.of("include.named", "include.enhanced", "include.enchanted", "include.held")) {
+                        pressNow(minecraft, text("screen.mitofus.trade.quality." + key));
+                    }
+                    for (int i = 0; i < 7; i++) {
+                        pressNow(minecraft, ">");
+                    }
+                    minecraft.player.getInventory().selected = 1;
+                    pressNow(minecraft, text("screen.mitofus.trade.quality.select"));
+                });
+                shot(minecraft, language, "open");
+                steps.add(() -> pressNow(minecraft, net.minecraft.client.resources.language.I18n.get("screen.mitofus.trade.sell_selected", "", "").substring(0, 4)));
+                shot(minecraft, language, "confirm");
+            }
+        }
+        steps.add(() -> {
+            Mitofus.LOGGER.info("Quality shots done");
+            minecraft.stop();
+        });
+    }
+
+    private static ItemStack rated(net.minecraft.world.item.Item item, com.orijua.mitofus.feature.equipment.ItemRating rating) {
+        ItemStack stack = new ItemStack(item);
+        stack.set(com.orijua.mitofus.core.registry.ModDataComponents.ITEM_RATING, rating);
+        com.orijua.mitofus.feature.equipment.EquipmentService.refreshName(stack);
+        return stack;
+    }
+
+    private static void stock(Minecraft minecraft) {
+        steps.add(() -> onServer(minecraft, player -> {
+            var common = com.orijua.mitofus.feature.equipment.ItemRating.COMMON;
+            var inventory = player.getInventory();
+            inventory.clearContent();
+            inventory.setItem(0, rated(Items.IRON_SWORD, common));
+            ItemStack enhanced = rated(Items.IRON_SWORD, common);
+            enhanced.set(com.orijua.mitofus.core.registry.ModDataComponents.ENHANCEMENT, 3);
+            com.orijua.mitofus.feature.equipment.EquipmentService.refreshName(enhanced);
+            inventory.setItem(1, enhanced);
+            ItemStack renamed = rated(Items.IRON_SWORD, common);
+            renamed.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Old friend"));
+            inventory.setItem(2, renamed);
+            inventory.setItem(3, rated(Items.IRON_SWORD, com.orijua.mitofus.feature.equipment.ItemRating.RARE));
+            ItemStack hidden = rated(Items.IRON_SWORD, com.orijua.mitofus.feature.equipment.ItemRating.LEGENDARY);
+            com.orijua.mitofus.feature.equipment.AppraisalService.markUnappraised(hidden, player.getRandom());
+            inventory.setItem(4, hidden);
+            inventory.setItem(9, rated(Items.IRON_HELMET, common));
+        }));
+        steps.add(() -> { });
+    }
+
+    private static void onServer(Minecraft minecraft, java.util.function.Consumer<ServerPlayer> action) {
+        minecraft.getSingleplayerServer().execute(() -> action.accept(minecraft.getSingleplayerServer().getPlayerList().getPlayer(minecraft.player.getUUID())));
+    }
+
+    private static String text(String key) {
+        return net.minecraft.client.resources.language.I18n.get(key);
+    }
+
+    private static int pieces(Minecraft minecraft) {
+        return (int) minecraft.player.getInventory().items.stream().filter(stack -> !stack.isEmpty()).count();
+    }
+
+    private static boolean confirming(Minecraft minecraft) {
+        return minecraft.screen instanceof com.orijua.mitofus.core.client.MitofusConfirmScreen;
+    }
+
+    private static String sellButton(Minecraft minecraft) {
+        return minecraft.screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                .map(child -> ((net.minecraft.client.gui.components.Button) child).getMessage().getString())
+                .filter(label -> label.startsWith("Sell (")).findFirst().orElse("no sell button");
+    }
+
+    private static void pressSell(Minecraft minecraft) {
+        steps.add(() -> pressNow(minecraft, "Sell ("));
+    }
+
+    private static void key(Minecraft minecraft, int key) {
+        steps.add(() -> minecraft.screen.keyPressed(key, 0, 0));
+    }
+
+    private static void focusAndEnter(Minecraft minecraft, String label) {
+        var widget = widget(minecraft, label);
+        minecraft.screen.setFocused(widget);
+        minecraft.screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+    }
+
+    private static net.minecraft.client.gui.components.AbstractButton widget(Minecraft minecraft, String label) {
+        return minecraft.screen.children().stream().filter(net.minecraft.client.gui.components.AbstractButton.class::isInstance)
+                .map(net.minecraft.client.gui.components.AbstractButton.class::cast)
+                .filter(button -> button.getMessage().getString().startsWith(label)).findFirst().orElseThrow();
+    }
+
+    private static void check(Minecraft minecraft, String what, java.util.function.BooleanSupplier passed) {
+        steps.add(() -> {
+            if (passed.getAsBoolean()) {
+                Mitofus.LOGGER.info("Quality check PASS: {}", what);
+            } else {
+                Mitofus.LOGGER.error("Quality check FAIL: {} ({} pieces, {})", what, pieces(minecraft), confirming(minecraft) ? "asking" : sellButton(minecraft));
+            }
+        });
+    }
+
+    private static void shot(Minecraft minecraft, String language, String name) {
+        steps.add(() -> grab(minecraft, "quality_" + language + "_" + minecraft.getWindow().getGuiScaledWidth() + "_" + name + ".png"));
+    }
+
     private static void press(Minecraft minecraft, String label) {
         steps.add(() -> pressNow(minecraft, label));
     }
 
     /** Clicks the button of the open screen whose text starts with {@code label}. */
     private static void pressNow(Minecraft minecraft, String label) {
-        minecraft.screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
-                .map(net.minecraft.client.gui.components.Button.class::cast).filter(button -> button.getMessage().getString().startsWith(label))
-                .findFirst().ifPresentOrElse(net.minecraft.client.gui.components.Button::onPress,
-                        () -> Mitofus.LOGGER.error("Merchant shots: no button {}", label));
+        minecraft.screen.children().stream().filter(net.minecraft.client.gui.components.AbstractButton.class::isInstance)
+                .map(net.minecraft.client.gui.components.AbstractButton.class::cast).filter(button -> button.getMessage().getString().startsWith(label))
+                .findFirst().ifPresentOrElse(net.minecraft.client.gui.components.AbstractButton::onPress,
+                        () -> Mitofus.LOGGER.error("Journal shots: no button {}", label));
     }
 
     private static void grab(Minecraft minecraft, String name) {
