@@ -38,7 +38,7 @@ public final class QuestTrackerHudLayer implements LayeredDraw.Layer {
         if (player == null || minecraft.options.hideGui || minecraft.getDebugOverlay().showDebugScreen()) {
             return;
         }
-        List<Line> lines = lines(minecraft, player, graphics.guiWidth());
+        List<Line> lines = lines(player);
         if (lines.isEmpty()) {
             return;
         }
@@ -49,8 +49,8 @@ public final class QuestTrackerHudLayer implements LayeredDraw.Layer {
                 QuestTrackerPosition.top(graphics.guiHeight(), height));
     }
 
-    /** The tracked quests with their progress; finished ones marked done, with the word for what is next when it fits. */
-    static List<Line> lines(Minecraft minecraft, LocalPlayer player, int screenWidth) {
+    /** The tracked quests with their progress, finished ones marked done. */
+    static List<Line> lines(LocalPlayer player) {
         PlayerQuests quests = QuestService.get(player);
         List<Line> lines = new ArrayList<>();
         List<Component> cues = new ArrayList<>();
@@ -67,7 +67,10 @@ public final class QuestTrackerHudLayer implements LayeredDraw.Layer {
             lines.add(new Line(text, done));
             cues.add(done ? cue(player, quest) : Component.empty());
         }
-        int widest = lines.isEmpty() ? 0 : width(minecraft, lines) - 2 * PADDING;
+        // A finished quest also says what is next, when the word fits.
+        Minecraft minecraft = Minecraft.getInstance();
+        int screenWidth = minecraft.getWindow().getGuiScaledWidth();
+        int widest = width(minecraft, lines) - 2 * PADDING;
         for (int i = 0; i < lines.size(); i++) {
             Component full = lines.get(i).text().copy().append(cues.get(i));
             if (QuestUi.cueFits(minecraft.font.width(full), widest, 2 * PADDING, screenWidth)) {
