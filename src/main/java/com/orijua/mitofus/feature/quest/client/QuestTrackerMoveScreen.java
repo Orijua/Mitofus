@@ -32,7 +32,7 @@ public class QuestTrackerMoveScreen extends Screen implements MitofusStyledScree
 
     @Override
     protected void init() {
-        lines = minecraft.player == null ? List.of() : QuestTrackerHudLayer.lines(minecraft.player);
+        lines = minecraft.player == null ? List.of() : QuestTrackerHudLayer.lines(minecraft, minecraft.player, width);
         if (lines.isEmpty()) {
             lines = List.of(new QuestTrackerHudLayer.Line(Component.translatable("screen.mitofus.quest_tracker_sample"), false));
         }

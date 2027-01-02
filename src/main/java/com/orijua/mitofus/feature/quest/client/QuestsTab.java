@@ -19,7 +19,10 @@ import com.orijua.mitofus.feature.quest.QuestDefinition;
 import com.orijua.mitofus.feature.quest.GradeQuestRules;
 import com.orijua.mitofus.feature.quest.QuestService;
 import com.orijua.mitofus.feature.quest.QuestJournal;
+import com.orijua.mitofus.feature.quest.QuestTurnIn;
 import com.orijua.mitofus.feature.quest.QuestsSeenPayload;
+import com.orijua.mitofus.feature.quest.goal.DeliverGoal;
+import com.orijua.mitofus.feature.quest.goal.Goal;
 import com.orijua.mitofus.feature.rumor.RumorDefinition;
 import com.orijua.mitofus.feature.rumor.Rumors;
 import net.minecraft.ChatFormatting;
@@ -32,6 +35,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
@@ -74,6 +78,8 @@ public class QuestsTab extends MitofusTab {
     private static final int ITEM = 18;
     /** Lines of story shown in the detail; the rest is in the hover. */
     private static final int STORY_LINES = 2;
+    /** The detail's buttons at the bottom and a gap over them. */
+    private static final int BUTTONS = 18;
 
     private static final int GUIDE = 0x70C9B070;
     private static final int SELECTED = 0x50FFFFFF;
@@ -126,6 +132,13 @@ public class QuestsTab extends MitofusTab {
      * window stays open, even though the server already counts them as seen.
      */
     private Set<ResourceLocation> newWhenOpened;
+    /** The items carried for the delivery on show, counted once a tick and not on every frame. */
+    private int carried;
+    @Nullable
+    private DeliverGoal carriedFor;
+    private int carriedTick;
+    /** The height this view last asked for (see {@link #contentHeight}). */
+    private int shownMinHeight;
 
     public QuestsTab() {
         super(Component.translatable("tab.mitofus.quests"));
@@ -156,6 +169,7 @@ public class QuestsTab extends MitofusTab {
         if (scroll == null) {
             scroll = new ScrollList(visibleRows());
         }
+        scroll.setVisibleRows(visibleRows());
         scroll.clamp(lines.size());
 
         for (Section each : Section.values()) {
@@ -489,6 +503,10 @@ public class QuestsTab extends MitofusTab {
                         .map(rumor -> Rumors.solved(player(), rumor)).orElse(false)))) {
             return true;
         }
+        // A longer status may need a taller view.
+        if (shownMinHeight != Math.max(MIN_HEIGHT, activeDetailHeight(width))) {
+            return true;
+        }
         return claimButton != null && selected != null && selectedQuest().isPresent()
                 && claimButton.active != isDone(selected, selectedQuest().get());
     }
@@ -571,7 +589,8 @@ public class QuestsTab extends MitofusTab {
             y += 10;
         }
         List<Component> hoverText = new ArrayList<>();
-        if (quest.hasPlace(ClientBoardState.state())) {
+        // A board commission's place stays unsaid until the server has told where the board stands.
+        if (QuestTurnIn.route(quest, ClientBoardState.known()) == QuestTurnIn.Route.PLACE) {
             // One line; the full hint is in the hover.
             Component hint = quest.giverHint(ClientBoardState.state()).orElseThrow();
             graphics.drawString(font(), UiStyle.ellipsize(font(), hint, detailWidth), x, y, UiStyle.GOLD);
@@ -580,27 +599,32 @@ public class QuestsTab extends MitofusTab {
             }
             y += 10;
         }
+        Integer stored = shownState.active().get(id);
+        List<FormattedCharSequence> goalLines = font().split(quest.goalFor(id, shownState).describe(), detailWidth);
+        List<FormattedCharSequence> statusLines = statusLines(id, quest, detailWidth);
+        // An active quest's next step matters more than its story, which gives up a line on a short window.
+        int storyLines = stored == null ? STORY_LINES : QuestUi.storyLines(STORY_LINES, top + height - BUTTONS - y - 3,
+                belowStory(id, quest, detailWidth), 10);
         // The story is cut to two lines ("…" when there is more); the whole story is in the hover over it.
         y += 3;
         int storyTop = y;
         List<String> story = font().getSplitter().splitLines(quest.description(), detailWidth, Style.EMPTY).stream()
                 .map(FormattedText::getString).toList();
-        List<String> shownStory = TextFit.clampLines(story, STORY_LINES, detailWidth, font()::width);
+        List<String> shownStory = TextFit.clampLines(story, storyLines, detailWidth, font()::width);
         for (String line : shownStory) {
             graphics.drawString(font(), line, x, y, UiStyle.MUTED);
             y += 10;
         }
-        boolean storyCut = story.size() > STORY_LINES;
+        boolean storyCut = story.size() > storyLines;
         if (storyCut && mouseX >= x && mouseX < x + detailWidth && mouseY >= storyTop && mouseY < y) {
             hoverText.add(quest.description());
         }
         y += 3;
-        for (FormattedCharSequence line : font().split(quest.goalFor(id, shownState).describe(), detailWidth)) {
+        for (FormattedCharSequence line : goalLines) {
             graphics.drawString(font(), line, x, y, UiStyle.TEXT);
             y += 10;
         }
 
-        Integer stored = shownState.active().get(id);
         if (stored != null) {
             int progress = QuestService.progress(player(), id, quest, stored);
             int target = quest.goalFor(id, shownState).target();
@@ -610,6 +634,11 @@ public class QuestsTab extends MitofusTab {
             UiStyle.bar(graphics, x + 1, y + 2, barWidth, 5, target == 0 ? 1 : (float) progress / target, QuestUi.barColor(done));
             graphics.drawString(font(), count, x + barWidth + 5, y, done ? UiStyle.GOOD : UiStyle.TEXT);
             y += 12;
+            int statusColor = QuestUi.statusColor(status(id, quest, stored));
+            for (FormattedCharSequence line : statusLines) {
+                graphics.drawString(font(), line, x, y, statusColor);
+                y += 10;
+            }
         } else if (shownState.keptProgress(id).isPresent()) {
             y = drawWrapped(graphics, Component.translatable("screen.mitofus.quest_progress_kept"), x, y, detailWidth, UiStyle.MUTED);
         } else if (shownState.isCompleted(id)) {
@@ -661,6 +690,73 @@ public class QuestsTab extends MitofusTab {
         }
     }
 
+    /** What an active quest needs next (see {@link QuestTurnIn}). */
+    private QuestTurnIn.Status status(ResourceLocation id, QuestDefinition quest, int stored) {
+        Goal goal = quest.goalFor(id, shownState);
+        int missing = goal.target() - QuestService.progress(player(), id, quest, stored);
+        boolean delivering = missing > 0 && goal instanceof DeliverGoal;
+        return QuestTurnIn.status(missing <= 0, delivering ? missing : 0, delivering ? carried((DeliverGoal) goal) : 0,
+                QuestTurnIn.requirement(QuestTurnIn.missingRequirements(player(), quest)), QuestTurnIn.route(quest, ClientBoardState.known()));
+    }
+
+    private Component statusText(ResourceLocation id, QuestDefinition quest, int stored, QuestTurnIn.Status status) {
+        String key = QuestUi.statusKey(status);
+        return switch (status) {
+            case IN_PROGRESS, CARRYING -> {
+                if (!(quest.goalFor(id, shownState) instanceof DeliverGoal goal)) {
+                    yield Component.translatable(key);
+                }
+                int delivered = QuestService.progress(player(), id, quest, stored);
+                yield Component.translatable(key).append(" · ").append(Component.translatable("screen.mitofus.quest_status_amounts",
+                        delivered, goal.target() - delivered, carried(goal)));
+            }
+            case REQUIREMENTS -> Component.translatable(key, ComponentUtils.formatList(
+                    QuestTurnIn.missingRequirements(player(), quest).orElse(List.of()), Component.literal(", ")));
+            case RETURN -> Component.translatable(key, Component.translatable(groupKey(quest)));
+            case CLAIM, CHECK -> Component.translatable(key);
+        };
+    }
+
+    private List<FormattedCharSequence> statusLines(ResourceLocation id, QuestDefinition quest, int detailWidth) {
+        Integer stored = shownState.active().get(id);
+        return stored == null ? List.of() : font().split(statusText(id, quest, stored, status(id, quest, stored)), detailWidth);
+    }
+
+    /** Height of an active quest's detail from the end of its story to the end of its rewards. */
+    private int belowStory(ResourceLocation id, QuestDefinition quest, int detailWidth) {
+        int wrapped = font().split(quest.goalFor(id, shownState).describe(), detailWidth).size() + statusLines(id, quest, detailWidth).size();
+        if (!classAllows(quest)) {
+            wrapped += quest.requiredClass().flatMap(QuestsTab::className)
+                    .map(name -> font().split(Component.translatable("screen.mitofus.quest_requires_class", name), detailWidth).size()).orElse(0);
+        }
+        wrapped += quest.classReward().flatMap(QuestsTab::className)
+                .map(name -> font().split(Component.translatable("screen.mitofus.quest_class_reward", name), detailWidth).size()).orElse(0);
+        return 3 + 10 * wrapped + 12 + 2 + 10 + ITEM;
+    }
+
+    /** Height at which the chosen active quest, with one line of story, ends above its buttons; 0 for any other. */
+    private int activeDetailHeight(int width) {
+        Optional<QuestDefinition> quest = selectedQuest();
+        if (section == Section.RUMORS || quest.isEmpty() || !QuestService.get(player()).isActive(selected)) {
+            return 0;
+        }
+        shownState = QuestService.get(player());
+        int detailWidth = width - listWidth(width) - DETAIL_GAP;
+        int place = QuestTurnIn.route(quest.get(), ClientBoardState.known()) == QuestTurnIn.Route.PLACE ? 10 : 0;
+        return LIST_TOP + 10 * font().split(quest.get().name(), detailWidth).size() + place + 3 + 10
+                + belowStory(selected, quest.get(), detailWidth) + BUTTONS;
+    }
+
+    private int carried(DeliverGoal goal) {
+        int tick = player().tickCount;
+        if (carriedFor != goal || carriedTick != tick) {
+            carried = QuestTurnIn.carried(player().getInventory(), goal);
+            carriedFor = goal;
+            carriedTick = tick;
+        }
+        return carried;
+    }
+
     /** Draws {@code text} wrapped to {@code maxWidth}; returns the y under it. */
     private int drawWrapped(GuiGraphics graphics, Component text, int x, int y, int maxWidth, int color) {
         for (FormattedCharSequence line : font().split(text, maxWidth)) {
@@ -705,7 +801,8 @@ public class QuestsTab extends MitofusTab {
 
     @Override
     public int contentHeight(int width, int visible) {
-        return Math.max(visible, MIN_HEIGHT);
+        shownMinHeight = Math.max(MIN_HEIGHT, activeDetailHeight(width));
+        return Math.max(visible, shownMinHeight);
     }
 
     /** The quest list keeps its own wheel scrolling; elsewhere the wheel moves the whole view. */
@@ -716,6 +813,10 @@ public class QuestsTab extends MitofusTab {
 
     /** The list takes 45% of the width, between {@link #MIN_LIST_WIDTH} and {@link #LIST_WIDTH}. */
     private int listWidth() {
+        return listWidth(width);
+    }
+
+    private static int listWidth(int width) {
         return Math.clamp(width * 45 / 100, MIN_LIST_WIDTH, LIST_WIDTH);
     }
 
