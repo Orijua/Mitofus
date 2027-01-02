@@ -65,8 +65,9 @@ public class SmithingAnvilMenu extends AbstractContainerMenu {
     public static final int BATCH_BUTTON = 3;
     public static final int STOP_BUTTON = 4;
     public static final int RECIPE_BUTTON = 5;
-    private static final int INVENTORY_START = 3;
-    private static final int INVENTORY_END = INVENTORY_START + 36;
+    /** The 36 slots of the inventory and the hotbar. */
+    public static final int INVENTORY_START = 3;
+    public static final int INVENTORY_END = INVENTORY_START + 36;
     /** Synced to the client: automatic forging progress and total, in ticks (total 0 = not forging). */
     private static final int DATA_PROGRESS = 0;
     private static final int DATA_TOTAL = 1;
