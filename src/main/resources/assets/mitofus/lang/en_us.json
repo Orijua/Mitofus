@@ -584,7 +584,7 @@
   "screen.mitofus.class_choice_change": "Later, the village chief can change the class of this slot for you (the first change is free).",
   "screen.mitofus.class_slot_level": "Slot %s: %s · level %s · %s",
   "screen.mitofus.class_xp": "%s / %s XP",
-  "screen.mitofus.class_slot_next": "Next class slot: character level %s of %s.",
+  "screen.mitofus.class_slot_next": "Next class slot: character level %s/%s.",
   "screen.mitofus.class_slots_filled": "All class slots are filled.",
   "screen.mitofus.grade_tip.class": "%s · %s",
   "screen.mitofus.grade_tip.next": "Next grade: %s",
