@@ -62,18 +62,18 @@ final class TestSupport {
         return player;
     }
 
-    /** Whether a tooltip has the requirement row labelled {@code labelKey} ("Character level"...) that asks for {@code needed}. */
+    /** Whether a tooltip has the requirement row labelled {@code labelKey} ("Player level"...) that asks for {@code needed}. */
     static boolean asksFor(List<net.minecraft.network.chat.Component> lines, String labelKey, int needed) {
         return lines.stream().anyMatch(line -> asksFor(line, labelKey, needed));
     }
 
-    /** The row is a translatable nested inside an indented literal, so the siblings are searched too: label, current, needed, missing. */
+    /** The row is a translatable nested inside an indented literal, so the siblings are searched too: label, needed. */
     private static boolean asksFor(net.minecraft.network.chat.Component line, String labelKey, int needed) {
         if (line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents row
-                && row.getKey().startsWith("tooltip.mitofus.requirement_") && row.getArgs().length >= 3
+                && row.getKey().startsWith("tooltip.mitofus.requirement_") && row.getArgs().length == 2
                 && row.getArgs()[0] instanceof net.minecraft.network.chat.Component label
                 && label.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents name
-                && name.getKey().equals(labelKey) && row.getArgs()[2].equals(needed)) {
+                && name.getKey().equals(labelKey) && row.getArgs()[1].equals(needed)) {
             return true;
         }
         return line.getSiblings().stream().anyMatch(sibling -> asksFor(sibling, labelKey, needed));

@@ -69,7 +69,7 @@ public final class ProgressionService {
      * A new source (equipment, talents, sets, buffs, guild...) only needs to add its modifiers here.
      */
     public static List<StatModifier> modifiers(Player player) {
-        return withActiveEquipment(player, baseModifiers(player), ItemStack.EMPTY);
+        return withActiveEquipment(player, baseModifiers(player));
     }
 
     /** Stats without what the worn equipment gives (allocation, class, titles). */
@@ -84,14 +84,6 @@ public final class ProgressionService {
      */
     public static PlayerStats statsForRequirements(Player player) {
         return effectiveStats(player);
-    }
-
-    /**
-     * The same stats without what {@code piece} itself gives when it is worn, to show next to its own requirements. Whether they are
-     * met never differs from {@link #statsForRequirements(Player)}: equipment only adds stats, and a piece counts only once the rest meet them.
-     */
-    public static PlayerStats statsForRequirements(Player player, ItemStack piece) {
-        return ProgressionRules.effective(get(player), withActiveEquipment(player, baseModifiers(player), piece));
     }
 
     private static List<StatModifier> baseModifiers(Player player) {
@@ -111,12 +103,11 @@ public final class ProgressionService {
     /**
      * The base modifiers plus those of the worn items whose requirements are met, and so whose stat options count. It grows from the base stats
      * one round at a time: an item joins when the base stats plus what the already active items give meet its
-     * requirements, so no item (or pair of items) can lift itself over its own requirements. The stack {@code except} is left out.
+     * requirements, so no item (or pair of items) can lift itself over its own requirements.
      */
-    private static List<StatModifier> withActiveEquipment(Player player, List<StatModifier> base, ItemStack except) {
+    private static List<StatModifier> withActiveEquipment(Player player, List<StatModifier> base) {
         List<StatModifier> modifiers = new ArrayList<>(base);
         List<ItemStack> pending = new ArrayList<>(EquipmentBonuses.wornEquipment(player));
-        pending.removeIf(stack -> stack == except);
         boolean changed = true;
         while (changed) {
             changed = false;

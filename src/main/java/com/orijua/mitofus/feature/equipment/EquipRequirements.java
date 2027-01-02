@@ -27,26 +27,18 @@ public record EquipRequirements(int level, Map<StatType, Integer> stats) {
                 && stats.entrySet().stream().allMatch(e -> player.get(e.getKey()) >= e.getValue());
     }
 
-    /** One thing the piece asks for next to what the player has of it. {@code stat} is empty for the level. */
-    public record Row(Optional<StatType> stat, int current, int needed) {
-        public boolean met() {
-            return current >= needed;
-        }
-
-        /** How much the player lacks, 0 if nothing. */
-        public int missing() {
-            return Math.max(0, needed - current);
-        }
+    /** One thing the piece asks for and whether the player has it. {@code stat} is empty for the level. */
+    public record Row(Optional<StatType> stat, int needed, boolean met) {
     }
 
     /** Everything asked for against {@code player}, in the order players read it: the level, then each stat in the order of {@link StatType}. */
     public List<Row> rows(PlayerStats player) {
         List<Row> rows = new ArrayList<>();
-        rows.add(new Row(Optional.empty(), player.level(), level));
+        rows.add(new Row(Optional.empty(), level, player.level() >= level));
         for (StatType stat : StatType.values()) {
             Integer needed = stats.get(stat);
             if (needed != null) {
-                rows.add(new Row(Optional.of(stat), player.get(stat), needed));
+                rows.add(new Row(Optional.of(stat), needed, player.get(stat) >= needed));
             }
         }
         return rows;

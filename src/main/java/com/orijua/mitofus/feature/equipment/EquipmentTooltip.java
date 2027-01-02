@@ -138,7 +138,7 @@ public final class EquipmentTooltip {
         if (player != null) {
             Optional<EquipRequirements> truth = EquipLevels.trueRequirements(stack);
             if (truth.isPresent()) {
-                PlayerStats stats = ProgressionService.statsForRequirements(player, stack);
+                PlayerStats stats = ProgressionService.statsForRequirements(player);
                 if (unappraised) {
                     lines.addAll(unappraisedRequirementLines(stack, truth.get(), stats, player));
                 } else {
@@ -206,7 +206,7 @@ public final class EquipmentTooltip {
                                                                Player player) {
         List<Component> lines = new ArrayList<>();
         int inForce = EquipLevels.normalLevel(stack.getItem(), EquipLevelBalance.current());
-        EquipRequirements.Row level = new EquipRequirements.Row(Optional.empty(), stats.level(), inForce);
+        EquipRequirements.Row level = new EquipRequirements.Row(Optional.empty(), inForce, stats.level() >= inForce);
         lines.add(Component.translatable("tooltip.mitofus.requires").withStyle(ChatFormatting.GRAY));
         lines.add(requirementLine(Component.translatable("tooltip.mitofus.requirement_level_unappraised"), level));
         if (AppraisalService.isRevealed(stack, AppraisalRules.LEVEL)) {
@@ -229,17 +229,11 @@ public final class EquipmentTooltip {
         return lines;
     }
 
+    /** What is asked and, in a word and not by color alone, whether the player has it: "Strength: 20 · Missing". */
     private static Component requirementLine(Component label, EquipRequirements.Row row) {
-        return Component.literal("  ").append(requirement(label, row)).withStyle(row.met() ? ChatFormatting.GRAY : ChatFormatting.RED);
-    }
-
-    /** What the player has of what is asked, and in words whether it is enough: "Strength: 17/20 · Missing 3". The refusal says it too. */
-    static Component requirement(Component label, EquipRequirements.Row row) {
-        if (row.met()) {
-            return Component.translatable("tooltip.mitofus.requirement_met", label, row.current(), row.needed());
-        }
-        return Component.translatable(row.missing() == 1 ? "tooltip.mitofus.requirement_missing.one" : "tooltip.mitofus.requirement_missing.many",
-                label, row.current(), row.needed(), row.missing());
+        return Component.literal("  ").append(Component.translatable(
+                        row.met() ? "tooltip.mitofus.requirement_met" : "tooltip.mitofus.requirement_missing", label, row.needed()))
+                .withStyle(row.met() ? ChatFormatting.GRAY : ChatFormatting.RED);
     }
 
     /** An effect's name and value, as both signature and rolled lines show it (no trailing space for value-less effects). */

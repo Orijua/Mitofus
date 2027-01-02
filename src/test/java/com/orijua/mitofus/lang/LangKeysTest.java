@@ -75,13 +75,18 @@ class LangKeysTest {
     void requirementRowsFitASmallWindow() {
         for (String file : List.of("en_us.json", "es_es.json")) {
             JsonObject lang = load(file);
-            String missing = lang.get("tooltip.mitofus.requirement_missing.many").getAsString();
+            String missing = lang.get("tooltip.mitofus.requirement_missing").getAsString();
+            String met = lang.get("tooltip.mitofus.requirement_met").getAsString();
+            String refusal = lang.get("message.mitofus.stat_unmet").getAsString();
             List<String> rows = new ArrayList<>();
-            for (String level : List.of("requirement_level", "requirement_level_unappraised")) {
-                rows.add("  " + String.format(missing, lang.get("tooltip.mitofus." + level).getAsString(), 1, 99, 98));
-            }
-            for (String stat : List.of("strength", "stamina", "agility", "intelligence", "dexterity")) {
-                rows.add("  " + String.format(missing, lang.get("stat.mitofus." + stat).getAsString(), 1000, 9999, 8999));
+            for (String label : List.of("tooltip.mitofus.requirement_level", "tooltip.mitofus.requirement_level_unappraised", "stat.mitofus.strength",
+                    "stat.mitofus.stamina", "stat.mitofus.agility", "stat.mitofus.intelligence", "stat.mitofus.dexterity")) {
+                String name = lang.get(label).getAsString();
+                rows.add("  " + String.format(missing, name, 1000));
+                rows.add("  " + String.format(met, name, 1000));
+                if (label.startsWith("stat.")) {
+                    rows.add(String.format(refusal, name, 1000));
+                }
             }
             rows.forEach(row -> assertTrue(row.length() <= 53, file + ": " + row.length() + " letters in \"" + row + "\""));
         }

@@ -46,8 +46,7 @@ public final class EquipLock {
     /** How long the same refusal is not said again to the same player: a held button asks several times a second. */
     private static final int NOTICE_TICKS = 40;
 
-    /** {@code reason}: what was missing, without the player's own value, so a value that changes is still the same refusal. */
-    private record Notice(Object reason, int tick) {
+    private record Notice(Component text, int tick) {
     }
 
     /** The last refusal shown to each player; server-only, forgotten when they leave. */
@@ -74,19 +73,12 @@ public final class EquipLock {
 
     /** Why the player cannot use the piece: the level it asks for or, with the level met, the first attribute they lack. */
     public static Component refusal(Player player, ItemStack stack) {
-        return refusal(firstUnmet(player, stack));
-    }
-
-    private static Component refusal(Optional<EquipRequirements.Row> unmet) {
-        return unmet.map(row -> row.stat()
-                        .map(stat -> EquipmentTooltip.requirement(stat.displayName(), row))
+        return EquipLevels.requirements(stack)
+                .flatMap(requirements -> requirements.firstUnmet(ProgressionService.statsForRequirements(player)))
+                .map(row -> row.stat()
+                        .map(stat -> Component.translatable("message.mitofus.stat_unmet", stat.displayName(), row.needed()))
                         .orElseGet(() -> Component.translatable("message.mitofus.level_unmet", row.needed())))
                 .orElseGet(() -> Component.translatable("message.mitofus.requirements_unmet"));
-    }
-
-    private static Optional<EquipRequirements.Row> firstUnmet(Player player, ItemStack stack) {
-        return EquipLevels.requirements(stack)
-                .flatMap(requirements -> requirements.firstUnmet(ProgressionService.statsForRequirements(player, stack)));
     }
 
     /** The tooltip line of a piece whose requirements are not met: what the player cannot do with it. */
@@ -133,7 +125,7 @@ public final class EquipLock {
         ItemStack weapon = player.getMainHandItem();
         if (!isObject(event.getTarget()) && !EquipmentEvents.meetsRequirements(player, weapon)) {
             event.setCanceled(true);
-            tellRefusal(player, weapon);
+            tell(player, refusal(player, weapon), true);
         }
     }
 
@@ -144,7 +136,7 @@ public final class EquipLock {
         if (refusesUse(player, stack) || refusesWearing(player, stack)) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.FAIL);
-            tellRefusal(player, stack);
+            tell(player, refusal(player, stack), true);
         }
     }
 
@@ -200,9 +192,8 @@ public final class EquipLock {
             if (player.containerMenu != player.inventoryMenu) {
                 player.inventoryMenu.broadcastChanges(); // an open chest does not sync the armor slots
             }
-            Component text = Component.translatable("message.mitofus.armor_returned",
-                    ComponentUtils.formatList(returned, Component.literal(", ")));
-            tell(player, text, text, false);
+            tell(player, Component.translatable("message.mitofus.armor_returned",
+                    ComponentUtils.formatList(returned, Component.literal(", "))), false);
         }
     }
 
@@ -221,23 +212,18 @@ public final class EquipLock {
         return inside + (menu.getCarried().isEmpty() ? 0 : 1);
     }
 
-    private static void tellRefusal(Player player, ItemStack stack) {
-        Optional<EquipRequirements.Row> unmet = firstUnmet(player, stack);
-        tell(player, refusal(unmet), unmet.map(row -> new EquipRequirements.Row(row.stat(), 0, row.needed())), true);
-    }
-
     /**
-     * Shows a refusal (over the hotbar if {@code overlay}, else in the chat), once in a while for the same {@code reason}. The client
-     * event says nothing: the server's does.
+     * Shows a refusal (over the hotbar if {@code overlay}, else in the chat), once in a while for the same text. The client event
+     * says nothing: the server's does.
      */
-    private static void tell(Player player, Component text, Object reason, boolean overlay) {
+    private static void tell(Player player, Component text, boolean overlay) {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
         int now = serverPlayer.server.getTickCount();
         Notice last = NOTICES.get(player.getUUID());
-        if (last == null || !last.reason().equals(reason) || now - last.tick() >= NOTICE_TICKS) {
-            NOTICES.put(player.getUUID(), new Notice(reason, now));
+        if (last == null || !last.text().equals(text) || now - last.tick() >= NOTICE_TICKS) {
+            NOTICES.put(player.getUUID(), new Notice(text, now));
             player.displayClientMessage(text, overlay);
         }
     }

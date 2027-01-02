@@ -237,16 +237,14 @@ public final class EquipLockTests {
             helper.assertTrue(isLine(EquipLock.refusal(player, rated(Items.BOW, ItemRating.RARE)), "message.mitofus.level_unmet", 7), "it says level 7");
             ItemStack strong = rated(Items.WOODEN_SWORD, ItemRating.COMMON);
             strong.set(ModDataComponents.REQUIREMENTS, new EquipRequirements(1, Map.of(StatType.STRENGTH, 500)));
-            int strength = stat(player, StatType.STRENGTH);
-            helper.assertTrue(isLine(EquipLock.refusal(player, strong), MISSING, StatType.STRENGTH.displayName(), strength, 500, 500 - strength),
-                    "only the strength is missing: how much of it");
+            helper.assertTrue(isLine(EquipLock.refusal(player, strong), STAT_UNMET, StatType.STRENGTH.displayName(), 500),
+                    "only the strength is missing: what is asked of it");
 
             ItemStack demanding = rated(Items.IRON_SWORD, ItemRating.COMMON); // level 5
             demanding.set(ModDataComponents.REQUIREMENTS, new EquipRequirements(1, Map.of(StatType.DEXTERITY, 500, StatType.AGILITY, 500)));
             helper.assertTrue(isLine(EquipLock.refusal(player, demanding), "message.mitofus.level_unmet", 5), "the level comes before any attribute");
             TestSupport.characterLevel(player, 5);
-            int agility = stat(player, StatType.AGILITY);
-            helper.assertTrue(isLine(EquipLock.refusal(player, demanding), MISSING, StatType.AGILITY.displayName(), agility, 500, 500 - agility),
+            helper.assertTrue(isLine(EquipLock.refusal(player, demanding), STAT_UNMET, StatType.AGILITY.displayName(), 500),
                     "then the first attribute in the usual order");
             helper.assertTrue(isLine(EquipLock.refusal(player, new ItemStack(Items.STICK)), "message.mitofus.requirements_unmet"),
                     "nothing to name: the general text");
@@ -254,7 +252,7 @@ public final class EquipLockTests {
         helper.succeed();
     }
 
-    private static final String MISSING = "tooltip.mitofus.requirement_missing.many";
+    private static final String STAT_UNMET = "message.mitofus.stat_unmet";
 
     private static int stat(ServerPlayer player, StatType stat) {
         return ProgressionService.effectiveStats(player).get(stat);
@@ -312,7 +310,7 @@ public final class EquipLockTests {
                         ProgressionService.set(player, ProgressionService.get(player).with(StatType.STRENGTH, strength).with(StatType.DEXTERITY, dexterity));
                         String who = level + "/" + strength + "/" + dexterity;
                         List<Component> lines = tooltip(helper, player, sword);
-                        long missing = lines.stream().filter(line -> isLine(line, "tooltip.mitofus.requirement_missing.one")).count();
+                        long missing = lines.stream().filter(line -> isLine(line, "tooltip.mitofus.requirement_missing")).count();
                         long met = lines.stream().filter(line -> isLine(line, "tooltip.mitofus.requirement_met")).count();
                         long expected = (level < 7 ? 1 : 0) + (strength < 5 ? 1 : 0) + (dexterity < 5 ? 1 : 0);
                         helper.assertTrue(missing == expected && met == 3 - expected, who + ": " + missing + " missing and " + met + " met");
@@ -325,7 +323,7 @@ public final class EquipLockTests {
         helper.succeed();
     }
 
-    /** A worn piece that gives strength and asks for it: its row never counts what it gives, worn or not. */
+    /** A worn piece that gives strength and asks for it does not meet its own row with what it gives: the same row in the bag and worn. */
     @GameTest(template = TestSupport.EMPTY)
     public static void theRowOfAWornPieceLeavesOutItsOwnBonus(GameTestHelper helper) {
         defaults(() -> {
@@ -334,9 +332,8 @@ public final class EquipLockTests {
             ItemStack plate = DebugGear.armor(StatType.STRENGTH, 10); // level 15
             for (int needed : new int[]{base, base + 1}) {
                 plate.set(ModDataComponents.REQUIREMENTS, new EquipRequirements(1, Map.of(StatType.STRENGTH, needed)));
-                String key = needed == base ? "tooltip.mitofus.requirement_met" : "tooltip.mitofus.requirement_missing.one";
-                Object[] row = needed == base ? new Object[]{StatType.STRENGTH.displayName(), base, needed}
-                        : new Object[]{StatType.STRENGTH.displayName(), base, needed, 1};
+                String key = needed == base ? "tooltip.mitofus.requirement_met" : "tooltip.mitofus.requirement_missing";
+                Object[] row = {StatType.STRENGTH.displayName(), needed};
                 player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
                 helper.assertTrue(hasLine(tooltip(helper, player, plate), key, row), "in the bag, asking for " + needed);
                 player.setItemSlot(EquipmentSlot.CHEST, plate);
