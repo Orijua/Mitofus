@@ -100,6 +100,7 @@ public class MitofusClient {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> com.orijua.mitofus.feature.vfx.client.HitText.tick());
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.vfx.client.HitText::onLevelRendered);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> com.orijua.mitofus.feature.training.client.DamageNumbers.tick());
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> com.orijua.mitofus.feature.equipment.client.DurabilityHudLayer.tick());
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.training.client.DamageNumbers::onLevelRendered);
         // Last, so a drawing that another mod cancels or changes is left to it.
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, com.orijua.mitofus.feature.vfx.client.HitLeans::onRenderPre);
@@ -251,6 +252,7 @@ public class MitofusClient {
         event.registerAbove(Mitofus.id("xp"), Mitofus.id("form"), new FormHudLayer());
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, Mitofus.id("cutting"), new com.orijua.mitofus.feature.woodcutting.client.CuttingHudLayer());
         event.registerAbove(VanillaGuiLayers.HOTBAR, Mitofus.id("skill_slots"), new SkillSlotsHudLayer());
+        event.registerAbove(Mitofus.id("skill_slots"), Mitofus.id("durability"), new com.orijua.mitofus.feature.equipment.client.DurabilityHudLayer());
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, Mitofus.id("job_xp"), new JobXpHudLayer());
         event.registerAboveAll(Mitofus.id("impact_frame"), com.orijua.mitofus.feature.vfx.client.VfxImpact::render);
         event.registerAboveAll(Mitofus.id("crossing"), com.orijua.mitofus.feature.portal.client.CrossingEffect::render);

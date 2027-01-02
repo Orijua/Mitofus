@@ -10,10 +10,12 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.LayeredDraw;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,6 +47,18 @@ public final class QuestTrackerHudLayer implements LayeredDraw.Layer {
         int height = height(lines);
         draw(graphics, minecraft, lines, QuestTrackerPosition.left(graphics.guiWidth(), width),
                 QuestTrackerPosition.top(graphics.guiHeight(), height));
+    }
+
+    /** Where the panel is on a screen of this size, for what must not cover it; null when it has nothing to show. */
+    @Nullable
+    public static ScreenRectangle area(Minecraft minecraft, int guiWidth, int guiHeight) {
+        List<Line> lines = lines(minecraft.player);
+        if (lines.isEmpty()) {
+            return null;
+        }
+        int width = width(minecraft, lines);
+        int height = height(lines);
+        return new ScreenRectangle(QuestTrackerPosition.left(guiWidth, width), QuestTrackerPosition.top(guiHeight, height), width, height);
     }
 
     /** The tracked quests with their progress, finished ones marked done. */
