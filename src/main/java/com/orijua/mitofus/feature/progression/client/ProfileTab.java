@@ -35,6 +35,7 @@ import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.progression.StatType;
 import com.orijua.mitofus.feature.progression.TitleDefinition;
 import com.orijua.mitofus.feature.effect.PassiveDefinition;
+import com.orijua.mitofus.feature.quest.GradeGuidance;
 import com.orijua.mitofus.feature.skill.SkillDefinition;
 import net.minecraft.client.Minecraft;
 import com.orijua.mitofus.feature.view.Observation;
@@ -101,9 +102,10 @@ public class ProfileTab extends MitofusTab {
         return player().getData(ModAttachments.PLAYER_CLASSES);
     }
 
-    private static String signature() {
+    private String signature() {
         PlayerStats stats = ProgressionService.get(player());
-        return classes() + "/" + ClassSlotRules.unlockedSlots(stats.level()) + "/" + ProfessionService.get(player()).masteries()
+        // The slot line counts by the rows it wraps into: they move the buttons under it.
+        return lines(slotHelp(), width) + "/" + classes() + "/" + ClassSlotRules.unlockedSlots(stats.level()) + "/" + ProfessionService.get(player()).masteries()
                 + "/" + masteryChoices().size() + "/" + professions().size()
                 + "/" + stats.freeRespecUsed() + "/" + (stats.investedPoints() > 0) + "/" + respecScrolls();
     }
@@ -129,8 +131,15 @@ public class ProfileTab extends MitofusTab {
         return Math.max(1, font().split(text, Math.max(1, width)).size());
     }
 
-    private static Component chooseClassHelp() {
-        return Component.translatable("screen.mitofus.choose_class", freeSlot() + 1);
+    /** The line under the classes: the free slot to fill now, the character level that opens the next one, or that all are filled. */
+    private static Component slotHelp() {
+        int level = ProgressionService.get(player()).level();
+        ClassSlotRules.NextSlot next = ClassSlotRules.nextSlot(classes(), level);
+        return switch (next.step()) {
+            case CHOOSE -> Component.translatable("screen.mitofus.choose_class", next.slot() + 1);
+            case LEVEL_UP -> Component.translatable("screen.mitofus.class_slot_next", level, next.level());
+            case ALL_FILLED -> Component.translatable("screen.mitofus.class_slots_filled");
+        };
     }
 
     /** How the masteries work while there is nothing to choose; else what the buttons under it do and cost. */
@@ -162,11 +171,11 @@ public class ProfileTab extends MitofusTab {
         int y = HEADING;
         int classLines = y;
         y += classes().slots().size() * LINE;
-        int classHelp = -1;
+        int classHelp = y;
+        y += lines(slotHelp(), width) * LINE;
         int classButtons = -1;
         if (freeSlot() >= 0) {
-            classHelp = y;
-            y += lines(chooseClassHelp(), width) * LINE + 2;
+            y += 2;
             classButtons = y;
             y += rowsHeight(classChoices().size(), perRow(names(classChoices(), PlayerClassDefinition::name), width));
         }
@@ -582,11 +591,12 @@ public class ProfileTab extends MitofusTab {
             UiStyle.text(graphics, font(), UiStyle.ellipsize(font(), Component.translatable("screen.mitofus.class_slot_level", placed.slot() + 1, name,
                     placed.classLevel(), placed.grade().displayName()), width - xpWidth - 6), left, classY, UiStyle.TEXT);
             UiStyle.text(graphics, font(), xp, left + width - xpWidth, classY, UiStyle.MUTED);
+            if (mouseX >= left && mouseX < left + width && mouseY >= classY - 1 && mouseY < classY + LINE - 1) {
+                deferTooltip(GradeGuidance.of(player(), placed).tooltip(name).stream().flatMap(line -> font().split(line, 200).stream()).toList());
+            }
             classY += LINE;
         }
-        if (layout.classHelp() >= 0) {
-            help(graphics, chooseClassHelp(), top + layout.classHelp());
-        }
+        help(graphics, slotHelp(), top + layout.classHelp());
         heading(graphics, Component.translatable("screen.mitofus.professions", ProfessionService.get(player()).masteries().size(),
                 MasteryBalance.current().masteries()), top + layout.professionHeading());
         renderProfessions(graphics, top + layout.professionRows(), mouseX, mouseY);

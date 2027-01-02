@@ -63,15 +63,16 @@ public final class TalentRules {
      * What is still missing is what the player can spend points on; points are not needed, so a full tree can be owned by any class level.
      */
     public static boolean treeComplete(Map<ResourceLocation, ? extends TalentNode> all, ClassSlot slot) {
+        return missing(all, slot) == 0;
+    }
+
+    /** How many nodes of its tree the slot does not own yet among those its grade lets it buy. */
+    public static int missing(Map<ResourceLocation, ? extends TalentNode> all, ClassSlot slot) {
         Set<ResourceLocation> owned = owned(all, slot);
-        for (Map.Entry<ResourceLocation, ? extends TalentNode> entry : all.entrySet()) {
-            TalentNode node = entry.getValue();
-            if (slot.classId().equals(node.playerClass()) && !owned.contains(entry.getKey())
-                    && slot.grade().ordinal() >= node.minGrade().ordinal()) {
-                return false;
-            }
-        }
-        return true;
+        return (int) all.entrySet().stream()
+                .filter(entry -> slot.classId().equals(entry.getValue().playerClass()) && !owned.contains(entry.getKey())
+                        && slot.grade().ordinal() >= entry.getValue().minGrade().ordinal())
+                .count();
     }
 
     /** Whether {@code slot} may buy {@code node} now, and if not, the first thing that stops it. */

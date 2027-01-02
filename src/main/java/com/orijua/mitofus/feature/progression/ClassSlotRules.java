@@ -104,6 +104,23 @@ public final class ClassSlotRules {
         return -1;
     }
 
+    /** What the player does next about their slots. */
+    public enum SlotStep { CHOOSE, LEVEL_UP, ALL_FILLED }
+
+    /** {@code slot} is the slot {@code step} is about (-1 when all are filled) and {@code level} the player level at which it opens. */
+    public record NextSlot(SlotStep step, int slot, int level) {
+    }
+
+    /** The first slot with no class: one to fill now if it is open, else the one a higher player level opens. */
+    public static NextSlot nextSlot(PlayerClasses classes, int playerLevel) {
+        for (int slot = 0; slot < MAX_SLOTS; slot++) {
+            if (classes.slot(slot).isEmpty()) {
+                return new NextSlot(slot < unlockedSlots(playerLevel) ? SlotStep.CHOOSE : SlotStep.LEVEL_UP, slot, SLOT_UNLOCK_LEVELS.get(slot));
+            }
+        }
+        return new NextSlot(SlotStep.ALL_FILLED, -1, 0);
+    }
+
     /** The highest grade a class of {@code classLevel} can have: grade number g (0 for Apprentice) needs level 100 times g. */
     public static ClassGrade eligibleGrade(int classLevel) {
         ClassGrade[] grades = ClassGrade.values();

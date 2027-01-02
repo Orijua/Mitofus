@@ -103,5 +103,7 @@ class TalentRulesTest {
         assertTrue(TalentRules.treeComplete(TREE, slot(100, ClassGrade.APPRENTICE, A, B)), "the adept node does not count at apprentice");
         assertFalse(TalentRules.treeComplete(TREE, slot(100, ClassGrade.ADEPT, A, B)), "it counts once the class is adept");
         assertTrue(TalentRules.treeComplete(TREE, slot(100, ClassGrade.ADEPT, A, B, TOP)));
+        assertEquals(2, TalentRules.missing(TREE, slot(100, ClassGrade.APPRENTICE)), "neither the root nor the adept node");
+        assertEquals(1, TalentRules.missing(TREE, slot(100, ClassGrade.ADEPT, A, B)));
     }
 }

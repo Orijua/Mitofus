@@ -53,6 +53,40 @@ class ClassSlotRulesTest {
         assertEquals(1, ClassSlotRules.firstFreeSlot(one, 20));
     }
 
+    private static ClassSlotRules.NextSlot next(int playerLevel, int... filled) {
+        PlayerClasses classes = PlayerClasses.DEFAULT;
+        for (int slot : filled) {
+            classes = classes.withSlot(ClassSlot.fresh(slot, ResourceLocation.fromNamespaceAndPath("test", "class_" + slot)));
+        }
+        return ClassSlotRules.nextSlot(classes, playerLevel);
+    }
+
+    private static ClassSlotRules.NextSlot step(ClassSlotRules.SlotStep step, int slot) {
+        return new ClassSlotRules.NextSlot(step, slot, ClassSlotRules.SLOT_UNLOCK_LEVELS.get(slot));
+    }
+
+    @Test
+    void theNextSlotIsTheFirstFreeOneOpenOrNot() {
+        ClassSlotRules.SlotStep choose = ClassSlotRules.SlotStep.CHOOSE;
+        ClassSlotRules.SlotStep levelUp = ClassSlotRules.SlotStep.LEVEL_UP;
+        assertEquals(step(choose, 0), next(1));
+        assertEquals(step(levelUp, 1), next(1, 0));
+        assertEquals(step(levelUp, 1), next(19, 0));
+        assertEquals(step(choose, 1), next(20, 0));
+        assertEquals(step(levelUp, 2), next(20, 0, 1));
+        assertEquals(step(levelUp, 2), next(49, 0, 1));
+        assertEquals(step(choose, 2), next(50, 0, 1));
+        assertEquals(ClassSlotRules.SlotStep.ALL_FILLED, next(50, 0, 1, 2).step());
+    }
+
+    @Test
+    void anEarlierFreeSlotComesBeforeALockedOne() {
+        assertEquals(step(ClassSlotRules.SlotStep.CHOOSE, 0), next(19));
+        assertEquals(step(ClassSlotRules.SlotStep.CHOOSE, 1), next(49, 0));
+        assertEquals(step(ClassSlotRules.SlotStep.CHOOSE, 0), next(49, 1));
+        assertEquals(step(ClassSlotRules.SlotStep.CHOOSE, 1), next(50, 0, 2));
+    }
+
     @Test
     void gradeNeedsHundredLevelsPerStep() {
         assertEquals(ClassGrade.APPRENTICE, ClassSlotRules.eligibleGrade(1));
