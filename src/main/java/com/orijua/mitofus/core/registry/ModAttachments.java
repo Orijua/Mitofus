@@ -32,6 +32,7 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -40,6 +41,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import java.util.List;
 import com.orijua.mitofus.feature.effect.PassiveOverrides;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -191,9 +193,13 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<Storage>> STORAGE =
             serverData("storage", () -> Storage.NONE, Storage.CODEC);
 
-    /** What the character keeps in the materials bags, by color (see bag.SavedBag). Synced to its owner for the item's preview, kept on death. */
+    /**
+     * What the character keeps in the materials bags, by color (see bag.SavedBag). Kept on death and synced to its
+     * owner for the item's preview, but never while its save could not be read in full: having it tells the client it is the real one.
+     */
     public static final Supplier<AttachmentType<MaterialsBag>> MATERIALS_BAG =
-            playerData("materials_bag", () -> MaterialsBag.EMPTY, MaterialsBag.CODEC, MaterialsBag.STREAM_CODEC, true);
+            playerData("materials_bag", () -> MaterialsBag.EMPTY, MaterialsBag.CODEC, MaterialsBag.STREAM_CODEC, true,
+                    owner -> !PreservedAttachments.unresolved(owner, "materials_bag"));
 
     /** How many forges and finds in a row gave less than Epic (the anti-bad-luck bonus, see equipment.RarityPity). Saved and kept on death, never synced. */
     public static final Supplier<AttachmentType<RarityPity>> RARITY_PITY =
@@ -267,10 +273,17 @@ public final class ModAttachments {
 
     private static <T> Supplier<AttachmentType<T>> playerData(String name, Supplier<T> defaultValue, Codec<T> codec,
                                                              StreamCodec<ByteBuf, T> streamCodec, boolean keepOnDeath) {
+        return playerData(name, defaultValue, codec, streamCodec, keepOnDeath, owner -> true);
+    }
+
+    /** The same, sent to its owner only while {@code ready}. */
+    private static <T> Supplier<AttachmentType<T>> playerData(String name, Supplier<T> defaultValue, Codec<T> codec,
+                                                             StreamCodec<ByteBuf, T> streamCodec, boolean keepOnDeath,
+                                                             Predicate<ServerPlayer> ready) {
         Supplier<AttachmentType<T>> type = ATTACHMENT_TYPES.register(name, () -> {
             AttachmentType.Builder<T> builder = AttachmentType.builder(defaultValue)
                     .serialize(PreservedAttachments.serializer(name, codec))
-                    .sync((holder, to) -> holder == to, streamCodec);
+                    .sync((holder, to) -> holder == to && ready.test(to), streamCodec);
             if (keepOnDeath) {
                 builder.copyOnDeath();
             }

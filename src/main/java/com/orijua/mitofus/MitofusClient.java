@@ -147,6 +147,7 @@ public class MitofusClient {
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent event) ->
                 com.orijua.mitofus.feature.bag.client.BagPreview.registerTooltip(event));
         NeoForge.EVENT_BUS.addListener(com.orijua.mitofus.feature.bag.client.BagPreview::onTooltip);
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.feature.bag.client.BagPreview.clear());
         modEventBus.addListener(com.orijua.mitofus.feature.portal.client.CrossingScreen::register);
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> com.orijua.mitofus.feature.portal.client.CrossingEffect.tick());
         modEventBus.addListener(MitofusClient::onRegisterKeys);
