@@ -31,12 +31,13 @@ import java.util.Optional;
  * @param outOfCombatSeconds    seconds without being hurt before it starts healing
  * @param rising                how it rises at its place in the world (optional in the file; the defaults otherwise)
  * @param shadowZone            the ground zone its phase three wave leaves behind (optional in the file; no zone without it)
+ * @param readiness             when a player near its place is told its state (optional in the file; the defaults otherwise)
  */
 public record BossBalance(ResourceLocation element, double phaseTwoHealth, double phaseThreeHealth, int phaseTwoSummons,
                           double waveRadius, double phaseTwoWaveDamage, int phaseTwoWaveSeconds, double phaseThreeWaveDamage,
                           int phaseThreeWaveSeconds, double phaseThreeSpeedBonus, int guards, double guardedDamageTaken,
                           int guardRaiseSeconds, double regenPercent, double outOfCombatSeconds, Rising rising,
-                          Optional<ShadowZone> shadowZone) {
+                          Optional<ShadowZone> shadowZone, Readiness readiness) {
     public static final ResourceLocation BONE_LORD = Mitofus.id("bone_lord");
     public static final int MAX_SUMMONS = 8;
     public static final double MAX_RADIUS = 16.0;
@@ -46,7 +47,7 @@ public record BossBalance(ResourceLocation element, double phaseTwoHealth, doubl
 
     /** The Bone Lord as designed: Shadow, phases at 66 % and 33 %, two guards that leave it 40 % of the damage. */
     public static final BossBalance DEFAULT = new BossBalance(Mitofus.id("shadow"), 0.66, 0.33, 2,
-            5.0, 6.0, 8, 8.0, 6, 0.3, 2, 0.4, 15, 2.0, 10.0, Rising.DEFAULT, Optional.of(ShadowZone.DEFAULT));
+            5.0, 6.0, 8, 8.0, 6, 0.3, 2, 0.4, 15, 2.0, 10.0, Rising.DEFAULT, Optional.of(ShadowZone.DEFAULT), Readiness.DEFAULT);
 
     /** The numbers without a ground zone, as a boss file written before it had one. */
     public BossBalance(ResourceLocation element, double phaseTwoHealth, double phaseThreeHealth, int phaseTwoSummons,
@@ -55,14 +56,21 @@ public record BossBalance(ResourceLocation element, double phaseTwoHealth, doubl
                        int guardRaiseSeconds, double regenPercent, double outOfCombatSeconds, Rising rising) {
         this(element, phaseTwoHealth, phaseThreeHealth, phaseTwoSummons, waveRadius, phaseTwoWaveDamage, phaseTwoWaveSeconds,
                 phaseThreeWaveDamage, phaseThreeWaveSeconds, phaseThreeSpeedBonus, guards, guardedDamageTaken, guardRaiseSeconds,
-                regenPercent, outOfCombatSeconds, rising, Optional.empty());
+                regenPercent, outOfCombatSeconds, rising, Optional.empty(), Readiness.DEFAULT);
     }
 
     /** These numbers with {@code zone} as the ground zone (empty: none). */
     public BossBalance withShadowZone(Optional<ShadowZone> zone) {
         return new BossBalance(element, phaseTwoHealth, phaseThreeHealth, phaseTwoSummons, waveRadius, phaseTwoWaveDamage,
                 phaseTwoWaveSeconds, phaseThreeWaveDamage, phaseThreeWaveSeconds, phaseThreeSpeedBonus, guards, guardedDamageTaken,
-                guardRaiseSeconds, regenPercent, outOfCombatSeconds, rising, zone);
+                guardRaiseSeconds, regenPercent, outOfCombatSeconds, rising, zone, readiness);
+    }
+
+    /** These numbers with {@code notice} as the rule for telling the state of its place. */
+    public BossBalance withReadiness(Readiness notice) {
+        return new BossBalance(element, phaseTwoHealth, phaseThreeHealth, phaseTwoSummons, waveRadius, phaseTwoWaveDamage,
+                phaseTwoWaveSeconds, phaseThreeWaveDamage, phaseThreeWaveSeconds, phaseThreeSpeedBonus, guards, guardedDamageTaken,
+                guardRaiseSeconds, regenPercent, outOfCombatSeconds, rising, shadowZone, notice);
     }
 
     /**
@@ -182,6 +190,33 @@ public record BossBalance(ResourceLocation element, double phaseTwoHealth, doubl
         ).apply(instance, Rising::new)));
     }
 
+    /**
+     * When a player is told the state of the boss's place: on coming within {@code radius} blocks of its stone, and again only
+     * after going beyond {@code againRadius} or when the state changes; never twice within {@code secondsBetween}. Trial values.
+     */
+    public record Readiness(double radius, double againRadius, int secondsBetween) {
+        public static final double MAX_DISTANCE = 32.0;
+        public static final Readiness DEFAULT = new Readiness(12.0, 16.0, 5);
+
+        public Readiness {
+            if (!(radius > 0.0 && radius <= MAX_DISTANCE)) {
+                throw new IllegalArgumentException("readiness.radius must be above 0 and at most " + MAX_DISTANCE + ": " + radius);
+            }
+            if (!(againRadius >= radius && againRadius <= MAX_DISTANCE)) {
+                throw new IllegalArgumentException("readiness.again_radius must be between radius and " + MAX_DISTANCE + ": " + againRadius);
+            }
+            if (secondsBetween < 0 || secondsBetween > MAX_SECONDS) {
+                throw new IllegalArgumentException("readiness.seconds_between must be between 0 and " + MAX_SECONDS + ": " + secondsBetween);
+            }
+        }
+
+        static final Codec<Readiness> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
+                Codec.DOUBLE.fieldOf("radius").forGetter(Readiness::radius),
+                Codec.DOUBLE.fieldOf("again_radius").forGetter(Readiness::againRadius),
+                BalanceData.WHOLE.fieldOf("seconds_between").forGetter(Readiness::secondsBetween)
+        ).apply(instance, Readiness::new)));
+    }
+
     public BossBalance {
         check("phase_two_health", phaseTwoHealth, 0.0, 1.0);
         check("phase_three_health", phaseThreeHealth, 0.0, phaseTwoHealth);
@@ -238,8 +273,8 @@ public record BossBalance(ResourceLocation element, double phaseTwoHealth, doubl
         return (int) Math.round(outOfCombatSeconds * 20.0);
     }
 
-    /** Every field but the ground zone: a record codec takes at most sixteen fields, so the zone is added on top in {@link #CODEC}. */
-    private static final MapCodec<BossBalance> WITHOUT_ZONE = RecordCodecBuilder.mapCodec(instance -> instance.group(
+    /** The first sixteen fields, as many as a record codec takes: the other ones are added on top in {@link #CODEC}. */
+    private static final MapCodec<BossBalance> FIRST_FIELDS = RecordCodecBuilder.mapCodec(instance -> instance.group(
             ResourceLocation.CODEC.fieldOf("element").forGetter(BossBalance::element),
             Codec.DOUBLE.fieldOf("phase_two_health").forGetter(BossBalance::phaseTwoHealth),
             Codec.DOUBLE.fieldOf("phase_three_health").forGetter(BossBalance::phaseThreeHealth),
@@ -260,9 +295,10 @@ public record BossBalance(ResourceLocation element, double phaseTwoHealth, doubl
 
     /** The shape of {@code data/mitofus/mitofus/boss/<id>.json}. A file without {@code shadow_zone} has no ground zone. */
     public static final Codec<BossBalance> CODEC = BalanceData.checked(RecordCodecBuilder.create(instance -> instance.group(
-            WITHOUT_ZONE.forGetter(balance -> balance),
-            ShadowZone.CODEC.optionalFieldOf("shadow_zone").forGetter(BossBalance::shadowZone)
-    ).apply(instance, BossBalance::withShadowZone)));
+            FIRST_FIELDS.forGetter(balance -> balance),
+            ShadowZone.CODEC.optionalFieldOf("shadow_zone").forGetter(BossBalance::shadowZone),
+            Readiness.CODEC.optionalFieldOf("readiness", Readiness.DEFAULT).forGetter(BossBalance::readiness)
+    ).apply(instance, (first, zone, readiness) -> first.withShadowZone(zone).withReadiness(readiness))));
 
     /** Set only inside {@link #withOverride}; read by {@link #boneLord()} before the data. */
     private static volatile BossBalance override;

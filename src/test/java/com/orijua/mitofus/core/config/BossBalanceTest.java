@@ -166,6 +166,28 @@ class BossBalanceTest {
         assertRefused("a zone that is not an object", j -> j.addProperty("shadow_zone", 2));
     }
 
+    @Test
+    void theReadinessNumbersAreReadAndBadOnesRefused() throws IOException {
+        assertEquals(new BossBalance.Readiness(12.0, 16.0, 5), D.readiness());
+        JsonObject old = shipped();
+        old.remove("readiness");
+        assertEquals(D, BossBalance.CODEC.parse(JsonOps.INSTANCE, old).getOrThrow(), "a file without them gets the defaults");
+        JsonObject tuned = shipped();
+        readiness(tuned).addProperty("radius", 10.0);
+        assertEquals(new BossBalance.Readiness(10.0, 16.0, 5), BossBalance.CODEC.parse(JsonOps.INSTANCE, tuned).getOrThrow().readiness());
+        assertRefused("no radius", j -> readiness(j).addProperty("radius", 0));
+        assertRefused("a NaN radius", j -> readiness(j).addProperty("radius", Double.NaN));
+        assertRefused("a visit that ends inside its radius", j -> readiness(j).addProperty("again_radius", 11.9));
+        assertRefused("a distance above the cap", j -> readiness(j).addProperty("again_radius", BossBalance.Readiness.MAX_DISTANCE + 1));
+        assertRefused("a negative time", j -> readiness(j).addProperty("seconds_between", -1));
+        assertRefused("a time above the cap", j -> readiness(j).addProperty("seconds_between", BossBalance.MAX_SECONDS + 1));
+        assertRefused("a missing number", j -> readiness(j).remove("seconds_between"));
+    }
+
+    private static JsonObject readiness(JsonObject json) {
+        return json.getAsJsonObject("readiness");
+    }
+
     private static JsonObject zone(JsonObject json) {
         return json.getAsJsonObject("shadow_zone");
     }
