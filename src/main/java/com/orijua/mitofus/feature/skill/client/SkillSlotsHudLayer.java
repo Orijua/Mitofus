@@ -9,12 +9,14 @@ import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.skill.PlayerSkills;
 import com.orijua.mitofus.feature.skill.SkillDefinition;
 import com.orijua.mitofus.feature.skill.SkillService;
+import com.orijua.mitofus.feature.skill.SkillSlotCue;
 import com.orijua.mitofus.feature.skill.SlotRules;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -23,7 +25,8 @@ import net.minecraft.world.item.Items;
 import java.util.Optional;
 
 /**
- * Three skill slots right of the hotbar: bound key, skill icon (or initial), and a dark overlay while on cooldown.
+ * Three skill slots right of the hotbar: bound key, skill icon (or initial), and a dark overlay while on cooldown,
+ * with the seconds left or a drop when the mana is too low (see {@link SkillSlotCue}).
  * A fourth slot, a little apart, shows while the held weapon has its own skill (Bisection on a Legendary Guadalete).
  */
 public final class SkillSlotsHudLayer implements LayeredDraw.Layer {
@@ -34,6 +37,22 @@ public final class SkillSlotsHudLayer implements LayeredDraw.Layer {
     /** Empty slots are drawn as a fainter Mitofus frame. */
     private static final float EMPTY_ALPHA = 0.45f;
     private static final int COOLDOWN = 0xB0101828;
+    /** Above the item icon and the cooldown overlay, like the key label of combat mode. */
+    private static final int CUE_DEPTH = 250;
+    private static final int CUE_OUTLINE = 0xFF10182A;
+    private static final int DROP_LIGHT = 0xFFE6F2FF;
+    /** The low-mana drop: 'o' outline, '#' filled, '+' its lit side. */
+    private static final String[] DROP = {
+            "...o...",
+            "..o#o..",
+            "..o#o..",
+            ".o+##o.",
+            "o+####o",
+            "o+####o",
+            "o#####o",
+            ".o###o.",
+            "..ooo..",
+    };
 
     @Override
     public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
@@ -118,6 +137,7 @@ public final class SkillSlotsHudLayer implements LayeredDraw.Layer {
                 graphics.fill(left, y + SIZE - height, left + SIZE, y + SIZE, COOLDOWN);
                 graphics.pose().popPose();
             }
+            drawCue(graphics, minecraft, SkillSlotCue.of(player, id.get(), SkillHudSettings.cooldownSeconds(), SkillHudSettings.lowMana()), left, y);
         });
         if (keyInside) {
             graphics.pose().pushPose();
@@ -127,5 +147,51 @@ public final class SkillSlotsHudLayer implements LayeredDraw.Layer {
         } else {
             graphics.drawCenteredString(minecraft.font, key, left + SIZE / 2, y - 9, UiStyle.HEADING);
         }
+    }
+
+    /** The seconds left or the low-mana drop, in the corner {@link SlotCuePlace} gives; nothing when it does not fit there. */
+    private static void drawCue(GuiGraphics graphics, Minecraft minecraft, SkillSlotCue cue, int left, int y) {
+        switch (cue.kind()) {
+            case NONE -> {
+            }
+            case SECONDS -> {
+                int width = minecraft.font.width(cue.text()) - 1; // the last pixel is the gap to a next character
+                SlotCuePlace.place(graphics.guiWidth(), left, y, width, SlotCuePlace.TEXT_HEIGHT)
+                        .ifPresent(place -> drawOutlined(graphics, minecraft, cue.text(), place));
+            }
+            case LOW_MANA -> {
+                int outline = 2 * SlotCuePlace.OUTLINE;
+                SlotCuePlace.place(graphics.guiWidth(), left, y, DROP[0].length() - outline, DROP.length - outline)
+                        .ifPresent(place -> drawDrop(graphics, place));
+            }
+        }
+    }
+
+    private static void drawOutlined(GuiGraphics graphics, Minecraft minecraft, String text, SlotCuePlace place) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, 0, CUE_DEPTH);
+        minecraft.font.drawInBatch8xOutline(Component.literal(text).getVisualOrderText(), place.x(), place.y(),
+                UiStyle.withAlpha(UiStyle.TEXT, 1), CUE_OUTLINE, graphics.pose().last().pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT);
+        graphics.flush();
+        graphics.pose().popPose();
+    }
+
+    private static void drawDrop(GuiGraphics graphics, SlotCuePlace place) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(place.x() - SlotCuePlace.OUTLINE, place.y() - SlotCuePlace.OUTLINE, CUE_DEPTH);
+        for (int row = 0; row < DROP.length; row++) {
+            for (int column = 0; column < DROP[row].length(); column++) {
+                int color = switch (DROP[row].charAt(column)) {
+                    case 'o' -> CUE_OUTLINE;
+                    case '#' -> UiStyle.MANA;
+                    case '+' -> DROP_LIGHT;
+                    default -> 0;
+                };
+                if (color != 0) {
+                    graphics.fill(column, row, column + 1, row + 1, color);
+                }
+            }
+        }
+        graphics.pose().popPose();
     }
 }

@@ -83,7 +83,9 @@ public class MitofusClient {
                 "mitofus-vfx-client.toml");
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.orijua.mitofus.feature.notification.client.NoticeSettings.SPEC,
                 "mitofus-notices-client.toml");
-        // Mods list > Mitofus > Config: the client settings (visual effects, notices, quest panel position) can be changed in game.
+        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.orijua.mitofus.feature.skill.client.SkillHudSettings.SPEC,
+                "mitofus-skills-client.toml");
+        // Mods list > Mitofus > Config: the client settings (visual effects, notices, skill slots, quest panel position) can be changed in game.
         modContainer.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
                 net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
         modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
