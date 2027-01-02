@@ -30,7 +30,7 @@ final class QuestUi {
 
     static int statusColor(QuestTurnIn.Status status) {
         return switch (status) {
-            case IN_PROGRESS -> UiStyle.MUTED;
+            case IN_PROGRESS -> UiStyle.TEXT;
             case CARRYING, CHECK -> UiStyle.GOLD;
             case REQUIREMENTS -> UiStyle.BAD;
             case CLAIM, RETURN -> UiStyle.GOOD;

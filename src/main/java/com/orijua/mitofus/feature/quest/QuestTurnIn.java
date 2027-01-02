@@ -86,15 +86,20 @@ public final class QuestTurnIn {
             }
             missing.add(name.get());
         }
-        int level = ProgressionService.get(player).level();
-        if (level < quest.requiredLevel()) {
-            missing.add(Component.translatable("screen.mitofus.quest_status_level", quest.requiredLevel(), level));
+        if (ProgressionService.get(player).level() < quest.requiredLevel()) {
+            missing.add(Component.translatable("screen.mitofus.quest_status_level", quest.requiredLevel()));
         }
         return Optional.of(missing);
     }
 
     public static Requirement requirement(Optional<List<Component>> missing) {
         return missing.map(list -> list.isEmpty() ? Requirement.MET : Requirement.MISSING).orElse(Requirement.UNKNOWN);
+    }
+
+    /** What the player carries out of what an unfinished delivery still misses, e.g. 16/64; never more than is missing. */
+    public static Component deliveryText(int missing, int carried) {
+        return Component.translatable(carried >= missing ? "screen.mitofus.quest_status_carrying" : "screen.mitofus.quest_status_to_deliver",
+                Math.min(carried, missing), missing);
     }
 
     /** The items in {@code inventory} a delivery would take, whatever the amount; what is inside a bag is not carried. */

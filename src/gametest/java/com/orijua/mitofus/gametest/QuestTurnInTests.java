@@ -75,6 +75,36 @@ public final class QuestTurnInTests {
         helper.succeed();
     }
 
+    /** What the detail says of carried logs (#1091): 16 of 64 right after accepting, all 64, and only what is still missing. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void aDeliverySaysHowManyItemsAreCarried(GameTestHelper helper) {
+        ServerPlayer player = TestSupport.fakePlayer(helper);
+        BlacksmithNpc smith = TestSupport.smith(helper);
+        QuestService.accept(player, FIREWOOD, smith);
+        assertDelivery(helper, player, "screen.mitofus.quest_status_to_deliver", 0, 64);
+        player.getInventory().add(new ItemStack(Items.OAK_LOG, 16));
+        assertDelivery(helper, player, "screen.mitofus.quest_status_to_deliver", 16, 64);
+        player.getInventory().add(new ItemStack(Items.OAK_LOG, 48));
+        assertDelivery(helper, player, "screen.mitofus.quest_status_carrying", 64, 64);
+
+        player.getInventory().clearContent();
+        player.getInventory().add(new ItemStack(Items.OAK_LOG, 40));
+        QuestService.deliver(player, FIREWOOD, smith);
+        assertDelivery(helper, player, "screen.mitofus.quest_status_to_deliver", 0, 24);
+        player.getInventory().add(new ItemStack(Items.OAK_LOG, 64));
+        assertDelivery(helper, player, "screen.mitofus.quest_status_carrying", 24, 24);
+        helper.succeed();
+    }
+
+    private static void assertDelivery(GameTestHelper helper, ServerPlayer player, String key, int carried, int missing) {
+        QuestDefinition firewood = quest(helper, "smith_firewood");
+        int left = QuestService.goal(player, FIREWOOD, firewood).target()
+                - QuestService.progress(player, FIREWOOD, firewood, QuestService.get(player).active().get(FIREWOOD));
+        Component expected = Component.translatable(key, carried, missing);
+        Component text = QuestTurnIn.deliveryText(left, carried(player, FIREWOOD));
+        helper.assertTrue(text.equals(expected), "expected " + expected + " but was " + text);
+    }
+
     /** A Grand Master run from before its goal changed still asks for ingots, a new one for kills. */
     @GameTest(template = TestSupport.EMPTY)
     public static void anOldRunKeepsItsDelivery(GameTestHelper helper) {
@@ -101,7 +131,8 @@ public final class QuestTurnInTests {
                 && QuestTurnIn.requirement(QuestTurnIn.missingRequirements(duelist, unlock)) == Requirement.MET, "met, as for the claim");
         TestSupport.characterLevel(duelist, 49);
         helper.assertTrue(!QuestService.fitsFinalClass(duelist, unlock)
-                && QuestTurnIn.missingRequirements(duelist, unlock).orElseThrow().size() == 1, "only the level is missing");
+                && QuestTurnIn.missingRequirements(duelist, unlock).orElseThrow()
+                        .equals(List.of(Component.translatable("screen.mitofus.quest_status_level", 50))), "only the level asked for, not the player's");
 
         // A grade quest's class is only asked for on accepting it: it must not look like a claim requirement.
         helper.assertTrue(QuestTurnIn.missingRequirements(newcomer, quest(helper, GRAND_MASTER.getPath())).orElseThrow().isEmpty(),

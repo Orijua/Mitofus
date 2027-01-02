@@ -629,7 +629,9 @@ public class QuestsTab extends MitofusTab {
             int progress = QuestService.progress(player(), id, quest, stored);
             int target = quest.goalFor(id, shownState).target();
             boolean done = progress >= target;
-            Component count = Component.literal(progress + "/" + target);
+            // Said in words for a delivery, so it is not taken for what the player carries (#1091).
+            Component count = !done && quest.goalFor(id, shownState) instanceof DeliverGoal
+                    ? Component.translatable("screen.mitofus.quest_delivered", progress, target) : Component.literal(progress + "/" + target);
             int barWidth = detailWidth - font().width(count) - 6;
             UiStyle.bar(graphics, x + 1, y + 2, barWidth, 5, target == 0 ? 1 : (float) progress / target, QuestUi.barColor(done));
             graphics.drawString(font(), count, x + barWidth + 5, y, done ? UiStyle.GOOD : UiStyle.TEXT);
@@ -706,9 +708,7 @@ public class QuestsTab extends MitofusTab {
                 if (!(quest.goalFor(id, shownState) instanceof DeliverGoal goal)) {
                     yield Component.translatable(key);
                 }
-                int delivered = QuestService.progress(player(), id, quest, stored);
-                yield Component.translatable(key).append(" · ").append(Component.translatable("screen.mitofus.quest_status_amounts",
-                        delivered, goal.target() - delivered, carried(goal)));
+                yield QuestTurnIn.deliveryText(goal.target() - QuestService.progress(player(), id, quest, stored), carried(goal));
             }
             case REQUIREMENTS -> Component.translatable(key, ComponentUtils.formatList(
                     QuestTurnIn.missingRequirements(player(), quest).orElse(List.of()), Component.literal(", ")));
