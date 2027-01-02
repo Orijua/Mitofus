@@ -19,6 +19,7 @@ All notable changes to this mod are listed here. The format follows [Keep a Chan
 - **Portal to Iberia:** build a closed arch of stone bricks in the overworld, with an opening at least 2 wide and 3 tall, and use a blaze rod on it. Stand in its light to cross to Covadonga, where another arch takes you back to where you came in. In old worlds that arch appears the next time somebody arrives.
 - **Crossing effect:** red and gold close over the screen while you cross and open on the other side, instead of the plain loading screen. The impact frame setting tones it down.
 - **The way to Iberia:** a new advancement tab tells the next step, from the blaze rod to the endgame helm.
+- **What a finished quest needs next:** the Quests tab says whether to claim it there, who to turn it in to or which requirement is missing, and a delivery shows what is delivered, missing and carried. The followed quests on screen add a short word when there is room.
 
 ### Changed
 - **The helm is for the endgame:** new players no longer get one and the Crossing Helm has no recipe. The Attuned Helm is made on a smithing table with the Ender Lens, a diamond helmet (or an old Crossing Helm) and an ender pearl, and crosses from anywhere without a portal. Helms are now held for a second instead of clicked. The ones you have still work.
