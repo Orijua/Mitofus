@@ -12,6 +12,7 @@ import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.core.registry.ReloadableDefinitions;
+import com.orijua.mitofus.feature.equipment.DurabilityLevel;
 import com.orijua.mitofus.feature.equipment.EquipLevels;
 import com.orijua.mitofus.feature.equipment.EquipmentEvents;
 import com.orijua.mitofus.feature.equipment.ItemRating;
@@ -387,6 +388,8 @@ public final class TailoringTests {
             reload(helper, ModDatapackRegistries.TAILORING, Mitofus.id("default"), "{\"cloth_tunic\": {\"armor\": 2, \"durability\": 40, \"enchantability\": 9}}");
             helper.assertValueEqual(old.getMaxDamage(), 40, "tunics made before change too");
             helper.assertValueEqual(old.getDamageValue(), 40, "with their wear inside the new limit");
+            helper.assertTrue(DurabilityLevel.of(old) == DurabilityLevel.CRITICAL && DurabilityLevel.of(wornTunic(29)) == DurabilityLevel.NONE
+                    && DurabilityLevel.of(wornTunic(30)) == DurabilityLevel.LOW, "and the durability warning goes by it too");
             helper.assertTrue(old.getAttributeModifiers().modifiers().getFirst().modifier().amount() == 2, "the armor");
             helper.assertValueEqual(old.getEnchantmentValue(), 9, "and the enchantability");
             var grid = player.inventoryMenu.getCraftSlots();
