@@ -40,6 +40,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
@@ -56,6 +57,7 @@ import java.util.Optional;
  * A side panel shows the player's rating odds (automatic and with a perfect manual forge) and, once the
  * inputs match a recipe, the result's requirements ticked against the player's stats.
  * The "Enhance" button appears when the menu holds equipment + an enhancement stone.
+ * The book button opens the recipe book ({@link AnvilBookPanel}) beside the side panel, or in its place when the screen is narrow.
  */
 public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMenu> implements MitofusStyledScreen {
     private final BlacksmithLevelLabel blacksmithLevel = new BlacksmithLevelLabel();
@@ -70,6 +72,12 @@ public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMe
     /** Same for the "Manual*" column header, whose asterisk is explained on hover. */
     private int[] manualHover;
     private static final int SLOT_BACKGROUND = 0xC01B2A40;
+    /** The widest the book gets beside the side panel, and the space it leaves at the edges of the screen. */
+    private static final int BOOK_WIDTH = 150;
+    private static final int BOOK_MARGIN = 2;
+    private static final int BOOK_BUTTON_X = 12;
+    private static final int BOOK_BUTTON_Y = 34;
+    private static final ItemStack BOOK_ICON = new ItemStack(Items.KNOWLEDGE_BOOK);
     private static final int GAME_WIDTH = 220;
     private static final int BAR_WIDTH = 180;
     private static final int HEAT_COLD = 0xFFFFB347;
@@ -102,6 +110,10 @@ public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMe
     /** Ignores the key-repeat presses while space is held, so holding it doesn't strike again and again. */
     private boolean spaceDown;
 
+    private AnvilBookPanel book;
+    /** The mouse button went down on the book, so letting it go does nothing in the anvil. */
+    private boolean pressedOnBook;
+
     public SmithingAnvilScreen(SmithingAnvilMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
     }
@@ -109,8 +121,29 @@ public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMe
     @Override
     protected void init() {
         super.init();
-        // Center the window and its side panel together.
-        leftPos = (width - imageWidth - SIDE_GAP - SIDE_WIDTH) / 2;
+        if (book == null) {
+            book = new AnvilBookPanel(menu, minecraft.player, font);
+        }
+        // Center the window and its side panel together, and the book when it is open.
+        int besideWindow = SIDE_GAP + SIDE_WIDTH;
+        if (book.isOpen()) {
+            int room = width - imageWidth - SIDE_GAP - 2 * BOOK_MARGIN;
+            boolean compact = bookIsCompact();
+            int bookWidth = Math.clamp(compact ? room : room - besideWindow, AnvilBookPanel.MIN_WIDTH, compact ? SIDE_WIDTH : BOOK_WIDTH);
+            besideWindow = (compact ? 0 : besideWindow) + SIDE_GAP + bookWidth;
+            leftPos = (width - imageWidth - besideWindow) / 2;
+            book.init(leftPos + imageWidth + besideWindow - bookWidth, bookWidth, height, topPos, this::addRenderableWidget, this::rebuildWidgets);
+        } else {
+            leftPos = (width - imageWidth - besideWindow) / 2;
+        }
+        addRenderableWidget(Button.builder(Component.empty(), b -> {
+                    book.toggle();
+                    rebuildWidgets();
+                })
+                .bounds(leftPos + BOOK_BUTTON_X, topPos + BOOK_BUTTON_Y, 20, 20)
+                .tooltip(Tooltip.create(Component.translatable("screen.mitofus.anvil_book")))
+                .createNarration(name -> Component.translatable("screen.mitofus.anvil_book"))
+                .build(MitofusButton::new));
         enhanceButton = addRenderableWidget(Button.builder(Component.empty(), b -> pressButton(SmithingAnvilMenu.ENHANCE_BUTTON))
                 .bounds(leftPos + 96, topPos + 56, 72, 14)
                 .build(MitofusButton::new));
@@ -136,6 +169,24 @@ public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMe
         containerTick();
     }
 
+    /** Without room for the window, its side panel and the book, the book takes the side panel's place. */
+    private boolean bookIsCompact() {
+        return width < imageWidth + 2 * SIDE_GAP + SIDE_WIDTH + AnvilBookPanel.MIN_WIDTH + 2 * BOOK_MARGIN;
+    }
+
+    /** The client got the server's recipes again (a {@code /reload}). */
+    public void recipesChanged() {
+        if (book != null) {
+            book.recipesChanged();
+        }
+    }
+
+    /** Up to the book's right edge while it is open: recipe viewers put their lists beside this width, never over the book. */
+    @Override
+    public int getXSize() {
+        return book != null && book.isOpen() ? book.right() - leftPos : super.getXSize();
+    }
+
     private void pressButton(int id) {
         minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
     }
@@ -143,6 +194,7 @@ public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMe
     @Override
     protected void containerTick() {
         super.containerTick();
+        book.tick();
         PlayerStats stats = ProgressionService.effectiveStats(minecraft.player);
         int smithing = ProgressionService.effectiveSmithingLevel(minecraft.player);
         updateEnhanceButton(stats);
@@ -314,7 +366,14 @@ public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMe
             UiStyle.bar(graphics, leftPos + 81, topPos + 52, 22, 2, menu.autoProgress(), UiStyle.XP);
         }
         graphics.fill(leftPos + 7, topPos + 76, leftPos + imageWidth - 7, topPos + 77, UiStyle.LINE_SOFT);
-        sidePanel(graphics, leftPos + imageWidth + SIDE_GAP, topPos);
+        greatHover = null;
+        manualHover = null;
+        if (!book.isOpen() || !bookIsCompact()) {
+            sidePanel(graphics, leftPos + imageWidth + SIDE_GAP, topPos);
+        }
+        if (book.isOpen()) {
+            book.render(graphics);
+        }
     }
 
     /** A right-pointing arrow between the inputs and the result. */
@@ -351,8 +410,6 @@ public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMe
         List<ItemRating> shownRatings = shownRatings();
         int lines = 3 + shownRatings.size() + classLines.size()
                 + recipe.map(r -> 3 + r.requirements().map(req -> req.stats().size()).orElse(0)).orElse(0);
-        greatHover = null;
-        manualHover = null;
         UiStyle.frame(graphics, x, y, SIDE_WIDTH, PADDING * 2 + lines * LINE + GREAT_GAP, 1.0f);
         int autoColumn = right - 54;
         int row = y + PADDING;
@@ -428,6 +485,7 @@ public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMe
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        graphics.renderItem(BOOK_ICON, BOOK_BUTTON_X + 2, BOOK_BUTTON_Y + 2);
         graphics.drawString(font, title, titleLabelX, titleLabelY, UiStyle.HEADING);
         graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, UiStyle.MUTED);
         blacksmithLevel.draw(graphics, font, imageWidth - 8, inventoryLabelY, leftPos, topPos);
@@ -438,6 +496,7 @@ public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMe
         super.render(graphics, mouseX, mouseY, partialTick);
         if (minigame == null) {
             renderTooltip(graphics, mouseX, mouseY);
+            book.renderTooltip(graphics, mouseX, mouseY);
             blacksmithLevel.renderTooltip(graphics, font, mouseX, mouseY);
             if (greatHover != null && mouseX >= greatHover[0] && mouseX < greatHover[2] && mouseY >= greatHover[1] && mouseY < greatHover[3]) {
                 graphics.renderTooltip(font, Component.translatable("screen.mitofus.anvil_great_success_note"), mouseX, mouseY);
@@ -577,7 +636,8 @@ public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMe
             }
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        pressedOnBook = book.contains(mouseX, mouseY);
+        return super.mouseClicked(mouseX, mouseY, button) || pressedOnBook;
     }
 
     @Override
@@ -588,7 +648,23 @@ public class SmithingAnvilScreen extends AbstractContainerScreen<SmithingAnvilMe
             }
             return true;
         }
+        if (pressedOnBook) {
+            pressedOnBook = false;
+            setDragging(false);
+            return true;
+        }
         return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        return minigame != null || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY) || book.mouseScrolled(mouseX, mouseY, scrollY);
+    }
+
+    /** The book is part of the window: letting go of an item over it does not throw it away. */
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
+        return super.hasClickedOutside(mouseX, mouseY, left, top, button) && !book.contains(mouseX, mouseY);
     }
 
     @Override
