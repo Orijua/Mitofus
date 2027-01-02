@@ -14,6 +14,7 @@ All notable changes to this mod are listed here. The format follows [Keep a Chan
 - **Mountain thyme infusion:** use a leaf on a cauldron of water over a fire and fill a bottle when the water turns golden. The drink gives 30 seconds of Night Vision, also at full hunger, and leaves the empty bottle. Left too long it turns bitter and gives half. One leaf serves the whole cauldron.
 - **Alchemist:** a new profession, open to everybody like the others. For now it earns its XP by making infusions, more for one taken out at its point.
 - **Cook:** a new profession, open to everybody like the others, with its station, the Cooking Pot (a furnace and four planks). It makes a fish and vegetable stew from a salmon, a carrot, a potato, a bowl and a stick, on its own, also with its window closed, or by hand: keep the heat and take it off in time for double XP and a better chance. The stew comes out ordinary or in four ranks, a ranked potato helps, and the bowl comes back when you eat it. Eating it also gives Regeneration I, from 5 seconds for an ordinary one to 25 for a Unique one, unless you already have Regeneration.
+- **Signs at the Field of the Fallen:** walk up to the cracked stone and a short text tells whether its dead lord is ready, waits for the night, is already fighting or rests after a defeat.
 - **The Cuélebre:** a new boss in a cave on the snowy coast north of Covadonga, in new worlds. The old serpent sleeps on its gold and lunges at whoever robs it or shoots it from afar: lead its neck into a narrow gap to reach its throat. Its strongest blows knock a shield down, and the xana it keeps captive tells you the trick. It leaves the Cuélebre's Stone, which heals, removes harmful effects and is never used up.
 
 - **Skill slots that tell more:** each slot shows the seconds of cooldown left and, when your mana is too low for the skill, a small drop. Both can be turned off in Mods > Mitofus > Config.
@@ -21,7 +22,6 @@ All notable changes to this mod are listed here. The format follows [Keep a Chan
 - **Crossing effect:** red and gold close over the screen while you cross and open on the other side, instead of the plain loading screen. The impact frame setting tones it down.
 - **The way to Iberia:** a new advancement tab tells the next step, from the blaze rod to the endgame helm.
 - **Low durability warning:** when something you hold or wear drops to a quarter of its durability, and again at a tenth, a short text tells you, and a small mark for that slot stays in the corner until you repair or change it. Both can be turned off in Mods > Mitofus > Config > Notices.
-- **Signs at the Field of the Fallen:** walk up to the cracked stone and a short text tells whether its dead lord is ready, waits for the night, is already fighting or rests after a defeat.
 
 ### Changed
 - **The helm is for the endgame:** new players no longer get one and the Crossing Helm has no recipe. The Attuned Helm is made on a smithing table with the Ender Lens, a diamond helmet (or an old Crossing Helm) and an ender pearl, and crosses from anywhere without a portal. Helms are now held for a second instead of clicked. The ones you have still work.
