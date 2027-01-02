@@ -24,6 +24,7 @@ All notable changes to this mod are listed here. The format follows [Keep a Chan
 - **The helm is for the endgame:** new players no longer get one and the Crossing Helm has no recipe. The Attuned Helm is made on a smithing table with the Ender Lens, a diamond helmet (or an old Crossing Helm) and an ender pearl, and crosses from anywhere without a portal. Helms are now held for a second instead of clicked. The ones you have still work.
 - **A shorter start:** one line of text on the first join, and fewer reminders of the K key.
 - **Account in the character menu:** the coins, selling, the daily offer and unbinding the VR helmet moved into the character menu (K), which now opens in every world. The daily offer is delivered straight to the inventory and its config section is now called `offer`.
+- **Equipment requirements:** each one shows what you have, what it asks for and what you lack ("Strength (STR): 17/20 · Missing 3"), and a refused weapon or shield names the first attribute you lack.
 - **Elites:** their glow takes the color of their element and no longer shows through walls.
 
 ### Removed

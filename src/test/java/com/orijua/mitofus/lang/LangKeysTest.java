@@ -67,6 +67,26 @@ class LangKeysTest {
         assertTrue(mismatched.isEmpty(), "Placeholders differ between languages: " + mismatched);
     }
 
+    /**
+     * The requirement rows and the refusal over the hotbar fit the narrowest window the game allows (320 pixels): no letter of the
+     * default font advances more than 6, so 53 letters always fit.
+     */
+    @Test
+    void requirementRowsFitASmallWindow() {
+        for (String file : List.of("en_us.json", "es_es.json")) {
+            JsonObject lang = load(file);
+            String missing = lang.get("tooltip.mitofus.requirement_missing.many").getAsString();
+            List<String> rows = new ArrayList<>();
+            for (String level : List.of("requirement_level", "requirement_level_unappraised")) {
+                rows.add("  " + String.format(missing, lang.get("tooltip.mitofus." + level).getAsString(), 1, 99, 98));
+            }
+            for (String stat : List.of("strength", "stamina", "agility", "intelligence", "dexterity")) {
+                rows.add("  " + String.format(missing, lang.get("stat.mitofus." + stat).getAsString(), 1000, 9999, 8999));
+            }
+            rows.forEach(row -> assertTrue(row.length() <= 53, file + ": " + row.length() + " letters in \"" + row + "\""));
+        }
+    }
+
     /** The arguments a format string uses, as sorted "position:type" entries; "%%" is a literal and is ignored. */
     private static List<String> placeholders(String text) {
         Matcher matcher = PLACEHOLDER.matcher(text);

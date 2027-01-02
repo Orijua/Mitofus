@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -65,5 +66,19 @@ class EquipmentRulesTest {
         assertFalse(requirements.metBy(weak));
         assertTrue(requirements.metBy(weak.with(StatType.STRENGTH, 2)));
         assertFalse(requirements.metBy(PlayerStats.DEFAULT.with(StatType.STRENGTH, 5)), "level 1 is too low");
+    }
+
+    @Test
+    void rowsGoLevelFirstThenTheAttributesInOrder() {
+        EquipRequirements requirements = new EquipRequirements(3, Map.of(StatType.DEXTERITY, 4, StatType.STRENGTH, 2));
+        PlayerStats player = PlayerStats.DEFAULT.withProgress(3, 0, 0).with(StatType.STRENGTH, 5).with(StatType.DEXTERITY, 1);
+        List<EquipRequirements.Row> rows = requirements.rows(player);
+        assertEquals(List.of(new EquipRequirements.Row(Optional.empty(), 3, 3), new EquipRequirements.Row(Optional.of(StatType.STRENGTH), 5, 2),
+                new EquipRequirements.Row(Optional.of(StatType.DEXTERITY), 1, 4)), rows);
+        assertEquals(List.of(0, 0, 3), rows.stream().map(EquipRequirements.Row::missing).toList(), "at, above and below the limit");
+        assertEquals(Optional.of(rows.get(2)), requirements.firstUnmet(player));
+        assertEquals(Optional.empty(), requirements.firstUnmet(player).filter(row -> row.stat().isEmpty()), "the level is met");
+        assertEquals(Optional.of(new EquipRequirements.Row(Optional.empty(), 1, 3)), requirements.firstUnmet(PlayerStats.DEFAULT), "the level goes first");
+        assertEquals(Optional.empty(), requirements.firstUnmet(player.with(StatType.DEXTERITY, 4)), "nothing is missing");
     }
 }
