@@ -159,7 +159,9 @@ final class QualitySelector {
             return;
         }
         boolean oneLine = oneLineOfBoxes(font, width);
-        int y = bottom - ROW - (oneLine ? 1 : 2) * MitofusCheckbox.HEIGHT - 2;
+        // The boxes go over the maximum: a double click on the toggle or the close button then reaches no box and no list row.
+        int y = bottom - ROW;
+        int boxesY = y - 2 - (oneLine ? 1 : 2) * MitofusCheckbox.HEIGHT;
         Component selectText = Component.translatable("screen.mitofus.trade.quality.select");
         int selectWidth = font.width(selectText) + TOGGLE_PADDING;
         int widest = 0;
@@ -186,7 +188,7 @@ final class QualitySelector {
         int boxWidth = width / columns;
         int i = 0;
         for (Protection protection : Protection.values()) {
-            MitofusCheckbox box = new MitofusCheckbox(left + i % columns * boxWidth, y + ROW + i / columns * MitofusCheckbox.HEIGHT,
+            MitofusCheckbox box = new MitofusCheckbox(left + i % columns * boxWidth, boxesY + i / columns * MitofusCheckbox.HEIGHT,
                     boxWidth - 2, Component.translatable(protection.langKey()), () -> included.contains(protection), () -> {
                 if (!included.remove(protection)) {
                     included.add(protection);

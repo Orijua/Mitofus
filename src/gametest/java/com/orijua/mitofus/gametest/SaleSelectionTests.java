@@ -233,11 +233,11 @@ public final class SaleSelectionTests {
     public static void theConfirmationCountsWhatIsProtected(GameTestHelper helper) {
         ServerPlayer player = seller(helper, sword(), enhanced(), renamed(), enchanted(helper));
         SaleSelection.Order plain = order(player, NONE);
-        helper.assertTrue(plain.entries().size() == 1 && plain.protectedPieces().isEmpty() && !plain.countsOverlap(EMPTY_HAND), "only the plain one: " + plain);
+        helper.assertTrue(plain.entries().size() == 1 && plain.protectedPieces().isEmpty() && !plain.countsOverlap(), "only the plain one: " + plain);
         player.getInventory().selected = 1;
         SaleSelection.Order all = order(player, ALL);
         helper.assertValueEqual(all.protectedPieces(), Map.of(Protection.NAMED, 1, Protection.ENCHANTED, 1, Protection.ENHANCED, 1, Protection.HELD, 1), "one of each");
-        helper.assertTrue(all.entries().size() == 4 && all.countsOverlap(1), "the held one is also enhanced");
+        helper.assertTrue(all.entries().size() == 4 && all.countsOverlap(), "the held one is also enhanced");
         helper.succeed();
     }
 
@@ -260,6 +260,10 @@ public final class SaleSelectionTests {
         helper.assertTrue(stillTrue(order, player), "back as it was");
         inventory.selected = 0;
         helper.assertFalse(stillTrue(order, player), "now it is in the hand, which the confirmation did not say");
+        SaleSelection.Order holding = order(player, ALL);
+        helper.assertTrue(stillTrue(holding, player), "the held one was confirmed");
+        inventory.selected = 1;
+        helper.assertFalse(stillTrue(holding, player), "another listed piece is in the hand now");
         helper.succeed();
     }
 

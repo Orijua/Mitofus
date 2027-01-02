@@ -122,9 +122,9 @@ public final class SaleSelection {
 
     /**
      * An order as the confirmation shows it: the pieces with their prices, and how many have each protection (a piece with two
-     * counts in both).
+     * counts in both). {@code held}: the slot of the marked piece in the main hand, -1 if none of them is.
      */
-    public record Order(List<TradeSellPayload.Entry> entries, Map<Protection, Integer> protectedPieces, TradeBalance balance) {
+    public record Order(List<TradeSellPayload.Entry> entries, Map<Protection, Integer> protectedPieces, int held, TradeBalance balance) {
         public Order {
             entries = List.copyOf(entries);
             protectedPieces = Map.copyOf(protectedPieces);
@@ -142,7 +142,7 @@ public final class SaleSelection {
                     counts.merge(protection, 1, Integer::sum);
                 }
             }
-            return new Order(entries, counts, balance);
+            return new Order(entries, counts, marked.containsKey(inventory.selected) ? inventory.selected : -1, balance);
         }
 
         public long total() {
@@ -150,7 +150,7 @@ public final class SaleSelection {
         }
 
         /** Whether some piece is counted under more than one protection. */
-        public boolean countsOverlap(int held) {
+        public boolean countsOverlap() {
             return entries.stream().anyMatch(entry -> protections(entry.expected(), entry.slot() == held).size() > 1);
         }
 
@@ -168,7 +168,7 @@ public final class SaleSelection {
                 pieces.put(entry.slot(), stack);
             }
             Order current = of(pieces, inventory, saturation, today, now);
-            if (!balance.equals(now) || !protectedPieces.equals(current.protectedPieces)) {
+            if (!balance.equals(now) || held != current.held || !protectedPieces.equals(current.protectedPieces)) {
                 return false;
             }
             for (int i = 0; i < entries.size(); i++) {

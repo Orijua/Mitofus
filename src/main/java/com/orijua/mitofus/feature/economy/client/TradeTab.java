@@ -306,7 +306,7 @@ public class TradeTab extends MitofusTab {
                 }
             }
             message.append("\n").append(Component.translatable("screen.mitofus.trade.quality.caution", counts).withColor(UiStyle.BAD));
-            if (order.countsOverlap(inventory.selected)) {
+            if (order.countsOverlap()) {
                 message.append("\n").append(Component.translatable("screen.mitofus.trade.quality.overlap"));
             }
         }
