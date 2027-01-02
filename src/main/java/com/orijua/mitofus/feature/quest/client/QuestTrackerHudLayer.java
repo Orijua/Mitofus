@@ -3,9 +3,11 @@ package com.orijua.mitofus.feature.quest.client;
 import com.orijua.mitofus.core.client.UiStyle;
 import com.orijua.mitofus.core.registry.Definitions;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
+import com.orijua.mitofus.feature.board.ClientBoardState;
 import com.orijua.mitofus.feature.quest.PlayerQuests;
 import com.orijua.mitofus.feature.quest.QuestDefinition;
 import com.orijua.mitofus.feature.quest.QuestService;
+import com.orijua.mitofus.feature.quest.QuestTurnIn;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -18,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Mitofus panel (top left unless moved, see {@link QuestTrackerPosition}) with the quests the player follows (Quests tab) and their progress; finished ones turn green. */
+/** Mitofus panel (top left unless moved, see {@link QuestTrackerPosition}) with the quests the player follows (Quests tab) and their progress; finished ones turn green and, if there is room, say what is next. */
 public final class QuestTrackerHudLayer implements LayeredDraw.Layer {
     private static final int PADDING = 5;
     private static final int LINE = 10;
@@ -51,6 +53,7 @@ public final class QuestTrackerHudLayer implements LayeredDraw.Layer {
     static List<Line> lines(LocalPlayer player) {
         PlayerQuests quests = QuestService.get(player);
         List<Line> lines = new ArrayList<>();
+        List<Component> cues = new ArrayList<>();
         for (ResourceLocation id : quests.tracked()) {
             Integer stored = quests.active().get(id);
             QuestDefinition quest = Definitions.get(player.level(), ModDatapackRegistries.QUEST, id).orElse(null);
@@ -60,9 +63,27 @@ public final class QuestTrackerHudLayer implements LayeredDraw.Layer {
             int progress = QuestService.progress(player, id, quest, stored);
             int target = quest.goalFor(id, quests).target();
             MutableComponent text = quest.name().copy().append(" " + progress + "/" + target);
-            lines.add(new Line(text, progress >= target));
+            boolean done = progress >= target;
+            lines.add(new Line(text, done));
+            cues.add(done ? cue(player, quest) : Component.empty());
+        }
+        // A finished quest also says what is next, when the word fits.
+        Minecraft minecraft = Minecraft.getInstance();
+        int screenWidth = minecraft.getWindow().getGuiScaledWidth();
+        int widest = width(minecraft, lines) - 2 * PADDING;
+        for (int i = 0; i < lines.size(); i++) {
+            Component full = lines.get(i).text().copy().append(cues.get(i));
+            if (QuestUi.cueFits(minecraft.font.width(full), widest, 2 * PADDING, screenWidth)) {
+                lines.set(i, new Line(full, lines.get(i).done()));
+            }
         }
         return lines;
+    }
+
+    private static Component cue(LocalPlayer player, QuestDefinition quest) {
+        QuestTurnIn.Status status = QuestTurnIn.status(true, 0, 0, QuestTurnIn.requirement(QuestTurnIn.missingRequirements(player, quest)),
+                QuestTurnIn.route(quest, ClientBoardState.known()));
+        return Component.literal(" · ").append(Component.translatable(QuestUi.cueKey(status)));
     }
 
     static int width(Minecraft minecraft, List<Line> lines) {

@@ -184,6 +184,7 @@ public class MitofusClient {
         // Definitions a /reload sent belong to that world only.
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.core.registry.DefinitionOverlay.clearClient());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.feature.economy.ClientOffer.clear());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.orijua.mitofus.feature.board.ClientBoardState.clear());
     }
 
     private static KeyMapping key(String name, int defaultKey) {
