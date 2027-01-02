@@ -54,7 +54,7 @@ public final class BossRising {
     private static final double HEAR_RANGE = 32.0;
     /** A risen boss with no player this close may sink back. */
     private static final double SINK_RANGE = 32.0;
-    private static final int CHECK_TICKS = 20;
+    static final int CHECK_TICKS = 20;
 
     /**
      * One boss's place: the tag of its stone marker, the boss's type and rising numbers, whether it rises only at night, the
@@ -196,7 +196,7 @@ public final class BossRising {
     }
 
     /** Whether a boss saved near {@code stone} would be loaded by now, so a second one is never made while the first is on its way. */
-    private static boolean entitiesLoadedAround(ServerLevel level, Marker stone) {
+    static boolean entitiesLoadedAround(ServerLevel level, Marker stone) {
         ChunkPos middle = stone.chunkPosition();
         return ChunkPos.rangeClosed(middle, 1).allMatch(chunk -> level.areEntitiesLoaded(chunk.toLong()));
     }

@@ -135,6 +135,7 @@ public class Mitofus {
         CampMobs.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.mob.BossRising.register(NeoForge.EVENT_BUS, com.orijua.mitofus.feature.mob.FallenFieldRising.SITE,
                 com.orijua.mitofus.feature.mob.TarascaRising.SITE, com.orijua.mitofus.feature.mob.CuelebreRising.SITE);
+        com.orijua.mitofus.feature.mob.FallenFieldReadiness.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.mob.Cuelebre.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.mob.CuelebreHeap.register(NeoForge.EVENT_BUS);
         com.orijua.mitofus.feature.region.LavandeiraNight.register(NeoForge.EVENT_BUS);
