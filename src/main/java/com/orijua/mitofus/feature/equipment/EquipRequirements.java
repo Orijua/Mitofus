@@ -8,7 +8,10 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /** Minimum level and stats needed to fight with an item, e.g. {"level": 3, "stats": {"strength": 5}}. */
 public record EquipRequirements(int level, Map<StatType, Integer> stats) {
@@ -22,5 +25,27 @@ public record EquipRequirements(int level, Map<StatType, Integer> stats) {
     public boolean metBy(PlayerStats player) {
         return player.level() >= level
                 && stats.entrySet().stream().allMatch(e -> player.get(e.getKey()) >= e.getValue());
+    }
+
+    /** One thing the piece asks for and whether the player has it. {@code stat} is empty for the level. */
+    public record Row(Optional<StatType> stat, int needed, boolean met) {
+    }
+
+    /** Everything asked for against {@code player}, in the order players read it: the level, then each stat in the order of {@link StatType}. */
+    public List<Row> rows(PlayerStats player) {
+        List<Row> rows = new ArrayList<>();
+        rows.add(new Row(Optional.empty(), level, player.level() >= level));
+        for (StatType stat : StatType.values()) {
+            Integer needed = stats.get(stat);
+            if (needed != null) {
+                rows.add(new Row(Optional.of(stat), needed, player.get(stat) >= needed));
+            }
+        }
+        return rows;
+    }
+
+    /** The first row {@code player} does not meet, if any: empty exactly when {@link #metBy}. */
+    public Optional<Row> firstUnmet(PlayerStats player) {
+        return rows(player).stream().filter(row -> !row.met()).findFirst();
     }
 }

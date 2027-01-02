@@ -3,6 +3,7 @@ package com.orijua.mitofus.gametest;
 import com.orijua.mitofus.Mitofus;
 import com.orijua.mitofus.core.config.EquipLevelBalance;
 import com.orijua.mitofus.core.config.TradeBalance;
+import com.orijua.mitofus.core.debug.DebugGear;
 import com.orijua.mitofus.core.registry.ModDataComponents;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.feature.economy.TradeGoods;
@@ -16,6 +17,7 @@ import com.orijua.mitofus.feature.equipment.EquipLock;
 import com.orijua.mitofus.feature.equipment.EquipRequirements;
 import com.orijua.mitofus.feature.equipment.EquipmentEvents;
 import com.orijua.mitofus.feature.equipment.ItemRating;
+import com.orijua.mitofus.feature.progression.ProgressionService;
 import com.orijua.mitofus.feature.progression.StatType;
 import com.orijua.mitofus.feature.skill.SkillService;
 import net.minecraft.core.BlockPos;
@@ -235,7 +237,133 @@ public final class EquipLockTests {
             helper.assertTrue(isLine(EquipLock.refusal(player, rated(Items.BOW, ItemRating.RARE)), "message.mitofus.level_unmet", 7), "it says level 7");
             ItemStack strong = rated(Items.WOODEN_SWORD, ItemRating.COMMON);
             strong.set(ModDataComponents.REQUIREMENTS, new EquipRequirements(1, Map.of(StatType.STRENGTH, 500)));
-            helper.assertTrue(isLine(EquipLock.refusal(player, strong), "message.mitofus.requirements_unmet"), "only attributes missing: the general text");
+            helper.assertTrue(isLine(EquipLock.refusal(player, strong), STAT_UNMET, StatType.STRENGTH.displayName(), 500),
+                    "only the strength is missing: what is asked of it");
+
+            ItemStack demanding = rated(Items.IRON_SWORD, ItemRating.COMMON); // level 5
+            demanding.set(ModDataComponents.REQUIREMENTS, new EquipRequirements(1, Map.of(StatType.DEXTERITY, 500, StatType.AGILITY, 500)));
+            helper.assertTrue(isLine(EquipLock.refusal(player, demanding), "message.mitofus.level_unmet", 5), "the level comes before any attribute");
+            TestSupport.characterLevel(player, 5);
+            helper.assertTrue(isLine(EquipLock.refusal(player, demanding), STAT_UNMET, StatType.AGILITY.displayName(), 500),
+                    "then the first attribute in the usual order");
+            helper.assertTrue(isLine(EquipLock.refusal(player, new ItemStack(Items.STICK)), "message.mitofus.requirements_unmet"),
+                    "nothing to name: the general text");
+        });
+        helper.succeed();
+    }
+
+    private static final String STAT_UNMET = "message.mitofus.stat_unmet";
+
+    private static int stat(ServerPlayer player, StatType stat) {
+        return ProgressionService.effectiveStats(player).get(stat);
+    }
+
+    /** A player who keeps the messages shown to them. */
+    private static ServerPlayer listener(GameTestHelper helper, List<Component> shown) {
+        ServerPlayer player = new net.neoforged.neoforge.common.util.FakePlayer(helper.getLevel(),
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "mitofus-listener")) {
+            @Override
+            public void displayClientMessage(Component message, boolean overlay) {
+                shown.add(message);
+            }
+        };
+        TestSupport.characterLevel(player, 5);
+        return player;
+    }
+
+    @GameTest(template = TestSupport.EMPTY, timeoutTicks = 120)
+    public static void aChangingAttributeDoesNotRepeatTheRefusalSooner(GameTestHelper helper) {
+        List<Component> shown = new java.util.ArrayList<>();
+        ServerPlayer player = listener(helper, shown);
+        ItemStack sword = new ItemStack(Items.WOODEN_SWORD);
+        sword.set(ModDataComponents.REQUIREMENTS, new EquipRequirements(1, Map.of(StatType.STRENGTH, 500)));
+        for (int strength = 0; strength < 5; strength++) {
+            ProgressionService.set(player, ProgressionService.get(player).with(StatType.STRENGTH, strength));
+            helper.assertFalse(canHit(player, sword), "refused with " + strength);
+        }
+        helper.assertTrue(shown.size() == 1, "one message while the strength changes: " + shown);
+
+        ItemStack quick = new ItemStack(Items.WOODEN_SWORD);
+        quick.set(ModDataComponents.REQUIREMENTS, new EquipRequirements(1, Map.of(StatType.AGILITY, 500)));
+        helper.assertFalse(canHit(player, quick), "another sword, refused for another attribute");
+        helper.assertTrue(shown.size() == 2 && shown.get(1).equals(EquipLock.refusal(player, quick)), "a new reason is said: " + shown);
+        helper.runAfterDelay(45, () -> {
+            helper.assertFalse(canHit(player, quick), "still refused");
+            helper.assertTrue(shown.size() == 3, "the same reason is said again after a while: " + shown);
+            helper.succeed();
+        });
+    }
+
+    /** The rows say "met" exactly when the real check does, below, at and above each limit, in any mix. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theRowsAgreeWithTheRealCheck(GameTestHelper helper) {
+        defaults(() -> {
+            ServerPlayer player = playerAt(helper, 1);
+            int base = stat(player, StatType.STRENGTH);
+            ItemStack sword = rated(Items.IRON_SWORD, ItemRating.RARE); // level 7
+            sword.set(ModDataComponents.REQUIREMENTS, new EquipRequirements(1,
+                    Map.of(StatType.STRENGTH, base + 5, StatType.DEXTERITY, stat(player, StatType.DEXTERITY) + 5)));
+            for (int level : new int[]{6, 7, 8}) {
+                for (int strength : new int[]{4, 5, 6}) {
+                    for (int dexterity : new int[]{4, 5, 6}) {
+                        TestSupport.characterLevel(player, level);
+                        ProgressionService.set(player, ProgressionService.get(player).with(StatType.STRENGTH, strength).with(StatType.DEXTERITY, dexterity));
+                        String who = level + "/" + strength + "/" + dexterity;
+                        List<Component> lines = tooltip(helper, player, sword);
+                        long missing = lines.stream().filter(line -> isLine(line, "tooltip.mitofus.requirement_missing")).count();
+                        long met = lines.stream().filter(line -> isLine(line, "tooltip.mitofus.requirement_met")).count();
+                        long expected = (level < 7 ? 1 : 0) + (strength < 5 ? 1 : 0) + (dexterity < 5 ? 1 : 0);
+                        helper.assertTrue(missing == expected && met == 3 - expected, who + ": " + missing + " missing and " + met + " met");
+                        helper.assertTrue(EquipmentEvents.meetsRequirements(player, sword) == (missing == 0), who + ": as the real check");
+                        helper.assertTrue(hasLine(lines, "tooltip.mitofus.cannot_use") == (missing > 0), who + ": and as the warning");
+                    }
+                }
+            }
+        });
+        helper.succeed();
+    }
+
+    /** A worn piece that gives strength and asks for it does not meet its own row with what it gives: the same row in the bag and worn. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theRowOfAWornPieceLeavesOutItsOwnBonus(GameTestHelper helper) {
+        defaults(() -> {
+            ServerPlayer player = playerAt(helper, 15);
+            int base = stat(player, StatType.STRENGTH);
+            ItemStack plate = DebugGear.armor(StatType.STRENGTH, 10); // level 15
+            for (int needed : new int[]{base, base + 1}) {
+                plate.set(ModDataComponents.REQUIREMENTS, new EquipRequirements(1, Map.of(StatType.STRENGTH, needed)));
+                String key = needed == base ? "tooltip.mitofus.requirement_met" : "tooltip.mitofus.requirement_missing";
+                Object[] row = {StatType.STRENGTH.displayName(), needed};
+                player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+                helper.assertTrue(hasLine(tooltip(helper, player, plate), key, row), "in the bag, asking for " + needed);
+                player.setItemSlot(EquipmentSlot.CHEST, plate);
+                helper.assertTrue(stat(player, StatType.STRENGTH) == (needed == base ? base + 10 : base), "the bonus is on only if met");
+                helper.assertTrue(hasLine(tooltip(helper, player, plate), key, row), "the same row once worn, asking for " + needed);
+                helper.assertTrue(EquipmentEvents.meetsRequirements(player, plate) == (needed == base), "as the real check");
+            }
+        });
+        helper.succeed();
+    }
+
+    /** Hidden attributes of an unappraised piece change neither its tooltip nor its refusal. */
+    @GameTest(template = TestSupport.EMPTY)
+    public static void hiddenRequirementsDoNotShowInTheRowsNorTheRefusal(GameTestHelper helper) {
+        defaults(() -> {
+            for (int level : new int[]{4, 5}) {
+                ServerPlayer player = playerAt(helper, level);
+                List<List<Component>> tooltips = new java.util.ArrayList<>();
+                List<Component> refusals = new java.util.ArrayList<>();
+                for (Map<StatType, Integer> hidden : List.of(Map.<StatType, Integer>of(), Map.of(StatType.STRENGTH, 500),
+                        Map.of(StatType.AGILITY, 1, StatType.DEXTERITY, 900))) {
+                    ItemStack sword = rated(Items.IRON_SWORD, hidden.isEmpty() ? ItemRating.COMMON : ItemRating.EPIC);
+                    sword.set(ModDataComponents.REQUIREMENTS, new EquipRequirements(1, hidden));
+                    AppraisalService.markUnappraised(sword, RandomSource.create(1));
+                    tooltips.add(tooltip(helper, player, sword));
+                    refusals.add(EquipLock.refusal(player, sword));
+                }
+                helper.assertTrue(tooltips.stream().distinct().count() == 1, "level " + level + ": the same tooltip: " + tooltips);
+                helper.assertTrue(refusals.stream().distinct().count() == 1, "level " + level + ": the same refusal: " + refusals);
+            }
         });
         helper.succeed();
     }
@@ -261,7 +389,7 @@ public final class EquipLockTests {
                 boolean aimed = item == Items.BOW || item == Items.CROSSBOW || item == Items.TRIDENT;
                 helper.assertTrue(canHit(player, weapon), item + " hits at level " + level);
                 helper.assertTrue(!aimed || startsUsing(player, weapon), item + " shoots at level " + level);
-                helper.assertTrue(hasLine(tooltip(helper, player, weapon), "tooltip.mitofus.requires_level", level), item + ": the tooltip says level " + level);
+                helper.assertTrue(TestSupport.asksFor(tooltip(helper, player, weapon), "tooltip.mitofus.requirement_level", level), item + ": the tooltip says level " + level);
                 if (level > 1) {
                     TestSupport.characterLevel(player, level - 1);
                     helper.assertFalse(canHit(player, weapon), item + " does not hit at level " + (level - 1));
@@ -283,7 +411,7 @@ public final class EquipLockTests {
             for (Item tool : List.of(Items.NETHERITE_PICKAXE, Items.NETHERITE_SHOVEL, Items.NETHERITE_HOE, Items.SHEARS,
                     ModItems.GUADALETE_SWORD.get(), ModItems.WOLFRAM_SWORD.get(), ModItems.WATCHTOWER_CROSSBOW.get())) {
                 helper.assertTrue(canHit(player, new ItemStack(tool)), tool + " hits at level 1");
-                helper.assertFalse(hasLine(tooltip(helper, player, new ItemStack(tool)), "tooltip.mitofus.requires_level"), tool + " shows no level");
+                helper.assertFalse(hasLine(tooltip(helper, player, new ItemStack(tool)), "tooltip.mitofus.requires"), tool + " shows no level");
             }
             player.getInventory().setItem(20, new ItemStack(Items.ARROW, 8));
             helper.assertTrue(startsUsing(player, new ItemStack(ModItems.WATCHTOWER_CROSSBOW.get())), "a named crossbow loads");

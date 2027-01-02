@@ -345,8 +345,8 @@ public final class AppraisalTests {
             helper.assertTrue(optionLines(helper, sword, hidden).isEmpty(), "no option lines");
             helper.assertTrue(coloredLines(hidden, ChatFormatting.GREEN) == 0, "nothing green");
             helper.assertTrue(hasLine(hidden, "tooltip.mitofus.enhancement"), "the enhancement shows");
-            helper.assertTrue(hasLine(hidden, "tooltip.mitofus.requires_level_unappraised", normal), "the level of a Normal piece: " + normal);
-            helper.assertFalse(hasLine(hidden, "tooltip.mitofus.requires_level"), "not the real level");
+            helper.assertTrue(TestSupport.asksFor(hidden, "tooltip.mitofus.requirement_level_unappraised", normal), "the level of a Normal piece: " + normal);
+            helper.assertFalse(TestSupport.asksFor(hidden, "tooltip.mitofus.requirement_level", EquipLevels.trueRequirements(sword, EL).orElseThrow().level()), "not the real level");
             helper.assertFalse(hasLine(hidden, "tooltip.mitofus.value"), "no value");
             helper.assertTrue(sword.get(DataComponents.ATTRIBUTE_MODIFIERS).equals(new ItemStack(Items.IRON_SWORD).get(DataComponents.ATTRIBUTE_MODIFIERS)),
                     "the vanilla attributes are the item's own");
@@ -359,7 +359,7 @@ public final class AppraisalTests {
             helper.assertTrue(shownOptions.size() == 2, "both options show: " + shownOptions.size());
             helper.assertTrue(shownOptions.stream().allMatch(line -> hasColor(line, ChatFormatting.GREEN)), "in green");
             helper.assertTrue(coloredLines(shown, ChatFormatting.GREEN) == 3, "the rating damage is the only other green line");
-            helper.assertTrue(hasLine(shown, "tooltip.mitofus.requires_level", EquipLevels.trueRequirements(sword, EL).orElseThrow().level()), "the real level");
+            helper.assertTrue(TestSupport.asksFor(shown, "tooltip.mitofus.requirement_level", EquipLevels.trueRequirements(sword, EL).orElseThrow().level()), "the real level");
             long value = TradeRules.sellPriceIron(TradeGoods.trueReference(sword, TB), 0, TB);
             helper.assertTrue(hasLine(shown, "tooltip.mitofus.value", MoneyText.iron(value)), "the exact value " + value);
         });

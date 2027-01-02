@@ -71,12 +71,14 @@ public final class EquipLock {
                 .filter(requirements -> ProgressionService.get(player).level() < requirements.level()).isPresent();
     }
 
-    /** Why the player cannot use the piece: the level it asks for, or the general text when only its attributes are unmet. */
+    /** Why the player cannot use the piece: the level it asks for or, with the level met, the first attribute they lack. */
     public static Component refusal(Player player, ItemStack stack) {
-        Optional<EquipRequirements> requirements = EquipLevels.requirements(stack);
-        return requirements.isPresent() && belowLevel(player, stack)
-                ? Component.translatable("message.mitofus.level_unmet", requirements.get().level())
-                : Component.translatable("message.mitofus.requirements_unmet");
+        return EquipLevels.requirements(stack)
+                .flatMap(requirements -> requirements.firstUnmet(ProgressionService.statsForRequirements(player)))
+                .map(row -> row.stat()
+                        .map(stat -> Component.translatable("message.mitofus.stat_unmet", stat.displayName(), row.needed()))
+                        .orElseGet(() -> Component.translatable("message.mitofus.level_unmet", row.needed())))
+                .orElseGet(() -> Component.translatable("message.mitofus.requirements_unmet"));
     }
 
     /** The tooltip line of a piece whose requirements are not met: what the player cannot do with it. */

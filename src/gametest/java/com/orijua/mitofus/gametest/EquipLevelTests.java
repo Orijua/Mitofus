@@ -19,7 +19,6 @@ import com.orijua.mitofus.feature.progression.StatType;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -112,17 +111,7 @@ public final class EquipLevelTests {
     }
 
     private static boolean tooltipSaysLevel(List<Component> lines, int level) {
-        return lines.stream().anyMatch(line -> isLevelLine(line, level));
-    }
-
-    /** The level line is a translatable nested inside an indented literal, so the siblings are searched too. */
-    private static boolean isLevelLine(Component line, int level) {
-        if (line.getContents() instanceof TranslatableContents contents
-                && contents.getKey().equals("tooltip.mitofus.requires_level") && contents.getArgs().length == 1
-                && contents.getArgs()[0].equals(level)) {
-            return true;
-        }
-        return line.getSiblings().stream().anyMatch(sibling -> isLevelLine(sibling, level));
+        return TestSupport.asksFor(lines, "tooltip.mitofus.requirement_level", level);
     }
 
     @GameTest(template = TestSupport.EMPTY)
