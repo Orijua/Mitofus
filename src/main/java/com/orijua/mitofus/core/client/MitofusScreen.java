@@ -163,6 +163,9 @@ public class MitofusScreen extends Screen implements MitofusStyledScreen {
     }
 
     private void select(int index) {
+        if (index != view) {
+            current().onLeave();
+        }
         scroll = 0;
         view = index;
         rebuildWidgets();

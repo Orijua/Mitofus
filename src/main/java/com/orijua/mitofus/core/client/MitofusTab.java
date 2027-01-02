@@ -67,6 +67,10 @@ public abstract class MitofusTab {
     public void tick() {
     }
 
+    /** The player moved to another view of the same window (a closed window drops its views instead). */
+    public void onLeave() {
+    }
+
     /**
      * True when the pointer is over a list of this view that scrolls by itself, inside a view that also scrolls as a
      * whole: the wheel then moves that list only.

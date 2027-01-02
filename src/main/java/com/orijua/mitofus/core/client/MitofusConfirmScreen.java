@@ -25,12 +25,29 @@ public class MitofusConfirmScreen extends Screen implements MitofusStyledScreen 
     private int left;
     private int top;
     private int height;
+    private boolean startOnNo;
+    private Button no;
 
     public MitofusConfirmScreen(Screen parent, Component title, Component message, Runnable onConfirm) {
         super(title);
         this.parent = parent;
         this.message = message;
         this.onConfirm = onConfirm;
+    }
+
+    /** With the keyboard the answer starts on No, so a held or repeated Enter cannot accept by itself. */
+    public MitofusConfirmScreen startOnNo() {
+        startOnNo = true;
+        return this;
+    }
+
+    @Override
+    protected void setInitialFocus() {
+        if (startOnNo) {
+            setInitialFocus(no);
+        } else {
+            super.setInitialFocus();
+        }
     }
 
     @Override
@@ -44,7 +61,7 @@ public class MitofusConfirmScreen extends Screen implements MitofusStyledScreen 
             onConfirm.run();
             onClose();
         }).bounds(left + WIDTH / 2 - BUTTON_WIDTH - 4, buttonY, BUTTON_WIDTH, 18).build(MitofusButton::new));
-        addRenderableWidget(Button.builder(CommonComponents.GUI_NO, b -> onClose())
+        no = addRenderableWidget(Button.builder(CommonComponents.GUI_NO, b -> onClose())
                 .bounds(left + WIDTH / 2 + 4, buttonY, BUTTON_WIDTH, 18).build(MitofusButton::new));
     }
 
