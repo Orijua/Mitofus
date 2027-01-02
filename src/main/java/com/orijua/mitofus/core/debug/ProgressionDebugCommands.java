@@ -195,6 +195,7 @@ public final class ProgressionDebugCommands {
                                         .executes(ctx -> {
                                             ServerPlayer player = ctx.getSource().getPlayerOrException();
                                             ModAttachments.resetAll(player);
+                                            com.orijua.mitofus.feature.bag.BagService.confirm(player);
                                             ProgressionService.set(player, PlayerStats.starting(com.orijua.mitofus.core.config.Balance.current()));
                                             ctx.getSource().sendSuccess(() -> Component.translatable("message.mitofus.reset"), false);
                                             return 1;

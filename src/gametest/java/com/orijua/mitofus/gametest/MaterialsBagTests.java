@@ -2,24 +2,35 @@ package com.orijua.mitofus.gametest;
 
 import com.google.gson.JsonElement;
 import com.orijua.mitofus.Mitofus;
+import com.orijua.mitofus.core.config.MaterialsBagBalance;
 import com.orijua.mitofus.core.registry.DefinitionOverlay;
 import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModDatapackRegistries;
 import com.orijua.mitofus.core.registry.ModItems;
+import com.orijua.mitofus.feature.bag.BagContents;
 import com.orijua.mitofus.feature.bag.BagMenu;
+import com.orijua.mitofus.feature.bag.BagOccupancy;
 import com.orijua.mitofus.feature.bag.MaterialsBag;
 import com.orijua.mitofus.feature.bag.MaterialsBagItem;
 import com.orijua.mitofus.feature.progression.ProfessionService;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
@@ -35,12 +46,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.attachment.AttachmentHolder;
+import net.neoforged.neoforge.attachment.AttachmentSync;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.payload.SyncAttachmentsPayload;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -424,6 +440,105 @@ public final class MaterialsBagTests {
         counts(helper, broken, Items.COD, 0, 1, "nor takes anything in");
         CompoundTag kept = broken.saveWithoutId(new CompoundTag()).getCompound(AttachmentHolder.ATTACHMENTS_NBT_KEY);
         helper.assertValueEqual(kept.getCompound("mitofus:unreadable_attachments").getCompound("materials_bag").getString("raw"), "damaged", "the original");
+        helper.succeed();
+    }
+
+    /** Keeps what is sent to {@code player} about their bags from now on. */
+    private static List<SyncAttachmentsPayload> listen(ServerPlayer player) {
+        List<SyncAttachmentsPayload> sent = new ArrayList<>();
+        new ServerGamePacketListenerImpl(player.server, new Connection(PacketFlow.CLIENTBOUND), player,
+                CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
+            @Override
+            public void send(Packet<?> packet) {
+                if (packet instanceof ClientboundCustomPayloadPacket custom && custom.payload() instanceof SyncAttachmentsPayload sync
+                        && sync.types().contains(ModAttachments.MATERIALS_BAG.get())) {
+                    sent.add(sync);
+                }
+            }
+        };
+        return sent;
+    }
+
+    /** What the tooltip of a bag says to an owner who has received {@code sent}: the text keys and their numbers. */
+    private static List<String> tooltip(GameTestHelper helper, List<SyncAttachmentsPayload> sent, DyeColor color) {
+        ServerPlayer client = TestSupport.realPlayer(helper.getLevel(), GameType.SURVIVAL);
+        sent.forEach(sync -> AttachmentSync.receiveSyncedDataAttachments(client, client.registryAccess(), sync.types(), sync.syncPayload()));
+        MaterialsBag received = client.getExistingDataOrNull(ModAttachments.MATERIALS_BAG.get());
+        BagContents contents = received == null ? null : BagContents.read(client.registryAccess(), received.of(color));
+        return BagOccupancy.lines(contents, MaterialsBagBalance.current().rows() * 9).stream().map(line -> {
+            TranslatableContents text = (TranslatableContents) line.getContents();
+            return text.getKey().substring("tooltip.mitofus.materials_bag.".length()) + Arrays.toString(text.getArgs());
+        }).toList();
+    }
+
+    /** As the game does on a login: the saved attachments are read, sent, and then the login event comes. */
+    private static List<SyncAttachmentsPayload> logIn(ServerPlayer player, CompoundTag attachments) {
+        CompoundTag file = player.saveWithoutId(new CompoundTag());
+        file.put(AttachmentHolder.ATTACHMENTS_NBT_KEY, attachments);
+        player.load(file);
+        List<SyncAttachmentsPayload> sent = listen(player);
+        AttachmentSync.syncInitialPlayerAttachments(player);
+        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(player));
+        return sent;
+    }
+
+    private static CompoundTag bagSave(Tag bag) {
+        CompoundTag attachments = new CompoundTag();
+        attachments.put("mitofus:materials_bag", bag);
+        return attachments;
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theTooltipCountsOnlyWhatTheServerConfirmed(GameTestHelper helper) {
+        List<String> empty = List.of("slots[0, 18, 18]");
+        List<String> unknown = List.of("slots_unknown[18]");
+        helper.assertValueEqual(tooltip(helper, List.of(), DyeColor.BLUE), unknown, "before anything arrives");
+        helper.assertValueEqual(tooltip(helper, logIn(player(helper), new CompoundTag()), DyeColor.BLUE), empty, "a bag never used");
+        helper.assertValueEqual(tooltip(helper, logIn(player(helper), bagSave(new CompoundTag())), DyeColor.BLUE), empty, "a bag saved empty");
+
+        ServerPlayer damaged = player(helper);
+        helper.assertValueEqual(tooltip(helper, logIn(damaged, bagSave(StringTag.valueOf("damaged"))), DyeColor.BLUE), unknown, "a damaged save");
+        helper.assertTrue(damaged.getExistingDataOrNull(ModAttachments.MATERIALS_BAG.get()) == null, "and no empty record takes its place");
+        CompoundTag newer = new CompoundTag();
+        newer.putInt("future_field", 7);
+        ServerPlayer partly = player(helper);
+        helper.assertValueEqual(tooltip(helper, logIn(partly, bagSave(newer)), DyeColor.BLUE), unknown, "a save read only in part");
+        ServerPlayer respawned = player(helper);
+        respawned.restoreFrom(partly, false);
+        List<SyncAttachmentsPayload> after = listen(respawned);
+        AttachmentSync.syncInitialPlayerAttachments(respawned);
+        helper.assertValueEqual(tooltip(helper, after, DyeColor.BLUE), unknown, "and after a death");
+
+        ServerPlayer source = player(helper);
+        store(source, 4, new ItemStack(Items.COD, 3));
+        CompoundTag good = source.saveWithoutId(new CompoundTag()).getCompound(AttachmentHolder.ATTACHMENTS_NBT_KEY).getCompound("mitofus:materials_bag");
+        helper.assertValueEqual(tooltip(helper, logIn(player(helper), bagSave(good)), DyeColor.BLUE), List.of("slots[1, 18, 17]"), "a used bag");
+        CompoundTag raw = new CompoundTag();
+        raw.put("raw", good);
+        CompoundTag kept = new CompoundTag();
+        kept.put("materials_bag", raw);
+        CompoundTag recovered = new CompoundTag();
+        recovered.put("mitofus:unreadable_attachments", kept);
+        helper.assertValueEqual(tooltip(helper, logIn(player(helper), recovered), DyeColor.BLUE), List.of("slots[1, 18, 17]"), "a save that can be read again");
+        helper.succeed();
+    }
+
+    @GameTest(template = TestSupport.EMPTY)
+    public static void theTooltipFollowsTheBag(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        List<SyncAttachmentsPayload> sent = logIn(player, new CompoundTag());
+        store(player, 0, new ItemStack(Items.COAL, 64));
+        store(player, 17, new ItemStack(FORBIDDEN, 1));
+        helper.assertValueEqual(tooltip(helper, sent, DyeColor.BLUE), List.of("slots[2, 18, 16]"), "a full stack and one the bag no longer takes");
+        helper.assertValueEqual(tooltip(helper, sent, DyeColor.RED), List.of("slots[0, 18, 18]"), "another color");
+        withRows(helper, 1, () -> helper.assertValueEqual(tooltip(helper, sent, DyeColor.BLUE),
+                List.of("slots[1, 9, 8]", "take_out_only_one[]"), "the same contents in a smaller bag"));
+        store(player, 17, new ItemStack(Items.COD));
+        helper.assertValueEqual(tooltip(helper, sent, DyeColor.BLUE), List.of("slots_unknown[18]"), "two stacks in one slot");
+
+        var source = player.createCommandSourceStack().withPermission(4);
+        helper.getLevel().getServer().getCommands().performPrefixedCommand(source, "mitofus reset all");
+        helper.assertValueEqual(tooltip(helper, sent, DyeColor.BLUE), List.of("slots[0, 18, 18]"), "after a reset");
         helper.succeed();
     }
 

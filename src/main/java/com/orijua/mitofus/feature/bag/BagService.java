@@ -1,5 +1,6 @@
 package com.orijua.mitofus.feature.bag;
 
+import com.orijua.mitofus.core.registry.ModAttachments;
 import com.orijua.mitofus.core.registry.ModItems;
 import com.orijua.mitofus.core.save.PreservedAttachments;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,13 +15,14 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
 
 /** Opening a materials bag, and the materials that go into the carried ones by themselves when picked up. */
 public final class BagService {
-    static final String ATTACHMENT = "materials_bag";
+    private static final String ATTACHMENT = "materials_bag";
 
     private BagService() {
     }
@@ -28,6 +30,25 @@ public final class BagService {
     public static void register(IEventBus gameBus) {
         // Last, so a pickup another mod refuses or takes for itself is left alone.
         gameBus.addListener(EventPriority.LOWEST, BagService::onPickup);
+        // After save.SaveMigrations, which brings back what can be read again.
+        gameBus.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                confirm(player);
+            }
+        });
+    }
+
+    /**
+     * Sends the character what their bags hold, also when it is nothing, so the tooltip can tell an empty bag from one whose save could not
+     * be read in full: that one is never sent (see {@link ModAttachments#MATERIALS_BAG}).
+     */
+    public static void confirm(ServerPlayer player) {
+        if (PreservedAttachments.unresolved(player, ATTACHMENT)) {
+            return;
+        }
+        // The first read makes the empty record, as opening a bag does.
+        player.getData(ModAttachments.MATERIALS_BAG.get());
+        player.syncData(ModAttachments.MATERIALS_BAG.get());
     }
 
     /** Opens what the character keeps in bags of the color of {@code item}, unless it could not be read when loaded (they are told). */
